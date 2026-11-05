@@ -1,0 +1,8 @@
+{
+  "name": "سوق الأصلي - تشليح مصر لقطع الغيار المستوردة",
+  "description": "سوق ومقارنة أسعار قطع غيار السيارات الاستيراد والتشليح بضمان التجربة والمعاينة بالفيديو",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "permissions": []
+}

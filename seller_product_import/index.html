@@ -1,0 +1,562 @@
+<!DOCTYPE html><html dir="rtl" lang="ar"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>تشليح مصر - الإضافة والتحديث الجماعي الذكي للقطع</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {darkMode: "class", theme: {extend: {colors: {"secondary-container": "#dfe0e0", "secondary-fixed": "#e2e2e2", "surface-container-low": "#f3f3f3", "tertiary-fixed": "#e2e2e2", "on-background": "#1b1b1b", "inverse-on-surface": "#f1f1f1", "inverse-surface": "#303030", primary: "#000000", "primary-fixed": "#e2e2e2", error: "#ba1a1a", "on-primary-container": "#848484", "surface-tint": "#5e5e5e", "on-surface": "#1b1b1b", "on-tertiary-fixed": "#1b1b1b", "on-primary": "#ffffff", "surface-container-high": "#e8e8e8", "on-secondary": "#ffffff", tertiary: "#000000", "on-error": "#ffffff", "on-tertiary-fixed-variant": "#474747", "primary-container": "#1b1b1b", "outline-variant": "#cfc4c5", "surface-bright": "#f9f9f9", "surface-dim": "#dadada", surface: "#f9f9f9", background: "#f9f9f9", "on-primary-fixed": "#1b1b1b", "error-container": "#ffdad6", "on-error-container": "#93000a", "surface-container-lowest": "#ffffff", "inverse-primary": "#c6c6c6", secondary: "#5d5f5f", "on-secondary-container": "#616363", "tertiary-fixed-dim": "#c6c6c6", "on-primary-fixed-variant": "#474747", "surface-container-highest": "#e2e2e2", "on-secondary-fixed-variant": "#454747", "on-tertiary-container": "#848484", "surface-container": "#eeeeee", "primary-fixed-dim": "#c6c6c6", "secondary-fixed-dim": "#c6c6c7", "tertiary-container": "#1b1b1b", "surface-variant": "#e2e2e2", "on-secondary-fixed": "#1a1c1c", "on-surface-variant": "#4c4546", outline: "#7e7576", "on-tertiary": "#ffffff", "border-strong": "#9ca3af", "surface-subtle": "#f3f4f6", "text-primary": "#000000", "text-disabled": "#9ca3af", "text-muted": "#4b5563", "text-secondary": "#374151", "border-subtle": "#e5e7eb", "surface-muted": "#e5e7eb", "surface-canvas": "#ffffff", "border-dark": "#111827", "surface-dark": "#0A0A0A", "surface-light": "#F4F4F4", "border-sharp": "#E0E0E0"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, spacing: {"space-xs": "0.25rem", "gutter-desktop": "1.5rem", margin: "2rem", "margin-tablet": "1.5rem", "space-md": "1rem", "margin-desktop": "2.5rem", gutter: "1.5rem", "space-lg": "2rem", "space-xl": "4rem", "space-sm": "0.5rem"}, fontFamily: {"body-md": ["Inter"], "label-md": ["Space Grotesk"], "body-sm": ["Inter"], "headline-xl-mobile": ["Space Grotesk"], "currency-display": ["Cairo"], "headline-xl": ["Space Grotesk"], "headline-sm": ["Space Grotesk"], "headline-lg": ["Space Grotesk"], "body-lg": ["Inter"], "headline-md": ["Space Grotesk"], "headline-lg-mobile": ["Space Grotesk"], "label-sm": ["Tajawal"], "label-lg": ["Tajawal"], "code-technical": ["JetBrains Mono"], headline: ["Space Grotesk"], display: ["Space Grotesk"], body: ["Inter"], label: ["Space Grotesk"]}, fontSize: {"label-sm": ["11px", {lineHeight: "14px", fontWeight: "500"}], "body-sm": ["12px", {lineHeight: "16px", fontWeight: "400"}], "label-md": ["12px", {lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "700"}], "label-lg": ["14px", {lineHeight: "20px", fontWeight: "700"}], "headline-sm": ["18px", {lineHeight: "24px", fontWeight: "600"}], "headline-lg": ["40px", {lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "700"}], "headline-xl": ["56px", {lineHeight: "60px", letterSpacing: "-0.03em", fontWeight: "700"}], "headline-md": ["24px", {lineHeight: "28px", fontWeight: "600"}], "headline-lg-mobile": ["28px", {lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700"}], "body-md": ["14px", {lineHeight: "20px", fontWeight: "400"}], "body-lg": ["16px", {lineHeight: "24px", fontWeight: "400"}], "code-technical": ["13px", {lineHeight: "18px", letterSpacing: "0.05em", fontWeight: "500"}], "headline-xl-mobile": ["36px", {lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700"}]}}}}
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    body {
+      font-family: 'Tajawal', sans-serif;
+    }
+    h1, h2, h3, h4, .font-cairo {
+      font-family: 'Cairo', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar (Shared Component) -->
+<div class="relative flex h-auto w-full flex-col bg-gray-50 group/design-root overflow-x-hidden" style="font-family: &quot;Public Sans&quot;, &quot;Noto Sans&quot;, sans-serif;">
+<div class="layout-container flex h-full grow flex-col">
+<div class="px-40 flex flex-1 justify-center py-5">
+<div class="layout-content-container flex flex-col max-w-[960px] flex-1">
+<header class="flex items-center justify-between whitespace-nowrap border-b border-solid border-b-[#eaecf1] px-10 py-3">
+<div class="flex items-center gap-4 text-[#111318]">
+<a href="/" class="flex items-center gap-2">
+<div class="size-4">
+<svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path d="M4 42.4379C4 42.4379 14.0962 36.0744 24 41.1692C35.0664 46.8624 44 42.2078 44 42.2078L44 7.01134C44 7.01134 35.068 11.6577 24.0031 5.96913C14.0971 0.876274 4 7.27094 4 7.27094L4 42.4379Z" fill="currentColor"></path>
+</svg>
+</div>
+<h2 class="text-[#111318] text-lg font-bold leading-tight tracking-[-0.015em]"><span style="color: rgb(11, 28, 48); font-size: 20px; letter-spacing: -0.5px; white-space: normal; background-color: rgb(255, 255, 255);" class="">سوق الأصلي</span></h2>
+</a>
+</div>
+<div class="flex flex-1 justify-end gap-8">
+<div class="flex items-center gap-9">
+<a class="text-[#111318] text-sm font-medium leading-normal hover:text-black" href="/seller_dashboard">لوحة التاجر</a>
+<a class="text-[#111318] text-sm font-medium leading-normal hover:text-black" href="/seller_product_creation">إضافة قطعة</a>
+<a class="text-[#111318] text-sm font-medium leading-normal hover:text-black" href="/listing_page">سوق القطع</a>
+<a class="text-[#111318] text-sm font-medium leading-normal hover:text-black" href="/">الرئيسية</a>
+</div>
+<button onclick="window.location.href='tel:01029988770';" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded h-10 px-4 bg-slate-900 text-gray-50 text-sm font-bold leading-normal tracking-[0.015em]">
+<span class="truncate">دعم التاجر</span>
+</button>
+<div class="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10" data-alt="Authentic profile badge portrait of an Egyptian spare parts shop owner in Cairo, dressed in clean workshop attire with sharp lighting and clean digital interface background." style="background-image: url(&quot;https://lh3.googleusercontent.com/aida-public/AB6AXuAMAIVKteyEsdmnMI1vEmwWsL7WK9JPdMT1jtVLCoSNxM_KABfNPjDU9V8gudp8RYyvGZByRNv-FnNYT-snEKSP7bmXVr0hll88Ssng97Qwd5OC2XE-4sQggSgBCLLQn-BzaGb8r4fiaN2az7g8RobGvJZFmvEbt2nZtmYUkow8zZMT1iBG3PBxPaDAJZKp9aBcrGaPS_zWIIJZissh0w2cR7k8TDiI2FPf4Yp9Zdk&quot;);"></div>
+</div>
+</header>
+<div class="flex flex-wrap gap-2 p-4">
+<a class="text-[#5d6a89] text-base font-medium leading-normal hover:text-black" href="/seller_dashboard">لوحة التحكم</a>
+<span class="text-[#5d6a89] text-base font-medium leading-normal">/</span>
+<a class="text-[#5d6a89] text-base font-medium leading-normal hover:text-black" href="/seller_dashboard">إدارة المخزون</a>
+<span class="text-[#5d6a89] text-base font-medium leading-normal">/</span>
+<span class="text-[#111318] text-base font-medium leading-normal">الإضافة والتحديث الجماعي الذكي</span>
+</div>
+<div class="flex flex-wrap justify-between gap-3 p-4">
+<div class="flex min-w-72 flex-col gap-3">
+<p class="text-[#111318] text-4xl font-black leading-tight tracking-[-0.033em]">الإضافة والاستيراد الجماعي الذكي للقطع</p>
+<p class="text-[#5d6a89] text-base font-normal leading-normal">أضف مئات قطع الغيار والاستيراد في دقائق عبر الإكسل، صور المخزن، أو شحنات الحاويات الكاملة</p>
+</div>
+<button class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded h-10 px-4 bg-[#eaecf1] text-[#111318] text-sm font-bold leading-normal tracking-[0.015em]">
+<span class="truncate">تحميل قالب إكسل المعتمد (.xlsx)</span>
+</button>
+</div>
+<div class="flex flex-wrap gap-4 p-4">
+<div class="flex min-w-[158px] flex-1 flex-col gap-2 rounded p-6 bg-[#eaecf1]">
+<p class="text-[#111318] text-base font-medium leading-normal">القطع الجاهزة للنشر</p>
+<p class="text-[#111318] tracking-light text-2xl font-bold leading-tight">24 قطعة</p>
+</div>
+<div class="flex min-w-[158px] flex-1 flex-col gap-2 rounded p-6 bg-[#eaecf1]">
+<p class="text-[#111318] text-base font-medium leading-normal">قطع تحتاج مراجعة وتسعير</p>
+<p class="text-[#111318] tracking-light text-2xl font-bold leading-tight">3 قطع</p>
+</div>
+<div class="flex min-w-[158px] flex-1 flex-col gap-2 rounded p-6 bg-[#eaecf1]">
+<p class="text-[#111318] text-base font-medium leading-normal">سعة التخزين المتبقية</p>
+<p class="text-[#111318] tracking-light text-2xl font-bold leading-tight">500 قطعة</p>
+</div>
+</div>
+<h2 class="text-[#111318] text-[22px] font-bold leading-tight tracking-[-0.015em] px-4 pb-3 pt-5">1. اختر طريقة الإضافة والاستيراد السريع</h2>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Container -->
+<main class="w-full flex justify-center px-4 md:px-12 lg:px-20 -mt-2 pb-32">
+<div class="w-full max-w-[1180px] space-y-8">
+<!-- Import Methods Grid -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+<!-- Method 1: Excel / CSV Import -->
+<div class="bg-surface-container-lowest border-2 border-primary rounded-xl p-5 shadow-sm relative flex flex-col justify-between hover:shadow-md transition">
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-2xl">table_chart</span>
+</div>
+<span class="text-label-sm bg-secondary-fixed text-on-secondary-container px-2.5 py-1 rounded-full font-bold">
+                الأكثر استخداماً
+              </span>
+</div>
+<div>
+<h3 class="text-headline-sm font-bold text-on-surface">استيراد عبر ملف إكسل (Excel / CSV)</h3>
+<p class="text-body-sm text-outline mt-1 leading-relaxed">
+                ارفع شيت الأسعار ومخزون الورشة دفعة واحدة. يدعم الحقول المعيارية للموديل ورقم الشاسيه والضمان.
+              </p>
+</div>
+<div class="border-2 border-dashed border-outline-variant rounded-lg p-5 text-center bg-surface-container-low hover:bg-surface-container transition cursor-pointer">
+<span class="material-symbols-outlined text-3xl text-secondary mb-1">cloud_upload</span>
+<p class="text-label-md text-on-surface">اسحب ملف الإكسل هنا أو تصفح جهازك</p>
+<p class="text-label-sm text-outline mt-1">يدعم صيغ .xlsx أو .csv حتى 10 ميجابايت</p>
+</div>
+</div>
+<div class="mt-4 pt-4 border-t border-outline-variant flex items-center justify-between">
+<a class="text-label-sm font-bold text-secondary hover:underline flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-base">download</span>
+              تحميل نموذج إكسل معتمد
+            </a>
+<span class="text-label-sm text-outline">جاهز للربط الفوري</span>
+</div>
+</div>
+<!-- Method 2: Smart Camera / WhatsApp Batch -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm relative flex flex-col justify-between hover:border-primary transition">
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-secondary-container">
+<span class="material-symbols-outlined text-2xl">photo_library</span>
+</div>
+<span class="text-label-sm bg-tertiary-fixed text-on-tertiary-fixed font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">auto_awesome</span>
+                ذكاء اصطناعي
+              </span>
+</div>
+<div>
+<h3 class="text-headline-sm font-bold text-on-surface">المسح الجماعي لصور المخزن والواتساب</h3>
+<p class="text-body-sm text-outline mt-1 leading-relaxed">
+                ارفع من 20 إلى 50 صورة لأجزاء المحركات والفتيس والأبواب؛ يتعرف الذكاء الاصطناعي على نوع القطعة ويستخرج مواصفاتها.
+              </p>
+</div>
+<div class="border-2 border-dashed border-outline-variant rounded-lg p-5 text-center bg-surface-container-low hover:bg-surface-container transition cursor-pointer">
+<span class="material-symbols-outlined text-3xl text-secondary-container mb-1">add_a_photo</span>
+<p class="text-label-md text-on-surface">رفع حزمة صور من الكاميرا أو ألبوم الواتساب</p>
+<p class="text-label-sm text-outline mt-1">توليد المسودات وتصنيف الموديلات تلقائياً</p>
+</div>
+</div>
+<div class="mt-4 pt-4 border-t border-outline-variant flex items-center justify-between">
+<span class="text-label-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-base">check_circle</span>
+              يدعم فحص الأفياش والباركود
+            </span>
+<button class="text-label-sm font-bold text-on-surface hover:text-secondary">بدء المسح</button>
+</div>
+</div>
+<!-- Method 3: Container / Full Shipment Pack -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm relative flex flex-col justify-between hover:border-primary transition">
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-2xl">conveyor_belt</span>
+</div>
+<span class="text-label-sm bg-surface-container-highest text-on-surface-variant font-bold px-2 py-0.5 rounded-full">
+                شحنات كاملة
+              </span>
+</div>
+<div>
+<h3 class="text-headline-sm font-bold text-on-surface">استيراد باقة حاوية استيراد كاملة</h3>
+<p class="text-body-sm text-outline mt-1 leading-relaxed">
+                اختر نوع الحاوية الواردة (مثل: أنصاف تويوتا 2015-2020 أو واجهات كوري) لإدراج 30-50 قطعة بنقرة واحدة لتسعيرها.
+              </p>
+</div>
+<div class="space-y-2">
+<label class="text-label-sm font-bold text-on-surface block">اختر نوع الحاوية الجاهزة:</label>
+<select class="w-full bg-surface-container-low border border-outline-variant rounded-lg text-body-sm px-3 py-2 text-on-surface focus:ring-1 focus:ring-primary">
+<option>شحنة واجهات وأنصاف هيونداي/كيا وارد كوريا (45 قطعة)</option>
+<option>حاوية محركات وفتيس ياباني تويوتا/نيسان (32 قطعة)</option>
+<option>شحنة عفشة وديناموهات ألماني مرسيدس/بي إم (28 قطعة)</option>
+</select>
+</div>
+</div>
+<div class="mt-4 pt-4 border-t border-outline-variant flex items-center justify-between">
+<span class="text-label-sm text-outline">توفير 80% من وقت الإدخال</span>
+<button class="bg-primary text-on-primary text-label-sm font-bold px-3 py-1.5 rounded hover:bg-opacity-90">
+              إدراج الباقة للتسعير
+            </button>
+</div>
+</div>
+</section>
+<!-- Section Header & Smart Bulk Action Bar -->
+<section class="space-y-4">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<div class="flex items-center gap-2">
+<span class="bg-primary text-on-primary font-cairo font-bold text-label-sm rounded-full w-6 h-6 flex items-center justify-center">2</span>
+<h2 class="text-headline-md font-bold text-on-surface">مراجعة وتعديل الأسعار الجماعي (Staging Grid)</h2>
+</div>
+<p class="text-body-sm text-outline mt-1">
+              تم تحميل 27 قطعة من دفعة الحرفيين اليوم. تحقق من الأسعار وصور الفحص وفترة الضمان قبل إطلاقها للسوق.
+            </p>
+</div>
+<!-- Quick Action Buttons -->
+<div class="flex flex-wrap items-center gap-2">
+<button class="flex items-center gap-1.5 px-3 py-2 bg-error-container text-on-error-container rounded-lg text-label-sm font-bold hover:opacity-90 transition">
+<span class="material-symbols-outlined text-base">rule</span>
+              فحص النواقص والأخطاء تلقائياً (3 ملاحظات)
+            </button>
+<div class="flex items-center bg-surface-container-high rounded-lg p-1 border border-outline-variant">
+<button class="px-2.5 py-1 text-label-sm font-bold bg-surface-container-lowest rounded shadow-xs text-on-surface">الكل (27)</button>
+<button class="px-2.5 py-1 text-label-sm text-outline hover:text-on-surface">تحتاج تسعير (3)</button>
+<button class="px-2.5 py-1 text-label-sm text-outline hover:text-on-surface">مكتملة الفحص (24)</button>
+</div>
+</div>
+</div>
+<!-- Bulk Adjustment Tool strip -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+<div class="flex flex-wrap items-center gap-3">
+<span class="text-label-md font-bold text-on-surface flex items-center gap-1">
+<span class="material-symbols-outlined text-lg text-secondary">tune</span>
+              تعديل أسعار المجموعة:
+            </span>
+<div class="flex items-center gap-2">
+<select class="text-body-sm bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-1.5 text-on-surface">
+<option>تطبيق هامش ربح (+)</option>
+<option>تطبيق خصم سوق الحرفيين (-)</option>
+</select>
+<div class="flex items-center bg-surface-container-lowest border border-outline-variant rounded overflow-hidden">
+<input class="w-16 px-2 py-1 text-center text-body-sm border-none focus:ring-0" type="number" value="10">
+<span class="bg-surface-container px-2 py-1 text-label-sm text-outline">%</span>
+</div>
+<button class="bg-primary text-on-primary text-label-sm font-bold px-3 py-1.5 rounded hover:bg-slate-800">
+                تطبيق على المحدد
+              </button>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-label-sm text-outline">تعيين الضمان الموحد:</span>
+<button class="px-3 py-1 text-label-sm border border-outline-variant bg-surface-container-lowest rounded hover:bg-surface-container">
+              14 يوم استرجاع
+            </button>
+<button class="px-3 py-1 text-label-sm border border-outline-variant bg-surface-container-lowest rounded font-bold text-secondary hover:bg-surface-container">
+              30 يوم تجربة وضمان
+            </button>
+</div>
+</div>
+<!-- Staging Data Table -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+<div class="overflow-x-auto">
+<table class="w-full text-right border-collapse">
+<thead>
+<tr class="bg-surface-container-high/60 border-b border-outline-variant text-on-surface text-label-md">
+<th class="p-3 w-10">
+<input checked="" class="rounded border-outline text-primary focus:ring-0" type="checkbox">
+</th>
+<th class="p-3 font-bold">صورة الفحص</th>
+<th class="p-3 font-bold">الماركة والموديل وسنة الصنع</th>
+<th class="p-3 font-bold">اسم القطعة الدارج والحالة</th>
+<th class="p-3 font-bold">المصدر / المستودع</th>
+<th class="p-3 font-bold">السعر النهائي (ج.م)</th>
+<th class="p-3 font-bold">مدة الضمان</th>
+<th class="p-3 font-bold text-center">حالة الفحص</th>
+<th class="p-3 font-bold text-center">إجراءات</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/50 text-body-sm text-on-surface">
+<!-- Row 1: Ready item -->
+<tr class="hover:bg-surface-container-low transition">
+<td class="p-3">
+<input checked="" class="rounded border-outline text-primary focus:ring-0" type="checkbox">
+</td>
+<td class="p-3">
+<div class="relative w-14 h-14 rounded-lg overflow-hidden border border-outline-variant bg-surface-container">
+<div class="w-full h-full bg-cover bg-center" data-alt="High quality close up photography of a Toyota Corolla gearbox transmission assembly unit in a bright modern workshop, isolated crisp lighting with visible parts tags." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCH1NB1XAQGDVvQe7BmM0C7-PoFKaITLw6Mf1EAJwA1QPBDTSpJifUnNuWU0cQCqaOF9hAI7b4EDkM28a56rYKRExfM5cpNtp5dCo8gtO37QoVzDDpnf4tv1Sig2TkY2icct0Znr0XxWI_1DmeoOJu-0wC17rIB5ViiWnGtQgzSWK31ClqmDziwhXvbgyY-P75fpS7gLO6aDnS4ACpIqOe7VPW10JQfMNvH2HDCAsc');"></div>
+<span class="absolute bottom-0 right-0 bg-primary/80 text-on-primary text-[9px] px-1 font-bold">3 صور</span>
+</div>
+</td>
+<td class="p-3">
+<div class="font-cairo font-bold text-on-surface">تويوتا كورولا (Toyota Corolla)</div>
+<div class="text-label-sm text-outline">موديلات 2016 - 2020 | محرك 1600cc</div>
+</td>
+<td class="p-3">
+<span class="font-bold text-on-surface">فتيس أوتوماتيك CVT كامل بالحساسات</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="text-[11px] bg-surface-container px-2 py-0.5 rounded text-on-surface-variant font-medium">استيراد اليابان</span>
+<span class="text-[11px] text-tertiary-fixed-dim bg-tertiary-container px-2 py-0.5 rounded font-bold">حالة ممتازة فابريكا</span>
+</div>
+</td>
+<td class="p-3">
+<div class="text-label-sm font-medium">مخزن صقر قريش - بلوك 4</div>
+<div class="text-label-sm text-outline">حاوية رقم #JP-994</div>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1">
+<input class="w-24 text-currency-display font-cairo font-bold bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-primary focus:ring-1 focus:ring-primary" type="text" value="18,500">
+<span class="text-label-sm font-bold text-outline">ج.م</span>
+</div>
+<span class="text-label-sm text-tertiary-container text-emerald-700">متوسط السوق: 19,000 ج.م</span>
+</td>
+<td class="p-3">
+<select class="bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-label-sm font-bold">
+<option selected="">30 يوم تجربة واسترجاع</option>
+<option>14 يوم استرجاع</option>
+<option>بدون ضمان (تصريف)</option>
+</select>
+</td>
+<td class="p-3 text-center">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-label-sm font-bold">
+<span class="material-symbols-outlined text-sm">verified</span>
+                      جاهز للنشر
+                    </span>
+</td>
+<td class="p-3 text-center">
+<div class="flex items-center justify-center gap-1">
+<button class="p-1 text-outline hover:text-primary" title="تعديل"><span class="material-symbols-outlined text-lg">edit_note</span></button>
+<button class="p-1 text-outline hover:text-error" title="حذف"><span class="material-symbols-outlined text-lg">delete</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Needs Attention / Missing Price -->
+<tr class="bg-amber-50/50 hover:bg-amber-50 transition border-r-4 border-r-amber-500">
+<td class="p-3">
+<input checked="" class="rounded border-outline text-primary focus:ring-0" type="checkbox">
+</td>
+<td class="p-3">
+<div class="relative w-14 h-14 rounded-lg overflow-hidden border border-outline-variant bg-surface-container">
+<div class="w-full h-full bg-cover bg-center" data-alt="Clear detailed automotive alternator part for Hyundai Elantra resting on a clean metallic workbench with warm automotive workshop lighting." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDbnHg_lih8lVIUGFMjpJJXmIJeu3d4XWrDOcucGl_wsjtDFxFFsgl6mhY-1epZ_S46rUAFulDBHnJmojb9vugoH6uQzrKpT9rY5A7Gypk8c6f6FE660h-ih_q3P-b_aibFCX5k8d33QCP3X3CLpF0fr7ccqtMQMMP-VNMjiZJK0Wbe4qMpPg7IQdvfp4yeod9DvgsUjQUS2bO_9osdXLxtVCL9Fncws0Lxcq6GKQU');"></div>
+<span class="absolute bottom-0 right-0 bg-primary/80 text-on-primary text-[9px] px-1 font-bold">صورة 1</span>
+</div>
+</td>
+<td class="p-3">
+<div class="font-cairo font-bold text-on-surface">هيونداي إلنترا MD (Hyundai)</div>
+<div class="text-label-sm text-outline">موديلات 2012 - 2016</div>
+</td>
+<td class="p-3">
+<span class="font-bold text-on-surface">دينامو شحن أصلي كوري بالفيشة والشداد</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="text-[11px] bg-surface-container px-2 py-0.5 rounded text-on-surface-variant font-medium">استيراد كوري</span>
+<span class="text-[11px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">فحص فيشة مطلوب</span>
+</div>
+</td>
+<td class="p-3">
+<div class="text-label-sm font-medium">مخزن الحرفيين - ورشة 12</div>
+<div class="text-label-sm text-outline">مسح كاميرا واتساب</div>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1">
+<input class="w-24 text-currency-display font-cairo font-bold bg-white border-2 border-amber-500 rounded px-2 py-1 text-on-surface focus:ring-1 focus:ring-amber-500" placeholder="أدخل السعر" type="text">
+<span class="text-label-sm font-bold text-outline">ج.م</span>
+</div>
+<span class="text-label-sm text-amber-700 font-bold">مطلوب تحديد السعر للبيع</span>
+</td>
+<td class="p-3">
+<select class="bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-label-sm font-bold">
+<option>30 يوم تجربة واسترجاع</option>
+<option selected="">14 يوم استرجاع</option>
+</select>
+</td>
+<td class="p-3 text-center">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-label-sm font-bold">
+<span class="material-symbols-outlined text-sm">warning</span>
+                      نقص التسعير
+                    </span>
+</td>
+<td class="p-3 text-center">
+<div class="flex items-center justify-center gap-1">
+<button class="p-1 text-outline hover:text-primary"><span class="material-symbols-outlined text-lg">edit_note</span></button>
+<button class="p-1 text-outline hover:text-error"><span class="material-symbols-outlined text-lg">delete</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Ready Item -->
+<tr class="hover:bg-surface-container-low transition">
+<td class="p-3">
+<input checked="" class="rounded border-outline text-primary focus:ring-0" type="checkbox">
+</td>
+<td class="p-3">
+<div class="relative w-14 h-14 rounded-lg border border-outline-variant overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center" data-alt="Clean front bumper assembly and LED headlights for Kia Sportage spare part with flawless reflections inside a bright modern Cairo auto warehouse." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBij0cbOeGi96ZshsrB5jYPdPcS7NcfL7zG3rfr8d2DLhAegBWWN_rwbYreuc5nLKHDkCeeJlarGC7ugZ-7v_Joa-w0qndq8qefFxx_l-fzU8Ka5q-XHYFzOAFaNn-EDPq4cLLgA9g-xAZjYToosyQ_DmzA6BD9ypHCwg6f43EezMW_-BseFdOOtuDoRzglg9AvFF2Q5AEcjrmnz5QoSTpHe8AqnKQKvAR73-pEqQg');"></div>
+<span class="absolute bottom-0 right-0 bg-primary/80 text-on-primary text-[9px] px-1 font-bold">4 صور</span>
+</div>
+</td>
+<td class="p-3">
+<div class="font-cairo font-bold text-on-surface">كيا سبورتاج (Kia Sportage)</div>
+<div class="text-label-sm text-outline">موديلات 2017 - 2021</div>
+</td>
+<td class="p-3">
+<span class="font-bold text-on-surface">واجهة كاملة إكصدام مع شبك وفوانيس ليد أصلية</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="text-[11px] bg-surface-container px-2 py-0.5 rounded text-on-surface-variant font-medium">نصف أمامي كامل</span>
+<span class="text-[11px] text-tertiary-fixed-dim bg-tertiary-container px-2 py-0.5 rounded font-bold">حالة الزيرو بدون رش</span>
+</div>
+</td>
+<td class="p-3">
+<div class="text-label-sm font-medium">مستودع السويس البحري</div>
+<div class="text-label-sm text-outline">شحنة مجمعة #KR-102</div>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1">
+<input class="w-24 text-currency-display font-cairo font-bold bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-primary focus:ring-1 focus:ring-primary" type="text" value="26,000">
+<span class="text-label-sm font-bold text-outline">ج.م</span>
+</div>
+<span class="text-label-sm text-outline">سعر مناسب ومطلوب</span>
+</td>
+<td class="p-3">
+<select class="bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-label-sm font-bold">
+<option selected="">30 يوم تجربة واسترجاع</option>
+<option>14 يوم استرجاع</option>
+</select>
+</td>
+<td class="p-3 text-center">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-label-sm font-bold">
+<span class="material-symbols-outlined text-sm">verified</span>
+                      جاهز للنشر
+                    </span>
+</td>
+<td class="p-3 text-center">
+<div class="flex items-center justify-center gap-1">
+<button class="p-1 text-outline hover:text-primary"><span class="material-symbols-outlined text-lg">edit_note</span></button>
+<button class="p-1 text-outline hover:text-error"><span class="material-symbols-outlined text-lg">delete</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Ready item -->
+<tr class="hover:bg-surface-container-low transition">
+<td class="p-3">
+<input checked="" class="rounded border-outline text-primary focus:ring-0" type="checkbox">
+</td>
+<td class="p-3">
+<div class="relative w-14 h-14 rounded-lg border border-outline-variant overflow-hidden bg-surface-container">
+<div class="w-full h-full bg-cover bg-center" data-alt="High grade brake calipers and suspension struts auto components clean studio lighting against metallic industrial garage shelving." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBVRWp4WNr9EriXILKh1Rx-I_sWIE0W9Ktp6sJBNzo5pNnTvd8y5kDc20rNRwLtIeWFgLGeGjtbHYOLi0rYbfHfTTvfzUmjHcbhUgoxjw8A4Z52gJMT8u01ChJKDHs0S-p4F7W_SGSE0y7l-6vFpFL5Rv0CP4Merk-uSTtC5zedD9uIW6RPNtBUh8d4De4KSsOadIN1Ob8QatM5JJ1MJCUuWYA5Wxp8vLR1xkDNKGE');"></div>
+<span class="absolute bottom-0 right-0 bg-primary/80 text-on-primary text-[9px] px-1 font-bold">2 صورة</span>
+</div>
+</td>
+<td class="p-3">
+<div class="font-cairo font-bold text-on-surface">ميتسوبيشي لانسر شارك (Lancer EX)</div>
+<div class="text-label-sm text-outline">موديلات 2008 - 2017</div>
+</td>
+<td class="p-3">
+<span class="font-bold text-on-surface">طقم دناجل ومساعدين خلفي كامل بالطنابير</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="text-[11px] bg-surface-container px-2 py-0.5 rounded text-on-surface-variant font-medium">استيراد تايوان/خليجي</span>
+<span class="text-[11px] text-tertiary-fixed-dim bg-tertiary-container px-2 py-0.5 rounded font-bold">مفحوصة بالكامل</span>
+</div>
+</td>
+<td class="p-3">
+<div class="text-label-sm font-medium">مخزن الحرفيين - ورشة 4</div>
+<div class="text-label-sm text-outline">شيت إكسل دفعة #3</div>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1">
+<input class="w-24 text-currency-display font-cairo font-bold bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-primary focus:ring-1 focus:ring-primary" type="text" value="7,800">
+<span class="text-label-sm font-bold text-outline">ج.م</span>
+</div>
+<span class="text-label-sm text-tertiary-container text-emerald-700">شامل التركيب الاختياري</span>
+</td>
+<td class="p-3">
+<select class="bg-surface-container-low border border-outline-variant rounded px-2 py-1 text-label-sm font-bold">
+<option>30 يوم تجربة واسترجاع</option>
+<option selected="">14 يوم استرجاع</option>
+</select>
+</td>
+<td class="p-3 text-center">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-label-sm font-bold">
+<span class="material-symbols-outlined text-sm">verified</span>
+                      جاهز للنشر
+                    </span>
+</td>
+<td class="p-3 text-center">
+<div class="flex items-center justify-center gap-1">
+<button class="p-1 text-outline hover:text-primary"><span class="material-symbols-outlined text-lg">edit_note</span></button>
+<button class="p-1 text-outline hover:text-error"><span class="material-symbols-outlined text-lg">delete</span></button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer Pagination / Info -->
+<div class="bg-surface-container-low px-4 py-3 border-t border-outline-variant flex flex-wrap items-center justify-between text-label-sm text-outline">
+<div class="flex items-center gap-3">
+<span class="">عرض 4 من أصل 27 قطعة مستوردة</span>
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span class="text-secondary font-bold">تم تحديد 4 قطع للتعديل الجماعي</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container disabled:opacity-50">السابق</button>
+<button class="px-3 py-1 rounded bg-primary text-on-primary font-bold">1</button>
+<button class="px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container">2</button>
+<button class="px-2.5 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container">التالي</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Merchant Guidelines & Live Sync Card -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex items-start gap-4">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-2xl">verified_user</span>
+</div>
+<div>
+<h4 class="text-headline-sm font-bold text-on-surface mb-1">ضمان سوق الأصلي وراحة التاجر</h4>
+<p class="text-body-sm text-outline leading-relaxed">
+              عند نشر قطعك بضمان 14 أو 30 يوماً، يتم تصنيف متجرك كـ <strong>"تاجر موثوق"</strong> وتظهر قطعك كأولوية في نتائج بحث الورش الحرفية وصقر قريش والدلتا.
+            </p>
+</div>
+</div>
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 flex items-start gap-4">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-2xl">sync_saved_locally</span>
+</div>
+<div>
+<h4 class="text-headline-sm font-bold text-on-surface mb-1">المزامنة مع متجرك الفعلي</h4>
+<p class="text-body-sm text-outline leading-relaxed">
+              يمكنك ربط كود الباركود الداخلي للورشة؛ عند بيع أي قطعة من المحل، يتم تحديث الكمية أوتوماتيكياً في المنصة لمنع الازدواجية.
+            </p>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Sticky Bottom Control & Publishing Bar -->
+<footer class="fixed bottom-0 inset-x-0 bg-surface-container-lowest border-t-2 border-outline-variant shadow-2xl z-50 py-3.5 px-4 md:px-12 lg:px-20">
+<div class="max-w-[1180px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+<!-- Summary status with Badge -->
+<div class="flex items-center gap-3 w-full sm:w-auto">
+<div class="w-11 h-11 rounded-lg bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed shrink-0">
+<span class="material-symbols-outlined text-2xl">rocket_launch</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-cairo font-black text-body-lg text-on-surface">جاهز لنشر 24 قطعة جديدة</span>
+<span class="bg-emerald-100 text-emerald-800 text-label-sm font-bold px-2 py-0.5 rounded">مراجعة مكتملة</span>
+</div>
+<p class="text-label-sm text-outline">
+            سيتم عرضها فوراً للمشترين والحرفيين في القاهرة الكبرى وجميع المحافظات
+          </p>
+</div>
+</div>
+<!-- Action Buttons Group -->
+<div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+<button class="px-4 py-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface text-label-md font-bold hover:bg-surface-container transition flex items-center gap-1.5">
+<span class="material-symbols-outlined text-lg">save</span>
+          حفظ كمسودة في المخزن
+        </button>
+<button class="px-6 py-2.5 rounded bg-primary text-on-primary text-label-md font-bold hover:bg-slate-800 transition shadow-md flex items-center gap-2">
+<span class="">نشر جميع القطع في السوق فوراً</span>
+<span class="material-symbols-outlined text-lg">arrow_back</span>
+</button>
+</div>
+</div>
+</footer>
+
+
+</body></html>
