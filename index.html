@@ -90,7 +90,7 @@
 <span class="font-headline-sm text-headline-sm font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
 <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-medium text-xs inline-flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>دقة مطابقة 100%</span>
 </div>
-<form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" onsubmit="event.preventDefault(); window.location.href='/listing_page';">
+<form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" action="/listing_page" method="GET">
 <!-- Car Make -->
 <div>
 <label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
@@ -98,17 +98,14 @@
               ماركة السيارة
             </label>
 <div class="relative">
-<select class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
+<select name="make" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
+<option value="toyota" selected="">تويوتا (Toyota)</option>
+<option value="mercedes">مرسيدس (Mercedes-Benz)</option>
 <option value="hyundai">هيونداي (Hyundai)</option>
 <option value="kia">كيا (Kia)</option>
-<option selected="" value="toyota">تويوتا (Toyota)</option>
-<option value="nissan">نيسان (Nissan)</option>
-<option value="mitsubishi">ميتسوبيشي (Mitsubishi)</option>
-<option value="mercedes">مرسيدس (Mercedes-Benz)</option>
 <option value="bmw">بي إم دابليو (BMW)</option>
-<option value="renault">رينو (Renault)</option>
+<option value="nissan">نيسان (Nissan)</option>
 </select>
-
 </div>
 </div>
 <!-- Car Model -->
@@ -118,16 +115,14 @@
               الموديل
             </label>
 <div class="relative">
-<select class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option selected="" value="corolla">كورولا (Corolla - جمل / مسطرة / عيون)</option>
+<select name="model" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
+<option selected="" value="corolla">كورولا (Corolla)</option>
+<option value="c180">C-Class / E-Class</option>
+<option value="elantra">إلنترا (Elantra)</option>
 <option value="yaris">ياريس (Yaris)</option>
-<option value="elantra">إلنترا (MD / HD / AD)</option>
-<option value="cerato">سيراتو (Koup / Forte)</option>
-<option value="sunny">صني (N16 / N17)</option>
-<option value="lancer">لانسر (بومة / شارك)</option>
-<option value="c180">C180 (W204 / W205)</option>
+<option value="cerato">سيراتو (Cerato)</option>
+<option value="sunny">صني (Sunny)</option>
 </select>
-
 </div>
 </div>
 <!-- Manufacturing Year -->
@@ -137,23 +132,14 @@
               سنة الصنع
             </label>
 <div class="relative">
-<select class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="2024">2024</option>
-<option value="2023">2023</option>
-<option value="2022">2022</option>
-<option value="2021">2021</option>
+<select name="year" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
 <option value="2020">2020</option>
-<option value="2019">2019</option>
 <option value="2018">2018</option>
-<option value="2017">2017</option>
 <option selected="" value="2016">2016</option>
 <option value="2015">2015</option>
 <option value="2014">2014</option>
-<option value="2013">2013</option>
 <option value="2012">2012</option>
-<option value="2010">2010</option>
 </select>
-
 </div>
 </div>
 <!-- Part Name (Egyptian Yard Terminology) -->
@@ -163,23 +149,19 @@
               القطعة المطلوبة
             </label>
 <div class="relative">
-<select class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="steering_rack">اسكترا (علبة دركسيون كهرباء/زيت)</option>
-<option value="cv_axle">كبالن (داخلي / خارجي)</option>
-<option value="control_arm">مقصات وجلب أصلي</option>
-<option selected="" value="ac_compressor">كباس تكييف استيراد (ياباني/كوري)</option>
-<option value="gearbox">فتيس أوتوماتيك كامل</option>
-<option value="struts">مساعدين وبطاحات</option>
-<option value="throttle">بوابة مانفولد وحساسات</option>
-<option value="alternator">دينامو شحن أصلي</option>
-<option value="headlights">فوانيس ليد / زينون أصلي خلع</option>
+<select name="q" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
+<option value="اسكترا" selected="">اسكترا (علبة دركسيون كهرباء/زيت)</option>
+<option value="كباس">كباس تكييف استيراد (ياباني/كوري/ألماني)</option>
+<option value="فتيس">فتيس أوتوماتيك كامل</option>
+<option value="فوانيس">فوانيس ليد / زينون أصلي خلع</option>
+<option value="مساعدين">مساعدين وبطاحات</option>
+<option value="كبالن">كبالن وطنابير</option>
 </select>
-
 </div>
 </div>
 <!-- Full Width Submit CTA -->
 <div class="col-span-1 sm:grid-cols-2 lg:col-span-4 mt-2">
-<button class="w-full h-12 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-98 transition-all duration-150" type="submit"><span class="material-symbols-outlined" data-icon="search_check">search_check</span><span class="">ابحث عن القطع المتاحة بالضمان الآن</span></button>
+<button class="w-full h-12 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-98 transition-all duration-150 cursor-pointer" type="submit"><span class="material-symbols-outlined" data-icon="search_check">search_check</span><span class="">ابحث عن القطع المتاحة بالضمان الآن</span></button>
 </div>
 </form>
 <!-- Quick Tags -->

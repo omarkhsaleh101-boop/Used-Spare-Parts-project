@@ -39,16 +39,32 @@
 <div class="flex flex-col p-4 gap-6 overflow-y-auto">
 <!-- Brand & Merchant Identity -->
 <div class="flex items-center gap-3 pb-4 border-b border-outline-variant">
-<div class="w-12 h-12 rounded-lg bg-primary-container text-white flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 border border-outline-variant">
-          ف
-        </div>
+<a href="/" class="w-12 h-12 rounded-lg bg-primary-container text-white flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 border border-outline-variant hover:opacity-90">
+  ف
+</a>
 <div class="flex flex-col min-w-0">
-<span class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">مركز الفرسان للاستيراد</span>
+<a href="/" class="font-headline-sm text-headline-sm font-bold text-on-surface truncate hover:text-secondary">مركز الفرسان للاستيراد</a>
 <span class="font-body-sm text-body-sm text-on-surface-variant truncate">الحرفيين - بلوك 9 | تاجر معتمد</span>
 </div>
 </div>
-<!-- Quick Inventory CTA Button -->
-<button onclick="window.location.href='/seller_product_creation';" class="w-full bg-primary-container text-white hover:bg-surface-dark font-label-lg text-label-lg py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 shadow-sm"><span class="material-symbols-outlined text-[20px]">add_circle</span><span class="">إضافة قطعة جديدة</span></button>
+<!-- Quick Inventory CTA with Dropdown -->
+<div class="relative w-full" id="sidebar-add-container">
+<button onclick="const menu = document.getElementById('sidebar-dropdown-menu'); menu.classList.toggle('hidden');" class="w-full bg-primary-container text-white hover:bg-surface-dark font-label-lg text-label-lg py-3 px-4 rounded-lg flex items-center justify-between gap-2 transition-all duration-150 active:scale-95 shadow-sm cursor-pointer">
+<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[20px]">add_circle</span><span>إضافة قطعة جديدة</span></span>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+<div id="sidebar-dropdown-menu" class="hidden absolute top-full right-0 mt-2 w-full rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
+<a href="/seller_product_creation" class="flex items-start gap-2.5 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">add_box</span></div>
+<div class="flex flex-col min-w-0"><span class="font-bold text-on-surface text-xs">إضافة قطعة فردية</span><span class="text-[10px] text-on-surface-variant mt-0.5">تسجيل قطعة واحدة بالتفاصيل</span></div>
+</a>
+<a href="/seller_product_import" class="flex items-start gap-2.5 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">upload_file</span></div>
+<div class="flex flex-col min-w-0"><span class="font-bold text-on-surface text-xs">إضافة وتحديث جماعي</span><span class="text-[10px] text-on-surface-variant mt-0.5">رفع شيت إكسل للمخزن</span></div>
+</a>
+</div>
+</div>
+
 <!-- Primary Navigation Links -->
 <nav aria-label="قائمة لوحة التحكم" class="flex flex-col gap-1.5">
 <!-- Tab 1: لوحة التاجر (Active State as mapped to Seller Dashboard) -->
@@ -119,14 +135,46 @@
 </div>
 <!-- Global Header Actions -->
 <div class="flex items-center gap-2.5 mr-auto">
+<!-- WhatsApp Quick Link -->
+<a class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="https://wa.me/" target="_blank">
+<span class="material-symbols-outlined text-green-600 text-[20px]">chat</span>
+<span class="">واتساب المبيعات</span>
+</a>
+<!-- Store Link -->
 <a class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="/">
 <span class="material-symbols-outlined text-[20px]">storefront</span>
 <span class="">المتجر</span>
 </a>
-<!-- Bulk Price Update Action -->
-<button onclick="window.location.href='/seller_product_import';" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold transition-all duration-150 active:scale-95"><span class="material-symbols-outlined text-[20px]">price_change</span><span class="">تحديث جماعي للأسعار</span></button>
-<!-- Primary Add Part Action -->
-<button onclick="window.location.href='/seller_product_creation';" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95"><span class="material-symbols-outlined text-[20px]">add_box</span><span class="">إضافة قطعة للبيع</span></button>
+
+<!-- Primary Add Part Action with Dropdown -->
+<div class="relative inline-block text-right" id="add-part-dropdown-container">
+<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95 cursor-pointer">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span class="">إضافة قطعة للبيع</span>
+<span class="material-symbols-outlined text-[18px] transition-transform">expand_more</span>
+</button>
+<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-72 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
+<a href="/seller_product_creation" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">add_box</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-on-surface text-sm">إضافة قطعة فردية</span>
+<span class="text-xs text-on-surface-variant mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة ورقم القطعة والصور</span>
+</div>
+</a>
+<a href="/seller_product_import" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">upload_file</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-on-surface text-sm">إضافة وتحديث جماعي للقطع</span>
+<span class="text-xs text-on-surface-variant mt-0.5">رفع شيت إكسل، تحديث قوائم الأسعار</span>
+</div>
+</a>
+</div>
+</div>
+
 <!-- Notification Bell -->
 <button aria-label="الإشعارات" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low">
 <span class="material-symbols-outlined">notifications</span>
@@ -147,8 +195,8 @@
 <div>
 <span class="font-label-md text-label-md text-on-surface-variant block">القطع المعروضة بالمخزن</span>
 <div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-on-surface font-extrabold">142</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">قطعة مفحوصة</span>
+<span class="font-currency-display text-currency-display text-on-surface font-extrabold" id="kpi-total-parts">--</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">قطعة مسجلة</span>
 </div>
 </div>
 <div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary-container">
@@ -156,22 +204,27 @@
 </div>
 </div>
 <div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-tertiary-container font-bold">
-<span class="material-symbols-outlined text-[16px]">update</span>
-<span class="">تم تحديث 8 قطع جديدة اليوم</span>
+<span class="material-symbols-outlined text-[16px] text-emerald-600">verified</span>
+<span>متزامن مع قاعدة بيانات Firebase</span>
 </div>
 </div>
-<!-- KPI 2: Pending Inquiries & WhatsApp Requests -->
+<!-- KPI 2: Pending Approval Listings -->
 <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
 <div class="flex items-start justify-between">
 <div>
-<span class="font-label-md text-label-md text-on-surface-variant block">طلبات التسعير والواتساب</span>
+<span class="font-label-md text-label-md text-amber-700 block font-bold">قطع قيد المراجعة (Pending)</span>
 <div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-secondary font-extrabold">18</span>
-<span class="font-label-sm text-label-sm text-secondary font-bold">طلب معلق</span>
+<span class="font-currency-display text-currency-display text-amber-600 font-extrabold" id="kpi-pending-parts">0</span>
+<span class="font-label-sm text-label-sm text-amber-700 font-bold">تتطلب اعتمادك</span>
 </div>
 </div>
-<div class="w-10 h-10 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary">
-<span class="material-symbols-outlined text-[22px]">mark_chat_unread</span>
+<div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center text-amber-700">
+<span class="material-symbols-outlined text-[22px]">pending_actions</span>
+</div>
+</div>
+<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-amber-800">
+<span class="material-symbols-outlined text-[16px]">info</span>
+<span>واردة من الاستيراد الجماعي أو الفردي</span>
 </div>
 </div>
 <div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-surface-variant">
@@ -252,42 +305,64 @@
 </div>
 </div>
 <!-- Search and Dynamic Filters -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
-<!-- Text Search Input -->
-<div class="lg:col-span-2 relative">
-<span class="material-symbols-outlined absolute right-3 top-3 text-outline text-[20px]">search</span>
-<input class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو رقم الشاسيه..." type="text">
-</div>
-<!-- Car Make Filter -->
-<div>
-<select class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
-<option value="">جميع الشركات (مرسيدس، تويوتا، هيونداي...)</option>
-<option value="toyota">تويوتا - Toyota</option>
-<option value="mercedes">مرسيدس بنز - Mercedes</option>
-<option value="hyundai">هيونداي - Hyundai</option>
-<option value="bmw">بي إم دبليو - BMW</option>
-<option value="kia">كيا - KIA</option>
-</select>
-</div>
-<!-- Category Filter -->
-<div>
-<select class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
-<option value="">كل التصنيفات (ميكانيكا، عفشة، إلكترونيات...)</option>
-<option value="engine">مواتير وكباسات تكييف</option>
-<option value="transmission">فتايس وجيربوكس</option>
-<option value="steering">اسكترا وعفشة أمامية</option>
-<option value="body">فوانيس وكبائن صاج</option>
-</select>
-</div>
-<!-- Origin Yard / Import Type Filter -->
-<div>
-<select class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
-<option value="">نوع الاستيراد والحالة</option>
-<option value="japan">وارد اليابان (عداد قليل)</option>
-<option value="europe">وارد ألمانيا وأوروبا</option>
-<option value="tawkeel">خلع توكيل محلي معتمد</option>
-</select>
-</div>
+<div class="space-y-3 pt-2">
+  <!-- Status Filter Tabs -->
+  <div class="flex flex-wrap items-center gap-2 border-b border-outline-variant pb-2">
+    <button type="button" data-status-filter="all" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white transition-colors cursor-pointer">
+      جميع القطع (<span id="tab-count-all">0</span>)
+    </button>
+    <button type="button" data-status-filter="pending" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
+      <span class="material-symbols-outlined text-[15px]">pending</span>
+      قيد المراجعة - يتطلب اعتمادك (<span id="tab-count-pending">0</span>)
+    </button>
+    <button type="button" data-status-filter="approved" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer">
+      <span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
+      معتمد للبيع في السوق (<span id="tab-count-approved">0</span>)
+    </button>
+    <button type="button" data-status-filter="unavailable" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
+      غير متوفر / محجوز (<span id="tab-count-unavailable">0</span>)
+    </button>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <!-- Text Search Input -->
+    <div class="lg:col-span-2 relative">
+      <span class="material-symbols-outlined absolute right-3 top-3 text-outline text-[20px]">search</span>
+      <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو الموديل..." type="text">
+    </div>
+    <!-- Car Make Filter -->
+    <div>
+      <select id="inventory-make-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
+        <option value="">جميع الشركات (تويوتا، مرسيدس، هيونداي...)</option>
+        <option value="toyota">تويوتا - Toyota</option>
+        <option value="mercedes">مرسيدس بنز - Mercedes</option>
+        <option value="hyundai">هيونداي - Hyundai</option>
+        <option value="bmw">بي إم دبليو - BMW</option>
+        <option value="kia">كيا - KIA</option>
+      </select>
+    </div>
+    <!-- Category Filter -->
+    <div>
+      <select id="inventory-category-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
+        <option value="">كل التصنيفات (ميكانيكا، عفشة، إلكترونيات...)</option>
+        <option value="engine">مواتير وكباسات تكييف</option>
+        <option value="transmission">فتايس وجيربوكس</option>
+        <option value="steering">اسكترا وعفشة أمامية</option>
+        <option value="body">فوانيس وكبائن صاج</option>
+      </select>
+    </div>
+    <!-- Quick Actions -->
+    <div class="flex items-center gap-2">
+      <a href="/seller_product_import" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors">
+        <span class="material-symbols-outlined text-[18px]">upload_file</span>
+        استيراد CSV
+      </a>
+      <a href="/seller_product_creation" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-primary text-white hover:bg-surface-dark text-xs font-bold transition-colors">
+        <span class="material-symbols-outlined text-[18px]">add_box</span>
+        إضافة فردية
+      </a>
+    </div>
+  </div>
 </div>
 </div>
 <!-- ======================================================== -->
@@ -300,291 +375,23 @@
 <th class="p-3.5 w-10 text-center">
 <input class="rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" id="select-all" type="checkbox">
 </th>
-<th class="p-3.5">القطعة وتوافق الموديل</th>
-<th class="p-3.5">مصدر الاستيراد والضمان</th>
-<th class="p-3.5 w-48">السعر للزبون (تعديل سريع)</th>
-<th class="p-3.5">حالة التوفر والعرض</th>
-<th class="p-3.5 text-center">المشاهدات / الطلبات</th>
-<th class="p-3.5 text-center">إجراءات سريعة</th>
+<th class="p-3.5">القطعة وتوافق السيارة</th>
+<th class="p-3.5">الكود والمصدر والضمان</th>
+<th class="p-3.5 w-44">السعر للزبون (تعديل سريع)</th>
+<th class="p-3.5">حالة المراجعة والاعتماد</th>
+<th class="p-3.5">حالة التوفر بالمخزن</th>
+<th class="p-3.5 text-center">معاينة وإجراءات</th>
 </tr>
 </thead>
-<tbody class="divide-y divide-outline-variant text-sm">
-<!-- ROW 1: Toyota Steering Rack (اسكترا كهرباء) -->
-<tr class="hover:bg-surface transition-colors duration-150">
-<td class="p-3.5 text-center">
-<input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox">
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-3">
-<img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" data-alt="Close up photograph of a clean, genuine Toyota Corolla electric power steering rack component resting on an organized mechanical shop table in an authentic Cairo industrial salvage yard with focused daylight and fine metallic detail" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g">
-<div class="flex flex-col min-w-0">
-<span class="font-bold text-on-surface text-base">اسكترا كهرباء تويوتا كورولا (كاملة بالحساسات)</span>
-<div class="flex items-center gap-2 mt-0.5">
-<span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.2 rounded">45510-02200</span>
-<span class="text-xs text-on-surface-variant">كورولا 2014 - 2019 (جنوب أفريقي / ياباني)</span>
-</div>
-</div>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex flex-col gap-1">
-<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded bg-primary-container text-white w-fit">
-<span class="material-symbols-outlined text-[14px]">flight_land</span>
-                      وارد اليابان
-                    </span>
-<span class="text-xs text-green-700 font-bold flex items-center gap-1">
-<span class="material-symbols-outlined text-[14px]">check_circle</span>
-                      ضمان تجربة 14 يوم
-                    </span>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-1.5">
-<div class="relative w-32">
-<input class="w-full py-1.5 px-2 pl-8 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="6800">
-<span class="absolute left-2 top-2 text-xs font-bold text-on-surface-variant">ج.م</span>
-</div>
-<button class="p-1.5 rounded bg-primary-container text-white hover:bg-surface-dark transition-colors" title="حفظ وتأكيد السعر"><span class="material-symbols-outlined text-[18px]">done</span></button>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-2">
-<span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>
-<select class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0">
-<option selected="">معروض للبيع</option>
-<option>محجوز للزبون</option>
-<option>تم البيع</option>
-<option>إيقاف مؤقت</option>
-</select>
-</div>
-</td>
-<td class="p-3.5 text-center">
-<div class="flex flex-col items-center">
-<span class="font-bold text-on-surface">324 مشاهدة</span>
-<span class="text-xs text-secondary font-bold">12 طلب واتساب</span>
-</div>
-</td>
-<td class="p-3.5 text-center">
-<div class="flex items-center justify-center gap-1">
-<button class="p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" title="معاينة في منصة الزبائن">
-<span class="material-symbols-outlined text-[18px]">visibility</span>
-</button>
-<button class="p-1.5 rounded hover:bg-surface-container-high text-green-600" title="مشاركة رابط القطعة على واتساب">
-<span class="material-symbols-outlined text-[18px]">share</span>
-</button>
-<button class="p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-secondary" title="تعديل تفاصيل وصور القطعة">
-<span class="material-symbols-outlined text-[18px]">edit_note</span>
-</button>
-</div>
-</td>
-</tr>
-<!-- ROW 2: Denso AC Compressor (كباس تكييف مرسيدس) -->
-<tr class="hover:bg-surface transition-colors duration-150">
-<td class="p-3.5 text-center">
-<input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox">
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-3">
-<img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" data-alt="High contrast professional close up photograph of an imported Denso air conditioner compressor pump for Mercedes-Benz E-Class with serial code tag visible, situated on an industrial garage shelf in Cairo under clean studio lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuATTSSD6pMKRhxxHNHIxPXkQ9F9BbvkHyNg5aE81-wStUn6J5MTxUrMW8HnXAM8p8uA2lH7kkGnP6iTlo-wPwFMFHP5lhJdT36TQjGc1MgBnfhxK5tsHHOOS2e6tbqtZ2VAb1geRlQd7uIbLvYv-YOOisIkn2yUGAszivF8klaCHadd3kjfoE6nVE6HS2wrMtwNBfSV8xRd3dRJq-xfPN8f0NwXBTnm35Od8wMzgck">
-<div class="flex flex-col min-w-0">
-<span class="font-bold text-on-surface text-base">كباس تكييف أصلي دينسو مرسيدس E200 W212</span>
-<div class="flex items-center gap-2 mt-0.5">
-<span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.2 rounded">A0022303111</span>
-<span class="text-xs text-on-surface-variant">مرسيدس E-Class 2010 - 2016 (موتور CGI)</span>
-</div>
-</div>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex flex-col gap-1">
-<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded bg-primary-container text-white w-fit">
-<span class="material-symbols-outlined text-[14px]">flight_land</span>
-                      وارد ألمانيا
-                    </span>
-<span class="text-xs text-green-700 font-bold flex items-center gap-1">
-<span class="material-symbols-outlined text-[14px]">check_circle</span>
-                      ضمان تجربة 14 يوم
-                    </span>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-1.5">
-<div class="relative w-32">
-<input class="w-full py-1.5 px-2 pl-8 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="11500">
-<span class="absolute left-2 top-2 text-xs font-bold text-on-surface-variant">ج.م</span>
-</div>
-<button class="p-1.5 rounded bg-primary-container text-white hover:bg-surface-dark transition-colors" title="حفظ وتأكيد السعر"><span class="material-symbols-outlined text-[18px]">done</span></button>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-2">
-<span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>
-<select class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0">
-<option selected="">معروض للبيع</option>
-<option>محجوز للزبون</option>
-<option>تم البيع</option>
-<option>إيقاف مؤقت</option>
-</select>
-</div>
-</td>
-<td class="p-3.5 text-center">
-<div class="flex flex-col items-center">
-<span class="font-bold text-on-surface">512 مشاهدة</span>
-<span class="text-xs text-secondary font-bold">19 طلب واتساب</span>
-</div>
-</td>
-<td class="p-3.5 text-center">
-<div class="flex items-center justify-center gap-1">
-<button class="p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" title="معاينة في منصة الزبائن">
-<span class="material-symbols-outlined text-[18px]">visibility</span>
-</button>
-<button class="p-1.5 rounded hover:bg-surface-container-high text-green-600" title="مشاركة رابط القطعة على واتساب">
-<span class="material-symbols-outlined text-[18px]">share</span>
-</button>
-<button class="p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-secondary" title="تعديل تفاصيل وصور القطعة">
-<span class="material-symbols-outlined text-[18px]">edit_note</span>
-</button>
-</div>
-</td>
-</tr>
-<!-- ROW 3: Hyundai Elantra MD Automatic Transmission (فتيس النترا MD) -->
-<tr class="hover:bg-surface transition-colors duration-150">
-<td class="p-3.5 text-center">
-<input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox">
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-3">
-<img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" data-alt="Detailed crisp automotive photograph of an authentic imported Hyundai Elantra automatic transmission gearbox assembly placed on a heavy wooden pallet in a clean Egyptian automotive parts warehouse with natural ambient light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCkiRDK6pJj-70VejAjU_QiuKO-3fNYvWPiilHZFBUyamTLSS4dj2LjF9dTME1-MOSFJ8CPUTJh57K9w2PuuYdvWcjt0-h0cMiv92D9S1r5iU4buHyBJrdi636JGD7nHsiCyOWhXQrZLL3XOZtqW5r2fjpc7GM1kMG1_plVFzSidF0QuqmV85_BLG3_E1Es5IilCoQ35de1jLUwIJJb2mjplhaZHClFBJebdbZ5emo">
-<div class="flex flex-col min-w-0">
-<span class="font-bold text-on-surface text-base">فتيس أوتوماتيك 6 غيار أصلي هيونداي النترا MD</span>
-<div class="flex items-center gap-2 mt-0.5">
-<span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.2 rounded">A6GF1-1209</span>
-<span class="text-xs text-on-surface-variant">النترا MD من 2012 حتى 2016 (استيراد كوري)</span>
-</div>
-</div>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex flex-col gap-1">
-<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded bg-primary-container text-white w-fit">
-<span class="material-symbols-outlined text-[14px]">flight_land</span>
-                      وارد كوريا
-                    </span>
-<span class="text-xs text-green-700 font-bold flex items-center gap-1">
-<span class="material-symbols-outlined text-[14px]">check_circle</span>
-                      ضمان تجربة 14 يوم
-                    </span>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-1.5">
-<div class="relative w-32">
-<input class="w-full py-1.5 px-2 pl-8 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="23000">
-<span class="absolute left-2 top-2 text-xs font-bold text-on-surface-variant">ج.م</span>
-</div>
-<button class="p-1.5 rounded bg-primary-container text-white hover:bg-surface-dark transition-colors" title="حفظ وتأكيد السعر"><span class="material-symbols-outlined text-[18px]">done</span></button>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-2">
-<span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-<select class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0">
-<option>معروض للبيع</option>
-<option selected="">محجوز للزبون</option>
-<option>تم البيع</option>
-<option>إيقاف مؤقت</option>
-</select>
-</div>
-</td>
-<td class="p-3.5 text-center">
-<div class="flex flex-col items-center">
-<span class="font-bold text-on-surface">840 مشاهدة</span>
-<span class="text-xs text-secondary font-bold">28 طلب واتساب</span>
-</div>
-</td>
-<td class="p-3.5 text-center">
-<div class="flex items-center justify-center gap-1">
-<button class="p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" title="معاينة في منصة الزبائن">
-<span class="material-symbols-outlined text-[18px]">visibility</span>
-</button>
-<button class="p-1.5 rounded hover:bg-surface-container-high text-green-600" title="مشاركة رابط القطعة على واتساب">
-<span class="material-symbols-outlined text-[18px]">share</span>
-</button>
-<button class="p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-secondary" title="تعديل تفاصيل وصور القطعة">
-<span class="material-symbols-outlined text-[18px]">edit_note</span>
-</button>
-</div>
-</td>
-</tr>
-<!-- ROW 4: Mercedes C-Class Xenon Headlights Pair (زوج فوانيس زينون C-Class) -->
-<tr class="hover:bg-surface transition-colors duration-150">
-<td class="p-3.5 text-center">
-<input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox">
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-3">
-<img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" data-alt="Pair of pristine Mercedes Benz C Class Xenon adaptive headlights mounted on an inspection display bench in a professional scrap parts workshop, sharp reflection on clear glass housings and distinct industrial automotive background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBL0PN8AO_yKL3QwZd6yG9lFGYMGzTEEapNlCtqBU3jZK41TImi_OP88MH_xvD-ulQrqJVVRSOFr9XhLcSrU5qQe5L5puAwI5woZubJM40kyrER6yz2xDy0zviEBXmNAhbq4VfLh5skEOFn-HlcsnWTk7lXvlxVCKaKjgBPLUg3mXQWP46rEzJ_h8YEGyI93NlVJXt5jy9O0U9KEEgvRTRJlehYR-r7tsk6cQuHQk">
-<div class="flex flex-col min-w-0">
-<span class="font-bold text-on-surface text-base">زوج فوانيس زينون كامل بالمحولات مرسيدس C-Class W204</span>
-<div class="flex items-center gap-2 mt-0.5">
-<span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.2 rounded">A2048202961</span>
-<span class="text-xs text-on-surface-variant">موديلات 2011 - 2014 (فيس ليفت عدسات أصلية)</span>
-</div>
-</div>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex flex-col gap-1">
-<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded bg-primary-container text-white w-fit">
-<span class="material-symbols-outlined text-[14px]">flight_land</span>
-                      وارد اليابان
-                    </span>
-<span class="text-xs text-green-700 font-bold flex items-center gap-1">
-<span class="material-symbols-outlined text-[14px]">check_circle</span>
-                      ضمان تجربة 14 يوم
-                    </span>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-1.5">
-<div class="relative w-32">
-<input class="w-full py-1.5 px-2 pl-8 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="18500">
-<span class="absolute left-2 top-2 text-xs font-bold text-on-surface-variant">ج.م</span>
-</div>
-<button class="p-1.5 rounded bg-primary-container text-white hover:bg-surface-dark transition-colors" title="حفظ وتأكيد السعر"><span class="material-symbols-outlined text-[18px]">done</span></button>
-</div>
-</td>
-<td class="p-3.5">
-<div class="flex items-center gap-2">
-<span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>
-<select class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0">
-<option selected="">معروض للبيع</option>
-<option>محجوز للزبون</option>
-<option>تم البيع</option>
-<option>إيقاف مؤقت</option>
-</select>
-</div>
-</td>
-<td class="p-3.5 text-center">
-<div class="flex flex-col items-center">
-<span class="font-bold text-on-surface">419 مشاهدة</span>
-<span class="text-xs text-secondary font-bold">15 طلب واتساب</span>
-</div>
-</td>
-<td class="p-3.5 text-center">
-<div class="flex items-center justify-center gap-1">
-<button class="p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface" title="معاينة في منصة الزبائن">
-<span class="material-symbols-outlined text-[18px]">visibility</span>
-</button>
-<button class="p-1.5 rounded hover:bg-surface-container-high text-green-600" title="مشاركة رابط القطعة على واتساب">
-<span class="material-symbols-outlined text-[18px]">share</span>
-</button>
-<button class="p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-secondary" title="تعديل تفاصيل وصور القطعة">
-<span class="material-symbols-outlined text-[18px]">edit_note</span>
-</button>
-</div>
-</td>
-</tr>
+<tbody id="inventory-table-body" class="divide-y divide-outline-variant text-sm">
+  <tr>
+    <td colspan="7" class="p-8 text-center text-on-surface-variant">
+      <div class="flex flex-col items-center justify-center gap-3">
+        <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <span class="font-bold text-sm">جاري تحميل قائمة المخزن والقطع من قاعدة بيانات Firebase...</span>
+      </div>
+    </td>
+  </tr>
 </tbody>
 </table>
 </div>
@@ -637,57 +444,379 @@
 <p class="font-body-sm text-body-sm text-on-surface-variant text-center md:text-right">جميع الحقوق محفوظة © 2024 سوق الأصلي - سوق قطع الغيار المستوردة والاستيراد الأول في مصر</p>
 <!-- Footer Navigation Links -->
 <nav aria-label="روابط المساعدة والضمان" class="flex flex-wrap justify-center items-center gap-4 md:gap-6 text-center">
-<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="#">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="/#warranty-section">
             شروط ضمان التجربة 14 يوم
           </a>
-<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="#">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="/#merchants-section">
             دليل مناطق الاستيراد (الحرفيين وصقر قريش)
           </a>
-<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="#">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="/#warranty-section">
             سياسة فحص القطع والتوافق
           </a>
-<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="#">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="/login">
             انضم كتاجر معتمد
           </a>
-<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="#">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="https://wa.me/">
             تواصل معنا عبر واتساب
           </a>
 </nav>
 </div>
 </footer>
 </div>
-<!-- Micro-interactions Script -->
-<script>
-    // Simple interactive checkbox logic for bulk counter
-    const selectAllCheckbox = document.getElementById('select-all');
-    const partCheckboxes = document.querySelectorAll('.part-checkbox');
-    const selectedCountSpan = document.getElementById('selected-count');
+<!-- Notification Toast Container -->
+<div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    function updateCount() {
-      const checkedBoxes = document.querySelectorAll('.part-checkbox:checked');
-      if (selectedCountSpan) {
-        selectedCountSpan.textContent = checkedBoxes.length;
+<!-- Micro-interactions & Firebase Data Wiring Script -->
+<script type="module">
+  import { fetchSellerListings, updateListing, deleteListing, auth } from '/firebase-client.js';
+
+  let allListings = [];
+  let currentStatusFilter = 'all';
+  const CURRENT_SELLER_ID = 'seller_forsan_cairo';
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const toast = document.createElement('div');
+    const isSuccess = type === 'success';
+    toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-bold flex items-center gap-2 transform transition-all duration-300 translate-y-4 opacity-0 ${
+      isSuccess ? 'bg-emerald-900 text-white border-emerald-700' : 'bg-red-900 text-white border-red-700'
+    }`;
+    toast.innerHTML = `
+      <span class="material-symbols-outlined text-lg">${isSuccess ? 'check_circle' : 'error'}</span>
+      <span>${message}</span>
+    `;
+    container.appendChild(toast);
+    requestAnimationFrame(() => {
+      toast.classList.remove('translate-y-4', 'opacity-0');
+    });
+    setTimeout(() => {
+      toast.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => toast.remove(), 300);
+    }, 3500);
+  }
+
+  async function loadInventory() {
+    try {
+      allListings = await fetchSellerListings(CURRENT_SELLER_ID, false);
+      updateKPIs();
+      renderTable();
+    } catch (err) {
+      console.error('Failed to load listings:', err);
+      const tbody = document.getElementById('inventory-table-body');
+      if (tbody) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="p-8 text-center text-error">
+              <p class="font-bold">تعذر تحميل بيانات المخزن من Firebase</p>
+              <p class="text-xs text-on-surface-variant mt-1">${err.message || ''}</p>
+              <button onclick="window.location.reload()" class="mt-3 px-4 py-1.5 bg-primary text-white rounded text-xs font-bold">إعادة المحاولة</button>
+            </td>
+          </tr>
+        `;
       }
     }
+  }
 
-    if (selectAllCheckbox) {
-      selectAllCheckbox.addEventListener('change', function() {
-        partCheckboxes.forEach(cb => {
-          cb.checked = selectAllCheckbox.checked;
-        });
-        updateCount();
-      });
+  function updateKPIs() {
+    const totalCount = allListings.length;
+    const pendingCount = allListings.filter(i => (i.status || '').toLowerCase() === 'pending').length;
+    const approvedCount = allListings.filter(i => (i.status || '').toLowerCase() === 'approved' && i.isAvailable !== false).length;
+    const unavailableCount = allListings.filter(i => i.isAvailable === false).length;
+
+    const totalEl = document.getElementById('kpi-total-parts');
+    const pendingEl = document.getElementById('kpi-pending-parts');
+    if (totalEl) totalEl.textContent = totalCount;
+    if (pendingEl) pendingEl.textContent = pendingCount;
+
+    const tabAll = document.getElementById('tab-count-all');
+    const tabPending = document.getElementById('tab-count-pending');
+    const tabApproved = document.getElementById('tab-count-approved');
+    const tabUnavail = document.getElementById('tab-count-unavailable');
+    if (tabAll) tabAll.textContent = totalCount;
+    if (tabPending) tabPending.textContent = pendingCount;
+    if (tabApproved) tabApproved.textContent = approvedCount;
+    if (tabUnavail) tabUnavail.textContent = unavailableCount;
+  }
+
+  function getFilteredListings() {
+    const searchVal = (document.getElementById('inventory-search-input')?.value || '').toLowerCase().trim();
+    const makeVal = (document.getElementById('inventory-make-select')?.value || '').toLowerCase().trim();
+
+    return allListings.filter(item => {
+      // Status tab filter
+      const itemStatus = (item.status || 'pending').toLowerCase();
+      const isAvailable = item.isAvailable !== false;
+      if (currentStatusFilter === 'pending' && itemStatus !== 'pending') return false;
+      if (currentStatusFilter === 'approved' && (itemStatus !== 'approved' || !isAvailable)) return false;
+      if (currentStatusFilter === 'unavailable' && isAvailable) return false;
+
+      // Make filter
+      if (makeVal && (item.make || '').toLowerCase() !== makeVal) return false;
+
+      // Text search
+      if (searchVal) {
+        const nameMatch = (item.partName || '').toLowerCase().includes(searchVal);
+        const numMatch = (item.partNumber || '').toLowerCase().includes(searchVal);
+        const modelMatch = (item.model || '').toLowerCase().includes(searchVal);
+        const fitmentMatch = (item.fitmentEvidence || '').toLowerCase().includes(searchVal);
+        if (!nameMatch && !numMatch && !modelMatch && !fitmentMatch) return false;
+      }
+
+      return true;
+    });
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('inventory-table-body');
+    if (!tbody) return;
+
+    const filtered = getFilteredListings();
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="p-10 text-center text-on-surface-variant">
+            <div class="flex flex-col items-center justify-center gap-2">
+              <span class="material-symbols-outlined text-4xl text-outline">inventory_2</span>
+              <p class="font-bold text-on-surface">لا توجد قطع تطابق معايير البحث أو التصفية الحالية</p>
+              <p class="text-xs">جرّب تغيير حالة الفلتر أو استيراد ملف CSV جديد للمخزن</p>
+            </div>
+          </td>
+        </tr>
+      `;
+      return;
     }
 
-    partCheckboxes.forEach(cb => {
-      cb.addEventListener('change', function() {
-        if (!cb.checked && selectAllCheckbox) {
-          selectAllCheckbox.checked = false;
+    tbody.innerHTML = filtered.map(item => {
+      const isPending = (item.status || 'pending').toLowerCase() === 'pending';
+      const isAvailable = item.isAvailable !== false;
+      const defaultImg = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
+      const photo = (item.photoUrls && item.photoUrls.length > 0) ? item.photoUrls[0] : defaultImg;
+
+      return `
+        <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${item.id}">
+          <td class="p-3.5 text-center">
+            <input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox" value="${item.id}">
+          </td>
+          <td class="p-3.5">
+            <div class="flex items-center gap-3">
+              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${photo}" alt="${item.partName || ''}">
+              <div class="flex flex-col min-w-0">
+                <span class="font-bold text-on-surface text-base leading-tight">${item.partName || 'قطع غيار مستوردة'}</span>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-bold">${item.partNumber || 'N/A'}</span>
+                  <span class="text-xs text-on-surface-variant">${item.make || ''} ${item.model || ''} ${item.year || ''}</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="p-3.5">
+            <div class="flex flex-col gap-1">
+              <span class="text-xs text-on-surface font-medium">${item.condition || 'استيراد وارد الخارج'}</span>
+              <span class="text-xs text-emerald-700 font-bold flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">verified</span>
+                ${item.returnTerms || 'ضمان تجربة 14 يوماً'}
+              </span>
+            </div>
+          </td>
+          <td class="p-3.5">
+            <div class="flex items-center gap-1.5">
+              <div class="relative w-28">
+                <input id="price-input-${item.id}" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="${item.price || 0}">
+                <span class="absolute left-2 top-2 text-[10px] font-bold text-on-surface-variant">ج.م</span>
+              </div>
+              <button data-action="save-price" data-id="${item.id}" class="p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
+                <span class="material-symbols-outlined text-[18px]">done</span>
+              </button>
+            </div>
+          </td>
+          <td class="p-3.5">
+            ${isPending ? `
+              <div class="flex flex-col gap-1.5 items-start">
+                <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
+                  <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
+                  قيد المراجعة (Pending)
+                </span>
+                <button data-action="approve" data-id="${item.id}" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm transition-transform active:scale-95 cursor-pointer" title="اعتماد ونشر في سوق الزبائن">
+                  <span class="material-symbols-outlined text-[14px]">task_alt</span>
+                  اعتماد ونشر للزبائن
+                </button>
+              </div>
+            ` : `
+              <div class="flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full w-fit">
+                <span class="material-symbols-outlined text-[16px]">verified</span>
+                معتمد للبيع بالسوق
+              </div>
+            `}
+          </td>
+          <td class="p-3.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${isAvailable ? 'bg-emerald-500' : 'bg-red-500'}"></span>
+              <select data-action="toggle-availability" data-id="${item.id}" class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0 cursor-pointer">
+                <option value="true" ${isAvailable ? 'selected' : ''}>معروض للبيع</option>
+                <option value="false" ${!isAvailable ? 'selected' : ''}>غير متوفر / محجوز</option>
+              </select>
+            </div>
+          </td>
+          <td class="p-3.5 text-center">
+            <div class="flex items-center justify-center gap-1.5">
+              <a href="/product_info_page?id=${item.id}" class="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+              </a>
+              <button data-action="delete" data-id="${item.id}" class="p-1.5 rounded hover:bg-red-50 text-red-600 transition-colors cursor-pointer" title="حذف القطعة من المخزن">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // Event Delegation on Table
+  const tbody = document.getElementById('inventory-table-body');
+  if (tbody) {
+    tbody.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      if (!id) return;
+
+      // 1. Approve Pending Listing
+      if (action === 'approve') {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="material-symbols-outlined text-[14px] animate-spin">refresh</span> جاري النشر...`;
+        try {
+          await updateListing(id, { status: 'approved', isAvailable: true });
+          const item = allListings.find(i => i.id === id);
+          if (item) {
+            item.status = 'approved';
+            item.isAvailable = true;
+          }
+          updateKPIs();
+          renderTable();
+          showToast('تم اعتماد القطعة بنجاح! تظهر الآن لجميع الزبائن في سوق الأصلي.');
+        } catch (err) {
+          console.error(err);
+          showToast('حدث خطأ أثناء الاعتماد: ' + err.message, 'error');
+          renderTable();
         }
-        updateCount();
-      });
+      }
+
+      // 2. Save Quick Price
+      if (action === 'save-price') {
+        const input = document.getElementById(`price-input-${id}`);
+        if (!input) return;
+        const newPrice = Number(input.value);
+        if (isNaN(newPrice) || newPrice <= 0) {
+          showToast('يرجى إدخال سعر صحيح أكبر من الصفر', 'error');
+          return;
+        }
+        btn.disabled = true;
+        try {
+          await updateListing(id, { price: newPrice });
+          const item = allListings.find(i => i.id === id);
+          if (item) item.price = newPrice;
+          showToast(`تم تحديث سعر القطعة إلى ${newPrice.toLocaleString()} ج.م`);
+          btn.disabled = false;
+        } catch (err) {
+          console.error(err);
+          showToast('فشل حفظ السعر: ' + err.message, 'error');
+          btn.disabled = false;
+        }
+      }
+
+      // 3. Delete Listing
+      if (action === 'delete') {
+        if (!confirm('هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟')) return;
+        btn.disabled = true;
+        try {
+          await deleteListing(id);
+          allListings = allListings.filter(i => i.id !== id);
+          updateKPIs();
+          renderTable();
+          showToast('تم حذف القطعة من المخزن بنجاح.');
+        } catch (err) {
+          console.error(err);
+          showToast('فشل حذف القطعة: ' + err.message, 'error');
+          btn.disabled = false;
+        }
+      }
     });
-  </script>
+
+    // Handle Availability Select Change
+    tbody.addEventListener('change', async (e) => {
+      const select = e.target.closest('select[data-action="toggle-availability"]');
+      if (!select) return;
+      const id = select.dataset.id;
+      const isAvailable = select.value === 'true';
+      select.disabled = true;
+      try {
+        await updateListing(id, { isAvailable });
+        const item = allListings.find(i => i.id === id);
+        if (item) item.isAvailable = isAvailable;
+        updateKPIs();
+        renderTable();
+        showToast(isAvailable ? 'تم تفعيل توفر القطعة للبيع في السوق' : 'تم تغيير حالة القطعة إلى غير متوفر / محجوز');
+      } catch (err) {
+        console.error(err);
+        showToast('فشل تحديث حالة التوفر: ' + err.message, 'error');
+        renderTable();
+      }
+    });
+  }
+
+  // Filter Event Listeners
+  document.getElementById('inventory-search-input')?.addEventListener('input', () => renderTable());
+  document.getElementById('inventory-make-select')?.addEventListener('change', () => renderTable());
+
+  // Status Filter Tabs
+  document.querySelectorAll('.status-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.status-tab-btn').forEach(b => {
+        b.classList.remove('bg-primary', 'text-white');
+        b.classList.add('bg-surface-container', 'text-on-surface');
+      });
+      btn.classList.remove('bg-surface-container', 'text-on-surface');
+      btn.classList.add('bg-primary', 'text-white');
+
+      currentStatusFilter = btn.dataset.statusFilter;
+      renderTable();
+    });
+  });
+
+  // Bulk Checkboxes
+  const selectAll = document.getElementById('select-all');
+  if (selectAll) {
+    selectAll.addEventListener('change', () => {
+      const cbs = document.querySelectorAll('.part-checkbox');
+      cbs.forEach(cb => cb.checked = selectAll.checked);
+      const countEl = document.getElementById('selected-count');
+      if (countEl) countEl.textContent = selectAll.checked ? cbs.length : 0;
+    });
+  }
+
+  // Load on start
+  loadInventory();
+
+  // Close dropdowns
+  document.addEventListener('click', function(e) {
+    const dropdownBtn = document.getElementById('add-part-dropdown-btn');
+    const dropdownMenu = document.getElementById('add-part-dropdown-menu');
+    if (dropdownBtn && dropdownMenu && !dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
+      dropdownMenu.classList.add('hidden');
+    }
+    const sidebarContainer = document.getElementById('sidebar-add-container');
+    const sidebarMenu = document.getElementById('sidebar-dropdown-menu');
+    if (sidebarContainer && sidebarMenu && !sidebarContainer.contains(e.target)) {
+      sidebarMenu.classList.add('hidden');
+    }
+  });
+</script>
+
+
 
 
 </body></html>
