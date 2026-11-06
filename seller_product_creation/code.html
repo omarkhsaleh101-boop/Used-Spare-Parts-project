@@ -162,10 +162,11 @@
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center pt-1">
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-1">السعر المعروض للزبون (شامل فحص المخزن)</label>
-<div class="relative">
-<input id="create-price" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-16 text-currency-display font-currency-display focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="0" placeholder="اتركه فارغاً وسيتواصل المشتري معك">
+<div class="relative max-w-[220px]">
+<input id="create-price" dir="ltr" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-14 text-currency-display font-currency-display focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="0">
 <span class="absolute left-3 top-1/2 -translate-y-1/2 font-headline-sm text-headline-sm text-on-surface-variant">ج.م</span>
 </div>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">اختياري: اتركه فارغاً وسيتواصل المشتري معك لمعرفة السعر.</p>
 </div>
 <div class="p-4 bg-surface-container-low rounded-lg border border-outline-variant space-y-2">
 <label class="flex items-center gap-2 cursor-pointer">
@@ -254,7 +255,7 @@
 <span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">6</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">شروط الضمان والاستلام (عامل الثقة للزبون)</h3>
 </div>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 pt-1">
 <!-- مدة ضمان التجربة -->
 <div class="space-y-2">
 <label for="create-warranty-days" class="block font-label-md text-label-md text-on-surface">مدة ضمان التجربة والاسترجاع (بالأيام):</label>

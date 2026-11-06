@@ -607,6 +607,7 @@ const translations = new Map(Object.entries({
   'اختيار أكثر من صورة': 'Choose multiple images',
   'الصور الواضحة من جميع الزوايا تزيد ثقة المشتري وسرعة البيع.': 'Clear photos from every angle increase buyer trust and speed up the sale.',
   'اتركه فارغاً وسيتواصل المشتري معك': 'Leave it empty and buyers will contact you',
+  'اختياري: اتركه فارغاً وسيتواصل المشتري معك لمعرفة السعر.': 'Optional: leave it empty and buyers will contact you for the price.',
   'الفئة / الموتور المتوافق (اختياري)': 'Trim / compatible engine (optional)',
   'رابط صورة القطعة المباشر (اختياري - Image URL)': 'Direct part image link (optional - Image URL)',
   'الرقم المطبوع على القطعة (OEM)': 'Printed part number (OEM)',
