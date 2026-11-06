@@ -44,6 +44,37 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
+// Compresses a device photo into a small inline JPEG data URL so it can be
+// stored directly in the Firestore listing (no paid Storage plan required).
+export async function compressListingImage(file, { maxDimension = 900, maxDataUrlLength = 390000 } = {}) {
+  if (!file?.type?.startsWith('image/')) {
+    throw new Error('اختر ملف صورة صالحًا (JPG أو PNG).');
+  }
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    bitmap = await new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذر قراءة الصورة. جرّب صورة أخرى.')); };
+      img.src = url;
+    });
+  }
+  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  if (bitmap.close) bitmap.close();
+  for (const quality of [0.75, 0.6, 0.45, 0.3]) {
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrl.length <= maxDataUrlLength) return dataUrl;
+  }
+  throw new Error('تعذر ضغط الصورة إلى حجم مناسب. جرّب صورة أصغر.');
+}
+
 function rulesDeploymentMessage(action) {
   const databaseId = firebaseConfig.firestoreDatabaseId;
   return `رفضت قواعد Firestore ${action} في قاعدة البيانات "${databaseId}". يجب نشر أحدث firestore.rules إلى المشروع ${firebaseConfig.projectId} وهذه القاعدة تحديدًا.`;
