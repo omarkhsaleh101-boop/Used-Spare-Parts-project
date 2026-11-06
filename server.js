@@ -38,7 +38,7 @@ app.get(['/seller_account', '/seller_account/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'seller_account', 'code.html'));
 });
 
-app.get(['/seller', '/seller/', '/seller_dashboard', '/seller_dashboard/'], (req, res) => {
+app.get(['/seller', '/seller/', '/seller_dashboard', '/seller_dashboard/', '/seller_orders', '/seller_orders/', '/seller_products', '/seller_products/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'seller_dashboard', 'code.html'));
 });
 

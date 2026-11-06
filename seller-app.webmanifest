@@ -29,7 +29,7 @@
     {
       "name": "طلبات الشراء",
       "short_name": "الطلبات",
-      "url": "/seller_dashboard#seller-orders",
+      "url": "/seller_dashboard",
       "icons": [{ "src": "/seller-app-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
     },
     {

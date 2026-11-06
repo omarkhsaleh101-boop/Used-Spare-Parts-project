@@ -5,6 +5,7 @@ const accessLinks = document.querySelectorAll('[data-account-access-link]');
 const ordersLinks = document.querySelectorAll('[data-buyer-orders-link]');
 const profileLinks = document.querySelectorAll('[data-buyer-profile-link]');
 const sellerProfileLinks = document.querySelectorAll('[data-seller-profile-link]');
+const sellerDashboardLinks = document.querySelectorAll('[data-seller-dashboard-link]');
 const signOutButtons = document.querySelectorAll('[data-buyer-signout]');
 
 onAuthStateChanged(auth, user => {
@@ -25,6 +26,10 @@ onAuthStateChanged(auth, user => {
   });
   sellerProfileLinks.forEach(link => {
     link.classList.toggle('hidden', !isSeller);
+  });
+  sellerDashboardLinks.forEach(link => {
+    link.classList.toggle('hidden', !isSeller);
+    link.classList.toggle('inline-flex', isSeller);
   });
   signOutButtons.forEach(button => {
     button.classList.toggle('hidden', !isBuyer && !isSeller);

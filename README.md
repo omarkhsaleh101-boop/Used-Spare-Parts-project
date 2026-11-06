@@ -23,11 +23,17 @@ The project serves static HTML with Express. The clean routes in
 `index.html` files are legacy copies and can differ. The browser loads shared
 JavaScript and the Firebase SDK directly; no bundler currently builds the app.
 
+Sellers land on Orders at `/seller_dashboard` (also available at
+`/seller_orders`). `/seller_dashboard?view=products` contains inventory and
+product entry links (also available at `/seller_products`). The Orders page
+displays 10 orders per page; counts and notifications still cover the complete
+subscribed order list.
+
 ## Checks
 
 ```sh
 npm run lint   # syntax-check JavaScript and inline scripts; not a style linter
-npm test       # CSV and HTTP route tests, without Firebase writes
+npm test       # CSV, order display helpers, and HTTP routes, without Firebase writes
 npm run build  # runs both checks; produces no build artifacts
 ```
 

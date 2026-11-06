@@ -810,7 +810,7 @@
         await createListing(newListing);
         const successMessage = "تم تسجيل القطعة بنجاح! تم حفظها في المخزن بحالة: قيد المراجعة (Pending)، يمكنك اعتمادها الآن من لوحة التاجر لتظهر للزبائن.";
         alert(window.sellerTranslate?.(successMessage) || successMessage);
-        window.location.href = "/seller_dashboard";
+        window.location.href = "/seller_dashboard?view=products";
       } catch (err) {
         console.error("Failed to create listing:", err);
         const errorMessage = "حدث خطأ أثناء حفظ القطعة: " + err.message;
