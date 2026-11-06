@@ -913,6 +913,8 @@ const translations = new Map(Object.entries({
   'تفاصيل التوافق غير متوفرة': 'Fitment details unavailable',
   'الكمية:': 'Quantity:',
   'سعر القطعة وقت الطلب:': 'Price when ordered:',
+  'سعر القطعة وقت الطلب': 'Price when ordered',
+  'تاريخ ووقت الطلب': 'Order date and time',
   'التاجر:': 'Seller:',
   'أكمل ملفك الشخصي': 'Complete your profile',
   'تعذر تحميل الملف الشخصي أو الطلبات:': 'Could not load your profile or orders:',

@@ -523,9 +523,11 @@
 <script type="module">
   import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig } from '/firebase-client.js';
   import { escapeHtml } from '/html-utils.js';
+  import { formatOrderDate } from '/order-date.js';
 
   let allListings = [];
   let sellerOrders = [];
+  let sellerOrdersLoaded = false;
   let unsubscribeSellerOrders = null;
   let currentStatusFilter = 'all';
   function showToast(message, type = 'success') {
@@ -610,6 +612,7 @@
     let hasReceivedInitialOrders = false;
     unsubscribeSellerOrders = subscribeSellerOrders(sellerId, orders => {
       sellerOrders = orders;
+      sellerOrdersLoaded = true;
       renderOrders();
       window.dispatchEvent(new CustomEvent('seller-orders-updated', {
         detail: { orders, initial: !hasReceivedInitialOrders }
@@ -617,6 +620,7 @@
       hasReceivedInitialOrders = true;
     }, err => {
       console.error('Failed to load seller orders:', err);
+      sellerOrdersLoaded = false;
       const container = document.getElementById('seller-orders-list');
       const errorText = err.code === 'permission-denied'
         ? `رفضت قواعد Firestore قراءة الطلبات. تحقق من نشر قواعد Firestore على قاعدة "${firebaseConfig.firestoreDatabaseId}" في المشروع ${firebaseConfig.projectId}.`
@@ -626,6 +630,9 @@
   }
 
   window.addEventListener('pagehide', () => unsubscribeSellerOrders?.(), { once: true });
+  window.addEventListener('seller-language-changed', () => {
+    if (sellerOrdersLoaded) renderOrders();
+  });
 
   function renderOrders() {
     const container = document.getElementById('seller-orders-list');
@@ -670,6 +677,7 @@
         <td class="min-w-64 px-4 py-4"><a data-preserve-language class="font-bold text-blue-700 hover:underline" href="${listingHref}">${escapeHtml(order.partName)}</a>${vehicle ? `<span data-preserve-language class="mt-1 block text-xs text-on-surface-variant">${escapeHtml(vehicle)}</span>` : ''}</td>
         <td class="whitespace-nowrap px-4 py-4"><strong>${escapeHtml(order.quantity)} قطعة</strong></td>
         <td class="min-w-44 px-4 py-4"><div class="flex flex-col items-center text-center"><strong data-preserve-language>${escapeHtml(order.buyerName)}</strong>${buyerPhone ? `<div class="mt-1 flex items-center justify-center gap-1" dir="rtl">${canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span></a>` : ''}<span class="font-normal" dir="ltr">${escapeHtml(buyerPhone)}</span></div>` : ''}</div></td>
+        <td class="whitespace-nowrap px-4 py-4"><span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span></td>
         <td class="whitespace-nowrap px-4 py-4 text-center"><span class="inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusStyle}">${status}</span></td>
         <td class="min-w-64 px-4 py-4"><div class="flex flex-wrap items-center gap-2">${actions || '<span class="text-xs text-on-surface-variant">—</span>'}</div></td>
       </tr>`;
@@ -679,6 +687,7 @@
         <th scope="col" class="px-4 py-3">الطلب</th>
         <th scope="col" class="px-4 py-3">الكمية</th>
         <th scope="col" class="px-4 py-3 text-center">المشتري</th>
+        <th scope="col" class="px-4 py-3">تاريخ ووقت الطلب</th>
         <th scope="col" class="px-4 py-3 text-center">حالة الطلب</th>
         <th scope="col" class="px-4 py-3">تأكيد</th>
       </tr></thead><tbody class="divide-y divide-outline-variant">${rows}</tbody></table></div>`;
