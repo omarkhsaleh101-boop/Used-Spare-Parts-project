@@ -172,7 +172,7 @@
 <div>
 <span class="text-xs text-on-surface-variant block mb-1">سعر القطعة الحالي (شامل الفحص):</span>
 <span id="detail-price" class="font-currency-display text-currency-display font-black text-on-surface">8,500</span>
-<span class="text-body-md font-bold text-on-surface mr-1">جنيه مصري</span>
+<span id="detail-price-currency" class="text-body-md font-bold text-on-surface mr-1">جنيه مصري</span>
 </div>
 <span class="bg-red-50 text-error border border-error-container text-label-md font-label-md px-2.5 py-1 rounded">
                 وفرت 67%
@@ -721,10 +721,20 @@
       if (numEl) numEl.textContent = `كود القطعة: #${item.partNumber || "OEM"}`;
 
       const descEl = document.getElementById("detail-description");
-      if (descEl) descEl.textContent = item.fitmentEvidence || item.condition || "قطعة استيراد أصلية مفحوصة بدقة مع ضمان تجربة 14 يوم.";
+      if (descEl) descEl.textContent = item.fitmentEvidence || "قطعة استيراد أصلية مع ضمان التجربة والاسترجاع.";
 
       const priceEl = document.getElementById("detail-price");
-      if (priceEl && item.price) priceEl.textContent = Number(item.price).toLocaleString();
+      const currencyEl = document.getElementById("detail-price-currency");
+      if (priceEl) {
+        if (Number(item.price) > 0) {
+          priceEl.textContent = Number(item.price).toLocaleString();
+          if (currencyEl) currencyEl.classList.remove("hidden");
+        } else {
+          // No price set: the buyer should contact the seller for a quote
+          priceEl.textContent = "تواصل مع التاجر لمعرفة السعر";
+          if (currencyEl) currencyEl.classList.add("hidden");
+        }
+      }
 
       const availableQuantity = getAvailableListingQuantity(item);
       const canOrder = item.status?.toLowerCase() === "approved" && item.isAvailable === true && availableQuantity > 0;
@@ -748,7 +758,8 @@
       const cleanPhone = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullPhone = cleanPhone.startsWith("20") ? cleanPhone : ("20" + cleanPhone.replace(/^0+/, ""));
       const carDetails = [item.make, item.model, item.year].filter(Boolean).join(" ");
-      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، بسعر ${item.price || 0} ج.م. هل القطعة متاحة؟`);
+      const waPriceText = Number(item.price) > 0 ? `بسعر ${item.price} ج.م. هل القطعة متاحة؟` : `ما هو السعر وهل القطعة متاحة؟`;
+      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، ${waPriceText}`);
 
       const waBtn = document.getElementById("detail-whatsapp-btn");
       if (waBtn) waBtn.href = `https://wa.me/${fullPhone}?text=${waMsg}`;

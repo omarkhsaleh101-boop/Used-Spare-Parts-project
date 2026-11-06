@@ -61,11 +61,18 @@ export function parseImportRows(text) {
 export function validateImportRow(row) {
   const errors = [];
   if (!row.partName?.trim()) errors.push('اسم القطعة مطلوب (partName)');
+  if (!row.partNumber?.trim()) errors.push('رقم القطعة (OEM) مطلوب (partNumber)');
   if (!row.make?.trim()) errors.push('ماركة السيارة مطلوبة (make)');
   if (!row.model?.trim()) errors.push('موديل السيارة مطلوب (model)');
-  const price = Number(row.price);
-  if (!row.price?.trim() || !Number.isFinite(price) || price <= 0) {
-    errors.push('السعر غير محدد أو غير صالح (price)');
+  if (!row.year?.trim()) errors.push('سنة الصنع مطلوبة (year)');
+  if (row.price?.trim()) {
+    const price = Number(row.price);
+    if (!Number.isFinite(price) || price <= 0) {
+      errors.push('السعر غير صالح (price)');
+    }
+  }
+  if (row.warrantyDays?.trim() && (!Number.isSafeInteger(Number(row.warrantyDays)) || Number(row.warrantyDays) < 1)) {
+    errors.push('الضمان يجب أن يكون عدد أيام صحيحًا أكبر من صفر (warrantyDays)');
   }
   if (row.quantity && (!Number.isSafeInteger(Number(row.quantity)) || Number(row.quantity) < 1)) {
     errors.push('الكمية يجب أن تكون عددًا صحيحًا أكبر من صفر (quantity)');

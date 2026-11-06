@@ -142,7 +142,10 @@
       </div>
       <p class="font-bold text-base text-on-surface font-cairo">اضغط هنا لاختيار ملف CSV أو اسحبه وأفلته هنا</p>
       <p class="text-xs text-on-surface-variant max-w-md">
-        الأعمدة المدعومة: partName, partNumber, make, model, year, price, condition, fitmentEvidence, photoUrl, sellerContact
+        الأعمدة المدعومة: partName, partNumber, make, model, year, price, warrantyDays, quantity, photoUrl
+      </p>
+      <p class="text-xs text-on-surface-variant max-w-md">
+        السعر اختياري: اتركه فارغاً وسيتواصل المشتري معك. الضمان اختياري: عدد أيام، والافتراضي 14 يوم.
       </p>
       <span id="file-name-badge" class="hidden mt-2 text-xs font-mono font-bold bg-primary text-white px-3 py-1 rounded-full"></span>
     </div>
@@ -173,15 +176,14 @@
             <th class="p-3">رقم القطعة (OEM)</th>
             <th class="p-3">ماركة وموديل وسنة</th>
             <th class="p-3">السعر (ج.م)</th>
-            <th class="p-3">الحالة والضمان</th>
-            <th class="p-3 text-center">حالة الفحص والتحقق</th>
+            <th class="p-3">الضمان (أيام)</th>
             <th class="p-3 text-center w-20">إجراء</th>
           </tr>
         </thead>
         <tbody id="staging-table-body" class="divide-y divide-outline-variant text-on-surface">
           <!-- Empty State -->
           <tr id="empty-row">
-            <td colspan="9" class="p-12 text-center text-on-surface-variant">
+            <td colspan="8" class="p-12 text-center text-on-surface-variant">
               <span class="material-symbols-outlined text-4xl text-outline mb-2">description</span>
               <p class="font-bold text-sm">لم يتم رفع أو اختيار أي ملف CSV بعد</p>
               <p class="text-xs text-outline mt-1">اضغط على "تجربة تحميل عينة فوري" بالأعلى لتجربة المنظومة فوراً أو اختر ملفك الخاص.</p>
@@ -232,7 +234,7 @@
 <script type="module">
   import { parseImportRows, validateImportRow } from '/csv-import.js';
   import { escapeHtml } from '/html-utils.js';
-  import { batchImportListings, ensureSellerAuth } from '/firebase-client.js';
+  import { batchImportListings, ensureSellerAuth, getSellerProfile } from '/firebase-client.js';
 
   let parsedRows = [];
   let currentFilter = 'all';
@@ -358,15 +360,26 @@
     if (currentFilter === 'invalid') filtered = invalidRows;
 
     if (filtered.length === 0) {
-      tableBody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-on-surface-variant font-bold">لا توجد صفوف تطابق هذا التصنيف</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-on-surface-variant font-bold">لا توجد صفوف تطابق هذا التصنيف</td></tr>`;
       return;
     }
+
+    const fieldInput = (item, field, value, placeholder, extra = '') => {
+      const missing = !String(value || '').trim();
+      const invalidNumber = !missing && item.validation.errors.some(err => err.includes(`(${field})`));
+      const ring = (missing && ['partName', 'partNumber', 'make', 'model', 'year'].includes(field)) || invalidNumber
+        ? 'border-red-400 ring-1 ring-red-300 bg-red-50'
+        : 'border-outline-variant bg-surface-container-lowest';
+      return `<input data-id="${item.id}" data-field="${field}" value="${escapeHtml(value || '')}" placeholder="${escapeHtml(placeholder)}" ${extra}
+        class="row-edit-input w-full rounded border ${ring} px-2 py-1.5 text-xs focus:border-primary focus:ring-1 focus:ring-primary/30">`;
+    };
 
     filtered.forEach(item => {
       const d = item.data;
       const v = item.validation;
       const tr = document.createElement('tr');
-      tr.className = `hover:bg-surface-container-low transition ${!v.isValid ? 'bg-red-50/50' : ''}`;
+      tr.className = `align-top hover:bg-surface-container-low transition ${!v.isValid ? 'bg-red-50/50' : ''}`;
+      if (!v.isValid) tr.title = v.errors.join(' • ');
 
       const photoSrc = d.photoUrl && d.photoUrl.startsWith('http')
         ? d.photoUrl
@@ -377,37 +390,28 @@
         <td class="p-3">
           <img src="${escapeHtml(photoSrc)}" class="w-12 h-10 object-cover rounded border border-outline-variant bg-surface" alt="معاينة">
         </td>
-        <td class="p-3">
-          <span data-preserve-language class="font-bold text-on-surface block">${d.partName ? escapeHtml(d.partName) : '<span class="text-red-600 font-bold">مفقود</span>'}</span>
-          <span data-preserve-language class="text-[11px] text-outline">${escapeHtml(d.fitmentEvidence || 'لا توجد ملاحظات تطابق')}</span>
+        <td class="p-3 min-w-[170px]" data-preserve-language>
+          ${fieldInput(item, 'partName', d.partName, 'اسم القطعة (مطلوب)')}
         </td>
-        <td class="p-3 font-mono font-bold text-on-surface">${d.partNumber ? escapeHtml(d.partNumber) : '<span class="text-outline">غير متوفر</span>'}</td>
-        <td class="p-3">
-          <span class="font-bold text-on-surface uppercase">${escapeHtml(d.make || '-')} / ${escapeHtml(d.model || '-')}</span>
-          <span class="text-[11px] text-outline block">سنة: ${escapeHtml(d.year || 'عام')}</span>
+        <td class="p-3 min-w-[130px]" data-preserve-language>
+          ${fieldInput(item, 'partNumber', d.partNumber, 'رقم OEM (مطلوب)', 'dir="ltr"')}
         </td>
-        <td class="p-3 font-bold font-cairo text-sm text-primary">
-          ${d.price ? parseFloat(d.price).toLocaleString() + ' ج.م' : '<span class="text-red-600 font-bold">غير محدد</span>'}
-        </td>
-        <td class="p-3">
-          <span class="text-[11px] text-on-surface-variant block">${escapeHtml(d.condition || 'مستعمل استيراد')}</span>
-          <span class="text-[10px] text-emerald-700 font-bold">ضمان 14 يوم</span>
-        </td>
-        <td class="p-3 text-center">
-          ${v.isValid ? `
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-              <span class="material-symbols-outlined text-xs">verified</span>
-              <span>سليمة (Pending)</span>
-            </span>
-          ` : `
-            <div class="inline-flex flex-col items-center">
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">
-                <span class="material-symbols-outlined text-xs">error</span>
-                <span>حقول ناقصة</span>
-              </span>
-              <span class="text-[10px] text-red-700 font-bold mt-1 text-right max-w-[140px] leading-tight">${v.errors.join(' • ')}</span>
+        <td class="p-3 min-w-[170px]" data-preserve-language>
+          <div class="flex flex-col gap-1">
+            <div class="flex gap-1">
+              ${fieldInput(item, 'make', d.make, 'الماركة', 'dir="ltr"')}
+              ${fieldInput(item, 'model', d.model, 'الموديل', 'dir="ltr"')}
             </div>
-          `}
+            ${fieldInput(item, 'year', d.year, 'سنة الصنع', 'dir="ltr" inputmode="numeric"')}
+          </div>
+        </td>
+        <td class="p-3 min-w-[110px]">
+          ${fieldInput(item, 'price', d.price, 'بدون سعر', 'dir="ltr" inputmode="decimal"')}
+          <span class="text-[10px] ${d.price?.trim() ? 'text-outline' : 'text-amber-700 font-bold'} block mt-1">${d.price?.trim() ? 'ج.م' : 'سيتواصل المشتري معك'}</span>
+        </td>
+        <td class="p-3 min-w-[90px]">
+          ${fieldInput(item, 'warrantyDays', d.warrantyDays, '14', 'dir="ltr" inputmode="numeric"')}
+          <span class="text-[10px] text-emerald-700 font-bold block mt-1">ضمان ${escapeHtml(d.warrantyDays?.trim() || '14')} يوم</span>
         </td>
         <td class="p-3 text-center">
           <button data-id="${item.id}" class="delete-row-btn p-1 text-outline hover:text-red-600 transition" title="حذف هذا الصف">
@@ -416,6 +420,17 @@
         </td>
       `;
       tableBody.appendChild(tr);
+    });
+
+    // Inline editing: update the row data and re-validate when a field changes
+    document.querySelectorAll('.row-edit-input').forEach(input => {
+      input.addEventListener('change', () => {
+        const row = parsedRows.find(r => r.id === input.getAttribute('data-id'));
+        if (!row) return;
+        row.data[input.getAttribute('data-field')] = input.value.trim();
+        row.validation = validateImportRow(row.data);
+        renderTable();
+      });
     });
 
     // Delete buttons
@@ -470,29 +485,32 @@
       const seller = await ensureSellerAuth({ interactive: true });
       const sellerId = seller.uid;
       const sellerName = seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار';
+      let sellerProfile = null;
+      try { sellerProfile = await getSellerProfile(sellerId); } catch { /* profile is optional here */ }
 
       const rowByListing = new Map();
       const listingsToImport = validRows.map(item => {
         const d = item.data;
+        const warrantyDays = d.warrantyDays?.trim() ? Number(d.warrantyDays) : 14;
         const listing = {
           partName: d.partName,
-          partNumber: d.partNumber || '',
+          partNumber: d.partNumber,
           make: d.make.toLowerCase(),
           model: d.model.toLowerCase(),
           year: String(d.year || ''),
-          condition: d.condition || 'وارد اليابان خلع توكيل',
-          price: Number(d.price),
+          // Empty price means the buyer should contact the seller for a quote
+          price: d.price?.trim() ? Number(d.price) : 0,
+          warrantyDays: warrantyDays,
           quantity: d.quantity ? Number(d.quantity) : 1,
           photoUrls: d.photoUrl ? [d.photoUrl] : [
             'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g'
           ],
-          fitmentEvidence: d.fitmentEvidence || 'مطابقة تامة للموديل',
           deliveryTerms: 'توصيل داخل القاهرة الكبرى والدفع بعد المعاينة',
-          returnTerms: 'ضمان تجربة 14 يوماً مع حق الاسترجاع',
+          returnTerms: `ضمان تجربة ${warrantyDays} يوماً مع حق الاسترجاع`,
           sellerId: sellerId,
           sellerName: sellerName,
-          sellerContact: d.sellerContact || '01029988770',
-          sellerLocation: 'القاهرة - مدينة نصر',
+          sellerContact: sellerProfile?.phone || localStorage.getItem('boop_merchant_phone') || '',
+          sellerLocation: sellerProfile?.address || 'القاهرة الكبرى',
           status: 'pending', // Starts as Pending review as instructed
           isAvailable: true,
           lastVerifiedDate: new Date().toISOString().split('T')[0]
