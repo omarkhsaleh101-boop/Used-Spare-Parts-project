@@ -26,6 +26,18 @@ app.get(['/login', '/login/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'login', 'code.html'));
 });
 
+app.get(['/account_access', '/account_access/'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'account_access', 'code.html'));
+});
+
+app.get(['/buyer_account', '/buyer_account/'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'buyer_account', 'code.html'));
+});
+
+app.get(['/seller_account', '/seller_account/'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'seller_account', 'code.html'));
+});
+
 app.get(['/seller', '/seller/', '/seller_dashboard', '/seller_dashboard/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'seller_dashboard', 'code.html'));
 });

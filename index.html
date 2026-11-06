@@ -1,9 +1,9 @@
 <!DOCTYPE html><html dir="rtl" lang="ar"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title>سوق الأصلي - تشليح مصر لقطع الغيار المستوردة</title>
+<title>سوق الأصلي - قطع الغيار المستوردة</title>
 <meta name="description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد والتشليح بضمان التجربة والمعاينة بالفيديو">
-<meta property="og:title" content="سوق الأصلي - تشليح مصر لقطع الغيار المستوردة">
+<meta property="og:title" content="سوق الأصلي - قطع الغيار المستوردة">
 <meta property="og:description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد والتشليح بضمان التجربة والمعاينة بالفيديو">
 <!-- Fonts -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
@@ -64,7 +64,7 @@
 <a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#warranty-section">ضمان التجربة</a>
 </nav>
 <!-- Trailing Action Buttons -->
-<div class="flex items-center gap-3"><a href="/login" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface hover:border-secondary transition-colors duration-150"><span class="material-symbols-outlined text-base text-secondary" data-icon="storefront">storefront</span><span class="">دخول التجار</span></a>
+<div class="flex items-center gap-2"><a data-buyer-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي"><span class="material-symbols-outlined text-xl text-secondary" data-icon="person">person</span></a><a data-seller-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر"><span class="material-symbols-outlined text-xl text-secondary">person</span></a><a data-account-access-link href="/account_access" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface hover:border-secondary transition-colors duration-150"><span class="material-symbols-outlined text-base text-secondary">login</span><span>تسجيل الدخول</span></a><button data-buyer-signout class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface" type="button"><span class="material-symbols-outlined text-base">logout</span>تسجيل الخروج</button>
 <!-- Mobile Menu Trigger -->
 <button aria-label="القائمة" class="md:hidden p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg">
 <span class="material-symbols-outlined" data-icon="menu">menu</span>
@@ -99,7 +99,8 @@
             </label>
 <div class="relative">
 <select name="make" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="toyota" selected="">تويوتا (Toyota)</option>
+<option value="" selected>كل الماركات</option>
+<option value="toyota">تويوتا (Toyota)</option>
 <option value="mercedes">مرسيدس (Mercedes-Benz)</option>
 <option value="hyundai">هيونداي (Hyundai)</option>
 <option value="kia">كيا (Kia)</option>
@@ -116,7 +117,8 @@
             </label>
 <div class="relative">
 <select name="model" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option selected="" value="corolla">كورولا (Corolla)</option>
+<option value="" selected>كل الموديلات</option>
+<option value="corolla">كورولا (Corolla)</option>
 <option value="c180">C-Class / E-Class</option>
 <option value="elantra">إلنترا (Elantra)</option>
 <option value="yaris">ياريس (Yaris)</option>
@@ -133,9 +135,10 @@
             </label>
 <div class="relative">
 <select name="year" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
+<option value="" selected>كل السنوات</option>
 <option value="2020">2020</option>
 <option value="2018">2018</option>
-<option selected="" value="2016">2016</option>
+<option value="2016">2016</option>
 <option value="2015">2015</option>
 <option value="2014">2014</option>
 <option value="2012">2012</option>
@@ -150,7 +153,8 @@
             </label>
 <div class="relative">
 <select name="q" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="اسكترا" selected="">اسكترا (علبة دركسيون كهرباء/زيت)</option>
+<option value="" selected>كل القطع</option>
+<option value="اسكترا">اسكترا (علبة دركسيون كهرباء/زيت)</option>
 <option value="كباس">كباس تكييف استيراد (ياباني/كوري/ألماني)</option>
 <option value="فتيس">فتيس أوتوماتيك كامل</option>
 <option value="فوانيس">فوانيس ليد / زينون أصلي خلع</option>
@@ -559,4 +563,5 @@
 
 
 
+<script type="module" src="/buyer-navigation.js"></script>
 </body></html>

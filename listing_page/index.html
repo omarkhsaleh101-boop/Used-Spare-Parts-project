@@ -65,10 +65,17 @@
 <button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors" title="التنبيهات">
 <span class="material-symbols-outlined text-xl">notifications</span>
 </button>
-<a class="hidden sm:inline-flex items-center gap-1.5 text-on-surface text-xs font-bold px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/login">
+<a data-account-access-link class="inline-flex items-center gap-1.5 text-on-surface text-xs font-bold px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/account_access">
 <span class="material-symbols-outlined text-base">login</span>
-<span class="">دخول التجار</span>
+<span>تسجيل الدخول</span>
 </a>
+<a data-buyer-profile-link class="hidden inline-flex items-center justify-center text-on-surface text-xs font-bold p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
+<span class="material-symbols-outlined text-base">person</span>
+</a>
+<a data-seller-profile-link class="hidden inline-flex items-center justify-center text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
+<span class="material-symbols-outlined text-base">person</span>
+</a>
+<button data-buyer-signout class="hidden items-center gap-1.5 text-on-surface text-xs font-bold px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-base">logout</span>تسجيل الخروج</button>
 </div>
 </div>
 </header>
@@ -379,7 +386,7 @@
 
 
 <script type="module">
-  import { fetchApprovedListings } from "/firebase-client.js";
+  import { fetchApprovedListings, getAvailableListingQuantity } from "/firebase-client.js";
 
   let loadedListings = [];
 
@@ -443,7 +450,8 @@
       const photo = (item.photoUrls && item.photoUrls.length > 0) ? item.photoUrls[0] : defaultImg;
       const cleanContact = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullContact = cleanContact.startsWith("20") ? cleanContact : ("20" + cleanContact.replace(/^0+/, ""));
-      const waMsg = encodeURIComponent(`السلام عليكم، بخصوص إعلان ${item.partName || ""} كود ${item.partNumber || ""} المعروض على سوق الأصلي بسعر ${item.price || 0} ج.م. هل القطعة متاحة للمعاينة اليوم؟`);
+      const carDetails = [item.make, item.model, item.year].filter(Boolean).join(" ");
+      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، بسعر ${item.price || 0} ج.م. هل القطعة متاحة؟`);
       const waLink = `https://wa.me/${fullContact}?text=${waMsg}`;
       const telLink = `tel:${item.sellerContact || "01029988770"}`;
 
@@ -512,7 +520,7 @@
                 <a href="/product_info_page?id=${item.id}" class="w-full bg-primary hover:bg-surface-dark text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center block shadow-sm">
                   تفاصيل القطعة والمطابقة
                 </a>
-                <a href="${waLink}" target="_blank" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center flex items-center justify-center gap-1.5 shadow-sm">
+                <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center flex items-center justify-center gap-1.5 shadow-sm">
                   <span class="material-symbols-outlined text-[16px]">chat</span>
                   تواصل عبر واتساب
                 </a>
@@ -526,10 +534,23 @@
 
   // Hook search submission
   const searchForm = document.getElementById("header-search-form");
+  const searchInput = document.getElementById("header-search-input");
+  function filterLoadedListings() {
+    const value = searchInput?.value.trim().toLowerCase() || "";
+    if (!value) {
+      renderCards(loadedListings);
+      return;
+    }
+    renderCards(loadedListings.filter(item => [
+      item.partName, item.partNumber, item.make, item.model, item.year, item.fitmentEvidence
+    ].some(field => String(field || "").toLowerCase().includes(value))));
+  }
+
+  searchInput?.addEventListener("input", filterLoadedListings);
   if (searchForm) {
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      const val = document.getElementById("header-search-input")?.value || "";
+      const val = searchInput?.value || "";
       const currentUrl = new URL(window.location.href);
       if (val.trim()) {
         currentUrl.searchParams.set("q", val.trim());
@@ -544,4 +565,5 @@
   // Load listings on mount
   loadData();
 </script>
+<script type="module" src="/buyer-navigation.js"></script>
 </body></html>

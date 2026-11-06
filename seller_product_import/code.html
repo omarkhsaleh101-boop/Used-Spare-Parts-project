@@ -1,7 +1,7 @@
 <!DOCTYPE html><html dir="rtl" lang="ar"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title>تشليح مصر - استيراد وإضافة القطع عبر CSV | سوق الأصلي</title>
+<title>سوق الأصلي - استيراد وإضافة القطع عبر CSV</title>
 <!-- Fonts -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
@@ -230,7 +230,7 @@
 
 <!-- Firebase & Import Module -->
 <script type="module">
-  import { batchImportListings, auth } from '/firebase-client.js';
+  import { batchImportListings, ensureSellerAuth } from '/firebase-client.js';
 
   let parsedRows = [];
   let currentFilter = 'all';
@@ -289,7 +289,7 @@
 
   function handleFile(file) {
     if (!file.name.endsWith('.csv')) {
-      alert('يرجى اختيار ملف بصيغة CSV (.csv)');
+      alert(window.sellerTranslate?.('يرجى اختيار ملف بصيغة CSV (.csv)') || 'يرجى اختيار ملف بصيغة CSV (.csv)');
       return;
     }
     fileNameBadge.textContent = file.name;
@@ -301,9 +301,10 @@
 
   // Parse CSV text into array of objects
   function processCSVContent(csvText) {
+    csvText = csvText.replace(/^\uFEFF/, '');
     const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
     if (lines.length < 2) {
-      alert('الملف فارغ أو لا يحتوي على صفوف صالحة.');
+      alert(window.sellerTranslate?.('الملف فارغ أو لا يحتوي على صفوف صالحة.') || 'الملف فارغ أو لا يحتوي على صفوف صالحة.');
       return;
     }
 
@@ -364,6 +365,9 @@
     if (!row.price || isNaN(numPrice) || numPrice <= 0) {
       errors.push('السعر غير محدد أو غير صالح (price)');
     }
+    if (row.quantity && (!Number.isInteger(Number(row.quantity)) || Number(row.quantity) < 1)) {
+      errors.push('الكمية يجب أن تكون عددًا صحيحًا أكبر من صفر (quantity)');
+    }
 
     return {
       isValid: errors.length === 0,
@@ -414,8 +418,8 @@
           <img src="${photoSrc}" class="w-12 h-10 object-cover rounded border border-outline-variant bg-surface" alt="معاينة">
         </td>
         <td class="p-3">
-          <span class="font-bold text-on-surface block">${d.partName || '<span class="text-red-600 font-bold">مفقود</span>'}</span>
-          <span class="text-[11px] text-outline">${d.fitmentEvidence || 'لا توجد ملاحظات تطابق'}</span>
+          <span data-preserve-language class="font-bold text-on-surface block">${d.partName || '<span class="text-red-600 font-bold">مفقود</span>'}</span>
+          <span data-preserve-language class="text-[11px] text-outline">${d.fitmentEvidence || 'لا توجد ملاحظات تطابق'}</span>
         </td>
         <td class="p-3 font-mono font-bold text-on-surface">${d.partNumber || '<span class="text-outline">غير متوفر</span>'}</td>
         <td class="p-3">
@@ -492,7 +496,7 @@
   confirmBtn.addEventListener('click', async () => {
     const validRows = parsedRows.filter(r => r.validation.isValid);
     if (validRows.length === 0) {
-      alert('لا توجد صفوف صالحة للاستيراد.');
+      alert(window.sellerTranslate?.('لا توجد صفوف صالحة للاستيراد.') || 'لا توجد صفوف صالحة للاستيراد.');
       return;
     }
 
@@ -503,12 +507,14 @@
     `;
 
     try {
-      const sellerId = auth.currentUser?.uid || 'seller_forsan_cairo';
-      const sellerName = auth.currentUser?.displayName || 'مركز الفرسان للاستيراد';
+      const seller = await ensureSellerAuth({ interactive: true });
+      const sellerId = seller.uid;
+      const sellerName = seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار';
 
+      const rowByListing = new Map();
       const listingsToImport = validRows.map(item => {
         const d = item.data;
-        return {
+        const listing = {
           partName: d.partName,
           partNumber: d.partNumber || '',
           make: d.make.toLowerCase(),
@@ -531,16 +537,32 @@
           isAvailable: true,
           lastVerifiedDate: new Date().toISOString().split('T')[0]
         };
+        rowByListing.set(listing, item);
+        return listing;
       });
 
       const { imported, errors } = await batchImportListings(listingsToImport);
 
-      showToast(`تم استيراد ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
-      setTimeout(() => {
-        window.location.href = '/seller_dashboard';
-      }, 1500);
+      if (errors.length > 0) {
+        console.error('Some listings could not be imported:', errors);
+        const failedRows = new Set(errors.map(({ item }) => rowByListing.get(item)).filter(Boolean));
+        parsedRows = parsedRows.filter(row => !validRows.includes(row) || failedRows.has(row));
+        confirmBtn.innerHTML = `
+          <span>تأكيد واستيراد القطع إلى المخزن</span>
+          <span class="material-symbols-outlined text-base">arrow_back</span>
+        `;
+        renderTable();
+        const firstError = errors[0].error || 'خطأ غير معروف';
+        showToast(`تم استيراد ${imported.length} وتعذر استيراد ${errors.length}. ${firstError}`, true);
+      } else {
+        showToast(`تم استيراد ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
+        setTimeout(() => {
+          window.location.href = '/seller_dashboard';
+        }, 1500);
+      }
 
     } catch (err) {
+      console.error('Bulk import failed:', err);
       showToast('خطأ أثناء الاستيراد: ' + err.message, true);
       confirmBtn.disabled = false;
       confirmBtn.innerHTML = `
@@ -561,5 +583,6 @@
     }, 3500);
   }
 </script>
+<script type="module" src="/seller-locale.js"></script>
 
 </body></html>

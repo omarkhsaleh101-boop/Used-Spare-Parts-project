@@ -1,7 +1,7 @@
 <!DOCTYPE html><html class="h-full" dir="rtl" lang="ar"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title>تشليح مصر - بوابة دخول وانضمام التجار المعتمدين</title>
+<title>سوق الأصلي - بوابة دخول وانضمام التجار المعتمدين</title>
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <!-- Arabic Fonts: Cairo & Tajawal -->
@@ -81,73 +81,49 @@
 </button>
 <div class="relative flex items-center justify-center my-4">
   <div class="border-t border-outline-variant w-full"></div>
-  <span class="bg-surface-container-lowest px-3 text-xs text-on-surface-variant font-medium">أو برقم هاتف التاجر</span>
+  <span class="bg-surface-container-lowest px-3 text-xs text-on-surface-variant font-medium">أو برقم الهاتف وكلمة المرور</span>
 </div>
-<!-- Tab Switching: WhatsApp/Phone OTP vs Password -->
-<div class="flex p-1 bg-surface-container-low rounded-lg mb-6 border border-outline-variant">
-<button class="flex-1 py-2.5 px-3 rounded text-center font-label-md text-label-md transition-all duration-150 flex items-center justify-center gap-2 bg-surface-container-lowest text-secondary shadow-sm font-bold" id="tab-otp-btn" onclick="switchLoginMode('otp')" type="button">
-<span class="material-symbols-outlined text-lg" data-icon="chat" style="font-variation-settings: &quot;FILL&quot; 1;">chat</span>
-<span class="">كود سريع عبر واتساب / SMS</span>
-</button>
-<button class="flex-1 py-2.5 px-3 rounded text-center font-label-md text-label-md transition-all duration-150 flex items-center justify-center gap-2 text-on-surface-variant hover:text-on-surface font-semibold" id="tab-pass-btn" onclick="switchLoginMode('password')" type="button">
-<span class="material-symbols-outlined text-lg" data-icon="key">key</span>
-<span class="">كلمة المرور المعتادة</span>
-</button>
+<div class="flex rounded-lg border border-outline-variant bg-surface-container-low p-1 mb-5">
+  <button id="seller-login-mode" type="button" class="flex-1 rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm" aria-pressed="true" onclick="setSellerAuthMode('login')">تسجيل الدخول</button>
+  <button id="seller-register-mode" type="button" class="flex-1 rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant" aria-pressed="false" onclick="setSellerAuthMode('register')">إنشاء حساب تاجر</button>
 </div>
-<!-- Form Section -->
-<form class="space-y-5" id="merchant-login-form" onsubmit="event.preventDefault(); window.location.href='/seller_dashboard';">
-<!-- Input: Phone / WhatsApp / Tax ID -->
+<form class="space-y-5" id="merchant-login-form">
+<input id="seller-auth-mode" type="hidden" value="login">
+<div id="seller-name-field" class="hidden">
+  <label class="mb-1.5 block font-label-md text-label-md text-on-surface" for="seller-name-input">اسم التاجر أو المحل</label>
+  <input id="seller-name-input" autocomplete="organization" maxlength="120" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base" placeholder="مثال: Test Seller">
+</div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-1.5" for="identifier-input">
-                  رقم الهاتف / الواتساب</label>
+                  رقم الهاتف (اسم المستخدم)</label>
 <div class="relative rounded-lg shadow-sm">
 <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
 <span class="material-symbols-outlined text-xl" data-icon="call">call</span>
 </div>
-<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-16 text-on-surface text-left font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all placeholder:text-outline placeholder:font-body-sm text-base" dir="ltr" id="identifier-input" placeholder="010XXXXXXXX أو 011 / 012 / 015" type="text">
+<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-16 text-on-surface text-left font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all placeholder:text-outline placeholder:font-body-sm text-base" dir="ltr" id="identifier-input" placeholder="01012345678" type="tel" inputmode="tel" autocomplete="username" maxlength="20" required>
 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none border-r border-outline-variant pr-2 text-on-surface-variant font-label-md text-label-md">
                     20+ 🇪🇬
                   </div>
 </div>
 
 </div>
-<!-- OTP Flow Container -->
-<div class="space-y-4" id="otp-container">
-<div class="bg-surface-container-low border border-outline-variant rounded-lg p-3.5 flex items-start gap-3">
-<span class="material-symbols-outlined text-on-tertiary-container mt-0.5" data-icon="mark_chat_unread">mark_chat_unread</span>
-<div class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-<strong class="text-on-surface font-bold">بدون كلمة سر:</strong> سنرسل لك رمز تحقق من 4 أرقام مباشرة على واتساب أو رسالة SMS لتأكيد الدخول بنقرة واحدة من هاتفك.
-                  </div>
-</div>
-<div class="grid grid-cols-4 gap-2.5 pt-1" dir="ltr">
-<input class="h-12 w-full text-center text-xl font-bold rounded-lg border border-[#cbd5e1] focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 text-on-surface bg-surface-container-lowest" maxlength="1" placeholder="—" type="text">
-<input class="h-12 w-full text-center text-xl font-bold rounded-lg border border-[#cbd5e1] focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 text-on-surface bg-surface-container-lowest" maxlength="1" placeholder="—" type="text">
-<input class="h-12 w-full text-center text-xl font-bold rounded-lg border border-[#cbd5e1] focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 text-on-surface bg-surface-container-lowest" maxlength="1" placeholder="—" type="text">
-<input class="h-12 w-full text-center text-xl font-bold rounded-lg border border-[#cbd5e1] focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 text-on-surface bg-surface-container-lowest" maxlength="1" placeholder="—" type="text">
-</div>
-<div class="flex items-center justify-between font-label-md text-label-md text-on-surface-variant pt-0.5">
-<button class="text-secondary hover:text-on-secondary-fixed-variant font-bold flex items-center gap-1 transition-colors" type="button" style="color: rgb(22, 163, 74);">
-<span class="material-symbols-outlined text-base" data-icon="send">send</span>
-<span class="">أرسل الكود عبر واتساب الآن</span>
-</button>
-<span class="text-outline font-label-sm text-label-sm">خلال 45 ثانية</span>
-</div>
-</div>
-<!-- Password Flow Container (Hidden initially) -->
-<div class="space-y-2 hidden" id="password-container">
-<div class="flex items-center justify-between">
+<div class="space-y-2">
 <label class="block font-label-md text-label-md text-on-surface" for="password-input">كلمة المرور</label>
-<a class="font-label-sm text-label-sm text-secondary hover:underline" href="#">نسيت كلمة المرور؟</a>
-</div>
 <div class="relative rounded-lg shadow-sm">
 <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
 <span class="material-symbols-outlined text-xl" data-icon="lock">lock</span>
 </div>
-<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-11 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" placeholder="••••••••••••" type="password">
+<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-11 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" placeholder="8 أحرف على الأقل" type="password" autocomplete="current-password" required>
 <button class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-on-surface-variant hover:text-on-surface" type="button">
 <span class="material-symbols-outlined text-lg" data-icon="visibility">visibility</span>
 </button>
 </div>
+<div id="seller-password-confirm-field" class="hidden space-y-2">
+  <label class="block font-label-md text-label-md text-on-surface" for="seller-password-confirm">تأكيد كلمة المرور</label>
+  <input id="seller-password-confirm" type="password" autocomplete="new-password" minlength="8" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base" placeholder="أعد كتابة كلمة المرور">
+</div>
+<p id="seller-auth-help" class="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-xs leading-5 text-on-surface-variant">رقم الهاتف هو اسم الدخول. استخدم كلمة مرور قوية لا تقل عن 8 أحرف. لا يتم إرسال رمز SMS في هذا المسار.</p>
+<p id="seller-auth-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
 </div>
 <!-- Checkbox: Remember on this device in yard/store -->
 <div class="flex items-center justify-between pt-1">
@@ -161,7 +137,7 @@
 </div>
 </div>
 <!-- Submit Button -->
-<button class="w-full py-3.5 px-6 rounded-lg hover:bg-secondary text-on-secondary font-label-lg text-label-lg font-bold flex items-center justify-center gap-2 shadow-sm transition-all duration-150 active:scale-98 bg-primary" type="submit">
+<button id="seller-auth-submit" class="w-full py-3.5 px-6 rounded-lg hover:bg-secondary text-on-secondary font-label-lg text-label-lg font-bold flex items-center justify-center gap-2 shadow-sm transition-all duration-150 active:scale-98 bg-primary" type="submit">
 <span class="">تسجيل الدخول</span>
 <span class="material-symbols-outlined text-xl" data-icon="arrow_back">arrow_back</span>
 </button>
@@ -178,7 +154,7 @@
 <p class="font-body-sm text-body-sm text-on-surface-variant max-w-lg">
                   قدم طلب انضمام كتاجر.</p>
 </div>
-<a class="inline-flex items-center gap-1.5 px-5 py-2.5 hover:bg-surface-container border-1.5 border-on-surface rounded-lg font-label-md text-label-md font-bold whitespace-nowrap shadow-sm transition-all duration-150 active:scale-95 bg-primary text-on-primary" href="#">
+<a class="inline-flex items-center gap-1.5 px-5 py-2.5 hover:bg-surface-container border-1.5 border-on-surface rounded-lg font-label-md text-label-md font-bold whitespace-nowrap shadow-sm transition-all duration-150 active:scale-95 bg-primary text-on-primary" href="#merchant-login-form" onclick="setSellerAuthMode('register')">
 <span class="">طلب فتح حساب تاجر</span>
 <span class="material-symbols-outlined text-base" data-icon="launch">launch</span>
 </a>
@@ -282,7 +258,7 @@
 <a class="hover:text-secondary transition-colors duration-150" href="#">شروط ضمان التجربة 14 يوم</a>
 <a class="hover:text-secondary transition-colors duration-150" href="#">دليل مناطق الاستيراد (الحرفيين وصقر قريش)</a>
 <a class="hover:text-secondary transition-colors duration-150" href="#">سياسة فحص القطع والتوافق</a>
-<a class="hover:text-secondary transition-colors duration-150 font-bold text-secondary" href="#">انضم كتاجر معتمد</a>
+<a class="hover:text-secondary transition-colors duration-150 font-bold text-secondary" href="#merchant-login-form" onclick="setSellerAuthMode('register')">انضم كتاجر معتمد</a>
 <a class="hover:text-secondary transition-colors duration-150 flex items-center gap-1" href="#">
 <span class="material-symbols-outlined text-base" data-icon="chat">chat</span>
 <span class="">تواصل معنا عبر واتساب</span>
@@ -292,26 +268,31 @@
 </footer>
 <!-- Interactive JavaScript logic for mode toggle -->
 <script>
-    function switchLoginMode(mode) {
-      const otpContainer = document.getElementById('otp-container');
-      const passContainer = document.getElementById('password-container');
-      const otpBtn = document.getElementById('tab-otp-btn');
-      const passBtn = document.getElementById('tab-pass-btn');
-
-      if (mode === 'otp') {
-        otpContainer.classList.remove('hidden');
-        passContainer.classList.add('hidden');
-
-        otpBtn.className = "flex-1 py-2.5 px-3 rounded text-center font-label-md text-label-md transition-all duration-150 flex items-center justify-center gap-2 bg-surface-container-lowest text-secondary shadow-sm font-bold";
-        passBtn.className = "flex-1 py-2.5 px-3 rounded text-center font-label-md text-label-md transition-all duration-150 flex items-center justify-center gap-2 text-on-surface-variant hover:text-on-surface font-semibold";
-      } else {
-        otpContainer.classList.add('hidden');
-        passContainer.classList.remove('hidden');
-
-        passBtn.className = "flex-1 py-2.5 px-3 rounded text-center font-label-md text-label-md transition-all duration-150 flex items-center justify-center gap-2 bg-surface-container-lowest text-secondary shadow-sm font-bold";
-        otpBtn.className = "flex-1 py-2.5 px-3 rounded text-center font-label-md text-label-md transition-all duration-150 flex items-center justify-center gap-2 text-on-surface-variant hover:text-on-surface font-semibold";
-      }
+    function setSellerAuthMode(mode) {
+      const registering = mode === 'register';
+      document.getElementById('seller-name-field').classList.toggle('hidden', !registering);
+      document.getElementById('seller-password-confirm-field').classList.toggle('hidden', !registering);
+      document.getElementById('seller-name-input').required = registering;
+      document.getElementById('seller-password-confirm').required = registering;
+      document.getElementById('password-input').autocomplete = registering ? 'new-password' : 'current-password';
+      document.getElementById('password-input').minLength = registering ? 8 : 1;
+      document.getElementById('seller-auth-submit').querySelector('span').textContent =
+        registering ? 'إنشاء حساب التاجر' : 'تسجيل الدخول';
+      document.getElementById('seller-auth-help').textContent = registering
+        ? 'رقم الهاتف هو اسم الدخول، وليس رقمًا موثقًا عبر SMS. استخدم كلمة مرور قوية لا تقل عن 8 أحرف واحفظها؛ لا يتوفر استردادها عبر الهاتف في هذا المسار.'
+        : 'أدخل رقم الهاتف وكلمة المرور اللذين استخدمتهما عند إنشاء الحساب.';
+      document.getElementById('seller-auth-message').classList.add('hidden');
+      document.getElementById('seller-login-mode').className = registering
+        ? 'flex-1 rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant'
+        : 'flex-1 rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm';
+      document.getElementById('seller-register-mode').className = registering
+        ? 'flex-1 rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm'
+        : 'flex-1 rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant';
+      document.getElementById('seller-login-mode').setAttribute('aria-pressed', String(!registering));
+      document.getElementById('seller-register-mode').setAttribute('aria-pressed', String(registering));
+      document.getElementById('seller-auth-mode').value = mode;
     }
+    window.setSellerAuthMode = setSellerAuthMode;
   </script>
 
 
@@ -321,11 +302,12 @@
 
 
 <script type="module">
-  import { auth, googleProvider } from "/firebase-client.js";
-  import { signInWithPopup, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import { auth, googleProvider, registerSellerAccount, signInSellerAccount } from "/firebase-client.js";
+  import { signInWithPopup } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
   const googleBtn = document.getElementById("google-signin-btn");
   if (googleBtn) {
+    const originalGoogleButton = googleBtn.innerHTML;
     googleBtn.addEventListener("click", async () => {
       googleBtn.disabled = true;
       googleBtn.innerHTML = `<span class="material-symbols-outlined animate-spin text-lg">refresh</span> جاري التحقق من الحساب...`;
@@ -334,26 +316,56 @@
         localStorage.setItem("boop_merchant_logged_in", "true");
         localStorage.setItem("boop_merchant_email", result.user.email || "");
         localStorage.setItem("boop_merchant_name", result.user.displayName || "تاجر معتمد");
+        localStorage.setItem("boop_merchant_phone", result.user.phoneNumber || "");
         window.location.href = "/seller_dashboard";
       } catch (err) {
-        console.warn("Google popup error, falling back to simulated merchant session:", err.message);
-        localStorage.setItem("boop_merchant_logged_in", "true");
-        window.location.href = "/seller_dashboard";
+        console.error("Google sign-in failed:", err);
+        alert("تعذر تسجيل الدخول إلى Firebase: " + err.message);
+        googleBtn.disabled = false;
+        googleBtn.innerHTML = originalGoogleButton;
       }
     });
   }
 
   const form = document.getElementById("merchant-login-form");
   if (form) {
+    const authMessage = document.getElementById("seller-auth-message");
+    const submitButton = document.getElementById("seller-auth-submit");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const mode = document.getElementById("seller-auth-mode").value;
+      const phone = document.getElementById("identifier-input").value.trim();
+      const password = document.getElementById("password-input").value;
+      authMessage.classList.add("hidden");
+      submitButton.disabled = true;
+      submitButton.querySelector("span").textContent = mode === "register" ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...";
       try {
-        await signInAnonymously(auth);
+        if (mode === "register") {
+          const passwordConfirm = document.getElementById("seller-password-confirm").value;
+          if (password !== passwordConfirm) throw new Error("كلمتا المرور غير متطابقتين.");
+          const user = await registerSellerAccount({
+            phone,
+            password,
+            sellerName: document.getElementById("seller-name-input").value
+          });
+          localStorage.setItem("boop_merchant_name", user.displayName || document.getElementById("seller-name-input").value.trim());
+          localStorage.setItem("boop_merchant_phone", phone);
+        } else {
+          const user = await signInSellerAccount({ phone, password });
+          localStorage.setItem("boop_merchant_name", user.displayName || "تاجر معتمد");
+          localStorage.setItem("boop_merchant_phone", phone);
+        }
+        localStorage.setItem("boop_merchant_logged_in", "true");
+        window.location.href = "/seller_dashboard";
       } catch (err) {
-        console.warn("Anonymous signin note:", err.message);
+        console.error("Seller sign-in failed:", err);
+        authMessage.textContent = `تعذر ${mode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${err.message}`;
+        authMessage.className = "text-sm font-bold text-error";
+      } finally {
+        submitButton.disabled = false;
+        submitButton.querySelector("span").textContent =
+          document.getElementById("seller-auth-mode").value === "register" ? "إنشاء حساب التاجر" : "تسجيل الدخول";
       }
-      localStorage.setItem("boop_merchant_logged_in", "true");
-      window.location.href = "/seller_dashboard";
     });
   }
 </script>
