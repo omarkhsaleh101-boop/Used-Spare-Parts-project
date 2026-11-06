@@ -5,10 +5,10 @@ import { parseCsv, parseImportRows, validateImportRow } from '../csv-import.js';
 import { escapeHtml } from '../html-utils.js';
 
 test('parses quoted commas, escaped quotes, and multiline fields', () => {
-  const rows = parseImportRows('\uFEFFpartName,make,model,price,fitmentEvidence\r\n"قطعة, ""أصلية""",toyota,corolla,100,"line 1\nline 2"\r\n');
+  const rows = parseImportRows('\uFEFFpartName,partNumber,make,model,year,price,notes\r\n"قطعة, ""أصلية""",45510-02200,toyota,corolla,2017,100,"line 1\nline 2"\r\n');
   assert.equal(rows.length, 1);
   assert.equal(rows[0].partName, 'قطعة, "أصلية"');
-  assert.equal(rows[0].fitmentEvidence, 'line 1\nline 2');
+  assert.equal(rows[0].notes, 'line 1\nline 2');
   assert.equal(validateImportRow(rows[0]).isValid, true);
 });
 
@@ -26,10 +26,21 @@ test('ignores blank lines and preserves trailing empty fields', () => {
   assert.deepEqual(parseCsv('\nname,price,\r\npart,3,\r\n\n'), [['name', 'price', ''], ['part', '3', '']]);
 });
 
-test('requires a finite whole quantity and a complete positive price', () => {
-  const base = { partName: 'part', make: 'toyota', model: 'corolla', price: '10' };
-  for (const price of ['', '0', '-1', '123junk', 'Infinity']) {
+test('requires mandatory fields, allows empty price and warranty, validates numbers', () => {
+  const base = { partName: 'part', partNumber: '45510-02200', make: 'toyota', model: 'corolla', year: '2017', price: '10' };
+  // Empty price is allowed (buyer contacts the seller); invalid numbers are not.
+  assert.equal(validateImportRow({ ...base, price: '' }).isValid, true);
+  for (const price of ['0', '-1', '123junk', 'Infinity']) {
     assert.equal(validateImportRow({ ...base, price }).isValid, false, price);
+  }
+  for (const field of ['partName', 'partNumber', 'make', 'model', 'year']) {
+    assert.equal(validateImportRow({ ...base, [field]: '' }).isValid, false, field);
+  }
+  // Empty warranty is allowed (defaults to 14 days); invalid numbers are not.
+  assert.equal(validateImportRow({ ...base, warrantyDays: '' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, warrantyDays: '30' }).isValid, true);
+  for (const warrantyDays of ['0', '-7', '2.5', '14days']) {
+    assert.equal(validateImportRow({ ...base, warrantyDays }).isValid, false, warrantyDays);
   }
   for (const quantity of ['0', '-1', '1.5', '12abc', '9007199254740992']) {
     assert.equal(validateImportRow({ ...base, quantity }).isValid, false, quantity);

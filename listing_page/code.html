@@ -224,7 +224,8 @@
       const cleanContact = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullContact = cleanContact.startsWith("20") ? cleanContact : ("20" + cleanContact.replace(/^0+/, ""));
       const carDetails = [item.make, item.model, item.year].filter(Boolean).join(" ");
-      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، بسعر ${item.price || 0} ج.م. هل القطعة متاحة؟`);
+      const waPriceText = Number(item.price) > 0 ? `بسعر ${item.price} ج.م. هل القطعة متاحة؟` : `ما هو السعر وهل القطعة متاحة؟`;
+      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، ${waPriceText}`);
       const waLink = `https://wa.me/${fullContact}?text=${waMsg}`;
       return `
         <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 hover:border-outline hover:shadow-sm transition-all" data-id="${escapeHtml(item.id)}">
@@ -282,8 +283,12 @@
             <div class="md:col-span-3 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-r border-outline-variant pt-3 md:pt-0 md:pr-4">
               <div class="w-full text-right">
                 <div class="flex items-baseline md:justify-end gap-1">
-                  <span class="font-heading text-2xl font-extrabold text-primary font-mono">${Number(item.price || 0).toLocaleString()}</span>
+                  ${Number(item.price) > 0 ? `
+                  <span class="font-heading text-2xl font-extrabold text-primary font-mono">${Number(item.price).toLocaleString()}</span>
                   <span class="text-xs text-secondary font-bold">ج.م</span>
+                  ` : `
+                  <span class="font-heading text-sm font-extrabold text-amber-700">تواصل مع التاجر لمعرفة السعر</span>
+                  `}
                 </div>
                 <span class="text-[11px] text-emerald-700 font-semibold block mt-1">متوفر وجاهز للمعاينة</span>
               </div>
