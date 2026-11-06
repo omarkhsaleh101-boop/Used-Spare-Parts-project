@@ -27,12 +27,6 @@ import {
   onAuthStateChanged,
   signInAnonymously
 } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
-import {
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-  getDownloadURL
-} from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js';
 
 // Firebase configuration from firebase-applet-config.json
 export const firebaseConfig = {
@@ -49,33 +43,36 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
-export const storage = getStorage(app);
 
-// Uploads a seller's listing photo to Firebase Storage and returns its public URL
-export async function uploadListingImage(file) {
-  const user = auth.currentUser;
-  if (!user || user.isAnonymous) {
-    throw new Error('سجّل الدخول إلى حساب التاجر لرفع صور القطع.');
-  }
+// Compresses a device photo into a small inline JPEG data URL so it can be
+// stored directly in the Firestore listing (no paid Storage plan required).
+export async function compressListingImage(file, { maxDimension = 900, maxDataUrlLength = 390000 } = {}) {
   if (!file?.type?.startsWith('image/')) {
     throw new Error('اختر ملف صورة صالحًا (JPG أو PNG).');
   }
-  if (file.size > 8 * 1024 * 1024) {
-    throw new Error('حجم الصورة يجب ألا يتجاوز 8 ميجابايت.');
-  }
-  const extension = (file.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-  const path = `listing-images/${user.uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+  let bitmap;
   try {
-    const fileRef = storageRef(storage, path);
-    await uploadBytes(fileRef, file, { contentType: file.type });
-    return await getDownloadURL(fileRef);
-  } catch (error) {
-    console.error('Could not upload listing image:', error);
-    if (error.code === 'storage/unauthorized') {
-      throw new Error('رفضت قواعد التخزين رفع الصورة. يجب نشر storage.rules إلى المشروع.');
-    }
-    throw new Error(`تعذر رفع الصورة: ${error.message}`);
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    bitmap = await new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذر قراءة الصورة. جرّب صورة أخرى.')); };
+      img.src = url;
+    });
   }
+  const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  if (bitmap.close) bitmap.close();
+  for (const quality of [0.75, 0.6, 0.45, 0.3]) {
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrl.length <= maxDataUrlLength) return dataUrl;
+  }
+  throw new Error('تعذر ضغط الصورة إلى حجم مناسب. جرّب صورة أصغر.');
 }
 
 function rulesDeploymentMessage(action) {
