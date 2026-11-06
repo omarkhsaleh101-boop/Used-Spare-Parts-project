@@ -378,7 +378,7 @@ export const INITIAL_APPROVED_LISTINGS = [
     sellerId: "seller_forsan_cairo",
     sellerName: "مركز الفرسان للاستيراد",
     sellerContact: "01029988770",
-    sellerLocation: "مدينة الحرفيين - بلوك 9، القاهرة",
+    sellerLocation: "القاهرة - مدينة نصر",
     status: "approved",
     isAvailable: true,
     lastVerifiedDate: "2026-11-04"
@@ -402,7 +402,7 @@ export const INITIAL_APPROVED_LISTINGS = [
     sellerId: "seller_forsan_cairo",
     sellerName: "مركز الفرسان للاستيراد",
     sellerContact: "01029988770",
-    sellerLocation: "مدينة الحرفيين - بلوك 9، القاهرة",
+    sellerLocation: "القاهرة - مدينة نصر",
     status: "approved",
     isAvailable: true,
     lastVerifiedDate: "2026-11-03"
@@ -426,7 +426,7 @@ export const INITIAL_APPROVED_LISTINGS = [
     sellerId: "seller_forsan_cairo",
     sellerName: "مركز الفرسان للاستيراد",
     sellerContact: "01029988770",
-    sellerLocation: "مدينة الحرفيين - بلوك 9، القاهرة",
+    sellerLocation: "القاهرة - مدينة نصر",
     status: "approved",
     isAvailable: true,
     lastVerifiedDate: "2026-11-02"
@@ -450,7 +450,7 @@ export const INITIAL_APPROVED_LISTINGS = [
     sellerId: "seller_negm_maadi",
     sellerName: "الأسطى محمد نجم للألماني",
     sellerContact: "01002345678",
-    sellerLocation: "صقر قريش - المعادي، القاهرة",
+    sellerLocation: "الجيزة - الهرم",
     status: "approved",
     isAvailable: true,
     lastVerifiedDate: "2026-11-05"
