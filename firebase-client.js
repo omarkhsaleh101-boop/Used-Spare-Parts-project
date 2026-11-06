@@ -157,6 +157,32 @@ export async function saveBuyerProfile({ buyerName, phone }) {
   return { id: user.uid, ...profile };
 }
 
+export const SELLER_GOVERNORATE_AREAS = {
+  'القاهرة': [
+    'مدينة نصر', 'مصر الجديدة', 'المعادي', 'حلوان', 'المقطم', 'شبرا',
+    'عين شمس', 'المطرية', 'الزيتون', 'حدائق القبة', 'السلام', 'المرج',
+    'وسط البلد', 'السيدة زينب', 'مصر القديمة', 'الزمالك',
+    'القاهرة الجديدة - التجمع', 'الشروق', 'بدر', 'العبور', '15 مايو',
+    'الحرفيين', 'صقر قريش'
+  ],
+  'الجيزة': [
+    'الدقي', 'المهندسين', 'العجوزة', 'إمبابة', 'الوراق', 'بولاق الدكرور',
+    'الهرم', 'فيصل', 'العمرانية', 'المنيب', 'الطالبية', 'أوسيم', 'كرداسة',
+    'الحوامدية', 'البدرشين', '6 أكتوبر', 'الشيخ زايد', 'حدائق الأكتوبر'
+  ]
+};
+
+export function isSellerProfileComplete(profile) {
+  return Boolean(
+    profile?.sellerName?.trim() &&
+    profile?.storeName?.trim() &&
+    profile?.phone?.trim() &&
+    profile?.governorate?.trim() &&
+    profile?.area?.trim() &&
+    profile?.addressDetails?.trim()
+  );
+}
+
 export async function getSellerProfile(uid = auth.currentUser?.uid) {
   if (!uid) return null;
   const user = auth.currentUser;
@@ -167,7 +193,7 @@ export async function getSellerProfile(uid = auth.currentUser?.uid) {
   return profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } : null;
 }
 
-export async function saveSellerProfile({ sellerName, storeName, phone, address }) {
+export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails }) {
   const user = auth.currentUser;
   if (!user || user.isAnonymous || user.email?.endsWith('@buyer-login.souqalasli.invalid')) {
     throw new Error('سجّل الدخول إلى حساب التاجر لحفظ بيانات المتجر.');
@@ -175,7 +201,9 @@ export async function saveSellerProfile({ sellerName, storeName, phone, address 
   const normalizedSellerName = String(sellerName || '').trim();
   const normalizedStoreName = String(storeName || '').trim();
   const normalizedPhone = String(phone || '').trim();
-  const normalizedAddress = String(address || '').trim();
+  const normalizedGovernorate = String(governorate || '').trim();
+  const normalizedArea = String(area || '').trim();
+  const normalizedAddressDetails = String(addressDetails || '').trim();
   if (normalizedSellerName.length < 2 || normalizedSellerName.length > 120) {
     throw new Error('أدخل اسمًا صحيحًا للتاجر من حرفين إلى 120 حرفًا.');
   }
@@ -186,8 +214,14 @@ export async function saveSellerProfile({ sellerName, storeName, phone, address 
   if (!/^\+?[\d\s()-]{7,30}$/.test(normalizedPhone) || phoneDigits.length < 7 || phoneDigits.length > 20) {
     throw new Error('أدخل رقم هاتف صحيحًا.');
   }
-  if (normalizedAddress.length > 300) {
-    throw new Error('يجب ألا يتجاوز العنوان 300 حرف.');
+  if (!Object.prototype.hasOwnProperty.call(SELLER_GOVERNORATE_AREAS, normalizedGovernorate)) {
+    throw new Error('اختر المحافظة: القاهرة أو الجيزة.');
+  }
+  if (!SELLER_GOVERNORATE_AREAS[normalizedGovernorate].includes(normalizedArea)) {
+    throw new Error('اختر المنطقة من القائمة.');
+  }
+  if (normalizedAddressDetails.length < 5 || normalizedAddressDetails.length > 200) {
+    throw new Error('اكتب تفاصيل العنوان (الشارع ورقم المحل) من 5 إلى 200 حرف.');
   }
 
   const existingProfile = await getSellerProfile(user.uid);
@@ -196,7 +230,10 @@ export async function saveSellerProfile({ sellerName, storeName, phone, address 
     sellerName: normalizedSellerName,
     storeName: normalizedStoreName,
     phone: normalizedPhone,
-    address: normalizedAddress,
+    governorate: normalizedGovernorate,
+    area: normalizedArea,
+    addressDetails: normalizedAddressDetails,
+    address: `${normalizedGovernorate} - ${normalizedArea} - ${normalizedAddressDetails}`,
     createdAt: existingProfile?.createdAt || timestamp,
     updatedAt: timestamp
   };

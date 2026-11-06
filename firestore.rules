@@ -141,7 +141,8 @@ service cloud.firestore {
       allow create, update: if isOwner(sellerId)
         && isSellerAccount()
         && request.resource.data.keys().hasOnly([
-          'sellerName', 'storeName', 'phone', 'address', 'createdAt', 'updatedAt'
+          'sellerName', 'storeName', 'phone', 'governorate', 'area',
+          'addressDetails', 'address', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.sellerName is string
         && request.resource.data.sellerName.size() >= 2
@@ -152,6 +153,15 @@ service cloud.firestore {
         && request.resource.data.phone is string
         && request.resource.data.phone.size() >= 7
         && request.resource.data.phone.size() <= 30
+        && (!request.resource.data.keys().hasAny(['governorate'])
+          || request.resource.data.governorate in ['القاهرة', 'الجيزة'])
+        && (!request.resource.data.keys().hasAny(['area'])
+          || (request.resource.data.area is string
+            && request.resource.data.area.size() >= 2
+            && request.resource.data.area.size() <= 60))
+        && (!request.resource.data.keys().hasAny(['addressDetails'])
+          || (request.resource.data.addressDetails is string
+            && request.resource.data.addressDetails.size() <= 200))
         && request.resource.data.address is string
         && request.resource.data.address.size() <= 300
         && request.resource.data.createdAt is string

@@ -303,8 +303,19 @@
 
 
 <script type="module">
-  import { auth, googleProvider, registerSellerAccount, signInSellerAccount } from "/firebase-client.js";
+  import { auth, googleProvider, registerSellerAccount, signInSellerAccount, getSellerProfile, isSellerProfileComplete } from "/firebase-client.js";
   import { signInWithPopup } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+
+  async function sellerLandingPage(uid) {
+    // New sellers land on the store details page to complete phone and address.
+    try {
+      const profile = await getSellerProfile(uid);
+      return isSellerProfileComplete(profile) ? "/seller_dashboard" : "/seller_account";
+    } catch (err) {
+      console.error("Could not check seller profile:", err);
+      return "/seller_account";
+    }
+  }
 
   const googleBtn = document.getElementById("google-signin-btn");
   if (googleBtn) {
@@ -318,7 +329,7 @@
         localStorage.setItem("boop_merchant_email", result.user.email || "");
         localStorage.setItem("boop_merchant_name", result.user.displayName || "تاجر معتمد");
         localStorage.setItem("boop_merchant_phone", result.user.phoneNumber || "");
-        window.location.href = "/seller_dashboard";
+        window.location.href = await sellerLandingPage(result.user.uid);
       } catch (err) {
         console.error("Google sign-in failed:", err);
         alert("تعذر تسجيل الدخول إلى Firebase: " + err.message);
@@ -351,13 +362,16 @@
           });
           localStorage.setItem("boop_merchant_name", user.displayName || document.getElementById("seller-name-input").value.trim());
           localStorage.setItem("boop_merchant_phone", phone);
-        } else {
-          const user = await signInSellerAccount({ phone, password });
-          localStorage.setItem("boop_merchant_name", user.displayName || "تاجر معتمد");
-          localStorage.setItem("boop_merchant_phone", phone);
+          localStorage.setItem("boop_merchant_logged_in", "true");
+          // New sellers complete store details (phone & address) before the dashboard.
+          window.location.href = "/seller_account";
+          return;
         }
+        const user = await signInSellerAccount({ phone, password });
+        localStorage.setItem("boop_merchant_name", user.displayName || "تاجر معتمد");
+        localStorage.setItem("boop_merchant_phone", phone);
         localStorage.setItem("boop_merchant_logged_in", "true");
-        window.location.href = "/seller_dashboard";
+        window.location.href = await sellerLandingPage(user.uid);
       } catch (err) {
         console.error("Seller sign-in failed:", err);
         authMessage.textContent = `تعذر ${mode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${err.message}`;

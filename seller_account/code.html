@@ -37,30 +37,73 @@
         </div>
         <div>
           <label class="mb-1 block text-sm font-bold" for="seller-profile-phone">رقم التواصل</label>
-          <input id="seller-profile-phone" class="w-full rounded-lg border-slate-300" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required>
+          <input id="seller-profile-phone" class="w-full rounded-lg border-slate-300" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="seller-profile-phone-help" maxlength="30" required>
+          <p id="seller-profile-phone-help" class="mt-1 text-xs text-slate-500">مثال: 01012345678</p>
         </div>
         <div>
-          <label class="mb-1 block text-sm font-bold" for="seller-profile-address">العنوان / الموقع</label>
-          <input id="seller-profile-address" class="w-full rounded-lg border-slate-300" autocomplete="street-address" maxlength="300">
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-governorate">المحافظة</label>
+          <select id="seller-profile-governorate" class="w-full rounded-lg border-slate-300" required>
+            <option value="" disabled selected>اختر المحافظة</option>
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-area">المنطقة</label>
+          <select id="seller-profile-area" class="w-full rounded-lg border-slate-300" required disabled>
+            <option value="" disabled selected>اختر المحافظة أولاً</option>
+          </select>
         </div>
         <div class="sm:col-span-2">
-          <button id="seller-profile-save" class="rounded-lg bg-black px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800" type="submit">حفظ البيانات</button>
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-address-details">تفاصيل العنوان</label>
+          <input id="seller-profile-address-details" class="w-full rounded-lg border-slate-300" autocomplete="street-address" aria-describedby="seller-profile-address-help" minlength="5" maxlength="200" required>
+          <p id="seller-profile-address-help" class="mt-1 text-xs text-slate-500">الشارع ورقم المحل وعلامة مميزة</p>
+        </div>
+        <div class="sm:col-span-2">
+          <button id="seller-profile-save" class="rounded-lg bg-black px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800" type="submit">حفظ البيانات والمتابعة</button>
         </div>
       </form>
     </section>
   </main>
   <script type="module">
-    import { auth, getSellerProfile, saveSellerProfile } from "/firebase-client.js";
+    import { auth, getSellerProfile, saveSellerProfile, SELLER_GOVERNORATE_AREAS } from "/firebase-client.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
     const form = document.getElementById("seller-profile-form");
     const status = document.getElementById("seller-account-status");
+    const governorateSelect = document.getElementById("seller-profile-governorate");
+    const areaSelect = document.getElementById("seller-profile-area");
     let activeUid = null;
 
     function showStatus(message, isError = false) {
       status.textContent = message;
       status.className = `mt-5 rounded-lg p-3 text-sm font-bold ${isError ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-700"}`;
     }
+
+    Object.keys(SELLER_GOVERNORATE_AREAS).forEach(governorate => {
+      const option = document.createElement("option");
+      option.value = governorate;
+      option.textContent = governorate;
+      governorateSelect.appendChild(option);
+    });
+
+    function populateAreas(governorate, selectedArea = "") {
+      const areas = SELLER_GOVERNORATE_AREAS[governorate] || [];
+      areaSelect.innerHTML = "";
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.disabled = true;
+      placeholder.textContent = areas.length ? "اختر المنطقة" : "اختر المحافظة أولاً";
+      areaSelect.appendChild(placeholder);
+      areas.forEach(area => {
+        const option = document.createElement("option");
+        option.value = area;
+        option.textContent = area;
+        areaSelect.appendChild(option);
+      });
+      areaSelect.disabled = !areas.length;
+      areaSelect.value = areas.includes(selectedArea) ? selectedArea : "";
+    }
+
+    governorateSelect.addEventListener("change", () => populateAreas(governorateSelect.value));
 
     onAuthStateChanged(auth, async user => {
       if (!user || user.isAnonymous) {
@@ -78,10 +121,14 @@
         document.getElementById("seller-profile-name").value = profile?.sellerName || user.displayName || "";
         document.getElementById("seller-profile-store").value = profile?.storeName || user.displayName || "";
         document.getElementById("seller-profile-phone").value = profile?.phone || (phoneFromEmail ? `0${phoneFromEmail}` : "");
-        document.getElementById("seller-profile-address").value = profile?.address || "";
+        if (profile?.governorate && SELLER_GOVERNORATE_AREAS[profile.governorate]) {
+          governorateSelect.value = profile.governorate;
+          populateAreas(profile.governorate, profile?.area || "");
+        }
+        document.getElementById("seller-profile-address-details").value = profile?.addressDetails || "";
         form.classList.remove("hidden");
         form.classList.add("grid");
-        showStatus("يمكنك تعديل بيانات المتجر ورقم التواصل والعنوان.");
+        showStatus("أكمل رقم التواصل والعنوان بالكامل ثم احفظ للمتابعة إلى لوحة التاجر.");
       } catch (error) {
         console.error("Could not load seller profile:", error);
         showStatus(`تعذر تحميل بيانات المتجر: ${error.message}`, true);
@@ -102,13 +149,15 @@
           sellerName: document.getElementById("seller-profile-name").value,
           storeName: document.getElementById("seller-profile-store").value,
           phone: document.getElementById("seller-profile-phone").value,
-          address: document.getElementById("seller-profile-address").value
+          governorate: governorateSelect.value,
+          area: areaSelect.value,
+          addressDetails: document.getElementById("seller-profile-address-details").value
         });
-        showStatus("تم حفظ بيانات المتجر بنجاح.");
+        showStatus("تم حفظ بيانات المتجر بنجاح. جارٍ فتح لوحة التاجر...");
+        setTimeout(() => window.location.assign("/seller_dashboard"), 900);
       } catch (error) {
         console.error("Could not save seller profile:", error);
         showStatus(`تعذر حفظ بيانات المتجر: ${error.message}`, true);
-      } finally {
         submit.disabled = false;
       }
     });
