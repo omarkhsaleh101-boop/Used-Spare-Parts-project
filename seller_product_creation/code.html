@@ -203,6 +203,7 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
 <!-- Upload Dropzone -->
 <input type="file" id="create-photos-input" accept="image/*" multiple class="hidden">
+<input type="file" id="create-camera-input" accept="image/*" capture="environment" class="hidden">
 <div id="create-photos-dropzone" class="lg:col-span-2 border-2 border-dashed border-outline-variant hover:border-secondary rounded-xl p-6 bg-surface-container-lowest flex flex-col items-center justify-center text-center group cursor-pointer transition-colors">
 <div class="w-14 h-14 rounded-full bg-surface-container flex items-center justify-center text-secondary group-hover:scale-105 transition-transform mb-3">
 <span class="material-symbols-outlined text-3xl" data-icon="cloud_upload">cloud_upload</span>
@@ -210,14 +211,14 @@
 <h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">اسحب صور القطعة هنا أو اضغط لرفعها من الموبايل / الكمبيوتر</h4>
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">ارفع صورة واحدة أو أكثر (JPG, PNG) وسيتم ضغطها تلقائياً</p>
 <div class="mt-4 flex flex-wrap gap-2 justify-center">
-<span class="px-3 py-1 bg-surface-container text-on-surface text-label-sm font-label-sm rounded-lg flex items-center gap-1">
+<button type="button" id="create-camera-btn" class="px-3 py-1 bg-surface-container hover:bg-surface-container-high text-on-surface text-label-sm font-label-sm rounded-lg flex items-center gap-1 transition-colors cursor-pointer" title="فتح كاميرا الموبايل">
 <span class="material-symbols-outlined text-sm" data-icon="photo_camera">photo_camera</span>
                     فتح كاميرا الموبايل
-                  </span>
-<span class="px-3 py-1 bg-surface-container text-on-surface text-label-sm font-label-sm rounded-lg flex items-center gap-1">
+                  </button>
+<button type="button" id="create-gallery-btn" class="px-3 py-1 bg-surface-container hover:bg-surface-container-high text-on-surface text-label-sm font-label-sm rounded-lg flex items-center gap-1 transition-colors cursor-pointer" title="اختيار أكثر من صورة">
 <span class="material-symbols-outlined text-sm" data-icon="photo_library">photo_library</span>
                     اختيار أكثر من صورة
-                  </span>
+                  </button>
 </div>
 </div>
 <!-- Practical Tips for El-Herafyeen Merchants -->
@@ -455,6 +456,9 @@
 
   // Multi-photo upload with compression and preview gallery
   const photosInput = document.getElementById('create-photos-input');
+  const cameraInput = document.getElementById('create-camera-input');
+  const cameraBtn = document.getElementById('create-camera-btn');
+  const galleryBtn = document.getElementById('create-gallery-btn');
   const photosDropzone = document.getElementById('create-photos-dropzone');
   const photosGallery = document.getElementById('create-photos-gallery');
   let uploadedPhotos = [];
@@ -509,6 +513,24 @@
     if (photosInput.files.length) addPhotos([...photosInput.files]);
     photosInput.value = '';
   });
+
+  if (cameraBtn && cameraInput) {
+    cameraBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      cameraInput.click();
+    });
+    cameraInput.addEventListener('change', () => {
+      if (cameraInput.files.length) addPhotos([...cameraInput.files]);
+      cameraInput.value = '';
+    });
+  }
+
+  if (galleryBtn) {
+    galleryBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      photosInput.click();
+    });
+  }
 
   // Save the listing (always pending until reviewed) from either button
   const form = document.getElementById('create-product-form');
