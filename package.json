@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
-    "build": "echo 'Build successful'",
+    "build": "npm run lint && npm test",
     "start": "node server.js",
-    "lint": "echo 'No lint errors'"
+    "lint": "node --test test/syntax.test.js",
+    "test": "node --test test/csv-import.test.js test/server.test.js"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

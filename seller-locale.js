@@ -150,6 +150,9 @@ const translations = new Map(Object.entries({
   'إجمالي كمية': 'Total quantity',
   'صنفًا': 'items',
   'ج.م': 'EGP',
+  'ملف CSV غير صالح: تحقق من علامات الاقتباس.': 'Invalid CSV file: check the quotation marks.',
+  'ملف CSV غير صالح: أسماء الأعمدة فارغة أو مكررة.': 'Invalid CSV file: column names are empty or duplicated.',
+  'تعذر قراءة ملف CSV.': 'Could not read the CSV file.',
   'الكمية بالمخزون': 'Inventory Quantity',
   'السعر للزبون (تعديل سريع)': 'Customer Price (Quick Edit)',
   'حالة التوفر بالمخزن': 'Inventory Availability',
@@ -1001,6 +1004,8 @@ function translateTextNode(node) {
 function getTranslation(text) {
   const exact = translations.get(text);
   if (exact) return exact;
+  const extraCsvColumns = text.match(/^ملف CSV غير صالح: يحتوي الصف (\d+) على أعمدة إضافية\.$/);
+  if (extraCsvColumns) return `Invalid CSV file: row ${extraCsvColumns[1]} has extra columns.`;
   const buyerGreeting = text.match(/^مرحبًا\s+(.+)$/);
   if (buyerGreeting) return `Welcome ${buyerGreeting[1]}`;
   const offerRange = text.match(/^عرض (\d+) - (\d+) من إجمالي (\d+) عرض متوفر$/);

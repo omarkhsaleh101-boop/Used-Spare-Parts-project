@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { app } from '../server.js';
+
+test('application routes serve the canonical pages and shared assets', async t => {
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve, reject) => {
+    server.once('listening', resolve);
+    server.once('error', reject);
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const routes = {
+    '/': 'home_page/code.html',
+    '/listing_page': 'listing_page/code.html',
+    '/product_info_page': 'product_info_page/code.html',
+    '/account_access': 'account_access/code.html',
+    '/buyer_account': 'buyer_account/code.html',
+    '/seller_account': 'seller_account/code.html',
+    '/seller_dashboard': 'seller_dashboard/code.html',
+    '/seller_product_creation': 'seller_product_creation/code.html',
+    '/seller_product_import': 'seller_product_import/code.html',
+    '/csv-import.js': 'csv-import.js',
+    '/html-utils.js': 'html-utils.js'
+  };
+  for (const [route, file] of Object.entries(routes)) {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200, route);
+    assert.equal(await response.text(), await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), route);
+  }
+});
