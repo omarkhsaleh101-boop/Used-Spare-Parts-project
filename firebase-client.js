@@ -255,7 +255,12 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
     throw new Error('اكتب تفاصيل العنوان (الشارع ورقم المحل) من 5 إلى 200 حرف.');
   }
 
-  const existingProfile = await getSellerProfile(user.uid);
+  let existingProfile = null;
+  try {
+    existingProfile = await getSellerProfile(user.uid);
+  } catch (error) {
+    console.warn('Could not read existing seller profile before saving:', error);
+  }
   const timestamp = new Date().toISOString();
   const profile = {
     sellerName: normalizedSellerName,

@@ -124,24 +124,26 @@
         return;
       }
       activeUid = user.uid;
+      let profile = null;
       try {
-        const profile = await getSellerProfile(user.uid);
-        const phoneFromEmail = user.email?.match(/^(\d{10})@phone-login\.souqalasli\.invalid$/)?.[1];
-        document.getElementById("seller-profile-name").value = profile?.sellerName || user.displayName || "";
-        document.getElementById("seller-profile-store").value = profile?.storeName || user.displayName || "";
-        document.getElementById("seller-profile-phone").value = profile?.phone || (phoneFromEmail ? `0${phoneFromEmail}` : "");
-        if (profile?.governorate && SELLER_GOVERNORATE_AREAS[profile.governorate]) {
-          governorateSelect.value = profile.governorate;
-          populateAreas(profile.governorate, profile?.area || "");
-        }
-        document.getElementById("seller-profile-address-details").value = profile?.addressDetails || "";
-        form.classList.remove("hidden");
-        form.classList.add("grid");
-        showStatus("أكمل رقم التواصل والعنوان بالكامل ثم احفظ للمتابعة إلى لوحة التاجر.");
+        profile = await getSellerProfile(user.uid);
       } catch (error) {
-        console.error("Could not load seller profile:", error);
-        showStatus(`تعذر تحميل بيانات المتجر: ${error.message}`, true);
+        console.warn("Could not load seller profile (new seller or uninitialized):", error);
       }
+      const phoneFromEmail = user.email?.match(/^(\d{10})@phone-login\.souqalasli\.invalid$/)?.[1];
+      const savedName = localStorage.getItem("boop_merchant_name") || "";
+      const savedPhone = localStorage.getItem("boop_merchant_phone") || "";
+      document.getElementById("seller-profile-name").value = profile?.sellerName || savedName || user.displayName || "";
+      document.getElementById("seller-profile-store").value = profile?.storeName || savedName || user.displayName || "";
+      document.getElementById("seller-profile-phone").value = profile?.phone || (phoneFromEmail ? `0${phoneFromEmail}` : "") || savedPhone || user.phoneNumber || "";
+      if (profile?.governorate && SELLER_GOVERNORATE_AREAS[profile.governorate]) {
+        governorateSelect.value = profile.governorate;
+        populateAreas(profile.governorate, profile?.area || "");
+      }
+      document.getElementById("seller-profile-address-details").value = profile?.addressDetails || "";
+      form.classList.remove("hidden");
+      form.classList.add("grid");
+      showStatus("أكمل رقم التواصل والعنوان بالكامل ثم احفظ للمتابعة إلى لوحة التاجر.");
     });
 
     form.addEventListener("submit", async event => {
@@ -154,14 +156,20 @@
       submit.disabled = true;
       showStatus("جارٍ حفظ بيانات المتجر...");
       try {
+        const sellerName = document.getElementById("seller-profile-name").value.trim();
+        const storeName = document.getElementById("seller-profile-store").value.trim();
+        const phone = document.getElementById("seller-profile-phone").value.trim();
         await saveSellerProfile({
-          sellerName: document.getElementById("seller-profile-name").value,
-          storeName: document.getElementById("seller-profile-store").value,
-          phone: document.getElementById("seller-profile-phone").value,
+          sellerName,
+          storeName,
+          phone,
           governorate: governorateSelect.value,
           area: areaSelect.value,
           addressDetails: document.getElementById("seller-profile-address-details").value
         });
+        localStorage.setItem("boop_merchant_logged_in", "true");
+        localStorage.setItem("boop_merchant_name", storeName || sellerName);
+        localStorage.setItem("boop_merchant_phone", phone);
         showStatus("تم حفظ بيانات المتجر بنجاح. جارٍ فتح لوحة التاجر...");
         setTimeout(() => window.location.assign("/seller_dashboard"), 900);
       } catch (error) {

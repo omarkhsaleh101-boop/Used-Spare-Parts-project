@@ -69,29 +69,31 @@
 <div class="lg:col-span-7 p-6 sm:p-10 md:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-l border-outline-variant">
 <div>
 <!-- Header Text -->
-<div class="mb-6">
+<div class="mb-5">
 
-<h1 class="font-headline-lg text-headline-lg font-extrabold text-on-surface mb-2">تسجيل الدخول</h1>
-<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed"><br></p>
+<h1 id="seller-auth-title" class="font-headline-lg text-headline-lg font-extrabold text-on-surface mb-2">تسجيل الدخول</h1>
+<p id="seller-auth-subtitle" class="font-body-md text-body-md text-on-surface-variant leading-relaxed">سجّل الدخول إلى لوحة التاجر لإدارة مخزونك وطلبات الشراء</p>
 </div>
 
-<button id="google-signin-btn" type="button" class="w-full py-3 px-4 rounded-lg border border-outline-variant hover:bg-surface-container-low font-label-md text-label-md font-bold flex items-center justify-center gap-3 transition-colors mb-4 bg-surface-container-lowest cursor-pointer shadow-sm">
-  <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-  <span>دخول التاجر عبر Google (Firebase Auth)</span>
-</button>
-<div class="relative flex items-center justify-center my-4">
-  <div class="border-t border-outline-variant w-full"></div>
-  <span class="bg-surface-container-lowest px-3 text-xs text-on-surface-variant font-medium">أو برقم الهاتف وكلمة المرور</span>
-</div>
 <div class="flex rounded-lg border border-outline-variant bg-surface-container-low p-1 mb-5">
   <button id="seller-login-mode" type="button" class="flex-1 rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm" aria-pressed="true" onclick="setSellerAuthMode('login')">تسجيل الدخول</button>
   <button id="seller-register-mode" type="button" class="flex-1 rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant" aria-pressed="false" onclick="setSellerAuthMode('register')">إنشاء حساب تاجر</button>
 </div>
+
+<button id="google-signin-btn" type="button" class="w-full py-3 px-4 rounded-lg border border-outline-variant hover:bg-surface-container-low font-label-md text-label-md font-bold flex items-center justify-center gap-3 transition-colors mb-4 bg-surface-container-lowest cursor-pointer shadow-sm">
+  <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+  <span id="google-signin-text">دخول التاجر عبر Google (Firebase Auth)</span>
+</button>
+<div class="relative flex items-center justify-center my-4">
+  <div class="border-t border-outline-variant w-full"></div>
+  <span id="seller-divider-text" class="bg-surface-container-lowest px-3 text-xs text-on-surface-variant font-medium">أو برقم الهاتف وكلمة المرور</span>
+</div>
+<p id="seller-auth-message" class="hidden text-sm font-bold mb-4" role="status" aria-live="polite"></p>
 <form class="space-y-5" id="merchant-login-form">
 <input id="seller-auth-mode" type="hidden" value="login">
 <div id="seller-name-field" class="hidden">
   <label class="mb-1.5 block font-label-md text-label-md text-on-surface" for="seller-name-input">اسم التاجر أو المحل</label>
-  <input id="seller-name-input" autocomplete="organization" maxlength="120" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base" placeholder="مثال: Test Seller">
+  <input id="seller-name-input" autocomplete="organization" maxlength="120" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base">
 </div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-1.5" for="identifier-input">
@@ -100,12 +102,12 @@
 <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
 <span class="material-symbols-outlined text-xl" data-icon="call">call</span>
 </div>
-<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-16 text-on-surface text-left font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all placeholder:text-outline placeholder:font-body-sm text-base" dir="ltr" id="identifier-input" placeholder="01012345678" type="tel" inputmode="tel" autocomplete="username" maxlength="20" required>
+<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-16 text-on-surface text-left font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" dir="ltr" id="identifier-input" type="tel" inputmode="tel" autocomplete="username" aria-describedby="seller-phone-help" maxlength="20" required>
 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none border-r border-outline-variant pr-2 text-on-surface-variant font-label-md text-label-md">
                     20+ 🇪🇬
                   </div>
 </div>
-
+<p id="seller-phone-help" class="mt-1 text-xs text-on-surface-variant">مثال: 01012345678</p>
 </div>
 <div class="space-y-2">
 <label class="block font-label-md text-label-md text-on-surface" for="password-input">كلمة المرور</label>
@@ -113,17 +115,17 @@
 <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
 <span class="material-symbols-outlined text-xl" data-icon="lock">lock</span>
 </div>
-<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-11 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" placeholder="8 أحرف على الأقل" type="password" autocomplete="current-password" required>
+<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-11 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" type="password" autocomplete="current-password" aria-describedby="seller-password-help" required>
 <button class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-on-surface-variant hover:text-on-surface" type="button">
 <span class="material-symbols-outlined text-lg" data-icon="visibility">visibility</span>
 </button>
 </div>
+<p id="seller-password-help" class="text-xs text-on-surface-variant">8 أحرف على الأقل</p>
 <div id="seller-password-confirm-field" class="hidden space-y-2">
   <label class="block font-label-md text-label-md text-on-surface" for="seller-password-confirm">تأكيد كلمة المرور</label>
-  <input id="seller-password-confirm" type="password" autocomplete="new-password" minlength="8" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base" placeholder="أعد كتابة كلمة المرور">
+  <input id="seller-password-confirm" type="password" autocomplete="new-password" minlength="8" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base">
 </div>
 <p id="seller-auth-help" class="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-xs leading-5 text-on-surface-variant">رقم الهاتف هو اسم الدخول. استخدم كلمة مرور قوية لا تقل عن 8 أحرف. لا يتم إرسال رمز SMS في هذا المسار.</p>
-<p id="seller-auth-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
 </div>
 <!-- Checkbox: Remember on this device in yard/store -->
 <div class="flex items-center justify-between pt-1">
@@ -182,7 +184,7 @@
 <span class="font-label-sm text-label-sm text-on-tertiary-container font-bold">+18% نمو</span>
 </div>
 <div class="font-headline-md text-headline-md font-extrabold text-on-surface">450+</div>
-<div class="font-label-sm text-label-sm text-on-surface-variant">تاجر نشط في الحرفيين وصقر قريش</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">تاجر نشط في القاهرة والجيزة</div>
 </div>
 <div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-lg">
 <div class="flex items-center justify-between text-secondary mb-1">
@@ -201,7 +203,7 @@
 <ul class="space-y-3 font-body-sm text-body-sm text-on-surface-variant mb-6">
 <li class="flex items-start gap-2.5">
 <span class="material-symbols-outlined text-on-tertiary-container text-lg mt-0.5 shrink-0" data-icon="check_circle" style="font-variation-settings: &quot;FILL&quot; 1;">check_circle</span>
-<span class=""><strong class="text-on-surface font-semibold">تصفية القطع الراكدة:</strong> اعرض النص الأمامي أو المحركات أو العفشة لآلاف العملاء في كل محافظات مصر.</span>
+<span class=""><strong class="text-on-surface font-semibold">تصفية القطع الراكدة:</strong> اعرض النص الأمامي أو المحركات أو العفشة لآلاف العملاء في القاهرة والجيزة.</span>
 </li>
 
 <li class="flex items-start gap-2.5">
@@ -221,7 +223,7 @@
 </div>
 <div>
 <h5 class="font-label-md text-label-md font-bold text-on-surface">الحاج مصطفى عبد العزيز</h5>
-<p class="font-label-sm text-label-sm text-on-surface-variant">مركز الفرسان لاستيراد محركات تويوتا ونيسان - صقر قريش</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">مركز الفرسان لاستيراد محركات تويوتا ونيسان - القاهرة</p>
 </div>
 </div>
 <p class="font-body-sm text-body-sm text-on-surface italic">
@@ -233,7 +235,7 @@
 <div class="mt-6 pt-4 border-t border-outline-variant flex items-center justify-between text-on-surface-variant font-body-sm">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-secondary" data-icon="support_agent">support_agent</span>
-<span class="font-label-sm text-label-sm">مندوب منطقة الحرفيين متواجد الآن:</span>
+<span class="font-label-sm text-label-sm">مندوب القاهرة الكبرى متواجد الآن:</span>
 </div>
 <a class="inline-flex items-center gap-1 font-label-md text-label-md text-on-tertiary-container font-bold hover:underline" href="https://wa.me/201000000000" target="_blank">
 <span class="material-symbols-outlined text-base" data-icon="chat">chat</span>
@@ -256,7 +258,7 @@
 </div>
 <div class="flex flex-wrap items-center justify-center gap-4 md:gap-6 font-label-md text-label-md text-on-surface-variant">
 <a class="hover:text-secondary transition-colors duration-150" href="#">شروط ضمان التجربة 14 يوم</a>
-<a class="hover:text-secondary transition-colors duration-150" href="#">دليل مناطق الاستيراد (الحرفيين وصقر قريش)</a>
+<a class="hover:text-secondary transition-colors duration-150" href="#">دليل مناطق الخدمة في القاهرة الكبرى</a>
 <a class="hover:text-secondary transition-colors duration-150" href="#">سياسة فحص القطع والتوافق</a>
 <a class="hover:text-secondary transition-colors duration-150 font-bold text-secondary" href="#merchant-login-form" onclick="setSellerAuthMode('register')">انضم كتاجر معتمد</a>
 <a class="hover:text-secondary transition-colors duration-150 flex items-center gap-1" href="#">
@@ -270,6 +272,22 @@
 <script>
     function setSellerAuthMode(mode) {
       const registering = mode === 'register';
+      const title = document.getElementById('seller-auth-title');
+      const subtitle = document.getElementById('seller-auth-subtitle');
+      const googleText = document.getElementById('google-signin-text');
+      const dividerText = document.getElementById('seller-divider-text');
+
+      if (title) title.textContent = registering ? 'إنشاء حساب تاجر جديد' : 'تسجيل الدخول';
+      if (subtitle) subtitle.textContent = registering
+        ? 'انضم إلى تجار سوق الأصلي وابدأ في بيع قطع الغيار'
+        : 'سجّل الدخول إلى لوحة التاجر لإدارة مخزونك وطلبات الشراء';
+      if (googleText) googleText.textContent = registering
+        ? 'إنشاء حساب تاجر عبر Google (Firebase Auth)'
+        : 'دخول التاجر عبر Google (Firebase Auth)';
+      if (dividerText) dividerText.textContent = registering
+        ? 'أو بالتسجيل برقم الهاتف وكلمة المرور'
+        : 'أو برقم الهاتف وكلمة المرور';
+
       document.getElementById('seller-name-field').classList.toggle('hidden', !registering);
       document.getElementById('seller-password-confirm-field').classList.toggle('hidden', !registering);
       document.getElementById('seller-name-input').required = registering;
@@ -281,7 +299,8 @@
       document.getElementById('seller-auth-help').textContent = registering
         ? 'رقم الهاتف هو اسم الدخول، وليس رقمًا موثقًا عبر SMS. استخدم كلمة مرور قوية لا تقل عن 8 أحرف واحفظها؛ لا يتوفر استردادها عبر الهاتف في هذا المسار.'
         : 'أدخل رقم الهاتف وكلمة المرور اللذين استخدمتهما عند إنشاء الحساب.';
-      document.getElementById('seller-auth-message').classList.add('hidden');
+      const authMsg = document.getElementById('seller-auth-message');
+      if (authMsg) authMsg.classList.add('hidden');
       document.getElementById('seller-login-mode').className = registering
         ? 'flex-1 rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant'
         : 'flex-1 rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm';
@@ -293,34 +312,119 @@
       document.getElementById('seller-auth-mode').value = mode;
     }
     window.setSellerAuthMode = setSellerAuthMode;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('mode') === 'register' || window.location.hash === '#register' || window.location.hash === '#merchant-login-form') {
+      setSellerAuthMode('register');
+    }
   </script>
 
-
-
-
-
-
-
 <script type="module">
-  import { auth, googleProvider, registerSellerAccount, signInSellerAccount } from "/firebase-client.js";
-  import { signInWithPopup } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import { auth, googleProvider, registerSellerAccount, signInSellerAccount, getSellerProfile, isSellerProfileComplete } from "/firebase-client.js";
+  import { signInWithPopup, signInWithRedirect, getRedirectResult, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
+  const authMessage = document.getElementById("seller-auth-message");
   const googleBtn = document.getElementById("google-signin-btn");
+
+  function showAuthMessage(message, isError = true) {
+    if (!authMessage) return;
+    authMessage.textContent = message;
+    authMessage.className = `mb-4 text-sm font-bold p-3 rounded-lg border ${isError ? 'text-red-700 bg-red-50 border-red-200' : 'text-green-700 bg-green-50 border-green-200'}`;
+    authMessage.classList.remove("hidden");
+  }
+
+  function formatAuthError(err) {
+    const code = err?.code || "";
+    if (code === "auth/unauthorized-domain") {
+      return `النطاق الحالي (${window.location.hostname}) غير معتمد في Firebase Authentication. يرجى إضافته من Firebase Console > Authentication > Settings > Authorized domains.`;
+    }
+    if (code === "auth/operation-not-allowed") {
+      return "تسجيل الدخول عبر Google غير مفعّل في المشروع. يرجى تفعيله من Firebase Console > Authentication > Sign-in method > Google.";
+    }
+    if (code === "auth/popup-blocked") {
+      return "تم حظر النافذة المنبثقة من قِبل المتصفح. يرجى السماح بالنوافذ المنبثقة لـ Google أو استخدام إعادة التوجيه.";
+    }
+    if (code === "auth/popup-closed-by-user") {
+      return "تم إغلاق نافذة الدخول قبل اكتمال العملية.";
+    }
+    if (code === "auth/network-request-failed") {
+      return "تعذر الاتصال بـ Firebase. تحقق من اتصال الإنترنت ثم أعد المحاولة.";
+    }
+    return err?.message || String(err);
+  }
+
+  async function sellerLandingPage(uid) {
+    // New sellers land on the store details page to complete phone and address.
+    try {
+      const profile = await getSellerProfile(uid);
+      return isSellerProfileComplete(profile) ? "/seller_dashboard" : "/seller_account";
+    } catch (err) {
+      console.warn("Could not check seller profile:", err);
+      return "/seller_account";
+    }
+  }
+
+  async function handleGoogleAuthSuccess(user) {
+    const isRegister = document.getElementById("seller-auth-mode")?.value === "register";
+    const customSellerName = document.getElementById("seller-name-input")?.value?.trim();
+    const displayName = customSellerName || user.displayName || "تاجر معتمد";
+
+    if (customSellerName && user.displayName !== customSellerName) {
+      try {
+        await updateProfile(user, { displayName: customSellerName });
+      } catch (e) {
+        console.warn("Could not update display name on user profile:", e);
+      }
+    }
+
+    localStorage.setItem("boop_merchant_logged_in", "true");
+    localStorage.setItem("boop_merchant_email", user.email || "");
+    localStorage.setItem("boop_merchant_name", displayName);
+    localStorage.setItem("boop_merchant_phone", user.phoneNumber || "");
+
+    if (isRegister) {
+      window.location.href = "/seller_account";
+    } else {
+      window.location.href = await sellerLandingPage(user.uid);
+    }
+  }
+
+  // Handle Google redirect sign-in results (mobile browsers or fallback)
+  try {
+    const redirectResult = await getRedirectResult(auth);
+    if (redirectResult && redirectResult.user) {
+      await handleGoogleAuthSuccess(redirectResult.user);
+    }
+  } catch (err) {
+    console.error("Google redirect auth failed:", err);
+    showAuthMessage("تعذر إكمال الدخول عبر Google: " + formatAuthError(err));
+  }
+
   if (googleBtn) {
     const originalGoogleButton = googleBtn.innerHTML;
     googleBtn.addEventListener("click", async () => {
+      authMessage?.classList.add("hidden");
       googleBtn.disabled = true;
       googleBtn.innerHTML = `<span class="material-symbols-outlined animate-spin text-lg">refresh</span> جاري التحقق من الحساب...`;
       try {
         const result = await signInWithPopup(auth, googleProvider);
-        localStorage.setItem("boop_merchant_logged_in", "true");
-        localStorage.setItem("boop_merchant_email", result.user.email || "");
-        localStorage.setItem("boop_merchant_name", result.user.displayName || "تاجر معتمد");
-        localStorage.setItem("boop_merchant_phone", result.user.phoneNumber || "");
-        window.location.href = "/seller_dashboard";
+        await handleGoogleAuthSuccess(result.user);
       } catch (err) {
         console.error("Google sign-in failed:", err);
-        alert("تعذر تسجيل الدخول إلى Firebase: " + err.message);
+        if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
+          showAuthMessage("تم حظر النافذة المنبثقة من قِبل المتصفح. جارٍ التحويل عبر صفحة الدخول...", false);
+          try {
+            await signInWithRedirect(auth, googleProvider);
+            return;
+          } catch (redirectErr) {
+            console.error("Google redirect failed:", redirectErr);
+            showAuthMessage("تعذر تسجيل الدخول عبر Google: " + formatAuthError(redirectErr));
+          }
+        } else if (err.code === "auth/popup-closed-by-user") {
+          showAuthMessage("تم إلغاء عملية الدخول عبر Google.");
+        } else {
+          showAuthMessage("تعذر الدخول أو التسجيل عبر Google: " + formatAuthError(err));
+        }
         googleBtn.disabled = false;
         googleBtn.innerHTML = originalGoogleButton;
       }
@@ -329,14 +433,13 @@
 
   const form = document.getElementById("merchant-login-form");
   if (form) {
-    const authMessage = document.getElementById("seller-auth-message");
     const submitButton = document.getElementById("seller-auth-submit");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const mode = document.getElementById("seller-auth-mode").value;
       const phone = document.getElementById("identifier-input").value.trim();
       const password = document.getElementById("password-input").value;
-      authMessage.classList.add("hidden");
+      authMessage?.classList.add("hidden");
       submitButton.disabled = true;
       submitButton.querySelector("span").textContent = mode === "register" ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...";
       try {
@@ -350,17 +453,19 @@
           });
           localStorage.setItem("boop_merchant_name", user.displayName || document.getElementById("seller-name-input").value.trim());
           localStorage.setItem("boop_merchant_phone", phone);
-        } else {
-          const user = await signInSellerAccount({ phone, password });
-          localStorage.setItem("boop_merchant_name", user.displayName || "تاجر معتمد");
-          localStorage.setItem("boop_merchant_phone", phone);
+          localStorage.setItem("boop_merchant_logged_in", "true");
+          // New sellers complete store details (phone & address) before the dashboard.
+          window.location.href = "/seller_account";
+          return;
         }
+        const user = await signInSellerAccount({ phone, password });
+        localStorage.setItem("boop_merchant_name", user.displayName || "تاجر معتمد");
+        localStorage.setItem("boop_merchant_phone", phone);
         localStorage.setItem("boop_merchant_logged_in", "true");
-        window.location.href = "/seller_dashboard";
+        window.location.href = await sellerLandingPage(user.uid);
       } catch (err) {
         console.error("Seller sign-in failed:", err);
-        authMessage.textContent = `تعذر ${mode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${err.message}`;
-        authMessage.className = "text-sm font-bold text-error";
+        showAuthMessage(`تعذر ${mode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${err.message}`);
       } finally {
         submitButton.disabled = false;
         submitButton.querySelector("span").textContent =
@@ -369,4 +474,5 @@
     });
   }
 </script>
+<script type="module" src="/seller-locale.js"></script>
 </body></html>
