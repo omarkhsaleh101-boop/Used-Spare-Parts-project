@@ -47,6 +47,12 @@ test('requires mandatory fields, allows empty price and warranty, validates numb
   }
   assert.equal(validateImportRow({ ...base, quantity: '3' }).isValid, true);
   assert.equal(validateImportRow(base).isValid, true);
+
+  // Category and subcategory validation
+  assert.equal(validateImportRow({ ...base, category: 'محرك', subcategory: 'موتور كامل' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, category: 'غير معروف' }).isValid, false);
+  assert.equal(validateImportRow({ ...base, category: 'محرك', subcategory: 'غير معروف' }).isValid, false);
+  assert.equal(validateImportRow({ ...base, category: 'عفشة', subcategory: 'مساعدين أمامي' }).isValid, true);
 });
 
 test('repository sample remains importable', async () => {

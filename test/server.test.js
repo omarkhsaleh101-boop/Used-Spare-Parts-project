@@ -30,6 +30,7 @@ test('application routes serve the canonical pages and shared assets', async t =
     '/order-pagination.js': 'order-pagination.js',
     '/parts-search.js': 'parts-search.js',
     '/parts-search-ui.js': 'parts-search-ui.js',
+    '/product-categories.js': 'product-categories.js',
     '/csv-import.js': 'csv-import.js',
     '/html-utils.js': 'html-utils.js'
   };

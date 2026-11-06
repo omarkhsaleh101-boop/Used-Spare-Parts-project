@@ -144,7 +144,7 @@
       </div>
       <p class="font-bold text-base text-on-surface font-cairo">اضغط هنا لاختيار ملف CSV أو اسحبه وأفلته هنا</p>
       <p class="text-xs text-on-surface-variant max-w-md">
-        الأعمدة المدعومة: partName, partNumber, make, model, year, source, price, warrantyDays, quantity, photoUrl
+        الأعمدة المدعومة: partName, partNumber, make, model, year, category, subcategory, source, price, warrantyDays, quantity, photoUrl
       </p>
       <p class="text-xs text-on-surface-variant max-w-md">
         السعر اختياري: اتركه فارغاً وسيتواصل المشتري معك. الضمان اختياري: عدد أيام، والافتراضي 14 يوم.
@@ -180,6 +180,8 @@
             <th class="p-3">صورة المعاينة</th>
             <th class="p-3">اسم القطعة</th>
             <th class="p-3">رقم القطعة (OEM)</th>
+            <th class="p-3">التصنيف</th>
+            <th class="p-3">نوع القطعة</th>
             <th class="p-3">الماركة</th>
             <th class="p-3">الموديل</th>
             <th class="p-3 w-20">السنة</th>
@@ -191,7 +193,7 @@
         <tbody id="staging-table-body" class="divide-y divide-outline-variant text-on-surface">
           <!-- Empty State -->
           <tr id="empty-row">
-            <td colspan="10" class="p-12 text-center text-on-surface-variant">
+            <td colspan="12" class="p-12 text-center text-on-surface-variant">
               <span class="material-symbols-outlined text-4xl text-outline mb-2">description</span>
               <p class="font-bold text-sm">لم يتم رفع أو اختيار أي ملف CSV بعد</p>
               <p class="text-xs text-outline mt-1">اضغط على "تجربة تحميل عينة فوري" بالأعلى لتجربة المنظومة فوراً أو اختر ملفك الخاص.</p>
@@ -250,6 +252,7 @@
 <script type="module">
   import { parseImportRows, validateImportRow } from '/csv-import.js';
   import { escapeHtml } from '/html-utils.js';
+  import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
   import { batchImportListings, ensureSellerAuth, getSellerProfile, compressListingImage } from '/firebase-client.js';
 
   let parsedRows = [];
@@ -415,7 +418,7 @@
     if (currentFilter === 'invalid') filtered = invalidRows;
 
     if (filtered.length === 0) {
-      tableBody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-on-surface-variant font-bold">لا توجد صفوف تطابق هذا التصنيف</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-on-surface-variant font-bold">لا توجد صفوف تطابق هذا التصنيف</td></tr>`;
       return;
     }
 
@@ -443,13 +446,25 @@
     };
 
     const selectControl = (item, field, options, placeholder) => {
-      const value = String(item.data[field] || '').toLowerCase();
+      const rawValue = String(item.data[field] || '');
+      const value = rawValue.toLowerCase();
+      const list = [...options];
+      if (value && !list.map(o => o.toLowerCase()).includes(value)) list.unshift(rawValue);
+      const invalid = !value.trim();
+      return `<select data-id="${item.id}" data-field="${field}" class="${inputClass(invalid)}">
+        <option value="" disabled ${value ? '' : 'selected'}>${escapeHtml(placeholder)}</option>
+        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt.toLowerCase() === value ? 'selected' : ''}>${escapeHtml(vehicleCatalog[opt]?.label || opt)}</option>`).join('')}
+      </select>`;
+    };
+
+    const categorySelectControl = (item, field, options, placeholder) => {
+      const value = String(item.data[field] || '');
       const list = [...options];
       if (value && !list.includes(value)) list.unshift(value);
       const invalid = !value.trim();
       return `<select data-id="${item.id}" data-field="${field}" class="${inputClass(invalid)}">
         <option value="" disabled ${value ? '' : 'selected'}>${escapeHtml(placeholder)}</option>
-        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt === value ? 'selected' : ''}>${escapeHtml(vehicleCatalog[opt]?.label || opt)}</option>`).join('')}
+        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt === value ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
       </select>`;
     };
 
@@ -465,6 +480,7 @@
         || 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
 
       const yearModels = modelsForMake(d.make);
+      const subcategories = getSubcategories(d.category);
 
       tr.innerHTML = `
         <td class="p-3 text-center font-mono font-bold">${item.index}</td>
@@ -486,6 +502,18 @@
           ${cell(item, 'partNumber',
             textControl(item, 'partNumber', 'رقم OEM (مطلوب)', 'dir="ltr"'),
             `<span class="font-mono font-bold text-on-surface" dir="ltr">${escapeHtml(d.partNumber)}</span>`)}
+        </td>
+        <td class="p-3 min-w-[110px]" data-preserve-language>
+          ${cell(item, 'category',
+            categorySelectControl(item, 'category', getCategories(), 'اختر التصنيف'),
+            `<span class="font-bold text-on-surface">${escapeHtml(d.category || '-')}</span>`)}
+        </td>
+        <td class="p-3 min-w-[120px]" data-preserve-language>
+          ${cell(item, 'subcategory',
+            String(d.category || '').trim()
+              ? categorySelectControl(item, 'subcategory', subcategories, 'اختر نوع القطعة')
+              : `<span class="text-[11px] text-outline">اختر التصنيف أولاً</span>`,
+            `<span class="font-bold text-on-surface">${escapeHtml(d.subcategory || '-')}</span>`)}
         </td>
         <td class="p-3 min-w-[110px]" data-preserve-language>
           ${cell(item, 'make',
@@ -552,6 +580,13 @@
             row.data.model = '';
           }
           row.editing.add('model');
+        } else if (field === 'category') {
+          // Keep category -> subcategory hierarchy
+          const subs = getSubcategories(row.data.category);
+          if (row.data.subcategory && !subs.includes(row.data.subcategory)) {
+            row.data.subcategory = '';
+          }
+          row.editing.add('subcategory');
         }
         row.editing.delete(field);
         row.validation = validateImportRow(row.data);
@@ -681,6 +716,8 @@
           make: d.make.toLowerCase(),
           model: d.model.toLowerCase(),
           year: String(d.year || ''),
+          category: d.category?.trim() || '',
+          subcategory: d.subcategory?.trim() || '',
           // Empty price means the buyer should contact the seller for a quote
           price: d.price?.trim() ? Number(d.price) : 0,
           warrantyDays: warrantyDays,

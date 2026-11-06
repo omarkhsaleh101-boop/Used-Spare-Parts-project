@@ -58,6 +58,8 @@ export function parseImportRows(text) {
   });
 }
 
+import { isValidCategory, isValidSubcategory } from './product-categories.js';
+
 export function validateImportRow(row) {
   const errors = [];
   if (!row.partName?.trim()) errors.push('اسم القطعة مطلوب (partName)');
@@ -65,6 +67,14 @@ export function validateImportRow(row) {
   if (!row.make?.trim()) errors.push('ماركة السيارة مطلوبة (make)');
   if (!row.model?.trim()) errors.push('موديل السيارة مطلوب (model)');
   if (!row.year?.trim()) errors.push('سنة الصنع مطلوبة (year)');
+  if (row.category?.trim() && !isValidCategory(row.category.trim())) {
+    errors.push('تصنيف القطعة غير صالح (category)');
+  }
+  if (row.subcategory?.trim()) {
+    if (!row.category?.trim() || !isValidSubcategory(row.category.trim(), row.subcategory.trim())) {
+      errors.push('نوع القطعة غير متوافق مع التصنيف (subcategory)');
+    }
+  }
   if (row.price?.trim()) {
     const price = Number(row.price);
     if (!Number.isFinite(price) || price <= 0) {
