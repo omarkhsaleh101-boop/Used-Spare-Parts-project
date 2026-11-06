@@ -144,7 +144,7 @@
       </div>
       <p class="font-bold text-base text-on-surface font-cairo">اضغط هنا لاختيار ملف CSV أو اسحبه وأفلته هنا</p>
       <p class="text-xs text-on-surface-variant max-w-md">
-        الأعمدة المدعومة: partName, partNumber, make, model, year, price, warrantyDays, quantity, photoUrl
+        الأعمدة المدعومة: partName, partNumber, make, model, year, source, price, warrantyDays, quantity, photoUrl
       </p>
       <p class="text-xs text-on-surface-variant max-w-md">
         السعر اختياري: اتركه فارغاً وسيتواصل المشتري معك. الضمان اختياري: عدد أيام، والافتراضي 14 يوم.
@@ -698,6 +698,7 @@
           isAvailable: true,
           lastVerifiedDate: new Date().toISOString().split('T')[0]
         };
+        if (d.source?.trim()) listing.source = d.source.trim();
         rowByListing.set(listing, item);
         return listing;
       });
