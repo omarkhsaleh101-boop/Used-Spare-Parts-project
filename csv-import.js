@@ -1,3 +1,5 @@
+import { isValidCategory, isValidSubcategory } from './product-categories.js';
+
 export function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -57,8 +59,6 @@ export function parseImportRows(text) {
     return Object.fromEntries(headers.map((header, i) => [header, (values[i] || '').trim()]));
   });
 }
-
-import { isValidCategory, isValidSubcategory } from './product-categories.js';
 
 export function validateImportRow(row) {
   const errors = [];
