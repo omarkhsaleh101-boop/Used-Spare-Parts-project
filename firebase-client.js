@@ -4,18 +4,24 @@ import {
   doc,
   getDoc,
   getDocs,
+  addDoc,
   setDoc,
   updateDoc,
   deleteDoc,
   collection,
   query,
   where,
-  getDocFromServer
+  onSnapshot,
+  getDocFromServer,
+  runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 import {
   getAuth,
   signInWithPopup,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
   GoogleAuthProvider,
+  updateProfile,
   signOut,
   onAuthStateChanged,
   signInAnonymously
@@ -23,20 +29,266 @@ import {
 
 // Firebase configuration from firebase-applet-config.json
 export const firebaseConfig = {
-  projectId: "primal-reserve-g3rp2",
-  appId: "1:647188688787:web:c8c98a440169601233c266",
-  apiKey: "AIzaSyCKZ7sNilmebSnpVTrSh8FV8j2gJGAjeEM",
-  authDomain: "primal-reserve-g3rp2.firebaseapp.com",
-  firestoreDatabaseId: "ai-studio-usedspareparts-2f1a04b3-3bb1-4583-a0ef-80c33ee6c429",
-  storageBucket: "primal-reserve-g3rp2.firebasestorage.app",
-  messagingSenderId: "647188688787",
-  oAuthClientId: "647188688787-i4vlf9lmrrf60dg4bdgip3frmuv04fl1.apps.googleusercontent.com"
+  projectId: "new-proj-b414f",
+  appId: "1:230384133822:web:b12cf4eceb547f6dfba0ef",
+  apiKey: "AIzaSyAgZpzOFDSP31vfYyUnCf4-g4PAviCNz74",
+  authDomain: "new-proj-b414f.firebaseapp.com",
+  firestoreDatabaseId: "(default)",
+  storageBucket: "new-proj-b414f.firebasestorage.app",
+  messagingSenderId: "230384133822"
 };
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+
+function rulesDeploymentMessage(action) {
+  const databaseId = firebaseConfig.firestoreDatabaseId;
+  return `رفضت قواعد Firestore ${action} في قاعدة البيانات "${databaseId}". يجب نشر أحدث firestore.rules إلى المشروع ${firebaseConfig.projectId} وهذه القاعدة تحديدًا.`;
+}
+
+function sellerLoginEmail(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  let nationalNumber = digits;
+  if (nationalNumber.startsWith('0020')) nationalNumber = nationalNumber.slice(4);
+  else if (nationalNumber.startsWith('20')) nationalNumber = nationalNumber.slice(2);
+  if (nationalNumber.startsWith('0')) nationalNumber = nationalNumber.slice(1);
+  if (!/^1[0125]\d{8}$/.test(nationalNumber)) {
+    throw new Error('أدخل رقم هاتف مصري صحيحًا مثل 01012345678.');
+  }
+  return `${nationalNumber}@phone-login.souqalasli.invalid`;
+}
+
+function buyerPhoneDetails(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  let nationalNumber = digits;
+  if (nationalNumber.startsWith('0020')) nationalNumber = nationalNumber.slice(4);
+  else if (nationalNumber.startsWith('20')) nationalNumber = nationalNumber.slice(2);
+  if (nationalNumber.startsWith('0')) nationalNumber = nationalNumber.slice(1);
+  if (!/^1[0125]\d{8}$/.test(nationalNumber)) {
+    throw new Error('أدخل رقم هاتف مصري صحيحًا مثل 01012345678.');
+  }
+  return {
+    phone: `0${nationalNumber}`,
+    email: `${nationalNumber}@buyer-login.souqalasli.invalid`
+  };
+}
+
+export async function registerBuyerAccount({ phone, password, buyerName }) {
+  const phoneDetails = buyerPhoneDetails(phone);
+  const name = String(buyerName || '').trim();
+  if (name.length < 2 || name.length > 120) {
+    throw new Error('أدخل اسمًا من حرفين إلى 120 حرفًا.');
+  }
+  if (String(password || '').length < 8) {
+    throw new Error('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.');
+  }
+
+  try {
+    const credential = await createUserWithEmailAndPassword(auth, phoneDetails.email, password);
+    await updateProfile(credential.user, { displayName: name });
+    await saveBuyerProfile({ buyerName: name, phone: phoneDetails.phone });
+    return credential.user;
+  } catch (error) {
+    if (error.code === 'auth/email-already-in-use') {
+      throw new Error('يوجد حساب مشتري بهذا الرقم بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.');
+    }
+    if (error.code === 'auth/operation-not-allowed') {
+      throw new Error('فعّل مزود Email/Password من Firebase Console > Authentication > Sign-in method ثم أعد المحاولة.');
+    }
+    if (error.code === 'auth/weak-password') {
+      throw new Error('كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل.');
+    }
+    if (error.code === 'auth/unauthorized-domain') {
+      throw new Error(`النطاق ${window.location.hostname} غير معتمد في Firebase Authentication.`);
+    }
+    throw error;
+  }
+}
+
+export async function signInBuyerAccount({ phone, password }) {
+  const { email } = buyerPhoneDetails(phone);
+  try {
+    const credential = await signInWithEmailAndPassword(auth, email, password);
+    return credential.user;
+  } catch (error) {
+    if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+      throw new Error('رقم الهاتف أو كلمة المرور غير صحيحة.');
+    }
+    if (error.code === 'auth/operation-not-allowed') {
+      throw new Error('تسجيل الدخول بكلمة مرور غير مفعّل في Firebase Authentication.');
+    }
+    if (error.code === 'auth/unauthorized-domain') {
+      throw new Error(`النطاق ${window.location.hostname} غير معتمد في Firebase Authentication.`);
+    }
+    throw error;
+  }
+}
+
+export async function getBuyerProfile(uid = auth.currentUser?.uid) {
+  if (!uid) return null;
+  const profileSnap = await getDoc(doc(db, 'buyerProfiles', uid));
+  return profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } : null;
+}
+
+export async function saveBuyerProfile({ buyerName, phone }) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || !user.email?.endsWith('@buyer-login.souqalasli.invalid')) {
+    throw new Error('سجّل الدخول إلى حساب مشتري لحفظ الملف الشخصي.');
+  }
+  const name = String(buyerName || '').trim();
+  const phoneDetails = buyerPhoneDetails(phone);
+  if (name.length < 2 || name.length > 120) {
+    throw new Error('أدخل اسمًا من حرفين إلى 120 حرفًا.');
+  }
+
+  const existingProfile = await getBuyerProfile(user.uid);
+  const timestamp = new Date().toISOString();
+  const profile = {
+    buyerName: name,
+    phone: phoneDetails.phone,
+    createdAt: existingProfile?.createdAt || timestamp,
+    updatedAt: timestamp
+  };
+  await setDoc(doc(db, 'buyerProfiles', user.uid), profile);
+  if (user.displayName !== name) await updateProfile(user, { displayName: name });
+  return { id: user.uid, ...profile };
+}
+
+export async function getSellerProfile(uid = auth.currentUser?.uid) {
+  if (!uid) return null;
+  const user = auth.currentUser;
+  if (!user || user.uid !== uid || user.isAnonymous || user.email?.endsWith('@buyer-login.souqalasli.invalid')) {
+    throw new Error('يجب تسجيل الدخول إلى حساب التاجر لعرض بيانات المتجر.');
+  }
+  const profileSnap = await getDoc(doc(db, 'sellerProfiles', uid));
+  return profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } : null;
+}
+
+export async function saveSellerProfile({ sellerName, storeName, phone, address }) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || user.email?.endsWith('@buyer-login.souqalasli.invalid')) {
+    throw new Error('سجّل الدخول إلى حساب التاجر لحفظ بيانات المتجر.');
+  }
+  const normalizedSellerName = String(sellerName || '').trim();
+  const normalizedStoreName = String(storeName || '').trim();
+  const normalizedPhone = String(phone || '').trim();
+  const normalizedAddress = String(address || '').trim();
+  if (normalizedSellerName.length < 2 || normalizedSellerName.length > 120) {
+    throw new Error('أدخل اسمًا صحيحًا للتاجر من حرفين إلى 120 حرفًا.');
+  }
+  if (normalizedStoreName.length < 2 || normalizedStoreName.length > 120) {
+    throw new Error('أدخل اسم متجر من حرفين إلى 120 حرفًا.');
+  }
+  const phoneDigits = normalizedPhone.replace(/\D/g, '');
+  if (!/^\+?[\d\s()-]{7,30}$/.test(normalizedPhone) || phoneDigits.length < 7 || phoneDigits.length > 20) {
+    throw new Error('أدخل رقم هاتف صحيحًا.');
+  }
+  if (normalizedAddress.length > 300) {
+    throw new Error('يجب ألا يتجاوز العنوان 300 حرف.');
+  }
+
+  const existingProfile = await getSellerProfile(user.uid);
+  const timestamp = new Date().toISOString();
+  const profile = {
+    sellerName: normalizedSellerName,
+    storeName: normalizedStoreName,
+    phone: normalizedPhone,
+    address: normalizedAddress,
+    createdAt: existingProfile?.createdAt || timestamp,
+    updatedAt: timestamp
+  };
+  await setDoc(doc(db, 'sellerProfiles', user.uid), profile);
+  return { id: user.uid, ...profile };
+}
+
+export async function registerSellerAccount({ phone, password, sellerName }) {
+  const loginEmail = sellerLoginEmail(phone);
+  const name = String(sellerName || '').trim();
+  if (name.length < 2 || name.length > 120) {
+    throw new Error('أدخل اسم تاجر من حرفين إلى 120 حرفًا.');
+  }
+  if (String(password || '').length < 8) {
+    throw new Error('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.');
+  }
+
+  try {
+    const credential = await createUserWithEmailAndPassword(auth, loginEmail, password);
+    await updateProfile(credential.user, { displayName: name });
+    return credential.user;
+  } catch (error) {
+    if (error.code === 'auth/email-already-in-use') {
+      throw new Error('يوجد حساب بهذا الرقم بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.');
+    }
+    if (error.code === 'auth/operation-not-allowed') {
+      throw new Error('فعّل مزود Email/Password من Firebase Console > Authentication > Sign-in method ثم أعد المحاولة.');
+    }
+    if (error.code === 'auth/weak-password') {
+      throw new Error('كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل.');
+    }
+    if (error.code === 'auth/unauthorized-domain') {
+      throw new Error(`النطاق ${window.location.hostname} غير معتمد في Firebase Authentication.`);
+    }
+    throw error;
+  }
+}
+
+export async function signInSellerAccount({ phone, password }) {
+  const loginEmail = sellerLoginEmail(phone);
+  try {
+    const credential = await signInWithEmailAndPassword(auth, loginEmail, password);
+    return credential.user;
+  } catch (error) {
+    if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+      throw new Error('رقم الهاتف أو كلمة المرور غير صحيحة.');
+    }
+    if (error.code === 'auth/operation-not-allowed') {
+      throw new Error('تسجيل الدخول بكلمة مرور غير مفعّل في Firebase Authentication.');
+    }
+    if (error.code === 'auth/unauthorized-domain') {
+      throw new Error(`النطاق ${window.location.hostname} غير معتمد في Firebase Authentication.`);
+    }
+    throw error;
+  }
+}
+
+export async function ensureSellerAuth({ interactive = false } = {}) {
+  let user = auth.currentUser;
+  if (!user) {
+    user = await new Promise((resolve, reject) => {
+      let unsubscribe = () => {};
+      unsubscribe = onAuthStateChanged(auth, currentUser => {
+        unsubscribe();
+        resolve(currentUser);
+      }, reject);
+    });
+  }
+  if (user) return user;
+
+  try {
+    const credential = await signInAnonymously(auth);
+    return credential.user;
+  } catch (error) {
+    if (error.code !== 'auth/admin-restricted-operation' && error.code !== 'auth/operation-not-allowed') {
+      throw error;
+    }
+
+    if (interactive) {
+      try {
+        const credential = await signInWithPopup(auth, googleProvider);
+        return credential.user;
+      } catch (popupError) {
+        if (popupError.code === 'auth/unauthorized-domain') {
+          throw new Error(`النطاق ${window.location.hostname} غير معتمد في Firebase. أضفه من Authentication > Settings > Authorized domains.`);
+        }
+        if (popupError.code !== 'auth/operation-not-allowed') throw popupError;
+      }
+    }
+
+    throw new Error('تسجيل الدخول المجهول غير مفعّل في Firebase. فعّل Anonymous أو Google من Authentication > Sign-in method.');
+  }
+}
 
 // Error logger conforming to FirestoreErrorInfo standard
 export function handleFirestoreError(error, operationType, path) {
@@ -65,7 +317,6 @@ export async function testConnection() {
     }
   }
 }
-testConnection();
 
 // Initial seed listings for demo and immediate buyer usability
 export const INITIAL_APPROVED_LISTINGS = [
@@ -185,7 +436,12 @@ export async function seedInitialListingsIfEmpty() {
 }
 
 // Ensure database has initial approved catalog
-seedInitialListingsIfEmpty();
+
+export function getAvailableListingQuantity(listing) {
+  const quantity = Math.max(0, Number(listing?.quantity ?? 1));
+  const reservedQuantity = Math.max(0, Number(listing?.reservedQuantity ?? 0));
+  return Math.max(0, quantity - reservedQuantity);
+}
 
 // Fetch approved & available listings for buyers with local case-insensitive matching
 export async function fetchApprovedListings(filters = {}) {
@@ -203,10 +459,11 @@ export async function fetchApprovedListings(filters = {}) {
       results.push({ id: docSnap.id, ...docSnap.data() });
     });
 
-    // Fallback if Firestore collection was just created and waiting
+    // Keep sample inventory visible for an empty demo database.
     if (results.length === 0) {
-      results = INITIAL_APPROVED_LISTINGS;
+      results = INITIAL_APPROVED_LISTINGS.map(item => ({ ...item, isDemoListing: true }));
     }
+    results = results.filter(item => item.isAvailable !== false && getAvailableListingQuantity(item) > 0);
 
     // Apply case-insensitive text and parameter filtering
     const { queryText, make, model, year } = filters;
@@ -234,23 +491,27 @@ export async function fetchApprovedListings(filters = {}) {
     return results;
   } catch (error) {
     handleFirestoreError(error, 'list', 'listings');
-    return INITIAL_APPROVED_LISTINGS;
+    throw error;
   }
 }
 
 // Fetch single listing by ID
 export async function fetchListingById(listingId) {
   try {
+    const initialListing = INITIAL_APPROVED_LISTINGS.find(item => item.id === listingId);
     const docRef = doc(db, 'listings', listingId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       return { id: docSnap.id, ...docSnap.data() };
     }
-    // Check in-memory initial listings fallback
-    return INITIAL_APPROVED_LISTINGS.find(item => item.id === listingId) || null;
+    return initialListing ? { ...initialListing, isDemoListing: true } : null;
   } catch (error) {
+    const initialListing = INITIAL_APPROVED_LISTINGS.find(item => item.id === listingId);
+    if (initialListing && error.code === 'permission-denied') {
+      return { ...initialListing, isDemoListing: true };
+    }
     handleFirestoreError(error, 'get', `listings/${listingId}`);
-    return INITIAL_APPROVED_LISTINGS.find(item => item.id === listingId) || null;
+    throw error;
   }
 }
 
@@ -282,16 +543,252 @@ export async function fetchSellerListings(sellerId, isAdmin = false) {
     return results;
   } catch (error) {
     handleFirestoreError(error, 'list', 'listings');
-    return INITIAL_APPROVED_LISTINGS.filter(i => i.sellerId === sellerId);
+    throw error;
+  }
+}
+
+export async function fetchSellerOrders(sellerId) {
+  try {
+    const ordersQuery = query(collection(db, 'orders'), where('sellerId', '==', sellerId));
+    const snap = await getDocs(ordersQuery);
+    return snap.docs
+      .map(orderDoc => ({ id: orderDoc.id, ...orderDoc.data() }))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  } catch (error) {
+    handleFirestoreError(error, 'list', 'orders');
+    throw error;
+  }
+}
+
+export function subscribeBuyerOrders(buyerId, onOrders, onError) {
+  if (!buyerId || buyerId !== auth.currentUser?.uid) {
+    throw new Error('سجّل الدخول إلى حساب المشتري لعرض الطلبات.');
+  }
+  const ordersQuery = query(collection(db, 'orders'), where('buyerId', '==', buyerId));
+  return onSnapshot(ordersQuery, snapshot => {
+    const orders = snapshot.docs
+      .map(orderDoc => ({ id: orderDoc.id, ...orderDoc.data() }))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    onOrders(orders);
+  }, error => {
+    handleFirestoreError(error, 'list', 'orders');
+    onError(error);
+  });
+}
+
+export function subscribeSellerOrders(sellerId, onOrders, onError) {
+  const ordersQuery = query(collection(db, 'orders'), where('sellerId', '==', sellerId));
+  return onSnapshot(ordersQuery, snapshot => {
+    const orders = snapshot.docs
+      .map(orderDoc => ({ id: orderDoc.id, ...orderDoc.data() }))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    onOrders(orders);
+  }, error => {
+    handleFirestoreError(error, 'list', 'orders');
+    onError(error);
+  });
+}
+
+export async function createOrderRequest(listing, orderDetails) {
+  let operation = 'validate';
+  try {
+    const buyer = auth.currentUser;
+    if (!buyer || buyer.isAnonymous || !buyer.email?.endsWith('@buyer-login.souqalasli.invalid')) {
+      throw new Error('سجّل الدخول إلى حساب المشتري قبل إرسال طلب الشراء.');
+    }
+    operation = 'read-buyer-profile';
+    const buyerProfile = await getBuyerProfile(buyer.uid);
+    if (!buyerProfile) {
+      throw new Error('أكمل الملف الشخصي للمشتري قبل إرسال طلب الشراء.');
+    }
+    if (!listing?.id || !listing.sellerId) {
+      throw new Error('إعلان القطعة غير متاح لطلب الشراء.');
+    }
+    const buyerName = String(orderDetails.buyerName || '').trim();
+    const buyerContact = String(orderDetails.buyerContact || '').trim();
+    const quantity = Number(orderDetails.quantity);
+    if (!buyerName || buyerName.length > 120 || !/^\+?[\d\s()-]{7,30}$/.test(buyerContact)) {
+      throw new Error('أدخل الاسم ورقم هاتف صحيحًا.');
+    }
+    if (listing.isDemoListing === true) {
+      throw new Error('هذا إعلان تجريبي للعرض فقط وغير محفوظ في مخزون بائع؛ جرّب إرسال الطلب من إعلان بائع منشور.');
+    }
+
+    operation = 'read-listing';
+    const listingSnap = await getDoc(doc(db, 'listings', listing.id));
+    if (!listingSnap.exists()) {
+      throw new Error('هذا الإعلان تجريبي وغير محفوظ في المخزن، لذلك لا يمكن إرسال طلب شراء له.');
+    }
+    const currentListing = { id: listingSnap.id, ...listingSnap.data() };
+    if (currentListing.status?.toLowerCase() !== 'approved' || currentListing.isAvailable !== true) {
+      throw new Error('هذه القطعة لم تعد متاحة للطلب.');
+    }
+
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      throw new Error('أدخل كمية صحيحة لا تقل عن قطعة واحدة.');
+    }
+
+    const order = {
+      listingId: currentListing.id,
+      partName: currentListing.partName,
+      partNumber: currentListing.partNumber || '',
+      listingMake: currentListing.make || '',
+      listingModel: currentListing.model || '',
+      listingYear: String(currentListing.year || ''),
+      listingPrice: Number(currentListing.price || 0),
+      sellerId: currentListing.sellerId,
+      sellerName: currentListing.sellerName || '',
+      buyerId: buyer.uid,
+      quantity,
+      buyerName,
+      buyerContact,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    operation = 'create-order';
+    const created = await addDoc(collection(db, 'orders'), order);
+    return { id: created.id, ...order };
+  } catch (error) {
+    handleFirestoreError(error, 'create', 'orders');
+    if (error.code === 'permission-denied') {
+      const databaseId = firebaseConfig.firestoreDatabaseId;
+      const message = operation === 'read-listing'
+        ? `لا تسمح قواعد Firestore بقراءة الإعلان من قاعدة البيانات "${databaseId}". تحقق من قواعد مجموعة listings المنشورة.`
+        : operation === 'create-order'
+          ? `رفضت قواعد Firestore إنشاء الطلب في قاعدة البيانات "${databaseId}". انشر firestore.rules لهذه القاعدة تحديدًا باستخدام Firebase CLI.`
+          : error.message;
+      throw new Error(message, { cause: error });
+    }
+    throw error;
+  }
+}
+
+export async function updateOrderStatus(orderId, status) {
+  try {
+    const seller = await ensureSellerAuth();
+    const orderRef = doc(db, 'orders', orderId);
+    const result = await runTransaction(db, async transaction => {
+      const orderSnap = await transaction.get(orderRef);
+      if (!orderSnap.exists()) throw new Error('الطلب غير موجود.');
+
+      const order = orderSnap.data();
+      if (order.sellerId !== seller.uid) throw new Error('غير مسموح بتعديل هذا الطلب.');
+      if (status === 'cancelled' && order.status === 'pending') {
+        transaction.update(orderRef, { status, updatedAt: new Date().toISOString() });
+        return { order, remainingQuantity: null };
+      }
+      if (status === 'declined' && order.status === 'pending') {
+        transaction.update(orderRef, { status, updatedAt: new Date().toISOString() });
+        return { order, remainingQuantity: null };
+      }
+      if (status === 'cancelled' && order.status === 'accepted') {
+        const listingRef = doc(db, 'listings', order.listingId);
+        const listingSnap = await transaction.get(listingRef);
+        if (!listingSnap.exists()) throw new Error('القطعة المرتبطة بالطلب لم تعد موجودة.');
+
+        const listing = listingSnap.data();
+        const currentQuantity = Number(listing.quantity ?? 1);
+        const currentReserved = Number(listing.reservedQuantity ?? 0);
+        const wasReserved = order.stockReserved === true;
+        const remainingQuantity = wasReserved ? currentQuantity : currentQuantity + order.quantity;
+        const remainingReserved = wasReserved ? currentReserved - order.quantity : currentReserved;
+        if (wasReserved && (remainingReserved < 0 || currentQuantity < order.quantity)) {
+          throw new Error('تعذر إلغاء الطلب بسبب عدم تطابق الكمية المحجوزة مع المخزون. راجع المخزون قبل المتابعة.');
+        }
+        const remainingAvailable = Math.max(0, remainingQuantity - remainingReserved);
+        transaction.update(listingRef, {
+          quantity: remainingQuantity,
+          reservedQuantity: remainingReserved,
+          isAvailable: listing.status === 'approved' && remainingAvailable > 0,
+          updatedAt: new Date().toISOString()
+        });
+        transaction.update(orderRef, {
+          status,
+          stockReserved: false,
+          updatedAt: new Date().toISOString()
+        });
+        return { order, remainingQuantity, remainingReserved, remainingAvailable };
+      }
+      if (status === 'delivered' && order.status === 'accepted') {
+        const listingRef = doc(db, 'listings', order.listingId);
+        const listingSnap = await transaction.get(listingRef);
+        if (!listingSnap.exists()) throw new Error('القطعة المرتبطة بالطلب لم تعد موجودة.');
+
+        const listing = listingSnap.data();
+          const currentQuantity = Number(listing.quantity ?? 1);
+        const currentReserved = Number(listing.reservedQuantity ?? 0);
+        const wasReserved = order.stockReserved === true;
+        const remainingQuantity = wasReserved ? currentQuantity - order.quantity : currentQuantity;
+        const remainingReserved = wasReserved ? currentReserved - order.quantity : currentReserved;
+        if (wasReserved && (remainingQuantity < 0 || remainingReserved < 0)) {
+          throw new Error('تعذر تأكيد التسليم بسبب عدم تطابق الكمية المحجوزة مع المخزون. راجع المخزون قبل المتابعة.');
+        }
+        const remainingAvailable = Math.max(0, remainingQuantity - remainingReserved);
+        transaction.update(listingRef, {
+          quantity: remainingQuantity,
+          reservedQuantity: remainingReserved,
+          isAvailable: listing.isAvailable === true && remainingAvailable > 0,
+          updatedAt: new Date().toISOString()
+        });
+        transaction.update(orderRef, {
+          status,
+          stockReserved: false,
+          updatedAt: new Date().toISOString()
+        });
+        return { order, remainingQuantity, remainingReserved, remainingAvailable };
+      }
+      if (status !== 'accepted' || order.status !== 'pending') {
+        throw new Error('لا يمكن تغيير حالة الطلب من حالته الحالية.');
+      }
+
+      const listingRef = doc(db, 'listings', order.listingId);
+      const listingSnap = await transaction.get(listingRef);
+      if (!listingSnap.exists()) throw new Error('القطعة المرتبطة بالطلب لم تعد موجودة.');
+
+      const listing = listingSnap.data();
+      const currentQuantity = Number(listing.quantity ?? 1);
+      const currentReserved = Number(listing.reservedQuantity ?? 0);
+      const availableQuantity = Math.max(0, currentQuantity - currentReserved);
+      if (!listing.isAvailable || availableQuantity < order.quantity) {
+        throw new Error('الكمية المتاحة حاليًا لا تكفي لقبول هذا الطلب.');
+      }
+
+      const remainingReserved = currentReserved + order.quantity;
+      const remainingAvailable = currentQuantity - remainingReserved;
+      transaction.update(listingRef, {
+        reservedQuantity: remainingReserved,
+        isAvailable: remainingAvailable > 0,
+        updatedAt: new Date().toISOString()
+      });
+      transaction.update(orderRef, { status, stockReserved: true, updatedAt: new Date().toISOString() });
+      return {
+        order,
+        remainingQuantity: currentQuantity,
+        remainingReserved,
+        remainingAvailable
+      };
+    });
+
+    return result;
+  } catch (error) {
+    handleFirestoreError(error, 'update', `orders/${orderId}`);
+    if (error.code === 'permission-denied') {
+      throw new Error(rulesDeploymentMessage('تحديث حالة الطلب'), { cause: error });
+    }
+    throw error;
   }
 }
 
 // Create new single listing
 export async function createListing(listingData) {
   try {
+    const user = await ensureSellerAuth();
     const docId = 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
     const newDoc = {
       ...listingData,
+      sellerId: user.uid,
       id: docId,
       status: listingData.status || 'pending',
       isAvailable: listingData.isAvailable ?? true,
@@ -333,6 +830,9 @@ export async function updateListing(listingId, updates) {
     return true;
   } catch (error) {
     handleFirestoreError(error, 'update', `listings/${listingId}`);
+    if (error.code === 'permission-denied') {
+      throw new Error(rulesDeploymentMessage('اعتماد الإعلان أو تحديثه'), { cause: error });
+    }
     throw error;
   }
 }

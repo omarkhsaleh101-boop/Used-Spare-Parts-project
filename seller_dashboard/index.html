@@ -76,13 +76,18 @@
 <a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_product_import">
 <span class="material-symbols-outlined">inventory_2</span>
 <span class="font-label-md text-label-md">استيراد وتحديث المخزن</span>
-<span class="mr-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-bold">142</span>
+<span id="sidebar-inventory-count" class="mr-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-bold">0</span>
 </a>
 <!-- Tab 3: طلبات التسعير -->
 <a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/listing_page">
 <span class="material-symbols-outlined">request_quote</span>
 <span class="font-label-md text-label-md">تصفح السوق</span>
 <span class="mr-auto px-2 py-0.5 bg-secondary text-on-secondary rounded-full text-xs font-bold">18</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="#seller-orders">
+<span class="material-symbols-outlined">shopping_bag</span>
+<span class="font-label-md text-label-md">طلبات الشراء</span>
+<span id="orders-pending-count" class="mr-auto px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">0</span>
 </a>
 <!-- Tab 4: تقييمات وضمانات -->
 <a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/#warranty-section">
@@ -145,6 +150,9 @@
 <span class="material-symbols-outlined text-[20px]">storefront</span>
 <span class="">المتجر</span>
 </a>
+<a id="seller-profile-link" class="hidden inline-flex items-center justify-center p-2 rounded-lg text-on-surface hover:bg-surface-container-low" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
+<span class="material-symbols-outlined">account_circle</span>
+</a>
 
 <!-- Primary Add Part Action with Dropdown -->
 <div class="relative inline-block text-right" id="add-part-dropdown-container">
@@ -205,7 +213,7 @@
 </div>
 <div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-tertiary-container font-bold">
 <span class="material-symbols-outlined text-[16px] text-emerald-600">verified</span>
-<span>متزامن مع قاعدة بيانات Firebase</span>
+<span>إجمالي الوحدات بالمخزون: <span id="kpi-total-units">--</span></span>
 </div>
 </div>
 <!-- KPI 2: Pending Approval Listings -->
@@ -225,11 +233,6 @@
 <div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-amber-800">
 <span class="material-symbols-outlined text-[16px]">info</span>
 <span>واردة من الاستيراد الجماعي أو الفردي</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-surface-variant">
-<span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
-<span class="">زبائن من الحرفيين وصقر قريش ومصر القديمة</span>
 </div>
 </div>
 <!-- KPI 3: Monthly Sales -->
@@ -271,6 +274,28 @@
 </div>
 </div>
 </section>
+<section id="seller-orders" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 md:p-5 border-b border-outline-variant flex items-center justify-between gap-3">
+    <div>
+      <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">طلبات الشراء</h2>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">قبول الطلب يحجز الكمية حتى لا تُباع مرة أخرى. بعد تسليم القطعة للمشتري، أكّد التسليم ليتم خصم الكمية من إجمالي المخزون.</p>
+    </div>
+    <span id="orders-total-count" class="px-3 py-1 rounded-full bg-surface-container text-xs font-bold text-on-surface-variant">0 طلب</span>
+  </div>
+  <div id="seller-orders-list" class="divide-y divide-outline-variant">
+    <p class="p-8 text-center text-sm text-on-surface-variant">جارٍ تحميل الطلبات...</p>
+  </div>
+</section>
+<dialog id="seller-order-confirmation" class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="seller-order-confirmation-title">
+  <form method="dialog" class="space-y-4 p-6">
+    <h3 id="seller-order-confirmation-title" class="text-lg font-bold">تأكيد تحديث الطلب</h3>
+    <p id="seller-order-confirmation-message" class="text-sm text-on-surface-variant"></p>
+    <div class="flex justify-end gap-2">
+      <button id="seller-order-cancel" type="button" class="rounded-lg border border-outline-variant px-4 py-2 text-sm font-bold hover:bg-surface-container">رجوع</button>
+      <button id="seller-order-confirm" type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"></button>
+    </div>
+  </form>
+</dialog>
 <!-- ======================================================== -->
 <!-- SECTION 2: LIVE BUYER RADAR & MATCHING REQUESTS         -->
 <!-- ======================================================== -->
@@ -378,6 +403,7 @@
 <th class="p-3.5">القطعة وتوافق السيارة</th>
 <th class="p-3.5">الكود والمصدر والضمان</th>
 <th class="p-3.5 w-44">السعر للزبون (تعديل سريع)</th>
+<th class="p-3.5 w-36">الكمية بالمخزون</th>
 <th class="p-3.5">حالة المراجعة والاعتماد</th>
 <th class="p-3.5">حالة التوفر بالمخزن</th>
 <th class="p-3.5 text-center">معاينة وإجراءات</th>
@@ -385,7 +411,7 @@
 </thead>
 <tbody id="inventory-table-body" class="divide-y divide-outline-variant text-sm">
   <tr>
-    <td colspan="7" class="p-8 text-center text-on-surface-variant">
+    <td colspan="8" class="p-8 text-center text-on-surface-variant">
       <div class="flex flex-col items-center justify-center gap-3">
         <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
         <span class="font-bold text-sm">جاري تحميل قائمة المخزن والقطع من قاعدة بيانات Firebase...</span>
@@ -397,19 +423,8 @@
 </div>
 <!-- Table Pagination and Bulk Export -->
 <div class="p-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3 bg-surface-container-low text-xs text-on-surface-variant">
-<div class="flex items-center gap-2">
-<span class="">عرض 1 إلى 4 من أصل 142 قطعة مسجلة بالمخزن</span>
-<span class="border-r border-outline-variant pr-2 mr-2">صفحة 1 من 36</span>
-</div>
-<div class="flex items-center gap-1">
-<button class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface disabled:opacity-50" disabled="">السابق</button>
-<button class="px-3 py-1.5 rounded bg-primary-container text-white font-bold">1</button>
-<button class="px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface">2</button>
-<button class="px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface">3</button>
-<span class="px-1">...</span>
-<button class="px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface">36</button>
-<button class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface">التالي</button>
-</div>
+<span>إجمالي <strong id="inventory-summary-count">0</strong> صنفًا</span>
+<span>إجمالي الكمية المتبقية: <strong id="inventory-summary-units">0</strong> وحدة</span>
 </div>
 </section>
 <!-- ======================================================== -->
@@ -468,12 +483,12 @@
 
 <!-- Micro-interactions & Firebase Data Wiring Script -->
 <script type="module">
-  import { fetchSellerListings, updateListing, deleteListing, auth } from '/firebase-client.js';
+  import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth } from '/firebase-client.js';
 
   let allListings = [];
+  let sellerOrders = [];
+  let unsubscribeSellerOrders = null;
   let currentStatusFilter = 'all';
-  const CURRENT_SELLER_ID = 'seller_forsan_cairo';
-
   function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -498,16 +513,19 @@
 
   async function loadInventory() {
     try {
-      allListings = await fetchSellerListings(CURRENT_SELLER_ID, false);
+      const seller = await ensureSellerAuth();
+      document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
+      allListings = await fetchSellerListings(seller.uid, false);
       updateKPIs();
       renderTable();
+      await loadOrders(seller.uid);
     } catch (err) {
       console.error('Failed to load listings:', err);
       const tbody = document.getElementById('inventory-table-body');
       if (tbody) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="p-8 text-center text-error">
+            <td colspan="8" class="p-8 text-center text-error">
               <p class="font-bold">تعذر تحميل بيانات المخزن من Firebase</p>
               <p class="text-xs text-on-surface-variant mt-1">${err.message || ''}</p>
               <button onclick="window.location.reload()" class="mt-3 px-4 py-1.5 bg-primary text-white rounded text-xs font-bold">إعادة المحاولة</button>
@@ -520,23 +538,107 @@
 
   function updateKPIs() {
     const totalCount = allListings.length;
+    const totalUnits = allListings.reduce((sum, item) => sum + Math.max(0, Number(item.quantity ?? 1)), 0);
     const pendingCount = allListings.filter(i => (i.status || '').toLowerCase() === 'pending').length;
-    const approvedCount = allListings.filter(i => (i.status || '').toLowerCase() === 'approved' && i.isAvailable !== false).length;
-    const unavailableCount = allListings.filter(i => i.isAvailable === false).length;
+    const approvedCount = allListings.filter(i => (i.status || '').toLowerCase() === 'approved' && i.isAvailable !== false && Number(i.quantity ?? 1) - Number(i.reservedQuantity || 0) > 0).length;
+    const unavailableCount = allListings.filter(i => i.isAvailable === false || Number(i.quantity ?? 1) - Number(i.reservedQuantity || 0) <= 0).length;
 
     const totalEl = document.getElementById('kpi-total-parts');
+    const totalUnitsEl = document.getElementById('kpi-total-units');
     const pendingEl = document.getElementById('kpi-pending-parts');
     if (totalEl) totalEl.textContent = totalCount;
+    if (totalUnitsEl) totalUnitsEl.textContent = totalUnits;
     if (pendingEl) pendingEl.textContent = pendingCount;
 
     const tabAll = document.getElementById('tab-count-all');
     const tabPending = document.getElementById('tab-count-pending');
     const tabApproved = document.getElementById('tab-count-approved');
     const tabUnavail = document.getElementById('tab-count-unavailable');
+    const inventoryCount = document.getElementById('inventory-summary-count');
+    const inventoryUnits = document.getElementById('inventory-summary-units');
+    const sidebarInventoryCount = document.getElementById('sidebar-inventory-count');
     if (tabAll) tabAll.textContent = totalCount;
     if (tabPending) tabPending.textContent = pendingCount;
     if (tabApproved) tabApproved.textContent = approvedCount;
     if (tabUnavail) tabUnavail.textContent = unavailableCount;
+    if (inventoryCount) inventoryCount.textContent = totalCount;
+    if (inventoryUnits) inventoryUnits.textContent = totalUnits;
+    if (sidebarInventoryCount) sidebarInventoryCount.textContent = totalCount;
+  }
+
+  async function loadOrders(sellerId) {
+    unsubscribeSellerOrders?.();
+    unsubscribeSellerOrders = subscribeSellerOrders(sellerId, orders => {
+      sellerOrders = orders;
+      renderOrders();
+    }, err => {
+      console.error('Failed to load seller orders:', err);
+      const container = document.getElementById('seller-orders-list');
+      const errorText = err.code === 'permission-denied'
+        ? 'رفضت قواعد Firestore قراءة الطلبات. انشر firestore.rules على قاعدة ai-studio-usedspareparts-2f1a04b3-3bb1-4583-a0ef-80c33ee6c429 في مشروع primal-reserve-g3rp2.'
+        : (err.message || 'خطأ غير معروف');
+      if (container) container.innerHTML = `<p class="p-6 text-center text-sm text-error">تعذر تحميل الطلبات: ${escapeHtml(errorText)}</p>`;
+    });
+  }
+
+  window.addEventListener('pagehide', () => unsubscribeSellerOrders?.(), { once: true });
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
+
+  function renderOrders() {
+    const container = document.getElementById('seller-orders-list');
+    if (!container) return;
+    const pendingCount = sellerOrders.filter(order => order.status === 'pending').length;
+    document.getElementById('orders-pending-count').textContent = pendingCount;
+    document.getElementById('orders-total-count').textContent = `${sellerOrders.length} طلب`;
+    if (sellerOrders.length === 0) {
+      container.innerHTML = '<p class="p-8 text-center text-sm text-on-surface-variant">لا توجد طلبات شراء حتى الآن.</p>';
+      return;
+    }
+
+    const statusLabels = { pending: 'بانتظار ردك', accepted: 'مقبول', declined: 'مرفوض', cancelled: 'ملغي', delivered: 'تم التسليم', completed: 'تم التسليم' };
+    const statusStyles = {
+      pending: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
+      accepted: 'bg-blue-100 text-blue-800 ring-1 ring-blue-300',
+      declined: 'bg-red-50 text-red-700 ring-1 ring-red-200',
+      cancelled: 'bg-red-100 text-red-800 ring-1 ring-red-300',
+      delivered: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300',
+      completed: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
+    };
+    const rows = sellerOrders.map(order => {
+      const status = statusLabels[order.status] || escapeHtml(order.status);
+      const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
+      const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || '')}`;
+      const buyerPhone = String(order.buyerContact || '').trim();
+      const buyerTel = buyerPhone.replace(/[^\d+]/g, '');
+      const canCallBuyer = /^\+?\d{7,15}$/.test(buyerTel);
+      const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ');
+      const actions = order.status === 'pending'
+        ? `<button data-order-action="accepted" data-id="${escapeHtml(order.id)}" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">قبول الطلب</button>
+           <button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">إلغاء الطلب</button>`
+        : order.status === 'accepted'
+          ? `<div class="flex flex-col items-start gap-1"><span class="text-xs text-on-surface-variant">ألغِ الطلب لإرجاع الكمية المحجوزة، أو أكّد التسليم بعد تسليم القطعة.</span><div class="flex flex-wrap gap-2"><button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">إلغاء الطلب وإرجاع المخزون</button><button data-order-action="delivered" data-id="${escapeHtml(order.id)}" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">تأكيد التسليم</button></div></div>`
+          : '';
+      return `<tr class="align-middle">
+        <td class="min-w-64 px-4 py-4"><a class="font-bold text-blue-700 hover:underline" href="${listingHref}">${escapeHtml(order.partName)}</a>${vehicle ? `<span class="mt-1 block text-xs text-on-surface-variant">${escapeHtml(vehicle)}</span>` : ''}</td>
+        <td class="whitespace-nowrap px-4 py-4"><strong>${escapeHtml(order.quantity)} قطعة</strong></td>
+        <td class="min-w-44 px-4 py-4"><div class="flex flex-col items-center text-center"><strong>${escapeHtml(order.buyerName)}</strong>${buyerPhone ? `<div class="mt-1 flex items-center justify-center gap-1" dir="rtl">${canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span></a>` : ''}<span class="font-normal" dir="ltr">${escapeHtml(buyerPhone)}</span></div>` : ''}</div></td>
+        <td class="whitespace-nowrap px-4 py-4 text-center"><span class="inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusStyle}">${status}</span></td>
+        <td class="min-w-64 px-4 py-4"><div class="flex flex-wrap items-center gap-2">${actions || '<span class="text-xs text-on-surface-variant">—</span>'}</div></td>
+      </tr>`;
+    }).join('');
+    container.innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[900px] text-sm">
+      <thead class="bg-surface-container-low text-on-surface-variant"><tr class="text-right text-xs font-bold">
+        <th scope="col" class="px-4 py-3">الطلب</th>
+        <th scope="col" class="px-4 py-3">الكمية</th>
+        <th scope="col" class="px-4 py-3 text-center">المشتري</th>
+        <th scope="col" class="px-4 py-3 text-center">حالة الطلب</th>
+        <th scope="col" class="px-4 py-3">تأكيد</th>
+      </tr></thead><tbody class="divide-y divide-outline-variant">${rows}</tbody></table></div>`;
   }
 
   function getFilteredListings() {
@@ -546,7 +648,7 @@
     return allListings.filter(item => {
       // Status tab filter
       const itemStatus = (item.status || 'pending').toLowerCase();
-      const isAvailable = item.isAvailable !== false;
+      const isAvailable = item.isAvailable !== false && Number(item.quantity ?? 1) - Number(item.reservedQuantity || 0) > 0;
       if (currentStatusFilter === 'pending' && itemStatus !== 'pending') return false;
       if (currentStatusFilter === 'approved' && (itemStatus !== 'approved' || !isAvailable)) return false;
       if (currentStatusFilter === 'unavailable' && isAvailable) return false;
@@ -576,7 +678,7 @@
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="7" class="p-10 text-center text-on-surface-variant">
+          <td colspan="8" class="p-10 text-center text-on-surface-variant">
             <div class="flex flex-col items-center justify-center gap-2">
               <span class="material-symbols-outlined text-4xl text-outline">inventory_2</span>
               <p class="font-bold text-on-surface">لا توجد قطع تطابق معايير البحث أو التصفية الحالية</p>
@@ -590,7 +692,9 @@
 
     tbody.innerHTML = filtered.map(item => {
       const isPending = (item.status || 'pending').toLowerCase() === 'pending';
-      const isAvailable = item.isAvailable !== false;
+      const quantity = Math.max(0, Number(item.quantity ?? 1));
+      const availableQuantity = Math.max(0, quantity - Number(item.reservedQuantity || 0));
+      const isAvailable = item.isAvailable !== false && availableQuantity > 0;
       const defaultImg = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
       const photo = (item.photoUrls && item.photoUrls.length > 0) ? item.photoUrls[0] : defaultImg;
 
@@ -632,6 +736,18 @@
             </div>
           </td>
           <td class="p-3.5">
+            <div class="flex flex-col items-center gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <input id="quantity-input-${item.id}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-center" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${item.partName || 'القطعة'} بالمخزون">
+                <button data-action="save-quantity" data-id="${item.id}" class="inline-flex items-center justify-center gap-1 rounded bg-emerald-700 px-2 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer whitespace-nowrap" title="حفظ الكمية الجديدة">
+                  <span class="material-symbols-outlined text-[16px]">save</span>
+                  <span>حفظ الكمية</span>
+                </button>
+              </div>
+              <span class="text-[11px] text-on-surface-variant">المتاح: ${Math.max(0, quantity - Number(item.reservedQuantity || 0))} · محجوز: ${Number(item.reservedQuantity || 0)}</span>
+            </div>
+          </td>
+          <td class="p-3.5">
             ${isPending ? `
               <div class="flex flex-col gap-1.5 items-start">
                 <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
@@ -654,7 +770,7 @@
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full ${isAvailable ? 'bg-emerald-500' : 'bg-red-500'}"></span>
               <select data-action="toggle-availability" data-id="${item.id}" class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0 cursor-pointer">
-                <option value="true" ${isAvailable ? 'selected' : ''}>معروض للبيع</option>
+                <option value="true" ${isAvailable ? 'selected' : ''} ${quantity === 0 ? 'disabled' : ''}>معروض للبيع</option>
                 <option value="false" ${!isAvailable ? 'selected' : ''}>غير متوفر / محجوز</option>
               </select>
             </div>
@@ -689,11 +805,12 @@
         btn.disabled = true;
         btn.innerHTML = `<span class="material-symbols-outlined text-[14px] animate-spin">refresh</span> جاري النشر...`;
         try {
-          await updateListing(id, { status: 'approved', isAvailable: true });
           const item = allListings.find(i => i.id === id);
+          const hasStock = Number(item?.quantity ?? 1) - Number(item?.reservedQuantity || 0) > 0;
+          await updateListing(id, { status: 'approved', isAvailable: hasStock });
           if (item) {
             item.status = 'approved';
-            item.isAvailable = true;
+            item.isAvailable = hasStock;
           }
           updateKPIs();
           renderTable();
@@ -728,6 +845,39 @@
         }
       }
 
+      if (action === 'save-quantity') {
+        const input = document.getElementById(`quantity-input-${id}`);
+        const newQuantity = Number(input?.value);
+        if (!Number.isInteger(newQuantity) || newQuantity < 0) {
+          showToast('أدخل كمية صحيحة (صفر أو أكثر)', 'error');
+          return;
+        }
+        btn.disabled = true;
+        const originalButtonContent = btn.innerHTML;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>جارٍ الحفظ...</span>';
+        try {
+          const item = allListings.find(listing => listing.id === id);
+          const reservedQuantity = Number(item?.reservedQuantity || 0);
+          if (newQuantity < reservedQuantity) {
+            throw new Error(`لا يمكن خفض المخزون عن ${reservedQuantity} قطعة محجوزة لطلبات مقبولة.`);
+          }
+          const isAvailable = newQuantity - reservedQuantity > 0;
+          await updateListing(id, { quantity: newQuantity, isAvailable });
+          if (item) {
+            item.quantity = newQuantity;
+            item.isAvailable = isAvailable;
+          }
+          updateKPIs();
+          renderTable();
+          showToast(`تم تحديث المخزون إلى ${newQuantity} قطعة`);
+        } catch (err) {
+          console.error(err);
+          showToast('فشل حفظ كمية المخزون: ' + err.message, 'error');
+          btn.disabled = false;
+          btn.innerHTML = originalButtonContent;
+        }
+      }
+
       // 3. Delete Listing
       if (action === 'delete') {
         if (!confirm('هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟')) return;
@@ -752,6 +902,12 @@
       if (!select) return;
       const id = select.dataset.id;
       const isAvailable = select.value === 'true';
+      const listing = allListings.find(item => item.id === id);
+      if (isAvailable && Number(listing?.quantity ?? 1) - Number(listing?.reservedQuantity || 0) <= 0) {
+        showToast('أضف كمية للمخزون قبل تفعيل التوفر', 'error');
+        renderTable();
+        return;
+      }
       select.disabled = true;
       try {
         await updateListing(id, { isAvailable });
@@ -767,6 +923,120 @@
       }
     });
   }
+
+  const ordersList = document.getElementById('seller-orders-list');
+  const orderConfirmationDialog = document.getElementById('seller-order-confirmation');
+  const orderConfirmationForm = orderConfirmationDialog?.querySelector('form');
+  const orderConfirmationButton = document.getElementById('seller-order-confirm');
+  const orderConfirmationCancelButton = document.getElementById('seller-order-cancel');
+  let confirmingOrderAction = null;
+
+  function openOrderConfirmation(orderId, nextStatus) {
+    const order = sellerOrders.find(item => item.id === orderId);
+    if (!order || !orderConfirmationDialog || !orderConfirmationButton) return;
+
+    confirmingOrderAction = { orderId, nextStatus };
+    const isCancelling = nextStatus === 'cancelled';
+    const isPendingCancellation = isCancelling && order.status === 'pending';
+    document.getElementById('seller-order-confirmation-title').textContent =
+      isCancelling ? 'تأكيد إلغاء الطلب' : 'تأكيد تسليم الطلب';
+    document.getElementById('seller-order-confirmation-message').textContent = isCancelling
+      ? isPendingCancellation
+        ? `هل تؤكد إلغاء طلب ${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}" قبل قبوله؟ لم يتم حجز أي كمية، ولن يتغير المخزون.`
+        : `هل تؤكد إلغاء طلب ${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}"؟ سيتم إرجاع الكمية المحجوزة إلى المخزون وإبلاغ المشتري.`
+      : `هل تؤكد تسليم ${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}" للمشتري؟ سيتم خصم الكمية المحجوزة من إجمالي المخزون.`;
+    orderConfirmationButton.textContent = isCancelling ? 'نعم، ألغِ الطلب' : 'نعم، تم التسليم';
+    orderConfirmationButton.className = isCancelling
+      ? 'rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800'
+      : 'rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800';
+    orderConfirmationDialog.showModal();
+  }
+
+  ordersList?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-order-action="cancelled"]');
+    if (!button) return;
+    event.preventDefault();
+    openOrderConfirmation(button.dataset.id, 'cancelled');
+  });
+
+  async function applyOrderStatus(orderId, nextStatus, button) {
+    if (button) button.disabled = true;
+    try {
+      const result = await updateOrderStatus(orderId, nextStatus);
+      const order = sellerOrders.find(item => item.id === orderId);
+      if (order) {
+        order.status = nextStatus;
+        if (nextStatus === 'delivered' || nextStatus === 'cancelled') order.stockReserved = false;
+      }
+      if (result.remainingQuantity !== null) {
+        const listing = allListings.find(item => item.id === result.order.listingId);
+        if (listing) {
+          listing.quantity = result.remainingQuantity;
+          listing.reservedQuantity = result.remainingReserved;
+          listing.isAvailable = result.remainingAvailable > 0;
+        }
+        updateKPIs();
+        renderTable();
+      }
+      renderOrders();
+      showToast(nextStatus === 'accepted'
+        ? 'تم قبول الطلب وحجز الكمية من المخزون.'
+        : nextStatus === 'declined' ? 'تم رفض الطلب.'
+          : nextStatus === 'cancelled' ? result.order.status === 'pending'
+            ? 'تم إلغاء الطلب قبل قبوله، ولم يتغير المخزون.'
+            : 'تم إلغاء الطلب وإرجاع الكمية إلى المخزون.'
+            : 'تم تأكيد التسليم وخصم الكمية من المخزون.');
+      return true;
+    } catch (err) {
+      console.error('Failed to update order:', err);
+      showToast('تعذر تحديث حالة الطلب: ' + err.message, 'error');
+      if (button) button.disabled = false;
+      return false;
+    }
+  }
+
+  ordersList?.addEventListener('click', async event => {
+    const button = event.target.closest('button[data-order-action]');
+    if (!button) return;
+    const orderId = button.dataset.id;
+    const nextStatus = button.dataset.orderAction;
+    if (!orderId || !nextStatus) return;
+
+    if (nextStatus === 'cancelled') {
+      openOrderConfirmation(orderId, nextStatus);
+      return;
+    }
+    if (nextStatus === 'delivered') {
+      openOrderConfirmation(orderId, nextStatus);
+      return;
+    }
+    await applyOrderStatus(orderId, nextStatus, button);
+  });
+
+  orderConfirmationCancelButton?.addEventListener('click', () => {
+    confirmingOrderAction = null;
+    orderConfirmationDialog?.close();
+  });
+  orderConfirmationDialog?.addEventListener('click', event => {
+    if (event.target === orderConfirmationDialog) {
+      confirmingOrderAction = null;
+      orderConfirmationDialog.close();
+    }
+  });
+  orderConfirmationForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!confirmingOrderAction || !orderConfirmationButton) return;
+    const { orderId, nextStatus } = confirmingOrderAction;
+    orderConfirmationButton.disabled = true;
+    orderConfirmationButton.textContent = nextStatus === 'cancelled' ? 'جارٍ إلغاء الطلب...' : 'جارٍ تأكيد التسليم...';
+    const success = await applyOrderStatus(orderId, nextStatus, null);
+    if (success) {
+      confirmingOrderAction = null;
+      orderConfirmationDialog.close();
+    }
+    orderConfirmationButton.disabled = false;
+    orderConfirmationButton.textContent = nextStatus === 'cancelled' ? 'نعم، ألغِ الطلب' : 'نعم، تم التسليم';
+  });
 
   // Filter Event Listeners
   document.getElementById('inventory-search-input')?.addEventListener('input', () => renderTable());

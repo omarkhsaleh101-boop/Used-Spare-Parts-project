@@ -1,0 +1,47 @@
+import { auth } from '/firebase-client.js';
+import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
+
+const accessLinks = document.querySelectorAll('[data-account-access-link]');
+const ordersLinks = document.querySelectorAll('[data-buyer-orders-link]');
+const profileLinks = document.querySelectorAll('[data-buyer-profile-link]');
+const sellerProfileLinks = document.querySelectorAll('[data-seller-profile-link]');
+const signOutButtons = document.querySelectorAll('[data-buyer-signout]');
+
+onAuthStateChanged(auth, user => {
+  const isBuyer = Boolean(
+    user &&
+    !user.isAnonymous &&
+    user.email?.endsWith('@buyer-login.souqalasli.invalid')
+  );
+  const isSeller = Boolean(user && !user.isAnonymous && !isBuyer);
+  accessLinks.forEach(link => {
+    link.style.display = isBuyer || isSeller ? 'none' : '';
+  });
+  ordersLinks.forEach(link => {
+    link.classList.toggle('hidden', !isBuyer);
+  });
+  profileLinks.forEach(link => {
+    link.classList.toggle('hidden', !isBuyer);
+  });
+  sellerProfileLinks.forEach(link => {
+    link.classList.toggle('hidden', !isSeller);
+  });
+  signOutButtons.forEach(button => {
+    button.classList.toggle('hidden', !isBuyer && !isSeller);
+    button.classList.toggle('inline-flex', isBuyer || isSeller);
+  });
+});
+
+signOutButtons.forEach(button => {
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      await signOut(auth);
+      window.location.assign('/');
+    } catch (error) {
+      console.error('Account sign-out failed:', error);
+      button.disabled = false;
+      button.title = `تعذر تسجيل الخروج: ${error.message}`;
+    }
+  });
+});

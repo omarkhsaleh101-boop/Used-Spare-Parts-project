@@ -1,7 +1,7 @@
 <!DOCTYPE html><html dir="rtl" lang="ar" style=""><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title>تشليح مصر - لوحة التاجر وإضافة قطعة جديدة</title>
+<title>سوق الأصلي - لوحة التاجر وإضافة قطعة جديدة</title>
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <!-- Arabic Fonts: Cairo & Tajawal -->
@@ -20,8 +20,8 @@
 <header class="bg-surface-container-lowest border-b border-outline-variant w-full sticky top-0 z-50 shadow-sm">
 <div class="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center h-16">
 <!-- Search & Brand Logo -->
-<div class="flex items-center gap-6">
-<a class="font-headline-md text-headline-md font-extrabold text-on-surface flex items-center gap-2" href="/">
+<div class="flex min-w-0 items-center gap-2 sm:gap-6">
+<a class="shrink-0 font-headline-md text-headline-md font-extrabold text-on-surface flex items-center gap-2" href="/">
 <span class="p-2 bg-primary text-on-primary rounded-lg flex items-center justify-center">
 <span class="material-symbols-outlined text-secondary-container" data-icon="car_repair">car_repair</span>
 </span>
@@ -41,8 +41,8 @@
 <a class="text-on-surface-variant hover:text-on-surface pb-1 text-label-lg font-label-lg transition-colors" href="/#warranty-section">ضمان التجربة</a>
 </nav>
 <!-- Trailing Actions -->
-<div class="flex items-center gap-3">
-<div class="flex items-center gap-1 text-on-surface-variant">
+<div class="flex shrink-0 items-center gap-1 sm:gap-3">
+<div class="hidden sm:flex items-center gap-1 text-on-surface-variant">
 <button class="p-2 hover:bg-surface-container-low rounded-lg relative transition-colors" title="إشعارات السوق">
 <span class="material-symbols-outlined" data-icon="notifications">notifications</span>
 <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-secondary-container rounded-full ring-2 ring-surface-container-lowest"></span>
@@ -51,8 +51,8 @@
 <span class="material-symbols-outlined" data-icon="directions_car">directions_car</span>
 </button>
 </div>
-<div class="h-6 w-px bg-outline-variant mx-1"></div>
-<button class="bg-primary text-on-primary px-4 py-2 rounded-lg font-label-lg text-label-lg flex items-center gap-1.5 shadow-sm hover:bg-primary/80 transition-transform active:scale-95"><span class="material-symbols-outlined text-lg" data-icon="add_circle">add_circle</span><span class="">أضف قطعة للبيع</span></button>
+<div class="hidden sm:block h-6 w-px bg-outline-variant mx-1"></div>
+<button aria-label="أضف قطعة للبيع" class="bg-primary text-on-primary px-2 sm:px-4 py-2 rounded-lg font-label-lg text-label-lg flex items-center gap-1.5 shadow-sm hover:bg-primary/80 transition-transform active:scale-95" title="أضف قطعة للبيع"><span class="material-symbols-outlined text-lg" data-icon="add_circle">add_circle</span><span class="hidden sm:inline">أضف قطعة للبيع</span></button>
 </div>
 </div>
 </header>
@@ -465,6 +465,10 @@
 </label>
 </div>
 </div>
+<div class="max-w-xs">
+<label for="create-quantity" class="block font-label-md text-label-md text-on-surface mb-1">عدد القطع المتاحة بالمخزون</label>
+<input id="create-quantity" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="1" step="1" value="1" required>
+</div>
 </div>
 </div>
 <!-- Bottom Action Buttons: Clear Call To Action -->
@@ -730,7 +734,7 @@
 <span class="text-label-sm font-label-sm font-normal text-on-surface-variant">| منظومة تجارة قطع الغيار والاستيراد</span>
 </span>
 <p class="font-body-sm text-body-sm text-on-surface-variant text-center md:text-right">
-          جميع الحقوق محفوظة © 2024 تشليح مصر - سوق قطع الغيار المستوردة والاستيراد الأول في مصر
+          جميع الحقوق محفوظة © 2024 سوق الأصلي - سوق قطع الغيار المستوردة والاستيراد الأول في مصر
         </p>
 </div>
 <!-- Footer Links from JSON -->
@@ -754,7 +758,7 @@
 
 
 <script type="module">
-  import { createListing } from "/firebase-client.js";
+  import { createListing, ensureSellerAuth } from "/firebase-client.js";
 
   const form = document.getElementById("create-product-form");
   if (form) {
@@ -771,7 +775,13 @@
       const partName = document.getElementById("create-part-name")?.value || "قطعة غيار استيراد";
       const partNumber = document.getElementById("create-part-number")?.value || "OEM-" + Math.floor(100000 + Math.random() * 900000);
       const price = Number(document.getElementById("create-price")?.value) || 5000;
+      const quantity = Number(document.getElementById("create-quantity")?.value);
       const photoUrl = document.getElementById("create-photo-url")?.value || "";
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        alert("يرجى إدخال كمية صحيحة أكبر من صفر.");
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
 
       const defaultPhoto = "https://lh3.googleusercontent.com/aida-public/AB6AXuATTSSD6pMKRhxxHNHIxPXkQ9F9BbvkHyNg5aE81-wStUn6J5MTxUrMW8HnXAM8p8uA2lH7kkGnP6iTlo-wPwFMFHP5lhJdT36TQjGc1MgBnfhxK5tsHHOOS2e6tbqtZ2VAb1geRlQd7uIbLvYv-YOOisIkn2yUGAszivF8klaCHadd3kjfoE6nVE6HS2wrMtwNBfSV8xRd3dRJq-xfPN8f0NwXBTnm35Od8wMzgck";
 
@@ -784,12 +794,11 @@
         fitmentEvidence: `متوافق مع ${make} ${model} فحص كامل بدون تعديل بضفيرة الكهرباء`,
         condition: "وارد أوروبا - خلع أصلي فابريكا",
         price,
-        quantity: 1,
+        quantity,
         photoUrls: photoUrl ? [photoUrl] : [defaultPhoto],
         deliveryTerms: "معاينة واستلام يدوي بمخزن الحرفيين أو شحن لجميع المحافظات",
         returnTerms: "ضمان تجربة 14 يوماً بالفاتورة",
-        sellerId: "seller_forsan_cairo",
-        sellerName: "مركز الفرسان للاستيراد",
+        sellerName: localStorage.getItem("boop_merchant_name") || "تاجر قطع غيار",
         sellerContact: "01029988770",
         sellerLocation: "مدينة الحرفيين - بلوك 9، القاهرة",
         status: "pending", // Starts as pending per user requirements!
@@ -797,6 +806,7 @@
       };
 
       try {
+        await ensureSellerAuth({ interactive: true });
         await createListing(newListing);
         alert("تم تسجيل القطعة بنجاح! تم حفظها في المخزن بحالة: قيد المراجعة (Pending)، يمكنك اعتمادها الآن من لوحة التاجر لتظهر للزبائن.");
         window.location.href = "/seller_dashboard";
