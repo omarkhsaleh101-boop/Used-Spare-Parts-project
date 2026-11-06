@@ -40,15 +40,15 @@
           <input id="seller-profile-phone" class="w-full rounded-lg border-slate-300" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="seller-profile-phone-help" maxlength="30" required>
           <p id="seller-profile-phone-help" class="mt-1 text-xs text-slate-500">مثال: 01012345678</p>
         </div>
-        <div>
+        <div class="sm:col-start-1">
           <label class="mb-1 block text-sm font-bold" for="seller-profile-governorate">المحافظة</label>
           <select id="seller-profile-governorate" class="w-full rounded-lg border-slate-300" required>
             <option value="" disabled selected>اختر المحافظة</option>
           </select>
         </div>
-        <div>
+        <div class="sm:col-start-1">
           <label class="mb-1 block text-sm font-bold" for="seller-profile-area">المنطقة</label>
-          <select id="seller-profile-area" class="w-full rounded-lg border-slate-300" required disabled>
+          <select id="seller-profile-area" class="w-full rounded-lg border-slate-300" required>
             <option value="" disabled selected>اختر المحافظة أولاً</option>
           </select>
         </div>
@@ -99,9 +99,18 @@
         option.textContent = area;
         areaSelect.appendChild(option);
       });
-      areaSelect.disabled = !areas.length;
       areaSelect.value = areas.includes(selectedArea) ? selectedArea : "";
     }
+
+    // Guide the user to pick a governorate first instead of a dead disabled field.
+    areaSelect.addEventListener("mousedown", event => {
+      if (governorateSelect.value) return;
+      event.preventDefault();
+      governorateSelect.focus();
+      governorateSelect.classList.add("ring-2", "ring-black");
+      setTimeout(() => governorateSelect.classList.remove("ring-2", "ring-black"), 1500);
+      showStatus("اختر المحافظة أولاً لعرض قائمة المناطق.");
+    });
 
     governorateSelect.addEventListener("change", () => populateAreas(governorateSelect.value));
 
