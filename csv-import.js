@@ -1,0 +1,74 @@
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  let closedQuote = false;
+  const input = text.replace(/^\uFEFF/, '');
+
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (quoted) {
+      if (char === '"' && input[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (char === '"') {
+        quoted = false;
+        closedQuote = true;
+      } else {
+        field += char;
+      }
+    } else if (char === '"' && field === '' && !closedQuote) {
+      quoted = true;
+    } else if (char === ',' || char === '\n' || char === '\r') {
+      row.push(field);
+      field = '';
+      closedQuote = false;
+      if (char !== ',') {
+        if (char === '\r' && input[i + 1] === '\n') i++;
+        if (row.some(value => value.trim() !== '')) rows.push(row);
+        row = [];
+      }
+    } else if (closedQuote && (char === ' ' || char === '\t')) {
+      continue;
+    } else if (char === '"' || closedQuote) {
+      throw new Error('ملف CSV غير صالح: تحقق من علامات الاقتباس.');
+    } else {
+      field += char;
+    }
+  }
+  if (quoted) throw new Error('ملف CSV غير صالح: تحقق من علامات الاقتباس.');
+  row.push(field);
+  if (row.some(value => value.trim() !== '')) rows.push(row);
+  return rows;
+}
+
+export function parseImportRows(text) {
+  const rows = parseCsv(text);
+  if (rows.length < 2) throw new Error('الملف فارغ أو لا يحتوي على صفوف صالحة.');
+  const headers = rows[0].map(header => header.trim());
+  if (headers.some(header => !header) || new Set(headers).size !== headers.length) {
+    throw new Error('ملف CSV غير صالح: أسماء الأعمدة فارغة أو مكررة.');
+  }
+  return rows.slice(1).map((values, index) => {
+    if (values.length > headers.length) {
+      throw new Error(`ملف CSV غير صالح: يحتوي الصف ${index + 2} على أعمدة إضافية.`);
+    }
+    return Object.fromEntries(headers.map((header, i) => [header, (values[i] || '').trim()]));
+  });
+}
+
+export function validateImportRow(row) {
+  const errors = [];
+  if (!row.partName?.trim()) errors.push('اسم القطعة مطلوب (partName)');
+  if (!row.make?.trim()) errors.push('ماركة السيارة مطلوبة (make)');
+  if (!row.model?.trim()) errors.push('موديل السيارة مطلوب (model)');
+  const price = Number(row.price);
+  if (!row.price?.trim() || !Number.isFinite(price) || price <= 0) {
+    errors.push('السعر غير محدد أو غير صالح (price)');
+  }
+  if (row.quantity && (!Number.isSafeInteger(Number(row.quantity)) || Number(row.quantity) < 1)) {
+    errors.push('الكمية يجب أن تكون عددًا صحيحًا أكبر من صفر (quantity)');
+  }
+  return { isValid: errors.length === 0, errors };
+}

@@ -517,7 +517,8 @@
 </nav>
 <!-- Micro-interactions & Firebase Data Wiring Script -->
 <script type="module">
-  import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth } from '/firebase-client.js';
+  import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig } from '/firebase-client.js';
+  import { escapeHtml } from '/html-utils.js';
 
   let allListings = [];
   let sellerOrders = [];
@@ -533,7 +534,7 @@
     }`;
     toast.innerHTML = `
       <span class="material-symbols-outlined text-lg">${isSuccess ? 'check_circle' : 'error'}</span>
-      <span>${message}</span>
+      <span>${escapeHtml(message)}</span>
     `;
     container.appendChild(toast);
     requestAnimationFrame(() => {
@@ -561,7 +562,7 @@
           <tr>
             <td colspan="8" class="p-8 text-center text-error">
               <p class="font-bold">تعذر تحميل بيانات المخزن من Firebase</p>
-              <p class="text-xs text-on-surface-variant mt-1">${err.message || ''}</p>
+              <p class="text-xs text-on-surface-variant mt-1">${escapeHtml(err.message || '')}</p>
               <button onclick="window.location.reload()" class="mt-3 px-4 py-1.5 bg-primary text-white rounded text-xs font-bold">إعادة المحاولة</button>
             </td>
           </tr>
@@ -614,19 +615,13 @@
       console.error('Failed to load seller orders:', err);
       const container = document.getElementById('seller-orders-list');
       const errorText = err.code === 'permission-denied'
-        ? 'رفضت قواعد Firestore قراءة الطلبات. انشر firestore.rules على قاعدة ai-studio-usedspareparts-2f1a04b3-3bb1-4583-a0ef-80c33ee6c429 في مشروع primal-reserve-g3rp2.'
+        ? `رفضت قواعد Firestore قراءة الطلبات. تحقق من نشر قواعد Firestore على قاعدة "${firebaseConfig.firestoreDatabaseId}" في المشروع ${firebaseConfig.projectId}.`
         : (err.message || 'خطأ غير معروف');
       if (container) container.innerHTML = `<p class="p-6 text-center text-sm text-error">تعذر تحميل الطلبات: ${escapeHtml(errorText)}</p>`;
     });
   }
 
   window.addEventListener('pagehide', () => unsubscribeSellerOrders?.(), { once: true });
-
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, char => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[char]);
-  }
 
   function renderOrders() {
     const container = document.getElementById('seller-orders-list');
@@ -743,38 +738,38 @@
       const photo = (item.photoUrls && item.photoUrls.length > 0) ? item.photoUrls[0] : defaultImg;
 
       return `
-        <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${item.id}">
+        <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${escapeHtml(item.id)}">
           <td class="p-3.5 text-center">
-            <input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox" value="${item.id}">
+            <input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox" value="${escapeHtml(item.id)}">
           </td>
           <td class="p-3.5">
             <div class="flex items-center gap-3">
-              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${photo}" alt="${item.partName || ''}">
+              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}">
               <div class="flex flex-col min-w-0">
-                <span data-preserve-language class="font-bold text-on-surface text-base leading-tight">${item.partName || 'قطع غيار مستوردة'}</span>
+                <span data-preserve-language class="font-bold text-on-surface text-base leading-tight">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-2 mt-1">
-                  <span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-bold">${item.partNumber || 'N/A'}</span>
-                  <span class="text-xs text-on-surface-variant">${item.make || ''} ${item.model || ''} ${item.year || ''}</span>
+                  <span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-bold">${escapeHtml(item.partNumber || 'N/A')}</span>
+                  <span class="text-xs text-on-surface-variant">${escapeHtml(item.make || '')} ${escapeHtml(item.model || '')} ${escapeHtml(item.year || '')}</span>
                 </div>
               </div>
             </div>
           </td>
           <td class="p-3.5">
             <div class="flex flex-col gap-1">
-              <span class="text-xs text-on-surface font-medium">${item.condition || 'استيراد وارد الخارج'}</span>
+              <span class="text-xs text-on-surface font-medium">${escapeHtml(item.condition || 'استيراد وارد الخارج')}</span>
               <span class="text-xs text-emerald-700 font-bold flex items-center gap-1">
                 <span class="material-symbols-outlined text-[14px]">verified</span>
-                ${item.returnTerms || 'ضمان تجربة 14 يوماً'}
+                ${escapeHtml(item.returnTerms || 'ضمان تجربة 14 يوماً')}
               </span>
             </div>
           </td>
           <td class="p-3.5 inventory-inline-control-cell">
             <div class="flex items-center gap-1.5">
               <div class="relative w-28">
-                <input id="price-input-${item.id}" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="${item.price || 0}">
+                <input id="price-input-${escapeHtml(item.id)}" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="${escapeHtml(item.price || 0)}">
                 <span class="absolute left-2 top-2 text-[10px] font-bold text-on-surface-variant">ج.م</span>
               </div>
-              <button data-action="save-price" data-id="${item.id}" class="p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
+              <button data-action="save-price" data-id="${escapeHtml(item.id)}" class="p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
                 <span class="material-symbols-outlined text-[18px]">done</span>
               </button>
             </div>
@@ -782,8 +777,8 @@
           <td class="p-3.5 inventory-inline-control-cell">
             <div class="flex flex-col items-center gap-1.5">
               <div class="flex items-center gap-1.5">
-                <input id="quantity-input-${item.id}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-center" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${item.partName || 'القطعة'} بالمخزون">
-                <button data-action="save-quantity" data-id="${item.id}" class="inline-flex items-center justify-center gap-1 rounded bg-emerald-700 px-2 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer whitespace-nowrap" title="حفظ الكمية الجديدة">
+                <input id="quantity-input-${escapeHtml(item.id)}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-center" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون">
+                <button data-action="save-quantity" data-id="${escapeHtml(item.id)}" class="inline-flex items-center justify-center gap-1 rounded bg-emerald-700 px-2 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer whitespace-nowrap" title="حفظ الكمية الجديدة">
                   <span class="material-symbols-outlined text-[16px]">save</span>
                   <span>حفظ الكمية</span>
                 </button>
@@ -798,7 +793,7 @@
                   <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
                   قيد المراجعة (Pending)
                 </span>
-                <button data-action="approve" data-id="${item.id}" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm transition-transform active:scale-95 cursor-pointer" title="اعتماد ونشر في سوق الزبائن">
+                <button data-action="approve" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm transition-transform active:scale-95 cursor-pointer" title="اعتماد ونشر في سوق الزبائن">
                   <span class="material-symbols-outlined text-[14px]">task_alt</span>
                   اعتماد ونشر للزبائن
                 </button>
@@ -813,7 +808,7 @@
           <td class="p-3.5">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full ${isAvailable ? 'bg-emerald-500' : 'bg-red-500'}"></span>
-              <select data-action="toggle-availability" data-id="${item.id}" class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0 cursor-pointer">
+              <select data-action="toggle-availability" data-id="${escapeHtml(item.id)}" class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0 cursor-pointer">
                 <option value="true" ${isAvailable ? 'selected' : ''} ${quantity === 0 ? 'disabled' : ''}>معروض للبيع</option>
                 <option value="false" ${!isAvailable ? 'selected' : ''}>غير متوفر / محجوز</option>
               </select>
@@ -821,10 +816,10 @@
           </td>
           <td class="p-3.5 text-center">
             <div class="flex items-center justify-center gap-1.5">
-              <a href="/product_info_page?id=${item.id}" class="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
+              <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
                 <span class="material-symbols-outlined text-[18px]">visibility</span>
               </a>
-              <button data-action="delete" data-id="${item.id}" class="p-1.5 rounded hover:bg-red-50 text-red-600 transition-colors cursor-pointer" title="حذف القطعة من المخزن">
+              <button data-action="delete" data-id="${escapeHtml(item.id)}" class="p-1.5 rounded hover:bg-red-50 text-red-600 transition-colors cursor-pointer" title="حذف القطعة من المخزن">
                 <span class="material-symbols-outlined text-[18px]">delete</span>
               </button>
             </div>

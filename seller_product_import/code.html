@@ -230,6 +230,8 @@
 
 <!-- Firebase & Import Module -->
 <script type="module">
+  import { parseImportRows, validateImportRow } from '/csv-import.js';
+  import { escapeHtml } from '/html-utils.js';
   import { batchImportListings, ensureSellerAuth } from '/firebase-client.js';
 
   let parsedRows = [];
@@ -248,6 +250,7 @@
   const bottomStatusText = document.getElementById('bottom-status-text');
   const confirmBtn = document.getElementById('confirm-import-btn');
   const loadSampleBtn = document.getElementById('load-sample-btn');
+  let fileLoadSequence = 0;
 
   // Trigger file select
   dropZone.addEventListener('click', () => fileInput.click());
@@ -271,108 +274,65 @@
   fileInput.addEventListener('change', (e) => {
     if (e.target.files.length > 0) {
       handleFile(e.target.files[0]);
+      e.target.value = '';
     }
   });
 
   // Sample data loader
   loadSampleBtn.addEventListener('click', async () => {
+    const sequence = ++fileLoadSequence;
+    parsedRows = [];
+    renderTable();
+    fileNameBadge.classList.add('hidden');
     try {
       const res = await fetch('/sample_spare_parts_import.csv');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
+      if (sequence !== fileLoadSequence) return;
       fileNameBadge.textContent = 'sample_spare_parts_import.csv (بيانات تجريبية)';
       fileNameBadge.classList.remove('hidden');
       processCSVContent(text);
     } catch (err) {
-      showToast('تعذر تحميل ملف العينة: ' + err.message, true);
+      if (sequence === fileLoadSequence) showToast('تعذر تحميل ملف العينة: ' + err.message, true);
     }
   });
 
   function handleFile(file) {
-    if (!file.name.endsWith('.csv')) {
+    const sequence = ++fileLoadSequence;
+    parsedRows = [];
+    renderTable();
+    fileNameBadge.classList.add('hidden');
+    if (!file.name.toLowerCase().endsWith('.csv')) {
       alert(window.sellerTranslate?.('يرجى اختيار ملف بصيغة CSV (.csv)') || 'يرجى اختيار ملف بصيغة CSV (.csv)');
       return;
     }
     fileNameBadge.textContent = file.name;
     fileNameBadge.classList.remove('hidden');
     const reader = new FileReader();
-    reader.onload = (e) => processCSVContent(e.target.result);
+    reader.onload = (e) => {
+      if (sequence === fileLoadSequence) processCSVContent(e.target.result);
+    };
+    reader.onerror = () => {
+      if (sequence === fileLoadSequence) showToast('تعذر قراءة ملف CSV.', true);
+    };
     reader.readAsText(file);
   }
 
   // Parse CSV text into array of objects
   function processCSVContent(csvText) {
-    csvText = csvText.replace(/^\uFEFF/, '');
-    const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
-    if (lines.length < 2) {
-      alert(window.sellerTranslate?.('الملف فارغ أو لا يحتوي على صفوف صالحة.') || 'الملف فارغ أو لا يحتوي على صفوف صالحة.');
-      return;
-    }
-
-    const headers = parseCSVLine(lines[0]).map(h => h.trim());
     parsedRows = [];
-
-    for (let i = 1; i < lines.length; i++) {
-      const values = parseCSVLine(lines[i]);
-      const row = {};
-      headers.forEach((h, index) => {
-        row[h] = values[index] ? values[index].trim() : '';
-      });
-      // Validate
-      const validation = validateRow(row);
-      parsedRows.push({
-        id: 'row_' + i,
-        index: i,
+    try {
+      parsedRows = parseImportRows(csvText).map((row, index) => ({
+        id: 'row_' + (index + 1),
+        index: index + 1,
         data: row,
-        validation
-      });
+        validation: validateImportRow(row)
+      }));
+    } catch (error) {
+      console.error('Could not parse CSV:', error);
+      showToast(error.message, true);
     }
-
     renderTable();
-  }
-
-  function parseCSVLine(line) {
-    const result = [];
-    let insideQuotes = false;
-    let entry = '';
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      if (char === '"') {
-        insideQuotes = !insideQuotes;
-      } else if (char === ',' && !insideQuotes) {
-        result.push(entry);
-        entry = '';
-      } else {
-        entry += char;
-      }
-    }
-    result.push(entry);
-    return result;
-  }
-
-  // Validation function
-  function validateRow(row) {
-    const errors = [];
-    if (!row.partName || row.partName.trim() === '') {
-      errors.push('اسم القطعة مطلوب (partName)');
-    }
-    if (!row.make || row.make.trim() === '') {
-      errors.push('ماركة السيارة مطلوبة (make)');
-    }
-    if (!row.model || row.model.trim() === '') {
-      errors.push('موديل السيارة مطلوب (model)');
-    }
-    const numPrice = parseFloat(row.price);
-    if (!row.price || isNaN(numPrice) || numPrice <= 0) {
-      errors.push('السعر غير محدد أو غير صالح (price)');
-    }
-    if (row.quantity && (!Number.isInteger(Number(row.quantity)) || Number(row.quantity) < 1)) {
-      errors.push('الكمية يجب أن تكون عددًا صحيحًا أكبر من صفر (quantity)');
-    }
-
-    return {
-      isValid: errors.length === 0,
-      errors
-    };
   }
 
   // Render Table
@@ -415,22 +375,22 @@
       tr.innerHTML = `
         <td class="p-3 text-center font-mono font-bold">${item.index}</td>
         <td class="p-3">
-          <img src="${photoSrc}" class="w-12 h-10 object-cover rounded border border-outline-variant bg-surface" alt="معاينة">
+          <img src="${escapeHtml(photoSrc)}" class="w-12 h-10 object-cover rounded border border-outline-variant bg-surface" alt="معاينة">
         </td>
         <td class="p-3">
-          <span data-preserve-language class="font-bold text-on-surface block">${d.partName || '<span class="text-red-600 font-bold">مفقود</span>'}</span>
-          <span data-preserve-language class="text-[11px] text-outline">${d.fitmentEvidence || 'لا توجد ملاحظات تطابق'}</span>
+          <span data-preserve-language class="font-bold text-on-surface block">${d.partName ? escapeHtml(d.partName) : '<span class="text-red-600 font-bold">مفقود</span>'}</span>
+          <span data-preserve-language class="text-[11px] text-outline">${escapeHtml(d.fitmentEvidence || 'لا توجد ملاحظات تطابق')}</span>
         </td>
-        <td class="p-3 font-mono font-bold text-on-surface">${d.partNumber || '<span class="text-outline">غير متوفر</span>'}</td>
+        <td class="p-3 font-mono font-bold text-on-surface">${d.partNumber ? escapeHtml(d.partNumber) : '<span class="text-outline">غير متوفر</span>'}</td>
         <td class="p-3">
-          <span class="font-bold text-on-surface uppercase">${d.make || '-'} / ${d.model || '-'}</span>
-          <span class="text-[11px] text-outline block">سنة: ${d.year || 'عام'}</span>
+          <span class="font-bold text-on-surface uppercase">${escapeHtml(d.make || '-')} / ${escapeHtml(d.model || '-')}</span>
+          <span class="text-[11px] text-outline block">سنة: ${escapeHtml(d.year || 'عام')}</span>
         </td>
         <td class="p-3 font-bold font-cairo text-sm text-primary">
           ${d.price ? parseFloat(d.price).toLocaleString() + ' ج.م' : '<span class="text-red-600 font-bold">غير محدد</span>'}
         </td>
         <td class="p-3">
-          <span class="text-[11px] text-on-surface-variant block">${d.condition || 'مستعمل استيراد'}</span>
+          <span class="text-[11px] text-on-surface-variant block">${escapeHtml(d.condition || 'مستعمل استيراد')}</span>
           <span class="text-[10px] text-emerald-700 font-bold">ضمان 14 يوم</span>
         </td>
         <td class="p-3 text-center">
@@ -521,8 +481,8 @@
           model: d.model.toLowerCase(),
           year: String(d.year || ''),
           condition: d.condition || 'وارد اليابان خلع توكيل',
-          price: parseFloat(d.price) || 0,
-          quantity: parseInt(d.quantity) || 1,
+          price: Number(d.price),
+          quantity: d.quantity ? Number(d.quantity) : 1,
           photoUrls: d.photoUrl ? [d.photoUrl] : [
             'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g'
           ],
