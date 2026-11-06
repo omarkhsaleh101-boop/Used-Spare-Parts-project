@@ -111,6 +111,7 @@
   <script type="module">
     import { auth, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/firebase-client.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { formatOrderDate } from "/order-date.js";
 
     const authPanel = document.getElementById("buyer-auth-panel");
     const accountPanel = document.getElementById("buyer-account-panel");
@@ -128,6 +129,7 @@
     let unsubscribeOrders;
     let currentProfile = null;
     let renderingUserId = null;
+    let currentOrders = null;
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -253,6 +255,7 @@
     });
 
     function renderOrders(orders) {
+      currentOrders = orders;
       ordersCount.textContent = `${orders.length} طلب`;
       if (!orders.length) {
         ordersList.innerHTML = '<p class="p-8 text-center text-sm text-slate-500">لم ترسل أي طلبات بعد. تصفح القطع واختر القطعة المناسبة.</p>';
@@ -267,26 +270,36 @@
         delivered: "bg-emerald-100 text-emerald-800",
         completed: "bg-emerald-100 text-emerald-800"
       };
-      ordersList.innerHTML = orders.map(order => {
+      const rows = orders.map(order => {
         const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(" ");
         const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
         const price = Number(order.listingPrice);
-        const date = order.createdAt ? new Date(order.createdAt).toLocaleString("ar-EG") : "";
-        return `<article class="p-5">
-          <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div class="space-y-2">
-              <a class="text-base font-extrabold text-blue-700 hover:underline" href="${listingHref}" data-preserve-language>${escapeHtml(order.partName || "قطعة غيار")}</a>
-              <p class="text-sm text-slate-600">${escapeHtml(vehicle || "تفاصيل التوافق غير متوفرة")}${order.partNumber ? ` · رقم القطعة: ${escapeHtml(order.partNumber)}` : ""}</p>
-              <p class="text-sm text-slate-600">الكمية: <strong>${escapeHtml(order.quantity)}</strong>${Number.isFinite(price) && price > 0 ? ` · سعر القطعة وقت الطلب: <strong>${price.toLocaleString("ar-EG")} ج.م</strong>` : ""}</p>
-              <p class="text-xs text-slate-500">التاجر: ${escapeHtml(order.sellerName || "التاجر")} · ${escapeHtml(date)}</p>
-            </div>
-            <div class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-              <span class="rounded-full px-3 py-1 text-xs font-bold ${statusStyles[order.status] || "bg-slate-100 text-slate-700"}">${escapeHtml(labels[order.status] || order.status || "قيد المراجعة")}</span>
-            </div>
-          </div>
-        </article>`;
+        return `<tr>
+          <td class="min-w-64 px-4 py-4">
+            <a class="font-extrabold text-blue-700 hover:underline" href="${listingHref}" data-preserve-language>${escapeHtml(order.partName || "قطعة غيار")}</a>
+            <p class="mt-1 text-xs text-slate-600">${vehicle ? `<span data-preserve-language>${escapeHtml(vehicle)}</span>` : "<span>تفاصيل التوافق غير متوفرة</span>"}${order.partNumber ? ` · <span>رقم القطعة:</span> <span data-preserve-language>${escapeHtml(order.partNumber)}</span>` : ""}</p>
+          </td>
+          <td class="whitespace-nowrap px-4 py-4">${escapeHtml(order.quantity)}</td>
+          <td class="whitespace-nowrap px-4 py-4">${Number.isFinite(price) && price > 0 ? `${price.toLocaleString(document.documentElement.lang === "en" ? "en-GB" : "ar-EG")} <span>ج.م</span>` : "—"}</td>
+          <td class="min-w-32 px-4 py-4">${order.sellerName ? `<span data-preserve-language>${escapeHtml(order.sellerName)}</span>` : "<span>التاجر</span>"}</td>
+          <td class="whitespace-nowrap px-4 py-4"><span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span></td>
+          <td class="whitespace-nowrap px-4 py-4"><span class="rounded-full px-3 py-1 text-xs font-bold ${statusStyles[order.status] || "bg-slate-100 text-slate-700"}">${escapeHtml(labels[order.status] || order.status || "قيد المراجعة")}</span></td>
+        </tr>`;
       }).join("");
+      ordersList.innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[800px] text-sm">
+        <thead class="bg-slate-50 text-slate-600"><tr class="text-start text-xs font-bold">
+          <th scope="col" class="px-4 py-3 text-start">الطلب</th>
+          <th scope="col" class="px-4 py-3 text-start">الكمية</th>
+          <th scope="col" class="px-4 py-3 text-start">سعر القطعة وقت الطلب</th>
+          <th scope="col" class="px-4 py-3 text-start">التاجر</th>
+          <th scope="col" class="px-4 py-3 text-start">تاريخ ووقت الطلب</th>
+          <th scope="col" class="px-4 py-3 text-start">حالة الطلب</th>
+        </tr></thead><tbody class="divide-y divide-slate-200">${rows}</tbody></table></div>`;
     }
+
+    window.addEventListener("seller-language-changed", () => {
+      if (currentOrders) renderOrders(currentOrders);
+    });
 
     async function showAccount(user) {
       authPanel.classList.add("hidden");
@@ -309,9 +322,11 @@
         setAccountTab(location.hash === "#profile" ? "profile" : "orders", false);
         if (userChanged) {
           unsubscribeOrders?.();
+          currentOrders = null;
           ordersList.innerHTML = '<p class="p-8 text-center text-sm text-slate-500">جارٍ تحميل الطلبات...</p>';
           unsubscribeOrders = subscribeBuyerOrders(user.uid, renderOrders, error => {
             console.error("Could not load buyer orders:", error);
+            currentOrders = null;
             ordersList.innerHTML = `<p class="p-6 text-center text-sm text-red-700">تعذر تحميل الطلبات: ${escapeHtml(error.message)}</p>`;
           });
         }
@@ -328,6 +343,7 @@
         unsubscribeOrders?.();
         unsubscribeOrders = null;
         currentProfile = null;
+        currentOrders = null;
         renderingUserId = null;
         accountPanel.classList.add("hidden");
         authPanel.classList.remove("hidden");
