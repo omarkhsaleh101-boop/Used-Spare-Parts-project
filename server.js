@@ -50,6 +50,10 @@ app.get(['/seller_product_import', '/seller_product_import/', '/seller/import'],
   res.sendFile(path.join(__dirname, 'seller_product_import', 'code.html'));
 });
 
+app.get(['/product-categories.js'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'product-categories.js'));
+});
+
 // Static assets and fallback files
 app.use(express.static(__dirname, { index: ['code.html', 'index.html'] }));
 
