@@ -605,6 +605,7 @@ const translations = new Map(Object.entries({
   'سيتم حفظ القطعة بحالة "قيد المراجعة" ولن تظهر للمشترين إلا بعد اعتمادها': 'The part is saved as Pending Review and appears to buyers only after approval',
   'ارفع صورة واحدة أو أكثر (JPG, PNG) وسيتم ضغطها تلقائياً': 'Upload one or more images (JPG, PNG); they are compressed automatically',
   'اختيار أكثر من صورة': 'Choose multiple images',
+  'فتح كاميرا الموبايل': 'Open mobile camera',
   'الصور الواضحة من جميع الزوايا تزيد ثقة المشتري وسرعة البيع.': 'Clear photos from every angle increase buyer trust and speed up the sale.',
   'اتركه فارغاً وسيتواصل المشتري معك': 'Leave it empty and buyers will contact you',
   'اختياري: اتركه فارغاً وسيتواصل المشتري معك لمعرفة السعر.': 'Optional: leave it empty and buyers will contact you for the price.',
