@@ -16,7 +16,7 @@
         <span>سوق الأصلي</span>
       </a>
       <nav class="flex items-center gap-4 text-sm">
-        <a class="text-slate-600 hover:text-black" href="/listing_page">تصفح القطع</a>
+        <a class="text-slate-600 hover:text-black" href="/listing_page">تصفح سوق الأصلي</a>
         <a data-account-access-link class="rounded-lg border border-slate-300 px-3 py-2 font-bold hover:bg-slate-50" href="/account_access">تسجيل الدخول</a>
         <a data-buyer-orders-link class="hidden border-b-2 border-transparent py-1 text-slate-600 hover:text-black" href="/buyer_account#orders">طلباتي</a>
         <a data-buyer-profile-link class="hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-black" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
@@ -45,11 +45,13 @@
         </div>
         <div>
           <label class="mb-1 block text-sm font-bold" for="buyer-auth-phone">رقم الهاتف المصري</label>
-          <input id="buyer-auth-phone" class="w-full rounded-lg border-slate-300" type="tel" inputmode="tel" autocomplete="tel" placeholder="01012345678" maxlength="30" required>
+          <input id="buyer-auth-phone" class="w-full rounded-lg border-slate-300" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="buyer-phone-help" maxlength="30" required>
+          <p id="buyer-phone-help" class="mt-1 text-xs text-slate-500">مثال: 01012345678</p>
         </div>
         <div>
           <label class="mb-1 block text-sm font-bold" for="buyer-auth-password">كلمة المرور</label>
-          <input id="buyer-auth-password" class="w-full rounded-lg border-slate-300" type="password" autocomplete="current-password" minlength="8" required>
+          <input id="buyer-auth-password" class="w-full rounded-lg border-slate-300" type="password" autocomplete="current-password" aria-describedby="buyer-password-help" minlength="8" required>
+          <p id="buyer-password-help" class="mt-1 text-xs text-slate-500">8 أحرف على الأقل</p>
         </div>
         <div id="buyer-register-confirm-wrap" class="hidden">
           <label class="mb-1 block text-sm font-bold" for="buyer-auth-confirm">تأكيد كلمة المرور</label>
