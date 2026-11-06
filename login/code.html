@@ -91,7 +91,7 @@
 <input id="seller-auth-mode" type="hidden" value="login">
 <div id="seller-name-field" class="hidden">
   <label class="mb-1.5 block font-label-md text-label-md text-on-surface" for="seller-name-input">اسم التاجر أو المحل</label>
-  <input id="seller-name-input" autocomplete="organization" maxlength="120" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base" placeholder="مثال: Test Seller">
+  <input id="seller-name-input" autocomplete="organization" maxlength="120" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base">
 </div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-1.5" for="identifier-input">
@@ -100,12 +100,12 @@
 <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
 <span class="material-symbols-outlined text-xl" data-icon="call">call</span>
 </div>
-<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-16 text-on-surface text-left font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all placeholder:text-outline placeholder:font-body-sm text-base" dir="ltr" id="identifier-input" placeholder="01012345678" type="tel" inputmode="tel" autocomplete="username" maxlength="20" required>
+<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-16 text-on-surface text-left font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" dir="ltr" id="identifier-input" type="tel" inputmode="tel" autocomplete="username" aria-describedby="seller-phone-help" maxlength="20" required>
 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none border-r border-outline-variant pr-2 text-on-surface-variant font-label-md text-label-md">
                     20+ 🇪🇬
                   </div>
 </div>
-
+<p id="seller-phone-help" class="mt-1 text-xs text-on-surface-variant">مثال: 01012345678</p>
 </div>
 <div class="space-y-2">
 <label class="block font-label-md text-label-md text-on-surface" for="password-input">كلمة المرور</label>
@@ -113,14 +113,15 @@
 <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
 <span class="material-symbols-outlined text-xl" data-icon="lock">lock</span>
 </div>
-<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-11 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" placeholder="8 أحرف على الأقل" type="password" autocomplete="current-password" required>
+<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-11 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" type="password" autocomplete="current-password" aria-describedby="seller-password-help" required>
 <button class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-on-surface-variant hover:text-on-surface" type="button">
 <span class="material-symbols-outlined text-lg" data-icon="visibility">visibility</span>
 </button>
 </div>
+<p id="seller-password-help" class="text-xs text-on-surface-variant">8 أحرف على الأقل</p>
 <div id="seller-password-confirm-field" class="hidden space-y-2">
   <label class="block font-label-md text-label-md text-on-surface" for="seller-password-confirm">تأكيد كلمة المرور</label>
-  <input id="seller-password-confirm" type="password" autocomplete="new-password" minlength="8" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base" placeholder="أعد كتابة كلمة المرور">
+  <input id="seller-password-confirm" type="password" autocomplete="new-password" minlength="8" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base">
 </div>
 <p id="seller-auth-help" class="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-xs leading-5 text-on-surface-variant">رقم الهاتف هو اسم الدخول. استخدم كلمة مرور قوية لا تقل عن 8 أحرف. لا يتم إرسال رمز SMS في هذا المسار.</p>
 <p id="seller-auth-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>

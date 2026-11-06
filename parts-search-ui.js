@@ -1,0 +1,82 @@
+import { fetchApprovedListings } from '/firebase-client.js';
+import { normalizeSearchValue, partCategories } from '/parts-search.js';
+
+const forms = document.querySelectorAll('[data-parts-search]');
+const params = new URLSearchParams(location.search);
+
+function setOptions(select, entries, selected) {
+  const first = select.options[0];
+  select.replaceChildren(first);
+  for (const { value, label } of entries) {
+    const option = new Option(label, value);
+    option.setAttribute('data-preserve-language', '');
+    select.add(option);
+  }
+  const match = [...select.options].find(option => normalizeSearchValue(option.value) === normalizeSearchValue(selected));
+  if (selected && !match) {
+    const option = new Option(selected, selected);
+    option.setAttribute('data-preserve-language', '');
+    select.add(option);
+  }
+  select.value = match?.value || selected || '';
+}
+
+for (const form of forms) {
+  const make = form.elements.make;
+  const model = form.elements.model;
+  const year = form.elements.year;
+  const category = form.elements.category;
+  const part = form.elements.part;
+  let inventory = [];
+  let inventoryLoaded = false;
+  const initial = Object.fromEntries(['make', 'model', 'year', 'category', 'part'].map(key => [key, params.get(key) || '']));
+  const label = item => `${item.ar} / ${item.en}`;
+  setOptions(category, partCategories.map(item => ({ value: item.id, label: label(item) })), initial.category);
+
+  function updateParts(selected = '') {
+    const group = partCategories.find(item => item.id === category.value);
+    setOptions(part, (group?.parts || []).map(item => ({ value: item.id, label: label(item) })), selected);
+    part.disabled = !group && !selected;
+  }
+
+  function valuesFor(field, listings) {
+    const values = new Map();
+    for (const item of listings) {
+      const value = String(item[field] ?? '').trim();
+      if (value && !values.has(normalizeSearchValue(value))) values.set(normalizeSearchValue(value), value);
+    }
+    return [...values.values()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      .map(value => ({ value, label: value }));
+  }
+
+  function updateVehicles(selectedMake, selectedModel, selectedYear) {
+    setOptions(make, valuesFor('make', inventory), selectedMake);
+    const matchingMake = inventory.filter(item => !make.value || normalizeSearchValue(item.make) === normalizeSearchValue(make.value));
+    setOptions(model, valuesFor('model', matchingMake), selectedModel);
+    const matchingModel = matchingMake.filter(item => !model.value || normalizeSearchValue(item.model) === normalizeSearchValue(model.value));
+    setOptions(year, valuesFor('year', matchingModel), selectedYear);
+    make.disabled = !inventoryLoaded && !selectedMake;
+    model.disabled = !make.value && !selectedModel;
+    year.disabled = !model.value && !selectedYear;
+  }
+
+  updateParts(initial.part);
+  updateVehicles(initial.make, initial.model, initial.year);
+  make.addEventListener('change', () => updateVehicles(make.value, '', ''));
+  model.addEventListener('change', () => updateVehicles(make.value, model.value, ''));
+  category.addEventListener('change', () => updateParts());
+  const query = form.elements.q;
+  if (query) {
+    const headerSearch = document.getElementById('header-search-input');
+    query.value = params.get('q') || params.get('query') || '';
+    headerSearch?.addEventListener('input', () => { query.value = headerSearch.value.trim(); });
+  }
+  fetchApprovedListings().then(listings => {
+    inventory = listings;
+    inventoryLoaded = true;
+    updateVehicles(make.value || initial.make, model.value || initial.model, year.value || initial.year);
+  }).catch(error => {
+    console.error('Could not load vehicle search options:', error);
+    form.querySelector('[data-search-error]').classList.remove('hidden');
+  });
+}
