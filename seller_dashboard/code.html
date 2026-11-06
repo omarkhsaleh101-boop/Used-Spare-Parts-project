@@ -55,7 +55,7 @@
 <!-- ======================================================== -->
 <!-- SIDE NAVIGATION BAR (SHARED COMPONENT: SideNavBar)       -->
 <!-- ======================================================== -->
-<aside class="hidden lg:flex flex-col justify-between h-screen w-72 sticky top-0 right-0 bg-surface-container-lowest border-l border-outline-variant z-40 select-none">
+<aside id="seller-sidebar" class="hidden fixed inset-y-0 right-0 flex-col justify-between h-screen w-72 bg-surface-container-lowest border-l border-outline-variant z-50 select-none lg:sticky lg:inset-y-auto lg:top-0 lg:flex">
 <div class="flex flex-col p-4 gap-6 overflow-y-auto">
 <!-- Brand & Merchant Identity -->
 <div class="flex items-center gap-3 pb-4 border-b border-outline-variant">
@@ -133,6 +133,7 @@
 </a>
 </div>
 </aside>
+<button id="mobile-nav-backdrop" type="button" aria-label="إغلاق القائمة" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></button>
 <!-- ======================================================== -->
 <!-- MAIN WORKSPACE & CONTENT CANVAS                          -->
 <!-- ======================================================== -->
@@ -141,9 +142,12 @@
 <header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-30 shadow-sm">
 <div class="w-full px-4 md:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
 <!-- Mobile Drawer Toggle & Welcome Heading -->
-<div class="flex items-center gap-3">
-<div>
-<div class="flex items-center gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<button id="mobile-nav-toggle" type="button" aria-label="فتح القائمة" aria-controls="seller-sidebar" aria-expanded="false" class="lg:hidden p-2 rounded-lg text-on-surface hover:bg-surface-container-low">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2">
 <h1 class="font-headline-sm text-headline-sm font-bold text-on-surface">
                 مرحباً بك يا حاج مصطفى
               </h1>
@@ -156,7 +160,7 @@
 </div>
 </div>
 <!-- Global Header Actions -->
-<div class="flex items-center gap-2.5 mr-auto">
+<div class="flex flex-wrap items-center justify-end gap-2.5 mr-auto">
 <!-- WhatsApp Quick Link -->
 <a class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="https://wa.me/" target="_blank">
 <span class="material-symbols-outlined text-green-600 text-[20px]">chat</span>
@@ -333,7 +337,7 @@
 <p class="font-body-sm text-body-sm text-on-surface-variant">قم بتحديث الأسعار فورياً، تبديل حالة التوفر، أو نشر القطع على سوق الأصلي</p>
 </div>
 <!-- Global Action Bar on Selected Items -->
-<div class="flex items-center gap-2">
+<div class="flex flex-wrap items-center gap-2">
 <span class="font-label-sm text-label-sm text-on-surface-variant">تم تحديد (<span class="font-bold text-on-surface" id="selected-count">0</span>):</span>
 <button class="px-3 py-1.5 rounded border border-outline-variant text-xs font-bold hover:bg-surface-container-low flex items-center gap-1" title="تطبيق خصم مباشر 5%">
 <span class="material-symbols-outlined text-[16px] text-secondary">percent</span>
@@ -369,9 +373,9 @@
     </button>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+  <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-5 gap-3">
     <!-- Text Search Input -->
-    <div class="lg:col-span-2 relative">
+    <div class="2xl:col-span-2 relative">
       <span class="material-symbols-outlined absolute right-3 top-3 text-outline text-[20px]">search</span>
       <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو الموديل..." type="text">
     </div>
@@ -397,7 +401,7 @@
       </select>
     </div>
     <!-- Quick Actions -->
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 sm:col-span-2 2xl:col-span-1">
       <a href="/seller_product_import" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors">
         <span class="material-symbols-outlined text-[18px]">upload_file</span>
         استيراد CSV
@@ -1109,6 +1113,51 @@
 
   // Load on start
   loadInventory();
+
+  const mobileNavToggle = document.getElementById('mobile-nav-toggle');
+  const mobileNav = document.getElementById('seller-sidebar');
+  const mobileNavBackdrop = document.getElementById('mobile-nav-backdrop');
+
+  function closeMobileNav() {
+    if (!mobileNav || !mobileNavBackdrop || !mobileNavToggle) return;
+    mobileNav.classList.add('hidden');
+    mobileNav.classList.remove('flex');
+    mobileNavBackdrop.classList.add('hidden');
+    mobileNavToggle.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('overflow-hidden');
+    mobileNavToggle.focus();
+  }
+
+  mobileNavToggle?.addEventListener('click', () => {
+    if (!mobileNav || !mobileNavBackdrop) return;
+    const isOpen = mobileNavToggle.getAttribute('aria-expanded') === 'true';
+    if (isOpen) {
+      closeMobileNav();
+      return;
+    }
+
+    mobileNav.classList.remove('hidden');
+    mobileNav.classList.add('flex');
+    mobileNavBackdrop.classList.remove('hidden');
+    mobileNavToggle.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('overflow-hidden');
+    mobileNav.querySelector('a')?.focus();
+  });
+
+  mobileNavBackdrop?.addEventListener('click', closeMobileNav);
+  mobileNav?.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      if (!window.matchMedia('(min-width: 1024px)').matches) closeMobileNav();
+    });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mobileNavToggle?.getAttribute('aria-expanded') === 'true') {
+      closeMobileNav();
+    }
+  });
+  window.matchMedia('(min-width: 1024px)').addEventListener('change', event => {
+    if (event.matches && mobileNavToggle?.getAttribute('aria-expanded') === 'true') closeMobileNav();
+  });
 
   // Close dropdowns
   document.addEventListener('click', function(e) {
