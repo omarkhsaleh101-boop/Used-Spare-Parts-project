@@ -27,6 +27,12 @@ import {
   onAuthStateChanged,
   signInAnonymously
 } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytes,
+  getDownloadURL
+} from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js';
 
 // Firebase configuration from firebase-applet-config.json
 export const firebaseConfig = {
@@ -43,6 +49,34 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+export const storage = getStorage(app);
+
+// Uploads a seller's listing photo to Firebase Storage and returns its public URL
+export async function uploadListingImage(file) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) {
+    throw new Error('سجّل الدخول إلى حساب التاجر لرفع صور القطع.');
+  }
+  if (!file?.type?.startsWith('image/')) {
+    throw new Error('اختر ملف صورة صالحًا (JPG أو PNG).');
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error('حجم الصورة يجب ألا يتجاوز 8 ميجابايت.');
+  }
+  const extension = (file.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `listing-images/${user.uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+  try {
+    const fileRef = storageRef(storage, path);
+    await uploadBytes(fileRef, file, { contentType: file.type });
+    return await getDownloadURL(fileRef);
+  } catch (error) {
+    console.error('Could not upload listing image:', error);
+    if (error.code === 'storage/unauthorized') {
+      throw new Error('رفضت قواعد التخزين رفع الصورة. يجب نشر storage.rules إلى المشروع.');
+    }
+    throw new Error(`تعذر رفع الصورة: ${error.message}`);
+  }
+}
 
 function rulesDeploymentMessage(action) {
   const databaseId = firebaseConfig.firestoreDatabaseId;

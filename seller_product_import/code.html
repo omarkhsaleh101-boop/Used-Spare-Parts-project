@@ -135,6 +135,8 @@
 
     <!-- Hidden native input -->
     <input type="file" id="csv-file-input" accept=".csv, text/csv" class="hidden">
+    <!-- Hidden per-row photo picker (opens the camera or gallery on mobile) -->
+    <input type="file" id="row-photo-input" accept="image/*" class="hidden">
 
     <div id="drop-zone" class="border-2 border-dashed border-outline-variant hover:border-primary rounded-xl p-8 text-center bg-surface-container-low transition cursor-pointer flex flex-col items-center justify-center gap-2">
       <div class="w-14 h-14 rounded-full bg-surface-container flex items-center justify-center text-secondary">
@@ -146,6 +148,10 @@
       </p>
       <p class="text-xs text-on-surface-variant max-w-md">
         السعر اختياري: اتركه فارغاً وسيتواصل المشتري معك. الضمان اختياري: عدد أيام، والافتراضي 14 يوم.
+      </p>
+      <p class="text-xs text-emerald-700 font-bold max-w-md flex items-center gap-1 justify-center">
+        <span class="material-symbols-outlined text-sm">photo_camera</span>
+        عمود photoUrl اختياري: أضف صورة لكل قطعة بزر الكاميرا في جدول المعاينة مباشرة من كاميرا الموبايل أو الاستوديو.
       </p>
       <span id="file-name-badge" class="hidden mt-2 text-xs font-mono font-bold bg-primary text-white px-3 py-1 rounded-full"></span>
     </div>
@@ -236,7 +242,7 @@
 <script type="module">
   import { parseImportRows, validateImportRow } from '/csv-import.js';
   import { escapeHtml } from '/html-utils.js';
-  import { batchImportListings, ensureSellerAuth, getSellerProfile } from '/firebase-client.js';
+  import { batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingImage } from '/firebase-client.js';
 
   let parsedRows = [];
   let currentFilter = 'all';
@@ -275,6 +281,8 @@
 
   const dropZone = document.getElementById('drop-zone');
   const fileInput = document.getElementById('csv-file-input');
+  const rowPhotoInput = document.getElementById('row-photo-input');
+  let photoTargetRowId = null;
   const fileNameBadge = document.getElementById('file-name-badge');
   const tableBody = document.getElementById('staging-table-body');
   const kpiTotal = document.getElementById('kpi-total');
@@ -287,6 +295,11 @@
   const confirmBtn = document.getElementById('confirm-import-btn');
   const loadSampleBtn = document.getElementById('load-sample-btn');
   let fileLoadSequence = 0;
+
+  function resetRows() {
+    parsedRows.forEach(row => { if (row.imagePreviewUrl) URL.revokeObjectURL(row.imagePreviewUrl); });
+    parsedRows = [];
+  }
 
   // Trigger file select
   dropZone.addEventListener('click', () => fileInput.click());
@@ -317,7 +330,7 @@
   // Sample data loader
   loadSampleBtn.addEventListener('click', async () => {
     const sequence = ++fileLoadSequence;
-    parsedRows = [];
+    resetRows();
     renderTable();
     fileNameBadge.classList.add('hidden');
     try {
@@ -335,7 +348,7 @@
 
   function handleFile(file) {
     const sequence = ++fileLoadSequence;
-    parsedRows = [];
+    resetRows();
     renderTable();
     fileNameBadge.classList.add('hidden');
     if (!file.name.toLowerCase().endsWith('.csv')) {
@@ -440,16 +453,22 @@
       tr.className = `align-middle hover:bg-surface-container-low transition ${!v.isValid ? 'bg-red-50/50' : ''}`;
       if (!v.isValid) tr.title = v.errors.join(' • ');
 
-      const photoSrc = d.photoUrl && d.photoUrl.startsWith('http')
-        ? d.photoUrl
-        : 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
+      const photoSrc = item.imagePreviewUrl
+        || (d.photoUrl && d.photoUrl.startsWith('http') ? d.photoUrl : '')
+        || 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
 
       const yearModels = modelsForMake(d.make);
 
       tr.innerHTML = `
         <td class="p-3 text-center font-mono font-bold">${item.index}</td>
         <td class="p-3">
-          <img src="${escapeHtml(photoSrc)}" class="w-12 h-10 object-cover rounded border border-outline-variant bg-surface" alt="معاينة">
+          <div class="relative w-14">
+            <img src="${escapeHtml(photoSrc)}" class="w-14 h-11 object-cover rounded border ${item.imageFile ? 'border-emerald-400 ring-1 ring-emerald-300' : 'border-outline-variant'} bg-surface" alt="معاينة">
+            <button data-id="${item.id}" class="row-photo-btn absolute -bottom-1.5 -left-1.5 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow hover:bg-secondary transition" title="التقط صورة أو اخترها من الجهاز">
+              <span class="material-symbols-outlined text-[14px]">photo_camera</span>
+            </button>
+          </div>
+          ${item.imageFile ? '<span class="text-[9px] text-emerald-700 font-bold block mt-2">صورة من جهازك</span>' : ''}
         </td>
         <td class="p-3 min-w-[160px]" data-preserve-language>
           ${cell(item, 'partName',
@@ -540,15 +559,46 @@
       if (target) target.focus();
     }
 
+    // Camera buttons: open the device picker (camera or gallery) for this row
+    document.querySelectorAll('.row-photo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        photoTargetRowId = btn.getAttribute('data-id');
+        rowPhotoInput.click();
+      });
+    });
+
     // Delete buttons
     document.querySelectorAll('.delete-row-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const rowId = btn.getAttribute('data-id');
+        const removed = parsedRows.find(r => r.id === rowId);
+        if (removed?.imagePreviewUrl) URL.revokeObjectURL(removed.imagePreviewUrl);
         parsedRows = parsedRows.filter(r => r.id !== rowId);
         renderTable();
       });
     });
   }
+
+  // Attach the chosen photo to the row that requested it
+  rowPhotoInput.addEventListener('change', () => {
+    const file = rowPhotoInput.files?.[0];
+    rowPhotoInput.value = '';
+    const row = parsedRows.find(r => r.id === photoTargetRowId);
+    photoTargetRowId = null;
+    if (!file || !row) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('اختر ملف صورة صالحًا (JPG أو PNG).', true);
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showToast('حجم الصورة يجب ألا يتجاوز 8 ميجابايت.', true);
+      return;
+    }
+    if (row.imagePreviewUrl) URL.revokeObjectURL(row.imagePreviewUrl);
+    row.imageFile = file;
+    row.imagePreviewUrl = URL.createObjectURL(file);
+    renderTable();
+  });
 
   // Filter Buttons
   document.getElementById('filter-all-btn').addEventListener('click', (e) => {
@@ -595,10 +645,29 @@
       let sellerProfile = null;
       try { sellerProfile = await getSellerProfile(sellerId); } catch { /* profile is optional here */ }
 
+      // Upload photos taken from the device first so their URLs join the listings
+      const uploadedUrls = new Map();
+      const rowsWithImages = validRows.filter(row => row.imageFile);
+      let uploadIndex = 0;
+      for (const row of rowsWithImages) {
+        uploadIndex += 1;
+        confirmBtn.innerHTML = `
+          <span class="material-symbols-outlined animate-spin text-base">progress_activity</span>
+          <span>جاري رفع الصور (${uploadIndex}/${rowsWithImages.length})...</span>
+        `;
+        uploadedUrls.set(row.id, await uploadListingImage(row.imageFile));
+      }
+
+      confirmBtn.innerHTML = `
+        <span class="material-symbols-outlined animate-spin text-base">progress_activity</span>
+        <span>جاري حفظ ${validRows.length} قطعة في Firestore...</span>
+      `;
+
       const rowByListing = new Map();
       const listingsToImport = validRows.map(item => {
         const d = item.data;
         const warrantyDays = d.warrantyDays?.trim() ? Number(d.warrantyDays) : 14;
+        const uploadedUrl = uploadedUrls.get(item.id);
         const listing = {
           partName: d.partName,
           partNumber: d.partNumber,
@@ -609,9 +678,9 @@
           price: d.price?.trim() ? Number(d.price) : 0,
           warrantyDays: warrantyDays,
           quantity: d.quantity ? Number(d.quantity) : 1,
-          photoUrls: d.photoUrl ? [d.photoUrl] : [
+          photoUrls: uploadedUrl ? [uploadedUrl] : (d.photoUrl ? [d.photoUrl] : [
             'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g'
-          ],
+          ]),
           deliveryTerms: 'توصيل داخل القاهرة الكبرى والدفع بعد المعاينة',
           returnTerms: `ضمان تجربة ${warrantyDays} يوماً مع حق الاسترجاع`,
           sellerId: sellerId,
