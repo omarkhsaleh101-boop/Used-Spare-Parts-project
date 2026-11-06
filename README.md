@@ -27,7 +27,16 @@ Sellers land on Orders at `/seller_dashboard` (also available at
 `/seller_orders`). `/seller_dashboard?view=products` contains inventory and
 product entry links (also available at `/seller_products`). The Orders page
 displays 10 orders per page; counts and notifications still cover the complete
-subscribed order list.
+subscribed order list. The dashboard reads the seller and store names and
+address from the seller's account profile; if no profile exists, it uses the
+authentication display name for the greeting and links to store details.
+
+Buyer search offers vehicle choices from approved, available inventory and
+an Arabic/English parts hierarchy. Existing listings do not have structured
+categories, so category filters match common Arabic and English terms in the
+listing's part name; unrecognized names remain visible in unfiltered searches.
+This is not a fitment guarantee. Vehicle years match the listing's recorded
+year exactly.
 
 ## Checks
 

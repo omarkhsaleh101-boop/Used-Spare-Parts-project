@@ -1,3 +1,4 @@
+import { filterParts } from '/parts-search.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import {
   getFirestore,
@@ -465,30 +466,7 @@ export async function fetchApprovedListings(filters = {}) {
     }
     results = results.filter(item => item.isAvailable !== false && getAvailableListingQuantity(item) > 0);
 
-    // Apply case-insensitive text and parameter filtering
-    const { queryText, make, model, year } = filters;
-    if (make && make !== 'all' && make.trim() !== '') {
-      results = results.filter(item => (item.make || '').toLowerCase() === make.toLowerCase());
-    }
-    if (model && model !== 'all' && model.trim() !== '') {
-      results = results.filter(item => (item.model || '').toLowerCase() === model.toLowerCase());
-    }
-    if (year && year !== 'all' && year.trim() !== '') {
-      results = results.filter(item => String(item.year || '').includes(String(year)));
-    }
-    if (queryText && queryText.trim() !== '') {
-      const qLower = queryText.toLowerCase().trim();
-      results = results.filter(item => {
-        const nameMatch = (item.partName || '').toLowerCase().includes(qLower);
-        const numberMatch = (item.partNumber || '').toLowerCase().includes(qLower);
-        const makeMatch = (item.make || '').toLowerCase().includes(qLower);
-        const modelMatch = (item.model || '').toLowerCase().includes(qLower);
-        const fitmentMatch = (item.fitmentEvidence || '').toLowerCase().includes(qLower);
-        return nameMatch || numberMatch || makeMatch || modelMatch || fitmentMatch;
-      });
-    }
-
-    return results;
+    return filterParts(results, filters);
   } catch (error) {
     handleFirestoreError(error, 'list', 'listings');
     throw error;

@@ -70,12 +70,13 @@
 <div class="flex flex-col p-4 gap-6 overflow-y-auto">
 <!-- Brand & Merchant Identity -->
 <div class="flex items-center gap-3 pb-4 border-b border-outline-variant">
-<a href="/" class="w-12 h-12 rounded-lg bg-primary-container text-white flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 border border-outline-variant hover:opacity-90">
-  ف
+<a href="/seller_account" aria-label="بيانات المتجر" class="w-12 h-12 rounded-lg bg-primary-container text-white flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 border border-outline-variant hover:opacity-90">
+<span class="material-symbols-outlined">storefront</span>
 </a>
 <div class="flex flex-col min-w-0">
-<a href="/" class="font-headline-sm text-headline-sm font-bold text-on-surface truncate hover:text-secondary">مركز الفرسان للاستيراد</a>
-<span class="font-body-sm text-body-sm text-on-surface-variant truncate">الحرفيين - بلوك 9 | تاجر معتمد</span>
+<a id="seller-store-name" href="/seller_account" class="font-headline-sm text-headline-sm font-bold text-on-surface truncate hover:text-secondary">بيانات المتجر</a>
+<span id="seller-store-address" data-preserve-language class="font-body-sm text-body-sm text-on-surface-variant truncate"></span>
+<span id="seller-profile-error" role="alert" class="hidden text-xs text-error">تعذر تحميل بيانات المتجر</span>
 </div>
 </div>
 <!-- Primary Navigation Links -->
@@ -120,23 +121,14 @@
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
 <h1 class="font-headline-sm text-headline-sm font-bold text-on-surface">
-                مرحباً بك يا حاج مصطفى
+<span>مرحباً بك</span><span id="seller-welcome-name" data-preserve-language></span>
               </h1>
-<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-800 font-label-sm text-label-sm font-bold">
-<span class="material-symbols-outlined text-[15px] text-amber-500" style="font-variation-settings: &quot;FILL&quot; 1;">star</span>
-                4.9 تاجر ذهبي معتمد
-              </span>
 </div>
 <p class="font-body-sm text-body-sm text-on-surface-variant hidden sm:block">سوق الأصلي - سوق قطع الغيار المستوردة والاستيراد الأول في مصر</p>
 </div>
 </div>
 <!-- Global Header Actions -->
 <div class="flex flex-wrap items-center justify-end gap-2.5 mr-auto">
-<!-- WhatsApp Quick Link -->
-<a class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="https://wa.me/" target="_blank">
-<span class="material-symbols-outlined text-green-600 text-[20px]">chat</span>
-<span class="">واتساب المبيعات</span>
-</a>
 <!-- Store Link -->
 <a class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="/">
 <span class="material-symbols-outlined text-[20px]">storefront</span>
@@ -188,87 +180,6 @@
 </header>
 <!-- CONTENT BODY CONTAINER -->
 <main id="seller-dashboard-main" class="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
-<!-- ======================================================== -->
-<!-- SECTION 1: KEY PERFORMANCE INDICATORS (KPIs)             -->
-<!-- ======================================================== -->
-<section aria-label="مؤشرات الأداء السريعة" class="seller-products-section grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-<!-- KPI 1: Active Inventory -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-label-md text-label-md text-on-surface-variant block">القطع المعروضة بالمخزن</span>
-<div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-on-surface font-extrabold" id="kpi-total-parts">--</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">قطعة مسجلة</span>
-</div>
-</div>
-<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary-container">
-<span class="material-symbols-outlined text-[22px]">inventory_2</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-tertiary-container font-bold">
-<span class="material-symbols-outlined text-[16px] text-emerald-600">verified</span>
-<span>إجمالي الوحدات بالمخزون: <span id="kpi-total-units">--</span></span>
-</div>
-</div>
-<!-- KPI 2: Pending Approval Listings -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-label-md text-label-md text-amber-700 block font-bold">قطع قيد المراجعة (Pending)</span>
-<div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-amber-600 font-extrabold" id="kpi-pending-parts">0</span>
-<span class="font-label-sm text-label-sm text-amber-700 font-bold">تتطلب اعتمادك</span>
-</div>
-</div>
-<div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center text-amber-700">
-<span class="material-symbols-outlined text-[22px]">pending_actions</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-amber-800">
-<span class="material-symbols-outlined text-[16px]">info</span>
-<span>واردة من الاستيراد الجماعي أو الفردي</span>
-</div>
-</div>
-<!-- KPI 3: Monthly Sales -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-label-md text-label-md text-on-surface-variant block">مبيعات هذا الشهر</span>
-<div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-on-surface font-extrabold">185,000</span>
-<span class="font-label-sm text-label-sm text-on-surface font-bold">ج.م</span>
-</div>
-</div>
-<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-on-surface">
-<span class="material-symbols-outlined text-[22px]">payments</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-surface font-medium">
-<span class="material-symbols-outlined text-[16px] text-green-600">trending_up</span>
-<span class="">34 قطعة تم تسليمها بنجاح</span>
-</div>
-</div>
-<!-- KPI 4: Guarantee & Warranty Reliability -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-label-md text-label-md text-on-surface-variant block">الالتزام بضمان التجربة</span>
-<div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-green-700 font-extrabold">99.4%</span>
-<span class="font-label-sm text-label-sm text-green-700 font-bold">أعلى فئة</span>
-</div>
-</div>
-<div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-700">
-<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &quot;FILL&quot; 1;">verified_user</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-surface-variant">
-<span class="material-symbols-outlined text-[16px] text-green-600">verified</span>
-<span class="">شروط ضمان التجربة 14 يوم سارية</span>
-</div>
-</div>
-</section>
 <section id="seller-orders" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
   <div class="p-4 md:p-5 border-b border-outline-variant flex items-center justify-between gap-3">
     <div>
@@ -313,22 +224,6 @@
                 مخزن القطع وإدارة التسعير السريع
               </h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">قم بتحديث الأسعار فورياً، تبديل حالة التوفر، أو نشر القطع على سوق الأصلي</p>
-</div>
-<!-- Global Action Bar on Selected Items -->
-<div class="flex flex-wrap items-center gap-2">
-<span class="font-label-sm text-label-sm text-on-surface-variant">تم تحديد (<span class="font-bold text-on-surface" id="selected-count">0</span>):</span>
-<button class="px-3 py-1.5 rounded border border-outline-variant text-xs font-bold hover:bg-surface-container-low flex items-center gap-1" title="تطبيق خصم مباشر 5%">
-<span class="material-symbols-outlined text-[16px] text-secondary">percent</span>
-<span class="">خصم 5% لسرعة البيع</span>
-</button>
-<button class="px-3 py-1.5 rounded border border-outline-variant text-xs font-bold hover:bg-surface-container-low flex items-center gap-1" title="تغيير الحالة إلى محجوز">
-<span class="material-symbols-outlined text-[16px] text-amber-600">lock_clock</span>
-<span class="">تحويل لمحجوز</span>
-</button>
-<button class="px-3 py-1.5 rounded border border-outline-variant text-xs font-bold hover:bg-surface-container-low flex items-center gap-1" title="تجديد ضمان التجربة">
-<span class="material-symbols-outlined text-[16px] text-green-600">verified</span>
-<span class="">تجديد 14 يوم ضمان</span>
-</button>
 </div>
 </div>
 <!-- Search and Dynamic Filters -->
@@ -399,9 +294,6 @@
 <table class="w-full text-right border-collapse">
 <thead>
 <tr class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant font-label-md text-label-md">
-<th class="p-3.5 w-10 text-center">
-<input class="rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" id="select-all" type="checkbox">
-</th>
 <th class="p-3.5">القطعة وتوافق السيارة</th>
 <th class="p-3.5">الكود والمصدر والضمان</th>
 <th class="p-3.5 w-44">السعر للزبون (تعديل سريع)</th>
@@ -413,7 +305,7 @@
 </thead>
 <tbody id="inventory-table-body" class="divide-y divide-outline-variant text-sm">
   <tr>
-    <td colspan="8" class="p-8 text-center text-on-surface-variant">
+    <td colspan="7" class="p-8 text-center text-on-surface-variant">
       <div class="flex flex-col items-center justify-center gap-3">
         <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
         <span class="font-bold text-sm">جاري تحميل قائمة المخزن والقطع من قاعدة بيانات Firebase...</span>
@@ -473,7 +365,7 @@
 </nav>
 <!-- Micro-interactions & Firebase Data Wiring Script -->
 <script type="module">
-  import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig } from '/firebase-client.js';
+  import { fetchSellerListings, getSellerProfile, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig } from '/firebase-client.js';
   import { escapeHtml } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
   import { getOrderPage } from '/order-pagination.js';
@@ -507,6 +399,26 @@
     }, 3500);
   }
 
+  async function loadSellerIdentity(seller) {
+    const welcomeName = document.getElementById('seller-welcome-name');
+    const storeName = document.getElementById('seller-store-name');
+    welcomeName.textContent = seller.displayName ? ` ${seller.displayName}` : '';
+    if (seller.isAnonymous) return;
+    try {
+      const profile = await getSellerProfile(seller.uid);
+      const name = profile?.sellerName?.trim() || seller.displayName || '';
+      welcomeName.textContent = name ? ` ${name}` : '';
+      if (profile?.storeName?.trim()) {
+        storeName.setAttribute('data-preserve-language', '');
+        storeName.textContent = profile.storeName.trim();
+      }
+      document.getElementById('seller-store-address').textContent = profile?.address?.trim() || '';
+    } catch (err) {
+      console.error('Failed to load seller profile:', err);
+      document.getElementById('seller-profile-error').classList.remove('hidden');
+    }
+  }
+
   async function loadInventory() {
     let seller;
     try {
@@ -515,12 +427,13 @@
       console.error('Failed to authenticate seller:', err);
       const message = `تعذر تسجيل الدخول إلى Firebase: ${err.message || ''}`;
       document.getElementById('seller-orders-list').innerHTML = `<p class="p-6 text-center text-sm text-error">${escapeHtml(message)}</p>`;
-      document.getElementById('inventory-table-body').innerHTML = `<tr><td colspan="8" class="p-8 text-center text-error">${escapeHtml(message)}</td></tr>`;
+      document.getElementById('inventory-table-body').innerHTML = `<tr><td colspan="7" class="p-8 text-center text-error">${escapeHtml(message)}</td></tr>`;
       showToast(message, 'error');
       return;
     }
     document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
     loadOrders(seller.uid);
+    loadSellerIdentity(seller);
     try {
       allListings = await fetchSellerListings(seller.uid, false);
       updateKPIs();
@@ -531,7 +444,7 @@
       if (tbody) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="8" class="p-8 text-center text-error">
+            <td colspan="7" class="p-8 text-center text-error">
               <p class="font-bold">تعذر تحميل بيانات المخزن من Firebase</p>
               <p class="text-xs text-on-surface-variant mt-1">${escapeHtml(err.message || '')}</p>
               <button onclick="window.location.reload()" class="mt-3 px-4 py-1.5 bg-primary text-white rounded text-xs font-bold">إعادة المحاولة</button>
@@ -548,13 +461,6 @@
     const pendingCount = allListings.filter(i => (i.status || '').toLowerCase() === 'pending').length;
     const approvedCount = allListings.filter(i => (i.status || '').toLowerCase() === 'approved' && i.isAvailable !== false && Number(i.quantity ?? 1) - Number(i.reservedQuantity || 0) > 0).length;
     const unavailableCount = allListings.filter(i => i.isAvailable === false || Number(i.quantity ?? 1) - Number(i.reservedQuantity || 0) <= 0).length;
-
-    const totalEl = document.getElementById('kpi-total-parts');
-    const totalUnitsEl = document.getElementById('kpi-total-units');
-    const pendingEl = document.getElementById('kpi-pending-parts');
-    if (totalEl) totalEl.textContent = totalCount;
-    if (totalUnitsEl) totalUnitsEl.textContent = totalUnits;
-    if (pendingEl) pendingEl.textContent = pendingCount;
 
     const tabAll = document.getElementById('tab-count-all');
     const tabPending = document.getElementById('tab-count-pending');
@@ -733,7 +639,7 @@
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="8" class="p-10 text-center text-on-surface-variant">
+          <td colspan="7" class="p-10 text-center text-on-surface-variant">
             <div class="flex flex-col items-center justify-center gap-2">
               <span class="material-symbols-outlined text-4xl text-outline">inventory_2</span>
               <p class="font-bold text-on-surface">لا توجد قطع تطابق معايير البحث أو التصفية الحالية</p>
@@ -755,9 +661,6 @@
 
       return `
         <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${escapeHtml(item.id)}">
-          <td class="p-3.5 text-center">
-            <input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox" value="${escapeHtml(item.id)}">
-          </td>
           <td class="p-3.5">
             <div class="flex items-center gap-3">
               <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}">
@@ -1111,17 +1014,6 @@
       renderTable();
     });
   });
-
-  // Bulk Checkboxes
-  const selectAll = document.getElementById('select-all');
-  if (selectAll) {
-    selectAll.addEventListener('change', () => {
-      const cbs = document.querySelectorAll('.part-checkbox');
-      cbs.forEach(cb => cb.checked = selectAll.checked);
-      const countEl = document.getElementById('selected-count');
-      if (countEl) countEl.textContent = selectAll.checked ? cbs.length : 0;
-    });
-  }
 
   // Load on start
   loadInventory();

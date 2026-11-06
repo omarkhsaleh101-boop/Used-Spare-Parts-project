@@ -88,85 +88,15 @@
 <div class="flex items-center gap-2 mb-4 border-b border-surface-container pb-3">
 <span class="material-symbols-outlined text-secondary" data-icon="tune">tune</span>
 <span class="font-headline-sm text-headline-sm font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
-<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-medium text-xs inline-flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>دقة مطابقة 100%</span>
 </div>
-<form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" action="/listing_page" method="GET">
-<!-- Car Make -->
-<div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
-<span class="material-symbols-outlined text-sm" data-icon="directions_car">directions_car</span>
-              ماركة السيارة
-            </label>
-<div class="relative">
-<select name="make" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="" selected>كل الماركات</option>
-<option value="toyota">تويوتا (Toyota)</option>
-<option value="mercedes">مرسيدس (Mercedes-Benz)</option>
-<option value="hyundai">هيونداي (Hyundai)</option>
-<option value="kia">كيا (Kia)</option>
-<option value="bmw">بي إم دابليو (BMW)</option>
-<option value="nissan">نيسان (Nissan)</option>
-</select>
-</div>
-</div>
-<!-- Car Model -->
-<div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
-<span class="material-symbols-outlined text-sm" data-icon="commute">commute</span>
-              الموديل
-            </label>
-<div class="relative">
-<select name="model" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="" selected>كل الموديلات</option>
-<option value="corolla">كورولا (Corolla)</option>
-<option value="c180">C-Class / E-Class</option>
-<option value="elantra">إلنترا (Elantra)</option>
-<option value="yaris">ياريس (Yaris)</option>
-<option value="cerato">سيراتو (Cerato)</option>
-<option value="sunny">صني (Sunny)</option>
-</select>
-</div>
-</div>
-<!-- Manufacturing Year -->
-<div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
-<span class="material-symbols-outlined text-sm" data-icon="calendar_month">calendar_month</span>
-              سنة الصنع
-            </label>
-<div class="relative">
-<select name="year" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="" selected>كل السنوات</option>
-<option value="2020">2020</option>
-<option value="2018">2018</option>
-<option value="2016">2016</option>
-<option value="2015">2015</option>
-<option value="2014">2014</option>
-<option value="2012">2012</option>
-</select>
-</div>
-</div>
-<!-- Part Name (Egyptian Yard Terminology) -->
-<div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
-<span class="material-symbols-outlined text-sm" data-icon="settings">settings</span>
-              القطعة المطلوبة
-            </label>
-<div class="relative">
-<select name="q" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="" selected>كل القطع</option>
-<option value="اسكترا">اسكترا (علبة دركسيون كهرباء/زيت)</option>
-<option value="كباس">كباس تكييف استيراد (ياباني/كوري/ألماني)</option>
-<option value="فتيس">فتيس أوتوماتيك كامل</option>
-<option value="فوانيس">فوانيس ليد / زينون أصلي خلع</option>
-<option value="مساعدين">مساعدين وبطاحات</option>
-<option value="كبالن">كبالن وطنابير</option>
-</select>
-</div>
-</div>
-<!-- Full Width Submit CTA -->
-<div class="col-span-1 sm:grid-cols-2 lg:col-span-4 mt-2">
-<button class="w-full h-12 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-98 transition-all duration-150 cursor-pointer" type="submit"><span class="material-symbols-outlined" data-icon="search_check">search_check</span><span class="">ابحث عن القطع المتاحة بالضمان الآن</span></button>
-</div>
+<form id="home-parts-search" data-parts-search class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" action="/listing_page" method="GET">
+<label class="text-sm font-bold">ماركة السيارة<select name="make" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الماركات</option></select></label>
+<label class="text-sm font-bold">الموديل<select name="model" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الموديلات</option></select></label>
+<label class="text-sm font-bold">سنة الصنع<select name="year" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل السنوات</option></select></label>
+<label class="text-sm font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full h-12 border border-outline-variant rounded-lg"><option value="">كل التصنيفات</option></select></label>
+<label class="text-sm font-bold">نوع القطعة<select name="part" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل القطع</option></select></label>
+<p data-search-error role="alert" class="hidden text-error text-sm col-span-full">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
+<button class="col-span-full w-full h-12 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg rounded-lg flex items-center justify-center gap-2" type="submit"><span class="material-symbols-outlined">search_check</span><span>ابحث عن القطع المتاحة بالضمان الآن</span></button>
 </form>
 <!-- Quick Tags -->
 <div class="mt-4 pt-3 border-t border-surface-container flex flex-wrap items-center gap-2 text-xs">
@@ -564,5 +494,6 @@
 
 
 <script type="module" src="/buyer-navigation.js"></script>
+<script type="module" src="/parts-search-ui.js"></script>
 <script src="/seller-locale.js"></script>
 </body></html>
