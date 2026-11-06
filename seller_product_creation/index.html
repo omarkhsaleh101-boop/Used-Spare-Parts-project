@@ -393,10 +393,6 @@
 </div>
 </div>
 
-<div class="mb-4">
-  <label class="block font-label-md text-label-md text-on-surface mb-1">رابط صورة القطعة المباشر (Image URL للمعاينة السريعة)</label>
-  <input id="create-photo-url" type="url" placeholder="https://... رابط صورة واضحة للقطعة" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
-</div>
 <!-- Uploaded Thumbnails Preview Gallery -->
 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
 <div class="relative rounded-lg border border-outline-variant overflow-hidden group aspect-video bg-surface-container">
@@ -818,7 +814,6 @@
       const partNumber = document.getElementById("create-part-number")?.value || "OEM-" + Math.floor(100000 + Math.random() * 900000);
       const price = Number(document.getElementById("create-price")?.value) || 5000;
       const quantity = Number(document.getElementById("create-quantity")?.value);
-      const photoUrl = document.getElementById("create-photo-url")?.value || "";
       if (!Number.isInteger(quantity) || quantity < 1) {
         alert("يرجى إدخال كمية صحيحة أكبر من صفر.");
         if (submitBtn) submitBtn.disabled = false;
@@ -839,7 +834,7 @@
         quantity,
         category,
         subcategory,
-        photoUrls: photoUrl ? [photoUrl] : [defaultPhoto],
+        photoUrls: [defaultPhoto],
         deliveryTerms: "معاينة واستلام يدوي بمخزن الحرفيين أو شحن لجميع المحافظات",
         returnTerms: "ضمان تجربة 14 يوماً بالفاتورة",
         sellerName: localStorage.getItem("boop_merchant_name") || "تاجر قطع غيار",

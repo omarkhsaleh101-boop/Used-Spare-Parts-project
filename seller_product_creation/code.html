@@ -252,10 +252,6 @@
 </div>
 </div>
 
-<div class="mb-4">
-  <label class="block font-label-md text-label-md text-on-surface mb-1">رابط صورة القطعة المباشر (اختياري - Image URL)</label>
-  <input id="create-photo-url" type="url" placeholder="https://... رابط صورة واضحة للقطعة" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
-</div>
 <!-- Uploaded Thumbnails Preview Gallery -->
 <div id="create-photos-gallery" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 hidden"></div>
 </div>
@@ -534,7 +530,6 @@
     const price = Number(document.getElementById('create-price').value) || 0;
     const quantity = Number(document.getElementById('create-quantity').value);
     const warrantyDays = Math.min(999, Math.max(1, Number(document.getElementById('create-warranty-days').value) || 14));
-    const photoUrl = document.getElementById('create-photo-url').value.trim();
 
     const restoreButtons = () => {
       submitBtn.disabled = false;
@@ -552,7 +547,7 @@
     const defaultPhoto = 'https://lh3.googleusercontent.com/aida-public/AB6AXuATTSSD6pMKRhxxHNHIxPXkQ9F9BbvkHyNg5aE81-wStUn6J5MTxUrMW8HnXAM8p8uA2lH7kkGnP6iTlo-wPwFMFHP5lhJdT36TQjGc1MgBnfhxK5tsHHOOS2e6tbqtZ2VAb1geRlQd7uIbLvYv-YOOisIkn2yUGAszivF8klaCHadd3kjfoE6nVE6HS2wrMtwNBfSV8xRd3dRJq-xfPN8f0NwXBTnm35Od8wMzgck';
     const photoUrls = uploadedPhotos.length
       ? [...uploadedPhotos]
-      : (photoUrl ? [photoUrl] : [defaultPhoto]);
+      : [defaultPhoto];
 
     try {
       const seller = await ensureSellerAuth({ interactive: true });
