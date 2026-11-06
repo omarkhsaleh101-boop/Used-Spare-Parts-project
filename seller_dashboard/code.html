@@ -7,6 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="سوق الأصلي">
+<script>
+  if (location.hash === '#seller-inventory') {
+    location.replace('/seller_dashboard?view=products');
+  }
+  document.documentElement.dataset.sellerPage = location.pathname.replace(/\/$/, '') === '/seller_products'
+    || new URLSearchParams(location.search).get('view') === 'products' ? 'products' : 'orders';
+</script>
 <link rel="manifest" href="/seller-app.webmanifest">
 <link rel="icon" href="/seller-app-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/seller-app-icon.png">
@@ -40,6 +47,10 @@
     .inventory-inline-control-cell {
       vertical-align: top;
     }
+    html[data-seller-page="orders"] .seller-products-section,
+    html[data-seller-page="products"] #seller-orders {
+      display: none;
+    }
     @media (max-width: 1023px) {
       #seller-dashboard-main {
         padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
@@ -67,57 +78,17 @@
 <span class="font-body-sm text-body-sm text-on-surface-variant truncate">الحرفيين - بلوك 9 | تاجر معتمد</span>
 </div>
 </div>
-<!-- Quick Inventory CTA with Dropdown -->
-<div class="relative w-full" id="sidebar-add-container">
-<button onclick="const menu = document.getElementById('sidebar-dropdown-menu'); menu.classList.toggle('hidden');" class="w-full bg-primary-container text-white hover:bg-surface-dark font-label-lg text-label-lg py-3 px-4 rounded-lg flex items-center justify-between gap-2 transition-all duration-150 active:scale-95 shadow-sm cursor-pointer">
-<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[20px]">add_circle</span><span>إضافة قطعة جديدة</span></span>
-<span class="material-symbols-outlined text-[18px]">expand_more</span>
-</button>
-<div id="sidebar-dropdown-menu" class="hidden absolute top-full right-0 mt-2 w-full rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
-<a href="/seller_product_creation" class="flex items-start gap-2.5 p-3 hover:bg-surface-container-low transition-colors">
-<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">add_box</span></div>
-<div class="flex flex-col min-w-0"><span class="font-bold text-on-surface text-xs">إضافة قطعة فردية</span><span class="text-[10px] text-on-surface-variant mt-0.5">تسجيل قطعة واحدة بالتفاصيل</span></div>
-</a>
-<a href="/seller_product_import" class="flex items-start gap-2.5 p-3 hover:bg-surface-container-low transition-colors">
-<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">upload_file</span></div>
-<div class="flex flex-col min-w-0"><span class="font-bold text-on-surface text-xs">إضافة وتحديث جماعي</span><span class="text-[10px] text-on-surface-variant mt-0.5">رفع شيت إكسل للمخزن</span></div>
-</a>
-</div>
-</div>
-
 <!-- Primary Navigation Links -->
 <nav aria-label="قائمة لوحة التحكم" class="flex flex-col gap-1.5">
-<!-- Tab 1: لوحة التاجر (Active State as mapped to Seller Dashboard) -->
-<a class="flex items-center gap-3 px-4 py-3 bg-secondary-container text-on-secondary-container font-bold rounded-lg transition-transform duration-150 active:scale-95" href="/seller_dashboard">
-<span class="material-symbols-outlined" style="font-variation-settings: &quot;FILL&quot; 1;">dashboard</span>
-<span class="font-label-md text-label-md">لوحة التاجر</span>
-</a>
-<!-- Tab 2: مخزن القطع -->
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_product_import">
-<span class="material-symbols-outlined">inventory_2</span>
-<span class="font-label-md text-label-md">استيراد وتحديث المخزن</span>
-<span id="sidebar-inventory-count" class="mr-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-bold">0</span>
-</a>
-<!-- Tab 3: طلبات التسعير -->
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/listing_page">
-<span class="material-symbols-outlined">request_quote</span>
-<span class="font-label-md text-label-md">تصفح السوق</span>
-<span class="mr-auto px-2 py-0.5 bg-secondary text-on-secondary rounded-full text-xs font-bold">18</span>
-</a>
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="#seller-orders">
+<a data-seller-nav="orders" class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_dashboard">
 <span class="material-symbols-outlined">shopping_bag</span>
 <span class="font-label-md text-label-md">طلبات الشراء</span>
 <span id="orders-pending-count" class="mr-auto px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">0</span>
 </a>
-<!-- Tab 4: تقييمات وضمانات -->
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/#warranty-section">
-<span class="material-symbols-outlined">verified</span>
-<span class="font-label-md text-label-md">تقييمات وضمانات</span>
-</a>
-<!-- Tab 5: الرئيسية -->
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/">
-<span class="material-symbols-outlined">home</span>
-<span class="font-label-md text-label-md">الرئيسية</span>
+<a data-seller-nav="products" class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_dashboard?view=products">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-label-md text-label-md">المنتجات</span>
+<span id="sidebar-inventory-count" class="mr-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-bold">0</span>
 </a>
 </nav>
 </div>
@@ -127,10 +98,10 @@
 <span class="material-symbols-outlined text-[20px]">support_agent</span>
 <span class="font-label-md text-label-md">مركز المساعدة والدعم</span>
 </a>
-<a class="flex items-center gap-3 px-4 py-2.5 text-error hover:bg-error-container hover:text-on-error-container rounded-lg transition-colors duration-150" href="/login">
+<button id="seller-sign-out" type="button" class="flex items-center gap-3 px-4 py-2.5 text-error hover:bg-error-container hover:text-on-error-container rounded-lg transition-colors duration-150">
 <span class="material-symbols-outlined text-[20px]">logout</span>
 <span class="font-label-md text-label-md font-bold">تسجيل الخروج</span>
-</a>
+</button>
 </div>
 </aside>
 <button id="mobile-nav-backdrop" type="button" aria-label="إغلاق القائمة" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></button>
@@ -220,7 +191,7 @@
 <!-- ======================================================== -->
 <!-- SECTION 1: KEY PERFORMANCE INDICATORS (KPIs)             -->
 <!-- ======================================================== -->
-<section aria-label="مؤشرات الأداء السريعة" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<section aria-label="مؤشرات الأداء السريعة" class="seller-products-section grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 <!-- KPI 1: Active Inventory -->
 <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
 <div class="flex items-start justify-between">
@@ -309,6 +280,13 @@
   <div id="seller-orders-list" class="divide-y divide-outline-variant">
     <p class="p-8 text-center text-sm text-on-surface-variant">جارٍ تحميل الطلبات...</p>
   </div>
+  <div id="orders-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant p-4 text-sm">
+    <span id="orders-page-summary" aria-live="polite"></span>
+    <div class="flex items-center gap-2">
+      <button id="orders-previous" type="button" class="rounded-lg border border-outline-variant px-3 py-2 font-bold disabled:opacity-40">السابق</button>
+      <button id="orders-next" type="button" class="rounded-lg border border-outline-variant px-3 py-2 font-bold disabled:opacity-40">التالي</button>
+    </div>
+  </div>
 </section>
 <dialog id="seller-order-confirmation" class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="seller-order-confirmation-title">
   <form method="dialog" class="space-y-4 p-6">
@@ -326,7 +304,7 @@
 <!-- ======================================================== -->
 <!-- SECTION 3: INVENTORY CONTROLS & SMART BULK ACTIONS       -->
 <!-- ======================================================== -->
-<section id="seller-inventory" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+<section id="seller-inventory" class="seller-products-section bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
 <!-- Controls & Filter Toolbar -->
 <div class="p-4 md:p-5 border-b border-outline-variant flex flex-col gap-4">
 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -451,28 +429,6 @@
 <span>إجمالي الكمية المتبقية: <strong id="inventory-summary-units">0</strong> وحدة</span>
 </div>
 </section>
-<!-- ======================================================== -->
-<!-- SECTION 4: SELLER TRUST & YARD COMPLIANCE BADGE          -->
-<!-- ======================================================== -->
-<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-<div class="flex items-center gap-4">
-<div class="w-14 h-14 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
-<span class="material-symbols-outlined text-[32px]" style="font-variation-settings: &quot;FILL&quot; 1;">workspace_premium</span>
-</div>
-<div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">وثيقة تاجر الحرفيين المعتمد رقم #EG-HRF-902</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-              جميع مبيعاتك مشمولة ضمن بوليصة حماية المشتري وإرجاع القطع خلال 14 يوماً مع توثيق كود الفحص الشامل بالفيديو.
-            </p>
-</div>
-</div>
-<div class="flex items-center gap-3 shrink-0">
-<button class="px-4 py-2 border border-outline-variant rounded-lg text-sm font-bold text-on-surface hover:bg-surface-container-low transition-colors">
-            تجديد شهادة الضمان السنوية
-          </button>
-<a class="px-4 py-2 bg-primary-container text-white rounded-lg text-sm font-bold hover:bg-surface-dark transition-colors" href="#">تحميل ملصقات الباركود للقطع</a>
-</div>
-</section>
 </main>
 <!-- ======================================================== -->
 <!-- FOOTER (SHARED COMPONENT: Footer)                        -->
@@ -505,18 +461,14 @@
 <!-- Notification Toast Container -->
 <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-<nav aria-label="التنقل السريع للتاجر" class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-outline-variant bg-white/95 px-2 pt-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom))">
-<a href="#seller-orders" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-on-surface-variant active:bg-surface-container">
+<nav aria-label="التنقل السريع للتاجر" class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-outline-variant bg-white/95 px-2 pt-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom))">
+<a data-seller-nav="orders" href="/seller_dashboard" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-on-surface-variant active:bg-surface-container">
 <span class="material-symbols-outlined">shopping_bag</span>
 <span class="flex items-center gap-1">الطلبات <span id="mobile-orders-pending-count" class="hidden min-w-4 rounded-full bg-amber-100 px-1 text-center text-[10px] text-amber-800">0</span></span>
 </a>
-<a href="#seller-inventory" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-on-surface-variant active:bg-surface-container">
+<a data-seller-nav="products" href="/seller_dashboard?view=products" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-on-surface-variant active:bg-surface-container">
 <span class="material-symbols-outlined">inventory_2</span>
-<span>المخزن</span>
-</a>
-<a href="/seller_product_creation" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-on-surface-variant active:bg-surface-container">
-<span class="material-symbols-outlined">add_circle</span>
-<span>إضافة قطعة</span>
+<span>المنتجات</span>
 </a>
 </nav>
 <!-- Micro-interactions & Firebase Data Wiring Script -->
@@ -524,10 +476,13 @@
   import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig } from '/firebase-client.js';
   import { escapeHtml } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
+  import { getOrderPage } from '/order-pagination.js';
+  import { signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
 
   let allListings = [];
   let sellerOrders = [];
   let sellerOrdersLoaded = false;
+  let ordersPage = 1;
   let unsubscribeSellerOrders = null;
   let currentStatusFilter = 'all';
   function showToast(message, type = 'success') {
@@ -553,13 +508,23 @@
   }
 
   async function loadInventory() {
+    let seller;
     try {
-      const seller = await ensureSellerAuth();
-      document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
+      seller = await ensureSellerAuth();
+    } catch (err) {
+      console.error('Failed to authenticate seller:', err);
+      const message = `تعذر تسجيل الدخول إلى Firebase: ${err.message || ''}`;
+      document.getElementById('seller-orders-list').innerHTML = `<p class="p-6 text-center text-sm text-error">${escapeHtml(message)}</p>`;
+      document.getElementById('inventory-table-body').innerHTML = `<tr><td colspan="8" class="p-8 text-center text-error">${escapeHtml(message)}</td></tr>`;
+      showToast(message, 'error');
+      return;
+    }
+    document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
+    loadOrders(seller.uid);
+    try {
       allListings = await fetchSellerListings(seller.uid, false);
       updateKPIs();
       renderTable();
-      await loadOrders(seller.uid);
     } catch (err) {
       console.error('Failed to load listings:', err);
       const tbody = document.getElementById('inventory-table-body');
@@ -607,31 +572,60 @@
     if (sidebarInventoryCount) sidebarInventoryCount.textContent = totalCount;
   }
 
-  async function loadOrders(sellerId) {
+  function loadOrders(sellerId) {
     unsubscribeSellerOrders?.();
     let hasReceivedInitialOrders = false;
-    unsubscribeSellerOrders = subscribeSellerOrders(sellerId, orders => {
-      sellerOrders = orders;
-      sellerOrdersLoaded = true;
-      renderOrders();
-      window.dispatchEvent(new CustomEvent('seller-orders-updated', {
-        detail: { orders, initial: !hasReceivedInitialOrders }
-      }));
-      hasReceivedInitialOrders = true;
-    }, err => {
+    const handleOrdersError = err => {
       console.error('Failed to load seller orders:', err);
       sellerOrdersLoaded = false;
+      document.getElementById('orders-pagination').classList.add('hidden');
       const container = document.getElementById('seller-orders-list');
       const errorText = err.code === 'permission-denied'
         ? `رفضت قواعد Firestore قراءة الطلبات. تحقق من نشر قواعد Firestore على قاعدة "${firebaseConfig.firestoreDatabaseId}" في المشروع ${firebaseConfig.projectId}.`
         : (err.message || 'خطأ غير معروف');
       if (container) container.innerHTML = `<p class="p-6 text-center text-sm text-error">تعذر تحميل الطلبات: ${escapeHtml(errorText)}</p>`;
-    });
+    };
+    try {
+      unsubscribeSellerOrders = subscribeSellerOrders(sellerId, orders => {
+        sellerOrders = orders;
+        sellerOrdersLoaded = true;
+        renderOrders();
+        window.dispatchEvent(new CustomEvent('seller-orders-updated', {
+          detail: { orders, initial: !hasReceivedInitialOrders }
+        }));
+        hasReceivedInitialOrders = true;
+      }, handleOrdersError);
+    } catch (err) {
+      handleOrdersError(err);
+    }
   }
 
   window.addEventListener('pagehide', () => unsubscribeSellerOrders?.(), { once: true });
   window.addEventListener('seller-language-changed', () => {
     if (sellerOrdersLoaded) renderOrders();
+  });
+
+  document.getElementById('seller-sign-out')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await signOut(auth);
+      location.href = '/login';
+    } catch (err) {
+      console.error('Seller sign-out failed:', err);
+      const message = document.documentElement.lang === 'en' ? 'Could not sign out' : 'تعذر تسجيل الخروج';
+      showToast(`${message}: ${err.message || ''}`, 'error');
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('orders-previous').addEventListener('click', () => {
+    ordersPage -= 1;
+    renderOrders();
+  });
+  document.getElementById('orders-next').addEventListener('click', () => {
+    ordersPage += 1;
+    renderOrders();
   });
 
   function renderOrders() {
@@ -645,6 +639,15 @@
       mobilePendingCount.classList.toggle('hidden', pendingCount === 0);
     }
     document.getElementById('orders-total-count').textContent = `${sellerOrders.length} طلب`;
+    const pagination = document.getElementById('orders-pagination');
+    const page = getOrderPage(sellerOrders.length, ordersPage);
+    ordersPage = page.page;
+    pagination.classList.toggle('hidden', page.pageCount <= 1);
+    document.getElementById('orders-previous').disabled = page.page === 1;
+    document.getElementById('orders-next').disabled = page.page === page.pageCount;
+    document.getElementById('orders-page-summary').textContent = document.documentElement.lang === 'en'
+      ? `Page ${page.page} of ${page.pageCount} · Orders ${page.start + 1}–${page.end} of ${sellerOrders.length}`
+      : `الصفحة ${page.page} من ${page.pageCount} · الطلبات ${page.start + 1}–${page.end} من ${sellerOrders.length}`;
     if (sellerOrders.length === 0) {
       container.innerHTML = '<p class="p-8 text-center text-sm text-on-surface-variant">لا توجد طلبات شراء حتى الآن.</p>';
       return;
@@ -659,7 +662,7 @@
       delivered: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300',
       completed: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
     };
-    const rows = sellerOrders.map(order => {
+    const rows = sellerOrders.slice(page.start, page.end).map(order => {
       const status = statusLabels[order.status] || escapeHtml(order.status);
       const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
       const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || '')}`;
@@ -1174,11 +1177,6 @@
     const dropdownMenu = document.getElementById('add-part-dropdown-menu');
     if (dropdownBtn && dropdownMenu && !dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
       dropdownMenu.classList.add('hidden');
-    }
-    const sidebarContainer = document.getElementById('sidebar-add-container');
-    const sidebarMenu = document.getElementById('sidebar-dropdown-menu');
-    if (sidebarContainer && sidebarMenu && !sidebarContainer.contains(e.target)) {
-      sidebarMenu.classList.add('hidden');
     }
   });
 </script>

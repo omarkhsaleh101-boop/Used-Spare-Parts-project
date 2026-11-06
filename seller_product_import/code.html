@@ -61,7 +61,7 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 text-xs text-on-surface-variant">
     <a href="/seller_dashboard" class="hover:text-primary">لوحة التاجر</a>
     <span>/</span>
-    <a href="/seller_dashboard" class="hover:text-primary">المخزن</a>
+    <a href="/seller_dashboard?view=products" class="hover:text-primary">المخزن</a>
     <span>/</span>
     <span class="text-primary font-bold">الاستيراد والتحديث الجماعي عبر CSV</span>
   </div>
@@ -211,7 +211,7 @@
       </div>
     </div>
     <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-      <a href="/seller_dashboard" class="px-4 py-2 border border-outline-variant rounded-lg text-xs font-bold hover:bg-surface-container transition">
+      <a href="/seller_dashboard?view=products" class="px-4 py-2 border border-outline-variant rounded-lg text-xs font-bold hover:bg-surface-container transition">
         إلغاء والعودة
       </a>
       <button id="confirm-import-btn" disabled class="px-6 py-2.5 bg-primary text-white rounded-lg text-xs font-bold hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2 shadow-sm">
@@ -517,7 +517,7 @@
       } else {
         showToast(`تم استيراد ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
         setTimeout(() => {
-          window.location.href = '/seller_dashboard';
+          window.location.href = '/seller_dashboard?view=products';
         }, 1500);
       }
 

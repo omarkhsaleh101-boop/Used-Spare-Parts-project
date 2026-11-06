@@ -1,30 +1,24 @@
 const installButton = document.getElementById('install-seller-app');
 const notificationsButton = document.getElementById('seller-order-notifications');
-const mobileNavigationLinks = document.querySelectorAll('[aria-label="التنقل السريع للتاجر"] a');
+const sellerNavigationLinks = document.querySelectorAll('[data-seller-nav]');
 let installPrompt = null;
 const notificationsPreference = 'seller-order-notifications-enabled';
 let seenOrderIds = new Set();
 
-function updateMobileNavigation() {
-  const activeHash = location.hash === '#seller-inventory' ? '#seller-inventory' : '#seller-orders';
-  mobileNavigationLinks.forEach(link => {
-    const active = link.getAttribute('href') === activeHash;
-    link.classList.toggle('bg-surface-container', active);
+function updateSellerNavigation() {
+  const page = document.documentElement.dataset.sellerPage;
+  sellerNavigationLinks.forEach(link => {
+    const active = link.dataset.sellerNav === page;
+    link.classList.toggle('bg-secondary-container', active);
+    link.classList.toggle('font-bold', active);
     link.classList.toggle('text-on-surface', active);
     link.classList.toggle('text-on-surface-variant', !active);
-    if (active) link.setAttribute('aria-current', 'location');
+    if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
 }
 
-updateMobileNavigation();
-window.addEventListener('hashchange', updateMobileNavigation);
-mobileNavigationLinks.forEach(link => link.addEventListener('click', () => {
-  if (!link.getAttribute('href')?.startsWith('#')) return;
-  const active = link.getAttribute('href') === '#seller-inventory' ? '#seller-inventory' : '#seller-orders';
-  history.replaceState(null, '', `${location.pathname}${location.search}${active}`);
-  updateMobileNavigation();
-}));
+updateSellerNavigation();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(error => {
@@ -122,7 +116,7 @@ notificationsButton?.addEventListener('click', async () => {
       icon: '/seller-app-icon.png',
       badge: '/seller-app-icon.png',
       tag: 'seller-notifications-enabled',
-      data: { url: '/seller_dashboard#seller-orders' }
+      data: { url: '/seller_dashboard' }
     });
   } catch (error) {
     console.error('Seller order notifications could not be enabled:', error);
@@ -157,7 +151,7 @@ window.addEventListener('seller-orders-updated', async event => {
       icon: '/seller-app-icon.png',
       badge: '/seller-app-icon.png',
       tag: 'new-seller-orders',
-      data: { url: '/seller_dashboard#seller-orders' }
+      data: { url: '/seller_dashboard' }
     });
   } catch (error) {
     console.error('Could not show new seller order notification:', error);
