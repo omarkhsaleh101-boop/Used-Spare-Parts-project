@@ -421,6 +421,8 @@ const translations = new Map(Object.entries({
   'جاري حفظ ': 'Saving ',
   'جاري تحميل': 'Loading',
   'حالة الطلب': 'Order Status',
+  'رقم الطلب': 'Order Number',
+  'رقم الطلب:': 'Order Number:',
   'عدد الطلبات': 'Order Count',
   'الاتصال بالمشتري': 'Call Buyer',
   'اتصل بالمشتري': 'Call Buyer',

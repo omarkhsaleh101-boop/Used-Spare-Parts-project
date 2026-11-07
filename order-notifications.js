@@ -32,12 +32,12 @@ export function formatOrderWhatsAppMessage({ order, language = 'ar' }) {
   const buyerName = order.buyerName || '';
   const buyerContact = order.buyerContact || '';
   const price = Number(order.listingPrice) || 0;
-  const orderId = order.id ? `#${order.id.slice(-6).toUpperCase()}` : '';
+  const orderNumber = order.orderNumber || (order.id ? `#${order.id.slice(-6).toUpperCase()}` : '');
 
   if (language === 'en') {
     const lines = [
       '🔔 *New Purchase Order Received - Souq Al-Asli*',
-      orderId ? `Order: ${orderId}` : '',
+      orderNumber ? `Order: ${orderNumber}` : '',
       `Part: ${partName}`,
       vehicle ? `Vehicle: ${vehicle}` : '',
       `Quantity: ${quantity}`,
@@ -52,7 +52,7 @@ export function formatOrderWhatsAppMessage({ order, language = 'ar' }) {
 
   const lines = [
     '🔔 *طلب شراء جديد - سوق الأصلي*',
-    orderId ? `رقم الطلب: ${orderId}` : '',
+    orderNumber ? `رقم الطلب: ${orderNumber}` : '',
     `القطعة: ${partName}`,
     vehicle ? `السيارة: ${vehicle}` : '',
     `الكمية: ${quantity} قطعة`,

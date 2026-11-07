@@ -39,6 +39,23 @@ test('formatOrderWhatsAppMessage generates Arabic notification with order detail
   assert.match(message, /01011122233/);
 });
 
+test('formatOrderWhatsAppMessage includes unique orderNumber when present', () => {
+  const order = {
+    id: 'ord_12345678',
+    orderNumber: 'ORD-A1B2-261107-7K9M4',
+    partName: 'طلمبة بنزين',
+    quantity: 1,
+    buyerName: 'محمود',
+    buyerContact: '01012345678'
+  };
+
+  const arMsg = formatOrderWhatsAppMessage({ order, language: 'ar' });
+  assert.match(arMsg, /رقم الطلب: ORD-A1B2-261107-7K9M4/);
+
+  const enMsg = formatOrderWhatsAppMessage({ order, language: 'en' });
+  assert.match(enMsg, /Order: ORD-A1B2-261107-7K9M4/);
+});
+
 test('formatOrderWhatsAppMessage generates English notification when requested', () => {
   const order = {
     id: 'ord_abcdef',

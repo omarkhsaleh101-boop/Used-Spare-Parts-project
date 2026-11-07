@@ -498,6 +498,7 @@
 <script type="module">
   import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth } from '/firebase-client.js';
   import { formatOrderDate } from '/order-date.js';
+  import { getOrderNumber } from '/order-number.js';
 
   let allListings = [];
   let sellerOrders = [];
@@ -663,6 +664,7 @@
     };
 
     const mobileCards = sellerOrders.map(order => {
+      const orderNumber = getOrderNumber(order);
       const status = statusLabels[order.status] || escapeHtml(order.status);
       const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
       const statusIcon = statusIcons[order.status] || 'info';
@@ -702,10 +704,15 @@
 
       return `<article class="p-4 sm:p-5 space-y-3.5 bg-surface-container-lowest">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${statusStyle}">
-            <span class="material-symbols-outlined text-[15px]">${statusIcon}</span>
-            <span>${status}</span>
-          </span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${statusStyle}">
+              <span class="material-symbols-outlined text-[15px]">${statusIcon}</span>
+              <span>${status}</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container font-mono text-xs font-bold text-on-surface" dir="ltr" title="رقم الطلب">
+              <span class="text-[10px] text-on-surface-variant font-sans font-medium">#</span>${escapeHtml(orderNumber)}
+            </span>
+          </div>
           <span class="inline-flex items-center gap-1 text-xs text-on-surface-variant font-medium" dir="auto">
             <span class="material-symbols-outlined text-[15px] text-outline">schedule</span>
             <span>${escapeHtml(formattedDate)}</span>
@@ -747,6 +754,7 @@
     }).join('');
 
     const rows = sellerOrders.map(order => {
+      const orderNumber = getOrderNumber(order);
       const status = statusLabels[order.status] || escapeHtml(order.status);
       const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
       const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || '')}`;
@@ -761,6 +769,7 @@
           ? `<div class="flex flex-col items-start gap-1"><span class="text-xs text-on-surface-variant">ألغِ الطلب لإرجاع الكمية المحجوزة، أو أكّد التسليم بعد تسليم القطعة.</span><div class="flex flex-wrap gap-2"><button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">إلغاء الطلب وإرجاع المخزون</button><button data-order-action="delivered" data-id="${escapeHtml(order.id)}" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">تأكيد التسليم</button></div></div>`
           : '';
       return `<tr class="align-middle">
+        <td class="whitespace-nowrap px-4 py-4 font-mono font-bold text-xs" dir="ltr"><span class="rounded bg-surface-container px-2.5 py-1 text-on-surface">${escapeHtml(orderNumber)}</span></td>
         <td class="min-w-64 px-4 py-4"><a class="font-bold text-blue-700 hover:underline" href="${listingHref}">${escapeHtml(order.partName)}</a>${vehicle ? `<span class="mt-1 block text-xs text-on-surface-variant">${escapeHtml(vehicle)}</span>` : ''}</td>
         <td class="whitespace-nowrap px-4 py-4"><strong>${escapeHtml(order.quantity)} قطعة</strong></td>
         <td class="min-w-44 px-4 py-4"><div class="flex flex-col items-center text-center"><strong>${escapeHtml(order.buyerName)}</strong>${buyerPhone ? `<div class="mt-1 flex items-center justify-center gap-1" dir="rtl">${canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span></a>` : ''}<span class="font-normal" dir="ltr">${escapeHtml(buyerPhone)}</span></div>` : ''}</div></td>
@@ -778,6 +787,7 @@
       <div class="hidden lg:block overflow-x-auto">
         <table class="w-full min-w-[900px] text-sm">
           <thead class="bg-surface-container-low text-on-surface-variant"><tr class="text-right text-xs font-bold">
+            <th scope="col" class="px-4 py-3 text-start">رقم الطلب</th>
             <th scope="col" class="px-4 py-3">الطلب</th>
             <th scope="col" class="px-4 py-3">الكمية</th>
             <th scope="col" class="px-4 py-3 text-center">المشتري</th>
@@ -1085,15 +1095,16 @@
     if (!order || !orderConfirmationDialog || !orderConfirmationButton) return;
 
     confirmingOrderAction = { orderId, nextStatus };
+    const orderNumber = getOrderNumber(order);
     const isCancelling = nextStatus === 'cancelled';
     const isPendingCancellation = isCancelling && order.status === 'pending';
     document.getElementById('seller-order-confirmation-title').textContent =
       isCancelling ? 'تأكيد إلغاء الطلب' : 'تأكيد تسليم الطلب';
     document.getElementById('seller-order-confirmation-message').textContent = isCancelling
       ? isPendingCancellation
-        ? `هل تؤكد إلغاء طلب ${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}" قبل قبوله؟ لم يتم حجز أي كمية، ولن يتغير المخزون.`
-        : `هل تؤكد إلغاء طلب ${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}"؟ سيتم إرجاع الكمية المحجوزة إلى المخزون وإبلاغ المشتري.`
-      : `هل تؤكد تسليم ${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}" للمشتري؟ سيتم خصم الكمية المحجوزة من إجمالي المخزون.`;
+        ? `هل تؤكد إلغاء طلب "${orderNumber}" (${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}") قبل قبوله؟ لم يتم حجز أي كمية، ولن يتغير المخزون.`
+        : `هل تؤكد إلغاء طلب "${orderNumber}" (${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}")؟ سيتم إرجاع الكمية المحجوزة إلى المخزون وإبلاغ المشتري.`
+      : `هل تؤكد تسليم طلب "${orderNumber}" (${order.quantity || ''} قطعة من "${order.partName || 'الطلب'}") للمشتري؟ سيتم خصم الكمية المحجوزة من إجمالي مخزونك.`;
     orderConfirmationButton.textContent = isCancelling ? 'نعم، ألغِ الطلب' : 'نعم، تم التسليم';
     orderConfirmationButton.className = isCancelling
       ? 'rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800'

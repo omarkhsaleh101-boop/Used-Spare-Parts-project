@@ -551,7 +551,12 @@
       orderModal.close();
 
       const successPanel = document.getElementById("buyer-order-success-panel");
+      const successText = document.getElementById("buyer-order-success-text");
       const waBtn = document.getElementById("buyer-order-whatsapp-notify");
+      const orderNum = createdOrder.orderNumber;
+      if (successText && orderNum) {
+        successText.innerHTML = `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong>. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.`;
+      }
       if (successPanel && waBtn && waUrl) {
         waBtn.href = waUrl;
         successPanel.classList.remove("hidden");
@@ -562,7 +567,7 @@
           console.warn("Could not automatically open WhatsApp window:", openErr);
         }
       } else {
-        showAvailabilityMessage("تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
+        showAvailabilityMessage(orderNum ? `تم تسجيل طلبك برقم ${orderNum}. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.` : "تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
       }
       availabilityMessage?.classList.remove("text-error");
       availabilityMessage?.classList.add("text-emerald-700");

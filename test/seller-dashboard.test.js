@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { getOrderPage } from '../order-pagination.js';
 import { formatOrderDate } from '../order-date.js';
+import { getOrderNumber } from '../order-number.js';
 import { escapeHtml } from '../html-utils.js';
 
 const html = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
@@ -95,6 +96,7 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
   const orders = [
     {
       id: 'ord-pending',
+      orderNumber: 'ORD-TEST-261107-12345',
       listingId: 'list-1',
       partName: 'مساعدين أمامية تويوتا',
       listingMake: 'تويوتا',
@@ -130,6 +132,7 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
     ordersPage: 1,
     getOrderPage,
     formatOrderDate,
+    getOrderNumber,
     escapeHtml
   };
 
@@ -151,6 +154,11 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
   // Verify pending order action buttons (accept & cancel) are present in mobile card without horizontal scroll
   assert.ok(htmlOutput.includes('data-order-action="accepted" data-id="ord-pending"'), 'accept button on pending order exists');
   assert.ok(htmlOutput.includes('data-order-action="cancelled" data-id="ord-pending"'), 'cancel button on pending order exists');
+
+  // Verify order number renders in both mobile cards and desktop table
+  assert.ok(htmlOutput.includes('رقم الطلب'), 'order number header or label exists');
+  assert.ok(htmlOutput.includes('ORD-TEST-261107-12345'), 'explicit order number renders in view');
+  assert.ok(htmlOutput.includes('ORD-EPTED'), 'fallback order number for legacy order renders');
 
   // Verify accepted order action buttons (delivered & cancel)
   assert.ok(htmlOutput.includes('data-order-action="delivered" data-id="ord-accepted"'), 'confirm delivery button on accepted order exists');

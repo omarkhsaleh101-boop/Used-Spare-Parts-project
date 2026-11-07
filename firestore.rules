@@ -175,7 +175,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'listingId', 'partName', 'partNumber', 'listingMake', 'listingModel',
           'listingYear', 'listingPrice', 'sellerId', 'sellerName', 'buyerId',
-          'quantity', 'buyerName', 'buyerContact', 'status', 'createdAt', 'updatedAt'
+          'quantity', 'buyerName', 'buyerContact', 'status', 'createdAt', 'updatedAt',
+          'orderNumber'
         ])
         && request.resource.data.keys().hasAll([
           'listingId', 'partName', 'sellerId', 'buyerId', 'quantity',
@@ -188,6 +189,8 @@ service cloud.firestore {
         && request.resource.data.partName is string
         && request.resource.data.partName.size() > 0
         && request.resource.data.partName.size() <= 200
+        && (!('orderNumber' in request.resource.data)
+          || (request.resource.data.orderNumber is string && request.resource.data.orderNumber.size() > 0 && request.resource.data.orderNumber.size() <= 64))
         && (!('listingMake' in request.resource.data) || request.resource.data.listingMake is string)
         && (!('listingModel' in request.resource.data) || request.resource.data.listingModel is string)
         && (!('listingYear' in request.resource.data) || request.resource.data.listingYear is string)

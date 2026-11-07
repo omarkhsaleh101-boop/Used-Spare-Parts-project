@@ -114,6 +114,7 @@
     import { auth, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/firebase-client.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import { formatOrderDate } from "/order-date.js";
+    import { getOrderNumber } from "/order-number.js";
 
     const authPanel = document.getElementById("buyer-auth-panel");
     const accountPanel = document.getElementById("buyer-account-panel");
@@ -272,11 +273,65 @@
         delivered: "bg-emerald-100 text-emerald-800",
         completed: "bg-emerald-100 text-emerald-800"
       };
+
+      const mobileCards = orders.map(order => {
+        const orderNumber = getOrderNumber(order);
+        const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(" ");
+        const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
+        const price = Number(order.listingPrice);
+        const status = escapeHtml(labels[order.status] || order.status || "قيد المراجعة");
+        const statusStyle = statusStyles[order.status] || "bg-slate-100 text-slate-700";
+
+        return `<article class="p-4 sm:p-5 space-y-3 bg-white">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${statusStyle}">
+                <span>${status}</span>
+              </span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-xs font-bold text-slate-800" dir="ltr" title="رقم الطلب">
+                <span class="text-[10px] text-slate-500 font-sans font-medium">#</span>${escapeHtml(orderNumber)}
+              </span>
+            </div>
+            <span class="inline-flex items-center gap-1 text-xs text-slate-500 font-medium" dir="auto">
+              <span class="material-symbols-outlined text-[15px]">schedule</span>
+              <span>${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span>
+            </span>
+          </div>
+
+          <div>
+            <a class="text-base font-extrabold text-blue-700 hover:underline block leading-snug" href="${listingHref}" data-preserve-language>
+              ${escapeHtml(order.partName || "قطعة غيار")}
+            </a>
+            ${vehicle ? `<p class="text-xs text-slate-600 mt-0.5" data-preserve-language>${escapeHtml(vehicle)}</p>` : ""}
+            ${order.partNumber ? `<p class="text-xs text-slate-500 mt-0.5"><span>رقم القطعة:</span> <span class="font-mono" data-preserve-language>${escapeHtml(order.partNumber)}</span></p>` : ""}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+            <div>
+              <span class="text-slate-500 block">الكمية</span>
+              <strong class="font-bold text-slate-900">${escapeHtml(order.quantity)} قطعة</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">سعر القطعة وقت الطلب</span>
+              <strong class="font-bold text-slate-900">${Number.isFinite(price) && price > 0 ? `${price.toLocaleString(document.documentElement.lang === "en" ? "en-GB" : "ar-EG")} ج.م` : "—"}</strong>
+            </div>
+            <div class="col-span-2">
+              <span class="text-slate-500 block">التاجر</span>
+              <strong class="font-bold text-slate-900" data-preserve-language>${escapeHtml(order.sellerName || "التاجر")}</strong>
+            </div>
+          </div>
+        </article>`;
+      }).join("");
+
       const rows = orders.map(order => {
+        const orderNumber = getOrderNumber(order);
         const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(" ");
         const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
         const price = Number(order.listingPrice);
         return `<tr>
+          <td class="whitespace-nowrap px-4 py-4 font-mono font-bold text-xs" dir="ltr">
+            <span class="rounded bg-slate-100 px-2.5 py-1 text-slate-800">${escapeHtml(orderNumber)}</span>
+          </td>
           <td class="min-w-64 px-4 py-4">
             <a class="font-extrabold text-blue-700 hover:underline" href="${listingHref}" data-preserve-language>${escapeHtml(order.partName || "قطعة غيار")}</a>
             <p class="mt-1 text-xs text-slate-600">${vehicle ? `<span data-preserve-language>${escapeHtml(vehicle)}</span>` : "<span>تفاصيل التوافق غير متوفرة</span>"}${order.partNumber ? ` · <span>رقم القطعة:</span> <span data-preserve-language>${escapeHtml(order.partNumber)}</span>` : ""}</p>
@@ -288,15 +343,27 @@
           <td class="whitespace-nowrap px-4 py-4"><span class="rounded-full px-3 py-1 text-xs font-bold ${statusStyles[order.status] || "bg-slate-100 text-slate-700"}">${escapeHtml(labels[order.status] || order.status || "قيد المراجعة")}</span></td>
         </tr>`;
       }).join("");
-      ordersList.innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[800px] text-sm">
-        <thead class="bg-slate-50 text-slate-600"><tr class="text-start text-xs font-bold">
-          <th scope="col" class="px-4 py-3 text-start">الطلب</th>
-          <th scope="col" class="px-4 py-3 text-start">الكمية</th>
-          <th scope="col" class="px-4 py-3 text-start">سعر القطعة وقت الطلب</th>
-          <th scope="col" class="px-4 py-3 text-start">التاجر</th>
-          <th scope="col" class="px-4 py-3 text-start">تاريخ ووقت الطلب</th>
-          <th scope="col" class="px-4 py-3 text-start">حالة الطلب</th>
-        </tr></thead><tbody class="divide-y divide-slate-200">${rows}</tbody></table></div>`;
+
+      ordersList.innerHTML = `
+        <!-- Mobile View: Cards -->
+        <div class="block md:hidden divide-y divide-slate-200">
+          ${mobileCards}
+        </div>
+        <!-- Desktop View: Table -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full min-w-[800px] text-sm">
+            <thead class="bg-slate-50 text-slate-600"><tr class="text-start text-xs font-bold">
+              <th scope="col" class="px-4 py-3 text-start">رقم الطلب</th>
+              <th scope="col" class="px-4 py-3 text-start">الطلب</th>
+              <th scope="col" class="px-4 py-3 text-start">الكمية</th>
+              <th scope="col" class="px-4 py-3 text-start">سعر القطعة وقت الطلب</th>
+              <th scope="col" class="px-4 py-3 text-start">التاجر</th>
+              <th scope="col" class="px-4 py-3 text-start">تاريخ ووقت الطلب</th>
+              <th scope="col" class="px-4 py-3 text-start">حالة الطلب</th>
+            </tr></thead>
+            <tbody class="divide-y divide-slate-200">${rows}</tbody>
+          </table>
+        </div>`;
     }
 
     window.addEventListener("seller-language-changed", () => {

@@ -1,4 +1,5 @@
 import { filterParts } from '/parts-search.js';
+import { generateOrderNumber, getOrderNumber } from '/order-number.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import {
   getFirestore,
@@ -679,7 +680,9 @@ export async function createOrderRequest(listing, orderDetails) {
       throw new Error('أدخل كمية صحيحة لا تقل عن قطعة واحدة.');
     }
 
+    const orderNumber = generateOrderNumber(currentListing.sellerId);
     const order = {
+      orderNumber,
       listingId: currentListing.id,
       partName: currentListing.partName,
       partNumber: currentListing.partNumber || '',
@@ -922,3 +925,5 @@ export async function deleteListing(listingId) {
     throw error;
   }
 }
+
+export { generateOrderNumber, getOrderNumber };

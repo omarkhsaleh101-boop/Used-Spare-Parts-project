@@ -27,6 +27,7 @@ test('application routes serve the canonical pages and shared assets', async t =
     '/seller_product_creation': 'seller_product_creation/code.html',
     '/seller_product_import': 'seller_product_import/code.html',
     '/order-date.js': 'order-date.js',
+    '/order-number.js': 'order-number.js',
     '/order-pagination.js': 'order-pagination.js',
     '/parts-search.js': 'parts-search.js',
     '/parts-search-ui.js': 'parts-search-ui.js',
