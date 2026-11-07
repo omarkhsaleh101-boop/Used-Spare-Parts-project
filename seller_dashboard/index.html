@@ -2,6 +2,21 @@
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
 <title>لوحة التاجر ومخزن القطع | سوق الأصلي</title>
+<meta name="theme-color" content="#111827">
+<meta name="description" content="لوحة التاجر لإدارة الطلبات والمخزون في سوق الأصلي">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="سوق الأصلي">
+<script>
+  if (location.hash === '#seller-inventory') {
+    location.replace('/seller_dashboard?view=products');
+  }
+  document.documentElement.dataset.sellerPage = location.pathname.replace(/\/$/, '') === '/seller_products'
+    || new URLSearchParams(location.search).get('view') === 'products' ? 'products' : 'orders';
+</script>
+<link rel="manifest" href="/seller-app.webmanifest">
+<link rel="icon" href="/seller-app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/seller-app-icon.png">
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <!-- Google Fonts: Cairo & Tajawal -->
@@ -29,6 +44,22 @@
       background-color: #cbd5e1;
       border-radius: 4px;
     }
+    .inventory-inline-control-cell {
+      vertical-align: top;
+    }
+    html[data-seller-page="orders"] .seller-products-section,
+    html[data-seller-page="products"] #seller-orders {
+      display: none;
+    }
+    @media (max-width: 1023px) {
+      #seller-dashboard-main {
+        padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+      }
+      #seller-orders,
+      #seller-inventory {
+        scroll-margin-top: 6rem;
+      }
+    }
   </style>
 </head>
 <body class="bg-surface text-on-surface antialiased font-body-md text-body-md min-h-screen flex flex-row" data-mode="connect">
@@ -39,65 +70,26 @@
 <div class="flex flex-col p-4 gap-6 overflow-y-auto">
 <!-- Brand & Merchant Identity -->
 <div class="flex items-center gap-3 pb-4 border-b border-outline-variant">
-<a href="/" class="w-12 h-12 rounded-lg bg-primary-container text-white flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 border border-outline-variant hover:opacity-90">
-  ف
+<a href="/seller_account" aria-label="بيانات المتجر" class="w-12 h-12 rounded-lg bg-primary-container text-white flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 border border-outline-variant hover:opacity-90">
+<span class="material-symbols-outlined">storefront</span>
 </a>
 <div class="flex flex-col min-w-0">
-<a href="/" class="font-headline-sm text-headline-sm font-bold text-on-surface truncate hover:text-secondary">مركز الفرسان للاستيراد</a>
-<span class="font-body-sm text-body-sm text-on-surface-variant truncate">الحرفيين - بلوك 9 | تاجر معتمد</span>
+<a id="seller-store-name" href="/seller_account" class="font-headline-sm text-headline-sm font-bold text-on-surface truncate hover:text-secondary">بيانات المتجر</a>
+<span id="seller-store-address" data-preserve-language class="font-body-sm text-body-sm text-on-surface-variant truncate"></span>
+<span id="seller-profile-error" role="alert" class="hidden text-xs text-error">تعذر تحميل بيانات المتجر</span>
 </div>
 </div>
-<!-- Quick Inventory CTA with Dropdown -->
-<div class="relative w-full" id="sidebar-add-container">
-<button onclick="const menu = document.getElementById('sidebar-dropdown-menu'); menu.classList.toggle('hidden');" class="w-full bg-primary-container text-white hover:bg-surface-dark font-label-lg text-label-lg py-3 px-4 rounded-lg flex items-center justify-between gap-2 transition-all duration-150 active:scale-95 shadow-sm cursor-pointer">
-<span class="flex items-center gap-2"><span class="material-symbols-outlined text-[20px]">add_circle</span><span>إضافة قطعة جديدة</span></span>
-<span class="material-symbols-outlined text-[18px]">expand_more</span>
-</button>
-<div id="sidebar-dropdown-menu" class="hidden absolute top-full right-0 mt-2 w-full rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
-<a href="/seller_product_creation" class="flex items-start gap-2.5 p-3 hover:bg-surface-container-low transition-colors">
-<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">add_box</span></div>
-<div class="flex flex-col min-w-0"><span class="font-bold text-on-surface text-xs">إضافة قطعة فردية</span><span class="text-[10px] text-on-surface-variant mt-0.5">تسجيل قطعة واحدة بالتفاصيل</span></div>
-</a>
-<a href="/seller_product_import" class="flex items-start gap-2.5 p-3 hover:bg-surface-container-low transition-colors">
-<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">upload_file</span></div>
-<div class="flex flex-col min-w-0"><span class="font-bold text-on-surface text-xs">إضافة وتحديث جماعي</span><span class="text-[10px] text-on-surface-variant mt-0.5">رفع شيت إكسل للمخزن</span></div>
-</a>
-</div>
-</div>
-
 <!-- Primary Navigation Links -->
 <nav aria-label="قائمة لوحة التحكم" class="flex flex-col gap-1.5">
-<!-- Tab 1: لوحة التاجر (Active State as mapped to Seller Dashboard) -->
-<a class="flex items-center gap-3 px-4 py-3 bg-secondary-container text-on-secondary-container font-bold rounded-lg transition-transform duration-150 active:scale-95" href="/seller_dashboard">
-<span class="material-symbols-outlined" style="font-variation-settings: &quot;FILL&quot; 1;">dashboard</span>
-<span class="font-label-md text-label-md">لوحة التاجر</span>
-</a>
-<!-- Tab 2: مخزن القطع -->
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_product_import">
-<span class="material-symbols-outlined">inventory_2</span>
-<span class="font-label-md text-label-md">استيراد وتحديث المخزن</span>
-<span id="sidebar-inventory-count" class="mr-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-bold">0</span>
-</a>
-<!-- Tab 3: طلبات التسعير -->
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/listing_page">
-<span class="material-symbols-outlined">request_quote</span>
-<span class="font-label-md text-label-md">تصفح السوق</span>
-<span class="mr-auto px-2 py-0.5 bg-secondary text-on-secondary rounded-full text-xs font-bold">18</span>
-</a>
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="#seller-orders">
+<a data-seller-nav="orders" class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_dashboard">
 <span class="material-symbols-outlined">shopping_bag</span>
 <span class="font-label-md text-label-md">طلبات الشراء</span>
 <span id="orders-pending-count" class="mr-auto px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">0</span>
 </a>
-<!-- Tab 4: تقييمات وضمانات -->
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/#warranty-section">
-<span class="material-symbols-outlined">verified</span>
-<span class="font-label-md text-label-md">تقييمات وضمانات</span>
-</a>
-<!-- Tab 5: الرئيسية -->
-<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/">
-<span class="material-symbols-outlined">home</span>
-<span class="font-label-md text-label-md">الرئيسية</span>
+<a data-seller-nav="products" class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_dashboard?view=products">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-label-md text-label-md">المنتجات</span>
+<span id="sidebar-inventory-count" class="mr-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-bold">0</span>
 </a>
 </nav>
 </div>
@@ -107,10 +99,10 @@
 <span class="material-symbols-outlined text-[20px]">support_agent</span>
 <span class="font-label-md text-label-md">مركز المساعدة والدعم</span>
 </a>
-<a class="flex items-center gap-3 px-4 py-2.5 text-error hover:bg-error-container hover:text-on-error-container rounded-lg transition-colors duration-150" href="/login">
+<button id="seller-sign-out" type="button" class="flex items-center gap-3 px-4 py-2.5 text-error hover:bg-error-container hover:text-on-error-container rounded-lg transition-colors duration-150">
 <span class="material-symbols-outlined text-[20px]">logout</span>
 <span class="font-label-md text-label-md font-bold">تسجيل الخروج</span>
-</a>
+</button>
 </div>
 </aside>
 <button id="mobile-nav-backdrop" type="button" aria-label="إغلاق القائمة" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></button>
@@ -129,23 +121,14 @@
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-2">
 <h1 class="font-headline-sm text-headline-sm font-bold text-on-surface">
-                مرحباً بك يا حاج مصطفى
+<span>مرحباً بك</span><span id="seller-welcome-name" data-preserve-language></span>
               </h1>
-<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-800 font-label-sm text-label-sm font-bold">
-<span class="material-symbols-outlined text-[15px] text-amber-500" style="font-variation-settings: &quot;FILL&quot; 1;">star</span>
-                4.9 تاجر ذهبي معتمد
-              </span>
 </div>
 <p class="font-body-sm text-body-sm text-on-surface-variant hidden sm:block">سوق الأصلي - سوق قطع الغيار المستوردة والاستيراد الأول في مصر</p>
 </div>
 </div>
 <!-- Global Header Actions -->
 <div class="flex flex-wrap items-center justify-end gap-2.5 mr-auto">
-<!-- WhatsApp Quick Link -->
-<a class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="https://wa.me/" target="_blank">
-<span class="material-symbols-outlined text-green-600 text-[20px]">chat</span>
-<span class="">واتساب المبيعات</span>
-</a>
 <!-- Store Link -->
 <a class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="/">
 <span class="material-symbols-outlined text-[20px]">storefront</span>
@@ -185,96 +168,19 @@
 </div>
 
 <!-- Notification Bell -->
-<button aria-label="الإشعارات" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low">
+<button id="seller-order-notifications" aria-label="تفعيل إشعارات الطلبات" title="تفعيل إشعارات الطلبات" type="button" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low">
 <span class="material-symbols-outlined">notifications</span>
-<span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-secondary rounded-full ring-2 ring-white"></span>
+<span id="seller-notifications-badge" class="hidden absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-[10px] font-bold text-white flex items-center justify-center">0</span>
+</button>
+<button id="install-seller-app" type="button" class="hidden items-center gap-1.5 px-3 py-2 rounded-lg bg-primary-container text-white font-bold text-xs hover:bg-surface-dark" aria-label="تثبيت تطبيق التاجر">
+<span class="material-symbols-outlined text-[18px]">install_mobile</span>
+<span>تثبيت التطبيق</span>
 </button>
 </div>
 </div>
 </header>
 <!-- CONTENT BODY CONTAINER -->
-<main class="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
-<!-- ======================================================== -->
-<!-- SECTION 1: KEY PERFORMANCE INDICATORS (KPIs)             -->
-<!-- ======================================================== -->
-<section aria-label="مؤشرات الأداء السريعة" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-<!-- KPI 1: Active Inventory -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-label-md text-label-md text-on-surface-variant block">القطع المعروضة بالمخزن</span>
-<div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-on-surface font-extrabold" id="kpi-total-parts">--</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">قطعة مسجلة</span>
-</div>
-</div>
-<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary-container">
-<span class="material-symbols-outlined text-[22px]">inventory_2</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-tertiary-container font-bold">
-<span class="material-symbols-outlined text-[16px] text-emerald-600">verified</span>
-<span>إجمالي الوحدات بالمخزون: <span id="kpi-total-units">--</span></span>
-</div>
-</div>
-<!-- KPI 2: Pending Approval Listings -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-label-md text-label-md text-amber-700 block font-bold">قطع قيد المراجعة (Pending)</span>
-<div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-amber-600 font-extrabold" id="kpi-pending-parts">0</span>
-<span class="font-label-sm text-label-sm text-amber-700 font-bold">تتطلب اعتمادك</span>
-</div>
-</div>
-<div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center text-amber-700">
-<span class="material-symbols-outlined text-[22px]">pending_actions</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-amber-800">
-<span class="material-symbols-outlined text-[16px]">info</span>
-<span>واردة من الاستيراد الجماعي أو الفردي</span>
-</div>
-</div>
-<!-- KPI 3: Monthly Sales -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-label-md text-label-md text-on-surface-variant block">مبيعات هذا الشهر</span>
-<div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-on-surface font-extrabold">185,000</span>
-<span class="font-label-sm text-label-sm text-on-surface font-bold">ج.م</span>
-</div>
-</div>
-<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-on-surface">
-<span class="material-symbols-outlined text-[22px]">payments</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-surface font-medium">
-<span class="material-symbols-outlined text-[16px] text-green-600">trending_up</span>
-<span class="">34 قطعة تم تسليمها بنجاح</span>
-</div>
-</div>
-<!-- KPI 4: Guarantee & Warranty Reliability -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4.5 flex flex-col justify-between shadow-sm relative overflow-hidden">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-label-md text-label-md text-on-surface-variant block">الالتزام بضمان التجربة</span>
-<div class="flex items-baseline gap-2 mt-1">
-<span class="font-currency-display text-currency-display text-green-700 font-extrabold">99.4%</span>
-<span class="font-label-sm text-label-sm text-green-700 font-bold">أعلى فئة</span>
-</div>
-</div>
-<div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-700">
-<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &quot;FILL&quot; 1;">verified_user</span>
-</div>
-</div>
-<div class="mt-3 pt-3 border-t border-outline-variant/60 flex items-center gap-1.5 text-xs text-on-surface-variant">
-<span class="material-symbols-outlined text-[16px] text-green-600">verified</span>
-<span class="">شروط ضمان التجربة 14 يوم سارية</span>
-</div>
-</div>
-</section>
+<main id="seller-dashboard-main" class="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
 <section id="seller-orders" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
   <div class="p-4 md:p-5 border-b border-outline-variant flex items-center justify-between gap-3">
     <div>
@@ -285,6 +191,13 @@
   </div>
   <div id="seller-orders-list">
     <p class="p-8 text-center text-sm text-on-surface-variant">جارٍ تحميل الطلبات...</p>
+  </div>
+  <div id="orders-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant p-4 text-sm">
+    <span id="orders-page-summary" aria-live="polite"></span>
+    <div class="flex items-center gap-2">
+      <button id="orders-previous" type="button" class="rounded-lg border border-outline-variant px-3 py-2 font-bold disabled:opacity-40">السابق</button>
+      <button id="orders-next" type="button" class="rounded-lg border border-outline-variant px-3 py-2 font-bold disabled:opacity-40">التالي</button>
+    </div>
   </div>
 </section>
 <dialog id="seller-order-confirmation" class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="seller-order-confirmation-title">
@@ -303,7 +216,7 @@
 <!-- ======================================================== -->
 <!-- SECTION 3: INVENTORY CONTROLS & SMART BULK ACTIONS       -->
 <!-- ======================================================== -->
-<section class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+<section id="seller-inventory" class="seller-products-section bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
 <!-- Controls & Filter Toolbar -->
 <div class="p-4 md:p-5 border-b border-outline-variant flex flex-col gap-4">
 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -312,22 +225,6 @@
                 مخزن القطع وإدارة التسعير السريع
               </h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">قم بتحديث الأسعار فورياً، تبديل حالة التوفر، أو نشر القطع على سوق الأصلي</p>
-</div>
-<!-- Global Action Bar on Selected Items -->
-<div class="flex flex-wrap items-center gap-2">
-<span class="font-label-sm text-label-sm text-on-surface-variant">تم تحديد (<span class="font-bold text-on-surface" id="selected-count">0</span>):</span>
-<button class="px-3 py-1.5 rounded border border-outline-variant text-xs font-bold hover:bg-surface-container-low flex items-center gap-1" title="تطبيق خصم مباشر 5%">
-<span class="material-symbols-outlined text-[16px] text-secondary">percent</span>
-<span class="">خصم 5% لسرعة البيع</span>
-</button>
-<button class="px-3 py-1.5 rounded border border-outline-variant text-xs font-bold hover:bg-surface-container-low flex items-center gap-1" title="تغيير الحالة إلى محجوز">
-<span class="material-symbols-outlined text-[16px] text-amber-600">lock_clock</span>
-<span class="">تحويل لمحجوز</span>
-</button>
-<button class="px-3 py-1.5 rounded border border-outline-variant text-xs font-bold hover:bg-surface-container-low flex items-center gap-1" title="تجديد ضمان التجربة">
-<span class="material-symbols-outlined text-[16px] text-green-600">verified</span>
-<span class="">تجديد 14 يوم ضمان</span>
-</button>
 </div>
 </div>
 <!-- Search and Dynamic Filters -->
@@ -383,16 +280,6 @@
         <span class="material-symbols-outlined text-[18px]">file_download</span>
       </button>
     </div>
-
-<!-- Notification Bell -->
-<button id="seller-order-notifications" aria-label="تفعيل إشعارات الطلبات" title="تفعيل إشعارات الطلبات" type="button" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low">
-<span class="material-symbols-outlined">notifications</span>
-<span id="seller-notifications-badge" class="hidden absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-[10px] font-bold text-white flex items-center justify-center">0</span>
-</button>
-<button id="install-seller-app" type="button" class="hidden items-center gap-1.5 px-3 py-2 rounded-lg bg-primary-container text-white font-bold text-xs hover:bg-surface-dark" aria-label="تثبيت تطبيق التاجر">
-<span class="material-symbols-outlined text-[18px]">install_mobile</span>
-<span>تثبيت التطبيق</span>
-</button>
   </div>
 </div>
 </div>
@@ -404,10 +291,10 @@
 <thead>
 <tr class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant font-label-md text-label-md">
 <th class="p-3.5 w-10 text-center">
-<input class="rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" id="select-all" type="checkbox">
+  <input type="checkbox" id="select-all-listings" class="rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer" title="تحديد كل القطع">
 </th>
 <th class="p-3.5">القطعة وتوافق السيارة</th>
-<th class="p-3.5">الكود والمصدر والضمان</th>
+<th class="p-3.5">الكود والضمان</th>
 <th class="p-3.5 w-44">السعر للزبون (تعديل سريع)</th>
 <th class="p-3.5 w-36">الكمية بالمخزون</th>
 <th class="p-3.5">حالة المراجعة والاعتماد</th>
@@ -417,7 +304,7 @@
 </thead>
 <tbody id="inventory-table-body" class="divide-y divide-outline-variant text-sm">
   <tr>
-    <td colspan="8" class="p-8 text-center text-on-surface-variant">
+    <td colspan="7" class="p-8 text-center text-on-surface-variant">
       <div class="flex flex-col items-center justify-center gap-3">
         <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
         <span class="font-bold text-sm">جاري تحميل قائمة المخزن والقطع من قاعدة بيانات Firebase...</span>
@@ -431,28 +318,6 @@
 <div class="p-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3 bg-surface-container-low text-xs text-on-surface-variant">
 <span>إجمالي <strong id="inventory-summary-count">0</strong> صنفًا</span>
 <span>إجمالي الكمية المتبقية: <strong id="inventory-summary-units">0</strong> وحدة</span>
-</div>
-</section>
-<!-- ======================================================== -->
-<!-- SECTION 4: SELLER TRUST & YARD COMPLIANCE BADGE          -->
-<!-- ======================================================== -->
-<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-<div class="flex items-center gap-4">
-<div class="w-14 h-14 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
-<span class="material-symbols-outlined text-[32px]" style="font-variation-settings: &quot;FILL&quot; 1;">workspace_premium</span>
-</div>
-<div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">وثيقة تاجر الحرفيين المعتمد رقم #EG-HRF-902</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-              جميع مبيعاتك مشمولة ضمن بوليصة حماية المشتري وإرجاع القطع خلال 14 يوماً مع توثيق كود الفحص الشامل بالفيديو.
-            </p>
-</div>
-</div>
-<div class="flex items-center gap-3 shrink-0">
-<button class="px-4 py-2 border border-outline-variant rounded-lg text-sm font-bold text-on-surface hover:bg-surface-container-low transition-colors">
-            تجديد شهادة الضمان السنوية
-          </button>
-<a class="px-4 py-2 bg-primary-container text-white rounded-lg text-sm font-bold hover:bg-surface-dark transition-colors" href="#">تحميل ملصقات الباركود للقطع</a>
 </div>
 </section>
 </main>
@@ -469,7 +334,7 @@
             شروط ضمان التجربة 14 يوم
           </a>
 <a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="/#merchants-section">
-            دليل مناطق الاستيراد (الحرفيين وصقر قريش)
+            دليل مناطق الخدمة في القاهرة الكبرى
           </a>
 <a class="font-label-md text-label-md text-on-surface-variant hover:text-secondary transition-colors duration-150" href="/#warranty-section">
             سياسة فحص القطع والتوافق
@@ -487,18 +352,31 @@
 <!-- Notification Toast Container -->
 <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-<script type="module" src="/seller-app-install.js"></script>
-
+<nav aria-label="التنقل السريع للتاجر" class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-outline-variant bg-white/95 px-2 pt-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom))">
+<a data-seller-nav="orders" href="/seller_dashboard" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-on-surface-variant active:bg-surface-container">
+<span class="material-symbols-outlined">shopping_bag</span>
+<span class="flex items-center gap-1">الطلبات <span id="mobile-orders-pending-count" class="hidden min-w-4 rounded-full bg-amber-100 px-1 text-center text-[10px] text-amber-800">0</span></span>
+</a>
+<a data-seller-nav="products" href="/seller_dashboard?view=products" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-on-surface-variant active:bg-surface-container">
+<span class="material-symbols-outlined">inventory_2</span>
+<span>المنتجات</span>
+</a>
+</nav>
 <!-- Micro-interactions & Firebase Data Wiring Script -->
 <script type="module">
-  import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth } from '/firebase-client.js';
+  import { fetchSellerListings, getSellerProfile, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig } from '/firebase-client.js';
+  import { escapeHtml } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
+  import { exportListingsToCsv } from '/csv-import.js';
+  import { getOrderPage } from '/order-pagination.js';
+  import { signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
 
   let allListings = [];
   let sellerOrders = [];
+  let sellerOrdersLoaded = false;
+  let ordersPage = 1;
   let unsubscribeSellerOrders = null;
-  let hasReceivedInitialOrders = false;
   let currentStatusFilter = 'all';
   function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container');
@@ -510,7 +388,7 @@
     }`;
     toast.innerHTML = `
       <span class="material-symbols-outlined text-lg">${isSuccess ? 'check_circle' : 'error'}</span>
-      <span>${message}</span>
+      <span>${escapeHtml(message)}</span>
     `;
     container.appendChild(toast);
     requestAnimationFrame(() => {
@@ -522,23 +400,54 @@
     }, 3500);
   }
 
-  async function loadInventory() {
+  async function loadSellerIdentity(seller) {
+    const welcomeName = document.getElementById('seller-welcome-name');
+    const storeName = document.getElementById('seller-store-name');
+    welcomeName.textContent = seller.displayName ? ` ${seller.displayName}` : '';
+    if (seller.isAnonymous) return;
     try {
-      const seller = await ensureSellerAuth();
-      document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
+      const profile = await getSellerProfile(seller.uid);
+      const name = profile?.sellerName?.trim() || seller.displayName || '';
+      welcomeName.textContent = name ? ` ${name}` : '';
+      if (profile?.storeName?.trim()) {
+        storeName.setAttribute('data-preserve-language', '');
+        storeName.textContent = profile.storeName.trim();
+      }
+      document.getElementById('seller-store-address').textContent = profile?.address?.trim() || '';
+    } catch (err) {
+      console.error('Failed to load seller profile:', err);
+      document.getElementById('seller-profile-error').classList.remove('hidden');
+    }
+  }
+
+  async function loadInventory() {
+    let seller;
+    try {
+      seller = await ensureSellerAuth();
+    } catch (err) {
+      console.error('Failed to authenticate seller:', err);
+      const message = `تعذر تسجيل الدخول إلى Firebase: ${err.message || ''}`;
+      document.getElementById('seller-orders-list').innerHTML = `<p class="p-6 text-center text-sm text-error">${escapeHtml(message)}</p>`;
+      document.getElementById('inventory-table-body').innerHTML = `<tr><td colspan="7" class="p-8 text-center text-error">${escapeHtml(message)}</td></tr>`;
+      showToast(message, 'error');
+      return;
+    }
+    document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
+    loadOrders(seller.uid);
+    loadSellerIdentity(seller);
+    try {
       allListings = await fetchSellerListings(seller.uid, false);
       updateKPIs();
       renderTable();
-      await loadOrders(seller.uid);
     } catch (err) {
       console.error('Failed to load listings:', err);
       const tbody = document.getElementById('inventory-table-body');
       if (tbody) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="8" class="p-8 text-center text-error">
+            <td colspan="7" class="p-8 text-center text-error">
               <p class="font-bold">تعذر تحميل بيانات المخزن من Firebase</p>
-              <p class="text-xs text-on-surface-variant mt-1">${err.message || ''}</p>
+              <p class="text-xs text-on-surface-variant mt-1">${escapeHtml(err.message || '')}</p>
               <button onclick="window.location.reload()" class="mt-3 px-4 py-1.5 bg-primary text-white rounded text-xs font-bold">إعادة المحاولة</button>
             </td>
           </tr>
@@ -553,13 +462,6 @@
     const pendingCount = allListings.filter(i => (i.status || '').toLowerCase() === 'pending').length;
     const approvedCount = allListings.filter(i => (i.status || '').toLowerCase() === 'approved' && i.isAvailable !== false && Number(i.quantity ?? 1) - Number(i.reservedQuantity || 0) > 0).length;
     const unavailableCount = allListings.filter(i => i.isAvailable === false || Number(i.quantity ?? 1) - Number(i.reservedQuantity || 0) <= 0).length;
-
-    const totalEl = document.getElementById('kpi-total-parts');
-    const totalUnitsEl = document.getElementById('kpi-total-units');
-    const pendingEl = document.getElementById('kpi-pending-parts');
-    if (totalEl) totalEl.textContent = totalCount;
-    if (totalUnitsEl) totalUnitsEl.textContent = totalUnits;
-    if (pendingEl) pendingEl.textContent = pendingCount;
 
     const tabAll = document.getElementById('tab-count-all');
     const tabPending = document.getElementById('tab-count-pending');
@@ -577,64 +479,107 @@
     if (sidebarInventoryCount) sidebarInventoryCount.textContent = totalCount;
   }
 
-  async function loadOrders(sellerId) {
+  function loadOrders(sellerId) {
     unsubscribeSellerOrders?.();
-    unsubscribeSellerOrders = subscribeSellerOrders(sellerId, orders => {
-      const previousOrderIds = new Set((sellerOrders || []).map(o => o.id));
-      sellerOrders = orders;
-      renderOrders();
-
-      // In-app visual notification (Toast & Badge) when new pending order arrives while viewing the dashboard
-      const pendingOrders = orders.filter(o => o.status === 'pending');
-      const badge = document.getElementById('seller-notifications-badge');
-      if (badge) {
-        if (pendingOrders.length > 0) {
-          badge.textContent = pendingOrders.length > 99 ? '99+' : String(pendingOrders.length);
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
-      }
-
-      if (hasReceivedInitialOrders) {
-        const newPending = orders.filter(o => o.status === 'pending' && !previousOrderIds.has(o.id));
-        if (newPending.length > 0) {
-          const first = newPending[0];
-          const msg = newPending.length === 1
-            ? `🔔 طلب شراء جديد: ${first.partName || 'قطعة غيار'} (${first.quantity || 1} قطعة) من ${first.buyerName || 'المشتري'}`
-            : `🔔 لديك ${newPending.length} طلبات شراء جديدة بانتظار ردك`;
-          showToast(msg, 'success');
-        }
-      }
-
-      window.dispatchEvent(new CustomEvent('seller-orders-updated', {
-        detail: { orders, initial: !hasReceivedInitialOrders }
-      }));
-      hasReceivedInitialOrders = true;
-    }, err => {
+    let hasReceivedInitialOrders = false;
+    const handleOrdersError = err => {
       console.error('Failed to load seller orders:', err);
+      sellerOrdersLoaded = false;
+      document.getElementById('orders-pagination').classList.add('hidden');
       const container = document.getElementById('seller-orders-list');
       const errorText = err.code === 'permission-denied'
-        ? 'رفضت قواعد Firestore قراءة الطلبات. انشر firestore.rules على قاعدة ai-studio-usedspareparts-2f1a04b3-3bb1-4583-a0ef-80c33ee6c429 في مشروع primal-reserve-g3rp2.'
+        ? `رفضت قواعد Firestore قراءة الطلبات. تحقق من نشر قواعد Firestore على قاعدة "${firebaseConfig.firestoreDatabaseId}" في المشروع ${firebaseConfig.projectId}.`
         : (err.message || 'خطأ غير معروف');
       if (container) container.innerHTML = `<p class="p-6 text-center text-sm text-error">تعذر تحميل الطلبات: ${escapeHtml(errorText)}</p>`;
-    });
+    };
+    try {
+      unsubscribeSellerOrders = subscribeSellerOrders(sellerId, orders => {
+        const previousOrderIds = new Set((sellerOrders || []).map(o => o.id));
+        sellerOrders = orders;
+        sellerOrdersLoaded = true;
+        renderOrders();
+
+        // In-app visual notification (Toast & Badge) when new pending order arrives while viewing the dashboard
+        const pendingOrders = orders.filter(o => o.status === 'pending');
+        const badge = document.getElementById('seller-notifications-badge');
+        if (badge) {
+          if (pendingOrders.length > 0) {
+            badge.textContent = pendingOrders.length > 99 ? '99+' : String(pendingOrders.length);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+
+        if (hasReceivedInitialOrders) {
+          const newPending = orders.filter(o => o.status === 'pending' && !previousOrderIds.has(o.id));
+          if (newPending.length > 0) {
+            const first = newPending[0];
+            const msg = newPending.length === 1
+              ? `🔔 طلب شراء جديد: ${first.partName || 'قطعة غيار'} (${first.quantity || 1} قطعة) من ${first.buyerName || 'المشتري'}`
+              : `🔔 لديك ${newPending.length} طلبات شراء جديدة بانتظار ردك`;
+            showToast(msg, 'success');
+          }
+        }
+
+        window.dispatchEvent(new CustomEvent('seller-orders-updated', {
+          detail: { orders, initial: !hasReceivedInitialOrders }
+        }));
+        hasReceivedInitialOrders = true;
+      }, handleOrdersError);
+    } catch (err) {
+      handleOrdersError(err);
+    }
   }
 
   window.addEventListener('pagehide', () => unsubscribeSellerOrders?.(), { once: true });
+  window.addEventListener('seller-language-changed', () => {
+    if (sellerOrdersLoaded) renderOrders();
+  });
 
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, char => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[char]);
-  }
+  document.getElementById('seller-sign-out')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await signOut(auth);
+      location.href = '/login';
+    } catch (err) {
+      console.error('Seller sign-out failed:', err);
+      const message = document.documentElement.lang === 'en' ? 'Could not sign out' : 'تعذر تسجيل الخروج';
+      showToast(`${message}: ${err.message || ''}`, 'error');
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('orders-previous').addEventListener('click', () => {
+    ordersPage -= 1;
+    renderOrders();
+  });
+  document.getElementById('orders-next').addEventListener('click', () => {
+    ordersPage += 1;
+    renderOrders();
+  });
 
   function renderOrders() {
     const container = document.getElementById('seller-orders-list');
     if (!container) return;
     const pendingCount = sellerOrders.filter(order => order.status === 'pending').length;
     document.getElementById('orders-pending-count').textContent = pendingCount;
+    const mobilePendingCount = document.getElementById('mobile-orders-pending-count');
+    if (mobilePendingCount) {
+      mobilePendingCount.textContent = pendingCount;
+      mobilePendingCount.classList.toggle('hidden', pendingCount === 0);
+    }
     document.getElementById('orders-total-count').textContent = `${sellerOrders.length} طلب`;
+    const pagination = document.getElementById('orders-pagination');
+    const page = getOrderPage(sellerOrders.length, ordersPage);
+    ordersPage = page.page;
+    pagination.classList.toggle('hidden', page.pageCount <= 1);
+    document.getElementById('orders-previous').disabled = page.page === 1;
+    document.getElementById('orders-next').disabled = page.page === page.pageCount;
+    document.getElementById('orders-page-summary').textContent = document.documentElement.lang === 'en'
+      ? `Page ${page.page} of ${page.pageCount} · Orders ${page.start + 1}–${page.end} of ${sellerOrders.length}`
+      : `الصفحة ${page.page} من ${page.pageCount} · الطلبات ${page.start + 1}–${page.end} من ${sellerOrders.length}`;
     if (sellerOrders.length === 0) {
       container.innerHTML = '<p class="p-8 text-center text-sm text-on-surface-variant">لا توجد طلبات شراء حتى الآن.</p>';
       return;
@@ -658,7 +603,9 @@
       completed: 'task_alt'
     };
 
-    const mobileCards = sellerOrders.map(order => {
+    const currentOrders = sellerOrders.slice(page.start, page.end);
+
+    const mobileCards = currentOrders.map(order => {
       const orderNumber = getOrderNumber(order);
       const status = statusLabels[order.status] || escapeHtml(order.status);
       const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
@@ -748,7 +695,7 @@
       </article>`;
     }).join('');
 
-    const rows = sellerOrders.map(order => {
+    const desktopRows = currentOrders.map(order => {
       const orderNumber = getOrderNumber(order);
       const status = statusLabels[order.status] || escapeHtml(order.status);
       const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
@@ -764,10 +711,10 @@
           ? `<div class="flex flex-col items-start gap-1"><span class="text-xs text-on-surface-variant">ألغِ الطلب لإرجاع الكمية المحجوزة، أو أكّد التسليم بعد تسليم القطعة.</span><div class="flex flex-wrap gap-2"><button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">إلغاء الطلب وإرجاع المخزون</button><button data-order-action="delivered" data-id="${escapeHtml(order.id)}" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">تأكيد التسليم</button></div></div>`
           : '';
       return `<tr class="align-middle">
-        <td class="whitespace-nowrap px-4 py-4 font-mono font-bold text-xs" dir="ltr"><span class="rounded bg-surface-container px-2.5 py-1 text-on-surface">${escapeHtml(orderNumber)}</span></td>
-        <td class="min-w-64 px-4 py-4"><a class="font-bold text-blue-700 hover:underline" href="${listingHref}">${escapeHtml(order.partName)}</a>${vehicle ? `<span class="mt-1 block text-xs text-on-surface-variant">${escapeHtml(vehicle)}</span>` : ''}</td>
+        <td class="whitespace-nowrap px-4 py-4 font-mono font-bold text-xs" dir="ltr"><span class="inline-block rounded-md bg-surface-container px-2.5 py-1 text-on-surface">${escapeHtml(orderNumber)}</span></td>
+        <td class="min-w-64 px-4 py-4"><a data-preserve-language class="font-bold text-blue-700 hover:underline" href="${listingHref}">${escapeHtml(order.partName)}</a>${vehicle ? `<span data-preserve-language class="mt-1 block text-xs text-on-surface-variant">${escapeHtml(vehicle)}</span>` : ''}</td>
         <td class="whitespace-nowrap px-4 py-4"><strong>${escapeHtml(order.quantity)} قطعة</strong></td>
-        <td class="min-w-44 px-4 py-4"><div class="flex flex-col items-center text-center"><strong>${escapeHtml(order.buyerName)}</strong>${buyerPhone ? `<div class="mt-1 flex items-center justify-center gap-1" dir="rtl">${canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span></a>` : ''}<span class="font-normal" dir="ltr">${escapeHtml(buyerPhone)}</span></div>` : ''}</div></td>
+        <td class="min-w-44 px-4 py-4"><div class="flex flex-col items-center text-center"><strong data-preserve-language>${escapeHtml(order.buyerName)}</strong>${buyerPhone ? `<div class="mt-1 flex items-center justify-center gap-1" dir="rtl">${canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span></a>` : ''}<span class="font-normal" dir="ltr">${escapeHtml(buyerPhone)}</span></div>` : ''}</div></td>
         <td class="whitespace-nowrap px-4 py-4"><span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span></td>
         <td class="whitespace-nowrap px-4 py-4 text-center"><span class="inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusStyle}">${status}</span></td>
         <td class="min-w-64 px-4 py-4"><div class="flex flex-wrap items-center gap-2">${actions || '<span class="text-xs text-on-surface-variant">—</span>'}</div></td>
@@ -790,7 +737,7 @@
             <th scope="col" class="px-4 py-3 text-center">حالة الطلب</th>
             <th scope="col" class="px-4 py-3">تأكيد</th>
           </tr></thead>
-          <tbody class="divide-y divide-outline-variant">${rows}</tbody>
+          <tbody class="divide-y divide-outline-variant">${desktopRows}</tbody>
         </table>
       </div>`;
   }
@@ -836,7 +783,7 @@
             <div class="flex flex-col items-center justify-center gap-2">
               <span class="material-symbols-outlined text-4xl text-outline">inventory_2</span>
               <p class="font-bold text-on-surface">لا توجد قطع تطابق معايير البحث أو التصفية الحالية</p>
-              <p class="text-xs">جرّب تغيير حالة الفلتر أو استيراد ملف CSV جديد للمخزن</p>
+              <p class="text-xs">جرّب تغيير حالة الفلتر أو إضافة قطعة جديدة للمخزن</p>
             </div>
           </td>
         </tr>
@@ -853,47 +800,52 @@
       const photo = (item.photoUrls && item.photoUrls.length > 0) ? item.photoUrls[0] : defaultImg;
 
       return `
-        <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${item.id}">
+        <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${escapeHtml(item.id)}">
           <td class="p-3.5 text-center">
-            <input class="part-checkbox rounded border-outline text-primary-container focus:ring-0 w-4 h-4 cursor-pointer" type="checkbox" value="${item.id}">
+            <input type="checkbox" class="listing-checkbox rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer" data-id="${escapeHtml(item.id)}" title="تحديد القطعة للتصدير">
           </td>
           <td class="p-3.5">
             <div class="flex items-center gap-3">
-              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${photo}" alt="${item.partName || ''}">
+              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}">
               <div class="flex flex-col min-w-0">
-                <span class="font-bold text-on-surface text-base leading-tight">${item.partName || 'قطع غيار مستوردة'}</span>
+                <span data-preserve-language class="font-bold text-on-surface text-base leading-tight">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-2 mt-1">
-                  <span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-bold">${item.partNumber || 'N/A'}</span>
-                  <span class="text-xs text-on-surface-variant">${item.make || ''} ${item.model || ''} ${item.year || ''}</span>
+                  <span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-bold">${escapeHtml(item.partNumber || 'N/A')}</span>
+                  <span class="text-xs text-on-surface-variant">${escapeHtml(item.make || '')} ${escapeHtml(item.model || '')} ${escapeHtml(item.year || '')}</span>
                 </div>
               </div>
             </div>
           </td>
           <td class="p-3.5">
             <div class="flex flex-col gap-1">
-              <span class="text-xs text-on-surface font-medium">${item.condition || 'استيراد وارد الخارج'}</span>
               <span class="text-xs text-emerald-700 font-bold flex items-center gap-1">
                 <span class="material-symbols-outlined text-[14px]">verified</span>
-                ${item.returnTerms || 'ضمان تجربة 14 يوماً'}
+                ${escapeHtml(item.returnTerms || 'ضمان تجربة 14 يوماً')}
               </span>
             </div>
           </td>
-          <td class="p-3.5">
+          <td class="p-3.5 inventory-inline-control-cell">
             <div class="flex items-center gap-1.5">
               <div class="relative w-28">
-                <input id="price-input-${item.id}" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="${item.price || 0}">
+                <input id="price-input-${escapeHtml(item.id)}" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-left rounded transition-colors" type="number" value="${escapeHtml(item.price || 0)}" disabled>
                 <span class="absolute left-2 top-2 text-[10px] font-bold text-on-surface-variant">ج.م</span>
               </div>
-              <button data-action="save-price" data-id="${item.id}" class="p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
+              <button data-action="edit-price" data-id="${escapeHtml(item.id)}" class="p-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors cursor-pointer" title="تعديل السعر">
+                <span class="material-symbols-outlined text-[18px]">edit</span>
+              </button>
+              <button data-action="save-price" data-id="${escapeHtml(item.id)}" class="hidden p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
                 <span class="material-symbols-outlined text-[18px]">done</span>
               </button>
             </div>
           </td>
-          <td class="p-3.5">
+          <td class="p-3.5 inventory-inline-control-cell">
             <div class="flex flex-col items-center gap-1.5">
               <div class="flex items-center gap-1.5">
-                <input id="quantity-input-${item.id}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-center" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${item.partName || 'القطعة'} بالمخزون">
-                <button data-action="save-quantity" data-id="${item.id}" class="inline-flex items-center justify-center rounded bg-emerald-700 p-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer aspect-square" title="حفظ الكمية الجديدة">
+                <input id="quantity-input-${escapeHtml(item.id)}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-center rounded transition-colors" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون" disabled>
+                <button data-action="edit-quantity" data-id="${escapeHtml(item.id)}" class="inline-flex items-center justify-center rounded bg-surface-container p-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer aspect-square" title="تعديل الكمية">
+                  <span class="material-symbols-outlined text-[18px]">edit</span>
+                </button>
+                <button data-action="save-quantity" data-id="${escapeHtml(item.id)}" class="hidden inline-flex items-center justify-center rounded bg-emerald-700 p-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer aspect-square" title="حفظ الكمية الجديدة">
                   <span class="material-symbols-outlined text-[18px]">save</span>
                 </button>
               </div>
@@ -902,12 +854,12 @@
           </td>
           <td class="p-3.5">
             ${isPending ? `
-              <div class="flex flex-col gap-1.5 items-start">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
                   <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
                   قيد المراجعة
                 </span>
-                <button data-action="approve" data-id="${item.id}" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm transition-transform active:scale-95 cursor-pointer" title="اعتماد ونشر في سوق الزبائن">
+                <button data-action="approve" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm transition-transform active:scale-95 cursor-pointer" title="اعتماد ونشر في سوق الزبائن">
                   <span class="material-symbols-outlined text-[14px]">task_alt</span>
                   اعتماد
                 </button>
@@ -922,7 +874,7 @@
           <td class="p-3.5">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full ${isAvailable ? 'bg-emerald-500' : 'bg-red-500'}"></span>
-              <select data-action="toggle-availability" data-id="${item.id}" class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0 cursor-pointer">
+              <select data-action="toggle-availability" data-id="${escapeHtml(item.id)}" class="text-xs py-1 px-2 border border-outline-variant rounded bg-surface-container-lowest text-on-surface font-medium focus:ring-0 cursor-pointer">
                 <option value="true" ${isAvailable ? 'selected' : ''} ${quantity === 0 ? 'disabled' : ''}>معروض للبيع</option>
                 <option value="false" ${!isAvailable ? 'selected' : ''}>غير متوفر / محجوز</option>
               </select>
@@ -930,10 +882,10 @@
           </td>
           <td class="p-3.5 text-center">
             <div class="flex items-center justify-center gap-1.5">
-              <a href="/product_info_page?id=${item.id}" class="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
+              <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
                 <span class="material-symbols-outlined text-[18px]">visibility</span>
               </a>
-              <button data-action="delete" data-id="${item.id}" class="p-1.5 rounded hover:bg-red-50 text-red-600 transition-colors cursor-pointer" title="حذف القطعة من المخزن">
+              <button data-action="delete" data-id="${escapeHtml(item.id)}" class="p-1.5 rounded hover:bg-red-50 text-red-600 transition-colors cursor-pointer" title="حذف القطعة من المخزن">
                 <span class="material-symbols-outlined text-[18px]">delete</span>
               </button>
             </div>
@@ -975,9 +927,38 @@
         }
       }
 
+      if (action === 'edit-price') {
+        const container = btn.parentElement;
+        const input = container.querySelector('input[type="number"]');
+        if (input) {
+          input.disabled = false;
+          input.classList.remove('bg-transparent', 'border-transparent');
+          input.classList.add('bg-surface-container-lowest', 'border-outline-variant');
+          input.focus();
+          btn.classList.add('hidden');
+          const saveBtn = container.querySelector(`button[data-action="save-price"]`);
+          if (saveBtn) saveBtn.classList.remove('hidden');
+        }
+      }
+
+      if (action === 'edit-quantity') {
+        const container = btn.parentElement;
+        const input = container.querySelector('input[type="number"]');
+        if (input) {
+          input.disabled = false;
+          input.classList.remove('bg-transparent', 'border-transparent');
+          input.classList.add('bg-surface-container-lowest', 'border-outline-variant');
+          input.focus();
+          btn.classList.add('hidden');
+          const saveBtn = container.querySelector(`button[data-action="save-quantity"]`);
+          if (saveBtn) saveBtn.classList.remove('hidden');
+        }
+      }
+
       // 2. Save Quick Price
       if (action === 'save-price') {
-        const input = document.getElementById(`price-input-${id}`);
+        const container = btn.parentElement;
+        const input = container.querySelector('input[type="number"]');
         if (!input) return;
         const newPrice = Number(input.value);
         if (isNaN(newPrice) || newPrice <= 0) {
@@ -991,6 +972,15 @@
           if (item) item.price = newPrice;
           showToast(`تم تحديث سعر القطعة إلى ${newPrice.toLocaleString()} ج.م`);
           btn.disabled = false;
+
+          if (input) {
+            input.disabled = true;
+            input.classList.add('bg-transparent', 'border-transparent');
+            input.classList.remove('bg-surface-container-lowest', 'border-outline-variant');
+          }
+          btn.classList.add('hidden');
+          const editBtn = container.querySelector(`button[data-action="edit-price"]`);
+          if (editBtn) editBtn.classList.remove('hidden');
         } catch (err) {
           console.error(err);
           showToast('فشل حفظ السعر: ' + err.message, 'error');
@@ -999,7 +989,8 @@
       }
 
       if (action === 'save-quantity') {
-        const input = document.getElementById(`quantity-input-${id}`);
+        const container = btn.parentElement;
+        const input = container.querySelector('input[type="number"]');
         const newQuantity = Number(input?.value);
         if (!Number.isInteger(newQuantity) || newQuantity < 0) {
           showToast('أدخل كمية صحيحة (صفر أو أكثر)', 'error');
@@ -1033,7 +1024,7 @@
 
       // 3. Delete Listing
       if (action === 'delete') {
-        if (!confirm('هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟')) return;
+        if (!confirm(window.sellerTranslate?.('هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟') || 'هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟')) return;
         btn.disabled = true;
         try {
           await deleteListing(id);
@@ -1048,6 +1039,50 @@
         }
       }
     });
+
+    // Handle Master Checkbox Change
+    const selectAllBox = document.getElementById('select-all-listings');
+    if (selectAllBox) {
+      selectAllBox.addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        document.querySelectorAll('.listing-checkbox').forEach(cb => {
+          cb.checked = checked;
+        });
+      });
+    }
+
+    // Export Marked Products Button Handler
+    const exportBtn = document.getElementById('export-csv-btn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => {
+        const markedCheckboxes = document.querySelectorAll('.listing-checkbox:checked');
+        let selectedListings = [];
+        if (markedCheckboxes.length > 0) {
+          const markedIds = new Set(Array.from(markedCheckboxes).map(cb => cb.dataset.id));
+          selectedListings = allListings.filter(item => markedIds.has(item.id));
+        } else {
+          // If no products are marked, export all filtered listings
+          selectedListings = getFilteredListings();
+        }
+
+        if (selectedListings.length === 0) {
+          showToast('لا توجد قطع لتصديرها.', 'error');
+          return;
+        }
+
+        const csvContent = exportListingsToCsv(selectedListings);
+        const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `inventory_export_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`تم تصدير ${selectedListings.length} قطعة بنجاح إلى ملف CSV`);
+      });
+    }
 
     // Handle Availability Select Change
     tbody.addEventListener('change', async (e) => {
@@ -1211,17 +1246,6 @@
     });
   });
 
-  // Bulk Checkboxes
-  const selectAll = document.getElementById('select-all');
-  if (selectAll) {
-    selectAll.addEventListener('change', () => {
-      const cbs = document.querySelectorAll('.part-checkbox');
-      cbs.forEach(cb => cb.checked = selectAll.checked);
-      const countEl = document.getElementById('selected-count');
-      if (countEl) countEl.textContent = selectAll.checked ? cbs.length : 0;
-    });
-  }
-
   // Load on start
   loadInventory();
 
@@ -1277,13 +1301,10 @@
     if (dropdownBtn && dropdownMenu && !dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
       dropdownMenu.classList.add('hidden');
     }
-    const sidebarContainer = document.getElementById('sidebar-add-container');
-    const sidebarMenu = document.getElementById('sidebar-dropdown-menu');
-    if (sidebarContainer && sidebarMenu && !sidebarContainer.contains(e.target)) {
-      sidebarMenu.classList.add('hidden');
-    }
   });
 </script>
+<script type="module" src="/seller-app-install.js"></script>
+<script type="module" src="/seller-locale.js"></script>
 
 
 
