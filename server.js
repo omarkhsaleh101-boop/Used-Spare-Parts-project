@@ -50,8 +50,12 @@ app.get(['/seller_product_import', '/seller_product_import/', '/seller/import'],
   res.sendFile(path.join(__dirname, 'seller_product_import', 'code.html'));
 });
 
-app.get(['/product-categories.js'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'product-categories.js'));
+app.get(['/firebase-client.js', '/login/firebase-client.js'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'firebase-client.js'));
+});
+
+app.get(['/seller-locale.js', '/login/seller-locale.js'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'seller-locale.js'));
 });
 
 // Static assets and fallback files
@@ -67,3 +71,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     console.log(`Server running at http://${HOST}:${PORT}`);
   });
 }
+
+export default app;
