@@ -29,22 +29,22 @@ import {
   signInAnonymously
 } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
 
-// Firebase configuration from firebase-applet-config.json
+// Firebase configuration
 export const firebaseConfig = {
-  projectId: "primal-reserve-g3rp2",
-  appId: "1:647188688787:web:c8c98a440169601233c266",
-  apiKey: "AIzaSyCKZ7sNilmebSnpVTrSh8FV8j2gJGAjeEM",
-  authDomain: "primal-reserve-g3rp2.firebaseapp.com",
-  firestoreDatabaseId: "ai-studio-usedspareparts-2f1a04b3-3bb1-4583-a0ef-80c33ee6c429",
-  storageBucket: "primal-reserve-g3rp2.firebasestorage.app",
-  messagingSenderId: "647188688787",
-  measurementId: "",
-  oAuthClientId: "647188688787-i4vlf9lmrrf60dg4bdgip3frmuv04fl1.apps.googleusercontent.com",
-  recaptchaSiteKey: ""
+  apiKey: "AIzaSyAgZpzOFDSP31vfYyUnCf4-g4PAviCNz74",
+  authDomain: "new-proj-b414f.firebaseapp.com",
+  projectId: "new-proj-b414f",
+  storageBucket: "new-proj-b414f.firebasestorage.app",
+  messagingSenderId: "230384133822",
+  appId: "1:230384133822:web:b12cf4eceb547f6dfba0ef",
+  measurementId: "G-DY7XP0VGFC",
+  firestoreDatabaseId: "(default)"
 };
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
+  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+  : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
