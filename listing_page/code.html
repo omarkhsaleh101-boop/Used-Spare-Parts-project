@@ -96,15 +96,15 @@
 <!-- ================= SIDEBAR: CLEAN FILTERS (3 Cols) ================= -->
 <aside class="lg:col-span-3 space-y-4">
 <form data-parts-search action="/listing_page" method="GET" class="bg-surface p-4 rounded-xl border border-outline-variant space-y-3 shadow-sm">
-<div class="flex items-center justify-between"><h2 class="font-bold">تصفية العروض</h2><a href="/listing_page" class="text-xs hover:underline">إعادة ضبط</a></div>
+<div class="flex items-center justify-between"><h2 class="font-bold">تصفية النتائج</h2><a href="/listing_page" class="text-xs hover:underline">مسح الكل</a></div>
 <label class="block text-xs font-bold">ماركة السيارة<select name="make" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل الماركات</option></select></label>
 <label class="block text-xs font-bold">الموديل<select name="model" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل الموديلات</option></select></label>
 <label class="block text-xs font-bold">سنة الصنع<select name="year" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل السنوات</option></select></label>
 <label class="block text-xs font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full rounded-lg border border-outline-variant"><option value="">كل التصنيفات</option></select></label>
-<label class="block text-xs font-bold">نوع القطعة<select name="part" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل القطع</option></select></label>
+<label class="block text-xs font-bold">كل الأنواع<select name="part" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل القطع</option></select></label>
 <input type="hidden" name="q" value="">
 <p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
-<button type="submit" class="w-full rounded-lg bg-primary px-4 py-2 text-white font-bold">تطبيق الفلاتر</button>
+<button type="submit" class="w-full rounded-lg bg-primary px-4 py-2 text-white font-bold">عرض النتائج</button>
 </form>
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (9 Cols) ================= -->
@@ -136,8 +136,6 @@
 <a class="hover:text-secondary transition-colors" href="#">دليل مناطق القاهرة الكبرى</a>
 <a class="hover:text-secondary transition-colors" href="#">انضم كتاجر معتمد</a>
 <a class="text-secondary font-bold flex items-center gap-1 hover:underline" href="#">
-<span class="material-symbols-outlined text-sm">chat</span>
-<span class="">خدمة العملاء</span>
 </a>
 </nav>
 </div>
