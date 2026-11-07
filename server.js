@@ -67,3 +67,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     console.log(`Server running at http://${HOST}:${PORT}`);
   });
 }
+
+export default app;
