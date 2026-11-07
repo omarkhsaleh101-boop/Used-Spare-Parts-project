@@ -827,10 +827,13 @@
           <td class="p-3.5 inventory-inline-control-cell">
             <div class="flex items-center gap-1.5">
               <div class="relative w-28">
-                <input id="price-input-${escapeHtml(item.id)}" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-left" type="number" value="${escapeHtml(item.price || 0)}">
+                <input id="price-input-${escapeHtml(item.id)}" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-left rounded transition-colors" type="number" value="${escapeHtml(item.price || 0)}" disabled>
                 <span class="absolute left-2 top-2 text-[10px] font-bold text-on-surface-variant">ج.م</span>
               </div>
-              <button data-action="save-price" data-id="${escapeHtml(item.id)}" class="p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
+              <button data-action="edit-price" data-id="${escapeHtml(item.id)}" class="p-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors cursor-pointer" title="تعديل السعر">
+                <span class="material-symbols-outlined text-[18px]">edit</span>
+              </button>
+              <button data-action="save-price" data-id="${escapeHtml(item.id)}" class="hidden p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
                 <span class="material-symbols-outlined text-[18px]">done</span>
               </button>
             </div>
@@ -838,8 +841,11 @@
           <td class="p-3.5 inventory-inline-control-cell">
             <div class="flex flex-col items-center gap-1.5">
               <div class="flex items-center gap-1.5">
-                <input id="quantity-input-${escapeHtml(item.id)}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-center" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون">
-                <button data-action="save-quantity" data-id="${escapeHtml(item.id)}" class="inline-flex items-center justify-center rounded bg-emerald-700 p-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer aspect-square" title="حفظ الكمية الجديدة">
+                <input id="quantity-input-${escapeHtml(item.id)}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-center rounded transition-colors" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون" disabled>
+                <button data-action="edit-quantity" data-id="${escapeHtml(item.id)}" class="inline-flex items-center justify-center rounded bg-surface-container p-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer aspect-square" title="تعديل الكمية">
+                  <span class="material-symbols-outlined text-[18px]">edit</span>
+                </button>
+                <button data-action="save-quantity" data-id="${escapeHtml(item.id)}" class="hidden inline-flex items-center justify-center rounded bg-emerald-700 p-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer aspect-square" title="حفظ الكمية الجديدة">
                   <span class="material-symbols-outlined text-[18px]">save</span>
                 </button>
               </div>
@@ -848,7 +854,7 @@
           </td>
           <td class="p-3.5">
             ${isPending ? `
-              <div class="flex flex-col gap-1.5 items-start">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
                   <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
                   قيد المراجعة
@@ -921,9 +927,38 @@
         }
       }
 
+      if (action === 'edit-price') {
+        const container = btn.parentElement;
+        const input = container.querySelector('input[type="number"]');
+        if (input) {
+          input.disabled = false;
+          input.classList.remove('bg-transparent', 'border-transparent');
+          input.classList.add('bg-surface-container-lowest', 'border-outline-variant');
+          input.focus();
+          btn.classList.add('hidden');
+          const saveBtn = container.querySelector(`button[data-action="save-price"]`);
+          if (saveBtn) saveBtn.classList.remove('hidden');
+        }
+      }
+
+      if (action === 'edit-quantity') {
+        const container = btn.parentElement;
+        const input = container.querySelector('input[type="number"]');
+        if (input) {
+          input.disabled = false;
+          input.classList.remove('bg-transparent', 'border-transparent');
+          input.classList.add('bg-surface-container-lowest', 'border-outline-variant');
+          input.focus();
+          btn.classList.add('hidden');
+          const saveBtn = container.querySelector(`button[data-action="save-quantity"]`);
+          if (saveBtn) saveBtn.classList.remove('hidden');
+        }
+      }
+
       // 2. Save Quick Price
       if (action === 'save-price') {
-        const input = document.getElementById(`price-input-${id}`);
+        const container = btn.parentElement;
+        const input = container.querySelector('input[type="number"]');
         if (!input) return;
         const newPrice = Number(input.value);
         if (isNaN(newPrice) || newPrice <= 0) {
@@ -937,6 +972,15 @@
           if (item) item.price = newPrice;
           showToast(`تم تحديث سعر القطعة إلى ${newPrice.toLocaleString()} ج.م`);
           btn.disabled = false;
+
+          if (input) {
+            input.disabled = true;
+            input.classList.add('bg-transparent', 'border-transparent');
+            input.classList.remove('bg-surface-container-lowest', 'border-outline-variant');
+          }
+          btn.classList.add('hidden');
+          const editBtn = container.querySelector(`button[data-action="edit-price"]`);
+          if (editBtn) editBtn.classList.remove('hidden');
         } catch (err) {
           console.error(err);
           showToast('فشل حفظ السعر: ' + err.message, 'error');
@@ -945,7 +989,8 @@
       }
 
       if (action === 'save-quantity') {
-        const input = document.getElementById(`quantity-input-${id}`);
+        const container = btn.parentElement;
+        const input = container.querySelector('input[type="number"]');
         const newQuantity = Number(input?.value);
         if (!Number.isInteger(newQuantity) || newQuantity < 0) {
           showToast('أدخل كمية صحيحة (صفر أو أكثر)', 'error');
