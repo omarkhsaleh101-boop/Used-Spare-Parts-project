@@ -8,7 +8,7 @@
     "build": "npm run lint && npm test",
     "start": "node server.js",
     "lint": "node --test test/syntax.test.js",
-    "test": "node --test test/buyer-navigation.test.js test/csv-import.test.js test/listing-action-text.test.js test/order-confirmation.test.js test/order-date.test.js test/order-pagination.test.js test/parts-search.test.js test/product-creation-camera.test.js test/product-redirect.test.js test/seller-auth.test.js test/seller-dashboard.test.js test/server.test.js"
+    "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
