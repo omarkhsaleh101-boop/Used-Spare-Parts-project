@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openSelectDropdown } from '../html-utils.js';
+import { readFileSync } from 'node:fs';
+
+test('openSelectDropdown focuses element and calls showPicker if available', () => {
+  let focused = false;
+  let pickerCalled = false;
+
+  const mockSelect = {
+    disabled: false,
+    focus() {
+      focused = true;
+    },
+    showPicker() {
+      pickerCalled = true;
+    }
+  };
+
+  openSelectDropdown(mockSelect);
+  assert.equal(focused, true);
+  assert.equal(pickerCalled, true);
+});
+
+test('openSelectDropdown ignores disabled or null elements without throwing', () => {
+  assert.doesNotThrow(() => openSelectDropdown(null));
+  assert.doesNotThrow(() => openSelectDropdown(undefined));
+
+  let focused = false;
+  let pickerCalled = false;
+  const disabledSelect = {
+    disabled: true,
+    focus() {
+      focused = true;
+    },
+    showPicker() {
+      pickerCalled = true;
+    }
+  };
+
+  openSelectDropdown(disabledSelect);
+  assert.equal(focused, false);
+  assert.equal(pickerCalled, false);
+});
+
+test('openSelectDropdown gracefully catches showPicker and focus exceptions', () => {
+  const throwingSelect = {
+    disabled: false,
+    focus() {
+      throw new Error('focus failed');
+    },
+    showPicker() {
+      throw new Error('showPicker not allowed');
+    }
+  };
+
+  assert.doesNotThrow(() => openSelectDropdown(throwingSelect));
+});
+
+test('seller_product_creation triggers openSelectDropdown for subcategory and model', () => {
+  const content = readFileSync(new URL('../seller_product_creation/code.html', import.meta.url), 'utf-8');
+  assert.match(content, /openSelectDropdown\(subcategorySelect\)/);
+  assert.match(content, /openSelectDropdown\(modelSelect\)/);
+});
+
+test('parts-search-ui.js triggers openSelectDropdown for dependent dropdowns', () => {
+  const content = readFileSync(new URL('../parts-search-ui.js', import.meta.url), 'utf-8');
+  assert.match(content, /openSelectDropdown\(part\)/);
+  assert.match(content, /openSelectDropdown\(model\)/);
+  assert.match(content, /openSelectDropdown\(year\)/);
+});
+
+test('seller_account triggers openSelectDropdown for areaSelect', () => {
+  const content = readFileSync(new URL('../seller_account/code.html', import.meta.url), 'utf-8');
+  assert.match(content, /openSelectDropdown\(areaSelect\)/);
+});
+
+test('seller_product_import triggers openSelectDropdown for chained editing', () => {
+  const content = readFileSync(new URL('../seller_product_import/code.html', import.meta.url), 'utf-8');
+  assert.match(content, /openSelectDropdown\(nextSelect\)/);
+});

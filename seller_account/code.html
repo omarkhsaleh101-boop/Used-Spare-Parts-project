@@ -66,6 +66,7 @@
   <script type="module">
     import { auth, getSellerProfile, saveSellerProfile, SELLER_GOVERNORATE_AREAS } from "/firebase-client.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { openSelectDropdown } from "/html-utils.js";
 
     const form = document.getElementById("seller-profile-form");
     const status = document.getElementById("seller-account-status");
@@ -112,7 +113,12 @@
       showStatus("اختر المحافظة أولاً لعرض قائمة المناطق.");
     });
 
-    governorateSelect.addEventListener("change", () => populateAreas(governorateSelect.value));
+    governorateSelect.addEventListener("change", () => {
+      populateAreas(governorateSelect.value);
+      if (governorateSelect.value) {
+        openSelectDropdown(areaSelect);
+      }
+    });
 
     onAuthStateChanged(auth, async user => {
       if (!user || user.isAnonymous) {
