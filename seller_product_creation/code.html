@@ -113,8 +113,9 @@
 </select>
 </div>
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">سنة الصنع</label>
-<input id="create-year" required dir="ltr" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="2016" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="text">
+<label class="block font-label-md text-label-md text-on-surface mb-1">سنة أو سنوات الصنع</label>
+<input id="create-year" required dir="ltr" placeholder="مثال: 2016 أو 2014-2019" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="text">
+<p class="text-[11px] text-on-surface-variant mt-1">سنة واحدة (2016) أو نطاق توافق (2014-2019) أو سنوات مفصولة بفاصلة (2014, 2016).</p>
 </div>
 </div>
 </div>
@@ -351,6 +352,7 @@
 <script type="module">
   import { createListing, ensureSellerAuth, getSellerProfile, compressListingImage, auth } from "/firebase-client.js";
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from "/product-categories.js";
+  import { parseYearField } from "/csv-import.js";
 
   // Make -> models hierarchy (values match the lowercase stored data)
   const vehicleCatalog = {
@@ -543,7 +545,8 @@
 
     const make = makeSelect.value;
     const model = modelSelect.value;
-    const year = document.getElementById('create-year').value.trim();
+    const yearInput = document.getElementById('create-year');
+    const year = yearInput.value.trim();
     const category = categorySelect.value;
     const subcategory = subcategorySelect.value;
     const partName = document.getElementById('create-part-name').value.trim();
@@ -562,6 +565,14 @@
 
     if (!Number.isInteger(quantity) || quantity < 1) {
       alert(window.sellerTranslate?.('يرجى إدخال كمية صحيحة أكبر من صفر.') || 'يرجى إدخال كمية صحيحة أكبر من صفر.');
+      restoreButtons();
+      return;
+    }
+
+    const yearParsed = parseYearField(year);
+    if (!yearParsed.isValid) {
+      alert(window.sellerTranslate?.(yearParsed.error) || yearParsed.error);
+      yearInput.focus();
       restoreButtons();
       return;
     }
@@ -586,7 +597,7 @@
         quantity,
         warrantyDays,
         photoUrls,
-        fitmentEvidence: `متوافق مع ${make} ${model} ${year}`,
+        fitmentEvidence: `متوافق مع ${make} ${model} (${year})`,
         deliveryTerms: 'معاينة واستلام يدوي بمخزن التاجر أو توصيل داخل القاهرة الكبرى',
         returnTerms: `ضمان تجربة ${warrantyDays} يوماً مع حق الاسترجاع`,
         sellerName: profile?.sellerName || seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار',

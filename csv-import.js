@@ -60,13 +60,78 @@ export function parseImportRows(text) {
 
 import { isValidCategory, isValidSubcategory } from './product-categories.js';
 
+export function isValidYearValue(yearNum) {
+  return Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= 2099;
+}
+
+export function parseYearField(yearStr) {
+  const raw = String(yearStr ?? '').trim();
+  if (!raw) return { isValid: false, years: [], error: 'سنة الصنع مطلوبة (year)' };
+
+  // Check if it's a range like "2014-2019", "2014 - 2019", "2014–2019"
+  const rangeMatch = raw.match(/^(\d{4})\s*[-–—]\s*(\d{4})$/);
+  if (rangeMatch) {
+    const startYear = parseInt(rangeMatch[1], 10);
+    const endYear = parseInt(rangeMatch[2], 10);
+    if (!isValidYearValue(startYear) || !isValidYearValue(endYear)) {
+      return { isValid: false, years: [], error: 'سنوات الصنع يجب أن تكون أعوام صحيحة (year)' };
+    }
+    if (startYear > endYear) {
+      return { isValid: false, years: [], error: 'بداية نطاق السنوات يجب أن تسبق نهايته (year)' };
+    }
+    const years = [];
+    for (let y = startYear; y <= endYear; y++) {
+      years.push(String(y));
+    }
+    return { isValid: true, years, isRange: true, startYear, endYear, formatted: `${startYear}-${endYear}` };
+  }
+
+  // Check if comma, semicolon, or slash separated years e.g. "2014, 2015, 2016" or "2014/2015"
+  const parts = raw.split(/[,;/]+/).map(p => p.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    const years = [];
+    for (const part of parts) {
+      if (!/^\d{4}$/.test(part) || !isValidYearValue(parseInt(part, 10))) {
+        return { isValid: false, years: [], error: 'سنوات الصنع يجب أن تتكون من 4 أرقام لكل عام (year)' };
+      }
+      years.push(part);
+    }
+    return { isValid: true, years: [...new Set(years)], formatted: parts.join(', ') };
+  }
+
+  // Check single 4-digit year
+  if (/^\d{4}$/.test(raw) && isValidYearValue(parseInt(raw, 10))) {
+    return { isValid: true, years: [raw], formatted: raw };
+  }
+
+  return { isValid: false, years: [], error: 'سنة الصنع غير صالحة. استخدم عامًا (مثل 2016) أو نطاقًا (مثل 2014-2019) أو قائمة سنوات (year)' };
+}
+
+export function matchesYear(listingYear, searchYear) {
+  const normSearch = String(searchYear ?? '').trim();
+  if (!normSearch || normSearch.toLowerCase() === 'all') return true;
+
+  const parsed = parseYearField(listingYear);
+  if (parsed.isValid) {
+    return parsed.years.includes(normSearch);
+  }
+  return String(listingYear ?? '').trim() === normSearch;
+}
+
 export function validateImportRow(row) {
   const errors = [];
   if (!row.partName?.trim()) errors.push('اسم القطعة مطلوب (partName)');
   if (!row.partNumber?.trim()) errors.push('رقم القطعة (OEM) مطلوب (partNumber)');
   if (!row.make?.trim()) errors.push('ماركة السيارة مطلوبة (make)');
   if (!row.model?.trim()) errors.push('موديل السيارة مطلوب (model)');
-  if (!row.year?.trim()) errors.push('سنة الصنع مطلوبة (year)');
+  if (!row.year?.trim()) {
+    errors.push('سنة الصنع مطلوبة (year)');
+  } else {
+    const yearParsed = parseYearField(row.year);
+    if (!yearParsed.isValid) {
+      errors.push(yearParsed.error);
+    }
+  }
   if (row.category?.trim() && !isValidCategory(row.category.trim())) {
     errors.push('تصنيف القطعة غير صالح (category)');
   }

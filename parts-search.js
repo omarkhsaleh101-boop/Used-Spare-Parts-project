@@ -45,6 +45,8 @@ export const partCategories = [
   ] }
 ];
 
+import { matchesYear } from './csv-import.js';
+
 export function normalizeSearchValue(value) {
   return String(value ?? '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
 }
@@ -59,7 +61,11 @@ export function filterParts(listings, filters = {}) {
   return listings.filter(item => {
     if (selected(make) && normalizeSearchValue(item.make) !== normalizeSearchValue(make)) return false;
     if (selected(model) && normalizeSearchValue(item.model) !== normalizeSearchValue(model)) return false;
-    if (selected(year) && normalizeSearchValue(item.year) !== normalizeSearchValue(year)) return false;
+    if (selected(year)) {
+      if (normalizeSearchValue(item.year) !== normalizeSearchValue(year) && !matchesYear(item.year, year)) {
+        return false;
+      }
+    }
     if (matchingParts && !matchingParts.some(entry =>
       entry.terms.some(term => normalizeSearchValue(item.partName).includes(normalizeSearchValue(term)))
     )) return false;

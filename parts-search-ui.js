@@ -1,5 +1,6 @@
 import { fetchApprovedListings } from '/firebase-client.js';
 import { normalizeSearchValue, partCategories } from '/parts-search.js';
+import { parseYearField } from '/csv-import.js';
 
 const forms = document.querySelectorAll('[data-parts-search]');
 const params = new URLSearchParams(location.search);
@@ -43,7 +44,17 @@ for (const form of forms) {
     const values = new Map();
     for (const item of listings) {
       const value = String(item[field] ?? '').trim();
-      if (value && !values.has(normalizeSearchValue(value))) values.set(normalizeSearchValue(value), value);
+      if (!value) continue;
+      if (field === 'year') {
+        const parsed = parseYearField(value);
+        if (parsed.isValid && parsed.years.length > 0) {
+          for (const yr of parsed.years) {
+            if (!values.has(normalizeSearchValue(yr))) values.set(normalizeSearchValue(yr), yr);
+          }
+          continue;
+        }
+      }
+      if (!values.has(normalizeSearchValue(value))) values.set(normalizeSearchValue(value), value);
     }
     return [...values.values()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
       .map(value => ({ value, label: value }));
