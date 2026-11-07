@@ -613,6 +613,7 @@
       await createListing(newListing);
       const successMessage = 'تم حفظ القطعة بنجاح بحالة: قيد المراجعة (Pending). ستظهر للزبائن بعد اعتمادها من لوحة التاجر.';
       alert(window.sellerTranslate?.(successMessage) || successMessage);
+      // Redirect to seller dashboard products listing view to verify and approve
       window.location.href = '/seller_dashboard?view=products';
     } catch (err) {
       console.error('Failed to create listing:', err);
