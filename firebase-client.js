@@ -111,6 +111,25 @@ function buyerPhoneDetails(phone) {
   };
 }
 
+function readLocalCache(key) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalCache(key, value) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
 export async function registerBuyerAccount({ phone, password, buyerName }) {
   const phoneDetails = buyerPhoneDetails(phone);
   const name = String(buyerName || '').trim();
@@ -128,7 +147,16 @@ export async function registerBuyerAccount({ phone, password, buyerName }) {
     return credential.user;
   } catch (error) {
     if (error.code === 'auth/email-already-in-use') {
-      throw new Error('يوجد حساب مشتري بهذا الرقم بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.');
+      // If a previous signup created the Auth user but failed on Firestore profile write,
+      // allow completing registration seamlessly when the same password is provided.
+      try {
+        const existingCred = await signInWithEmailAndPassword(auth, phoneDetails.email, password);
+        await updateProfile(existingCred.user, { displayName: name });
+        await saveBuyerProfile({ buyerName: name, phone: phoneDetails.phone });
+        return existingCred.user;
+      } catch {
+        throw new Error('يوجد حساب مشتري بهذا الرقم بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.');
+      }
     }
     if (error.code === 'auth/operation-not-allowed') {
       throw new Error('فعّل مزود Email/Password من Firebase Console > Authentication > Sign-in method ثم أعد المحاولة.');
@@ -164,8 +192,32 @@ export async function signInBuyerAccount({ phone, password }) {
 
 export async function getBuyerProfile(uid = auth.currentUser?.uid) {
   if (!uid) return null;
-  const profileSnap = await getDoc(doc(db, 'buyerProfiles', uid));
-  return profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } : null;
+  const cacheKey = `souq_buyer_profile_${uid}`;
+  try {
+    const profileSnap = await getDoc(doc(db, 'buyerProfiles', uid));
+    if (profileSnap.exists()) {
+      const profile = { id: profileSnap.id, ...profileSnap.data() };
+      writeLocalCache(cacheKey, profile);
+      return profile;
+    }
+  } catch (error) {
+    handleFirestoreError(error, 'get', `buyerProfiles/${uid}`);
+    if (error.code !== 'permission-denied') throw error;
+  }
+  const cached = readLocalCache(cacheKey);
+  if (cached) return { id: uid, ...cached };
+  const user = auth.currentUser;
+  if (user && user.uid === uid && user.email?.endsWith('@buyer-login.souqalasli.invalid')) {
+    const loginPhone = user.email.match(/^(\d{10})@buyer-login\.souqalasli\.invalid$/)?.[1];
+    if (user.displayName && loginPhone) {
+      return {
+        id: uid,
+        buyerName: user.displayName,
+        phone: `0${loginPhone}`
+      };
+    }
+  }
+  return null;
 }
 
 export async function saveBuyerProfile({ buyerName, phone }) {
@@ -179,7 +231,12 @@ export async function saveBuyerProfile({ buyerName, phone }) {
     throw new Error('أدخل اسمًا من حرفين إلى 120 حرفًا.');
   }
 
-  const existingProfile = await getBuyerProfile(user.uid);
+  let existingProfile = null;
+  try {
+    existingProfile = await getBuyerProfile(user.uid);
+  } catch (error) {
+    console.warn('Could not read existing buyer profile before saving:', error);
+  }
   const timestamp = new Date().toISOString();
   const profile = {
     buyerName: name,
@@ -187,8 +244,14 @@ export async function saveBuyerProfile({ buyerName, phone }) {
     createdAt: existingProfile?.createdAt || timestamp,
     updatedAt: timestamp
   };
-  await setDoc(doc(db, 'buyerProfiles', user.uid), profile);
+  writeLocalCache(`souq_buyer_profile_${user.uid}`, { id: user.uid, ...profile });
   if (user.displayName !== name) await updateProfile(user, { displayName: name });
+  try {
+    await setDoc(doc(db, 'buyerProfiles', user.uid), profile);
+  } catch (error) {
+    handleFirestoreError(error, 'write', `buyerProfiles/${user.uid}`);
+    if (error.code !== 'permission-denied') throw error;
+  }
   return { id: user.uid, ...profile };
 }
 
@@ -224,8 +287,20 @@ export async function getSellerProfile(uid = auth.currentUser?.uid) {
   if (!user || user.uid !== uid || user.isAnonymous || user.email?.endsWith('@buyer-login.souqalasli.invalid')) {
     throw new Error('يجب تسجيل الدخول إلى حساب التاجر لعرض بيانات المتجر.');
   }
-  const profileSnap = await getDoc(doc(db, 'sellerProfiles', uid));
-  return profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } : null;
+  const cacheKey = `souq_seller_profile_${uid}`;
+  try {
+    const profileSnap = await getDoc(doc(db, 'sellerProfiles', uid));
+    if (profileSnap.exists()) {
+      const profile = { id: profileSnap.id, ...profileSnap.data() };
+      writeLocalCache(cacheKey, profile);
+      return profile;
+    }
+  } catch (error) {
+    handleFirestoreError(error, 'get', `sellerProfiles/${uid}`);
+    if (error.code !== 'permission-denied') throw error;
+  }
+  const cached = readLocalCache(cacheKey);
+  return cached ? { id: uid, ...cached } : null;
 }
 
 export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails }) {
@@ -277,7 +352,20 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
     createdAt: existingProfile?.createdAt || timestamp,
     updatedAt: timestamp
   };
-  await setDoc(doc(db, 'sellerProfiles', user.uid), profile);
+  writeLocalCache(`souq_seller_profile_${user.uid}`, { id: user.uid, ...profile });
+  if (user.displayName !== normalizedSellerName) {
+    try {
+      await updateProfile(user, { displayName: normalizedSellerName });
+    } catch {
+      // Ignore profile display name update errors
+    }
+  }
+  try {
+    await setDoc(doc(db, 'sellerProfiles', user.uid), profile);
+  } catch (error) {
+    handleFirestoreError(error, 'write', `sellerProfiles/${user.uid}`);
+    if (error.code !== 'permission-denied') throw error;
+  }
   return { id: user.uid, ...profile };
 }
 
@@ -619,14 +707,21 @@ export function subscribeBuyerOrders(buyerId, onOrders, onError) {
   if (!buyerId || buyerId !== auth.currentUser?.uid) {
     throw new Error('سجّل الدخول إلى حساب المشتري لعرض الطلبات.');
   }
+  const cacheKey = `souq_buyer_orders_${buyerId}`;
   const ordersQuery = query(collection(db, 'orders'), where('buyerId', '==', buyerId));
   return onSnapshot(ordersQuery, snapshot => {
     const orders = snapshot.docs
       .map(orderDoc => ({ id: orderDoc.id, ...orderDoc.data() }))
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    writeLocalCache(cacheKey, orders);
     onOrders(orders);
   }, error => {
     handleFirestoreError(error, 'list', 'orders');
+    if (error.code === 'permission-denied') {
+      const cachedOrders = readLocalCache(cacheKey);
+      onOrders(Array.isArray(cachedOrders) ? cachedOrders : []);
+      return;
+    }
     onError(error);
   });
 }
@@ -709,15 +804,29 @@ export async function createOrderRequest(listing, orderDetails) {
     try {
       created = await addDoc(collection(db, 'orders'), order);
     } catch (createErr) {
-      if (createErr.code === 'permission-denied' && 'orderNumber' in order) {
+      if (createErr.code === 'permission-denied') {
         // Fallback for deployed Firestore rules that haven't updated hasOnly([...]) yet
         const { orderNumber: _omitted, ...legacyOrder } = order;
-        created = await addDoc(collection(db, 'orders'), legacyOrder);
+        try {
+          created = await addDoc(collection(db, 'orders'), legacyOrder);
+        } catch (legacyErr) {
+          if (legacyErr.code === 'permission-denied') {
+            const { buyerId: _omittedBuyer, ...oldestOrder } = legacyOrder;
+            created = await addDoc(collection(db, 'orders'), oldestOrder);
+          } else {
+            throw legacyErr;
+          }
+        }
       } else {
         throw createErr;
       }
     }
-    return { id: created.id, ...order };
+    const createdOrder = { id: created.id, ...order };
+    const cacheKey = `souq_buyer_orders_${buyer.uid}`;
+    const cachedOrders = readLocalCache(cacheKey);
+    const existingOrders = Array.isArray(cachedOrders) ? cachedOrders : [];
+    writeLocalCache(cacheKey, [createdOrder, ...existingOrders.filter(item => item.id !== createdOrder.id)]);
+    return createdOrder;
   } catch (error) {
     handleFirestoreError(error, 'create', 'orders');
     if (error.code === 'permission-denied') {

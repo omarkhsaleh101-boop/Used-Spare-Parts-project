@@ -52,17 +52,17 @@
 <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-outline">
 <span class="material-symbols-outlined" data-icon="search">search</span>
 </span>
-<input class="w-full pl-3 pr-10 py-2 text-sm bg-surface-container-low border border-outline-variant rounded-lg focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none transition-colors" placeholder="ابحث برقم الشاسيه أو اسم القطعة..." type="text">
+<input class="w-full pl-3 pr-10 py-2 text-sm bg-surface-container-low border border-outline-variant rounded-lg focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none transition-colors" placeholder="ابحث باسم القطعة..." type="text">
 </div>
 </div>
 <!-- Navigation Links -->
 <nav class="hidden md:flex items-center gap-6">
 <a class="border-b-2 border-secondary text-secondary font-bold pb-1 font-label-lg text-label-lg" href="/">الرئيسية</a>
 <a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150" href="/listing_page">قطع الغيار</a>
-<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#merchants-section">مراكز الحرفيين</a>
+<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#merchants-section">التجار المعتمدون</a>
 </nav>
 <!-- Trailing Action Buttons -->
-<div class="flex items-center gap-2"><a data-buyer-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي"><span class="material-symbols-outlined text-xl text-secondary" data-icon="person">person</span></a><a data-seller-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر"><span class="material-symbols-outlined text-xl text-secondary">person</span></a><a data-account-access-link href="/account_access" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface hover:border-secondary transition-colors duration-150"><span class="material-symbols-outlined text-base text-secondary">login</span><span>تسجيل الدخول</span></a><button data-buyer-signout class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface" type="button"><span class="material-symbols-outlined text-base">logout</span>تسجيل الخروج</button>
+<div class="flex items-center gap-2"><a data-seller-dashboard-link class="hidden items-center gap-1 px-2 py-2 text-xs font-bold rounded-lg border border-outline-variant hover:bg-surface-container-high" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span>لوحة التاجر</span></a><a data-buyer-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي"><span class="material-symbols-outlined text-xl text-secondary" data-icon="person">person</span></a><a data-seller-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر"><span class="material-symbols-outlined text-xl text-secondary">person</span></a><a data-account-access-link href="/account_access" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface hover:border-secondary transition-colors duration-150"><span class="material-symbols-outlined text-base text-secondary">login</span><span>تسجيل الدخول</span></a><button data-buyer-signout class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface" type="button"><span class="material-symbols-outlined text-base">logout</span>تسجيل الخروج</button>
 <!-- Mobile Menu Trigger -->
 <button aria-label="القائمة" class="md:hidden p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg">
 <span class="material-symbols-outlined" data-icon="menu">menu</span>
@@ -86,85 +86,15 @@
 <div class="flex items-center gap-2 mb-4 border-b border-surface-container pb-3">
 <span class="material-symbols-outlined text-secondary" data-icon="tune">tune</span>
 <span class="font-headline-sm text-headline-sm font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
-<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-medium text-xs inline-flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>دقة مطابقة 100%</span>
 </div>
-<form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" action="/listing_page" method="GET">
-<!-- Car Make -->
-<div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
-<span class="material-symbols-outlined text-sm" data-icon="directions_car">directions_car</span>
-              ماركة السيارة
-            </label>
-<div class="relative">
-<select name="make" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="" selected>كل الماركات</option>
-<option value="toyota">تويوتا (Toyota)</option>
-<option value="mercedes">مرسيدس (Mercedes-Benz)</option>
-<option value="hyundai">هيونداي (Hyundai)</option>
-<option value="kia">كيا (Kia)</option>
-<option value="bmw">بي إم دابليو (BMW)</option>
-<option value="nissan">نيسان (Nissan)</option>
-</select>
-</div>
-</div>
-<!-- Car Model -->
-<div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
-<span class="material-symbols-outlined text-sm" data-icon="commute">commute</span>
-              الموديل
-            </label>
-<div class="relative">
-<select name="model" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="" selected>كل الموديلات</option>
-<option value="corolla">كورولا (Corolla)</option>
-<option value="c180">C-Class / E-Class</option>
-<option value="elantra">إلنترا (Elantra)</option>
-<option value="yaris">ياريس (Yaris)</option>
-<option value="cerato">سيراتو (Cerato)</option>
-<option value="sunny">صني (Sunny)</option>
-</select>
-</div>
-</div>
-<!-- Manufacturing Year -->
-<div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
-<span class="material-symbols-outlined text-sm" data-icon="calendar_month">calendar_month</span>
-              سنة الصنع
-            </label>
-<div class="relative">
-<select name="year" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="" selected>كل السنوات</option>
-<option value="2020">2020</option>
-<option value="2018">2018</option>
-<option value="2016">2016</option>
-<option value="2015">2015</option>
-<option value="2014">2014</option>
-<option value="2012">2012</option>
-</select>
-</div>
-</div>
-<!-- Part Name (Egyptian Yard Terminology) -->
-<div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5 flex items-center gap-1">
-<span class="material-symbols-outlined text-sm" data-icon="settings">settings</span>
-              القطعة المطلوبة
-            </label>
-<div class="relative">
-<select name="q" class="w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg px-4 py-2 text-on-surface font-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none cursor-pointer" style="appearance: none; background-image: none;">
-<option value="" selected>كل القطع</option>
-<option value="اسكترا">اسكترا (علبة دركسيون كهرباء/زيت)</option>
-<option value="كباس">كباس تكييف استيراد (ياباني/كوري/ألماني)</option>
-<option value="فتيس">فتيس أوتوماتيك كامل</option>
-<option value="فوانيس">فوانيس ليد / زينون أصلي خلع</option>
-<option value="مساعدين">مساعدين وبطاحات</option>
-<option value="كبالن">كبالن وطنابير</option>
-</select>
-</div>
-</div>
-<!-- Full Width Submit CTA -->
-<div class="col-span-1 sm:grid-cols-2 lg:col-span-4 mt-2">
-<button class="w-full h-12 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-98 transition-all duration-150 cursor-pointer" type="submit"><span class="material-symbols-outlined" data-icon="search_check">search_check</span><span class="">ابحث عن القطع المتاحة بالضمان الآن</span></button>
-</div>
+<form id="home-parts-search" data-parts-search class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" action="/listing_page" method="GET">
+<label class="text-sm font-bold">ماركة السيارة<select name="make" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الماركات</option></select></label>
+<label class="text-sm font-bold">الموديل<select name="model" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الموديلات</option></select></label>
+<label class="text-sm font-bold">سنة الصنع<select name="year" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل السنوات</option></select></label>
+<label class="text-sm font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full h-12 border border-outline-variant rounded-lg"><option value="">كل التصنيفات</option></select></label>
+<label class="text-sm font-bold">نوع القطعة<select name="part" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الانواع</option></select></label>
+<p data-search-error role="alert" class="hidden text-error text-sm col-span-full">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
+<button class="col-span-full w-full h-12 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg rounded-lg flex items-center justify-center gap-2" type="submit"><span class="material-symbols-outlined">search_check</span><span>ابحث عن القطع المتاحة بالضمان الآن</span></button>
 </form>
 <!-- Quick Tags -->
 <div class="mt-4 pt-3 border-t border-surface-container flex flex-wrap items-center gap-2 text-xs">
@@ -185,7 +115,7 @@
 <div class="w-12 h-12 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600"><span class="material-symbols-outlined text-3xl" data-icon="store">store</span></div>
 <div class="text-right">
 <div class="font-headline-sm text-headline-sm font-bold text-on-surface">+450 تاجر معتمد</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">الحرفيين، صقر قريش وميت غمر</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">في القاهرة الكبرى (القاهرة والجيزة)</div>
 </div>
 </div>
 <div class="flex items-center justify-center gap-3">
@@ -205,7 +135,7 @@
 <div class="flex items-center justify-center gap-3">
 <div class="w-12 h-12 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600"><span class="material-symbols-outlined text-3xl" data-icon="local_shipping">local_shipping</span></div>
 <div class="text-right">
-<div class="font-headline-sm text-headline-sm font-bold text-on-surface">شحن لجميع المحافظات</div>
+<div class="font-headline-sm text-headline-sm font-bold text-on-surface">توصيل داخل القاهرة الكبرى</div>
 <div class="font-body-sm text-body-sm text-on-surface-variant">الدفع عند الاستلام بعد المعاينة</div>
 </div>
 </div>
@@ -230,7 +160,7 @@
 
 <div>
 <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">الحاج مصطفى عبد العزيز</h3>
-<span class="text-xs text-on-surface-variant block">وكالة الحرفيين - بلوك 9</span>
+<span class="text-xs text-on-surface-variant block">القاهرة | تاجر معتمد</span>
 <span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
 <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> تاجر معتمد منذ 12 عام
                 </span>
@@ -263,7 +193,7 @@
 
 <div>
 <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">مركز الفرسان للاستيراد</h3>
-<span class="text-xs text-on-surface-variant block">الحرفيين - بلوك 9 | تاجر معتمد</span>
+<span class="text-xs text-on-surface-variant block">القاهرة | تاجر معتمد</span>
 <span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
 <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> مورد معتمد لمنصة سوق الأصلي
                 </span>
@@ -293,7 +223,7 @@
 
 <div>
 <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">الأسطى محمد نجم للألماني</h3>
-<span class="text-xs text-on-surface-variant block">صقر قريش - المعادي</span>
+<span class="text-xs text-on-surface-variant block">الجيزة | تاجر معتمد</span>
 <span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
 <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> متخصص مرسيدس وبي إم دابليو
                 </span>
@@ -325,7 +255,7 @@
 
 <div>
 <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">العالمية لقطع تويوتا</h3>
-<span class="text-xs text-on-surface-variant block">ميت غمر / المنصورة</span>
+<span class="text-xs text-on-surface-variant block">الجيزة | تاجر معتمد</span>
 <span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
 <span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> استيراد مباشر من الإمارات
                 </span>
@@ -373,17 +303,17 @@
 <!-- Pillar 2 -->
 <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6 shadow-sm relative overflow-hidden">
 <div class="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600 mb-4"><span class="material-symbols-outlined text-3xl" data-icon="videocam">videocam</span></div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">تصوير فيديو حي قبل التحميل</h3>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">فيديو من التاجر قبل الشحن</h3>
 <p class="font-body-md text-body-md text-on-surface-variant">
-            فريق الفحص بيصورلك القطعة فيديو 360 درجة، وبيوريك السيريال نمبر، ونظافة الزيت، وكبس المكبس أو كباس التكييف قبل ما تطلع من مخزن التاجر.
+            لو طلبت توصيل القطعة، التاجر بيصورلك فيديو يوضح الأجزاء المهمة وحالة القطعة المستعملة قبل الشحن.
           </p>
 </div>
 <!-- Pillar 3 -->
 <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6 shadow-sm relative overflow-hidden">
 <div class="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center text-purple-600 mb-4"><span class="material-symbols-outlined text-3xl" data-icon="payments">payments</span></div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">الدفع عند الاستلام والمعاينة</h3>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">رسوم الشحن مقدماً وثمن القطعة عند الاستلام</h3>
 <p class="font-body-md text-body-md text-on-surface-variant">
-            مش هتدفع تمن القطعة غير لما مندوب الشحن يوصلك لحد عندك وتفتح الكرتونة وتتأكد بنفسك إنها نفس القطعة اللي شوفتها بالفيديو والصور.
+            لو طلبت التوصيل، هتدفع رسوم الشحن مقدماً. وعند الاستلام، عاين القطعة وتأكد إنها مطابقة لطلبك وللصور والفيديو، وبعدها ادفع ثمن القطعة.
           </p>
 </div>
 </div>
@@ -418,7 +348,7 @@
 </div>
 <!-- Quick Form -->
 <div class="lg:col-span-7 bg-background border border-outline-variant p-6 rounded-lg">
-<form onsubmit="event.preventDefault(); alert('تم استلام طلبك بنجاح! سيقوم مندوب الحرفيين بالتواصل معك عبر واتساب خلال دقائق.');">
+<form onsubmit="event.preventDefault(); alert('تم استلام طلبك بنجاح! سيقوم مندوبنا بالتواصل معك عبر واتساب خلال دقائق.');">
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
 <div>
 <label class="block font-label-md text-label-md text-on-surface-variant mb-1">اسم السيارة والموديل وسنة الصنع *</label>
@@ -451,7 +381,7 @@
                   </span>
 </div>
 </div>
-<button class="w-full py-3 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-98 transition-all" type="submit"><span class="material-symbols-outlined" data-icon="send">send</span><span class="">إرسال الطلب لتجار الحرفيين وصقر قريش فوراً</span></button>
+<button class="w-full py-3 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-98 transition-all" type="submit"><span class="material-symbols-outlined" data-icon="send">send</span><span class="">إرسال الطلب لتجار القاهرة الكبرى فوراً</span></button>
 </form>
 </div>
 </div>
@@ -471,7 +401,7 @@
 <span class="font-headline-sm text-headline-sm font-bold text-on-surface">سوق الأصلي</span>
 </div>
 <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed mb-4">
-            سوق قطع الغيار المستوردة والاستيراد الأول في جمهورية مصر العربية. نربط المستهلك والورش بأكبر شبكة لتجار الحرفيين وصقر قريش وميت غمر.
+            سوق قطع الغيار المستوردة والاستيراد الأول في جمهورية مصر العربية. نربط المستهلك والورش بأكبر شبكة تجار قطع غيار في القاهرة الكبرى (القاهرة والجيزة).
           </p>
 <div class="flex items-center gap-3 text-secondary">
 <span class="material-symbols-outlined cursor-pointer hover:opacity-80" data-icon="call">call</span>
@@ -494,7 +424,7 @@
 <h4 class="font-label-lg text-label-lg font-bold text-on-surface mb-3">الضمان والسياسات</h4>
 <ul class="space-y-2 font-body-sm text-body-sm text-on-surface-variant">
 <li class=""><a class="hover:text-secondary transition-colors" href="#warranty-section">شروط ضمان التجربة 14 يوم</a></li>
-<li class=""><a class="hover:text-secondary transition-colors" href="#">دليل مناطق الاستيراد (الحرفيين وصقر قريش)</a></li>
+<li class=""><a class="hover:text-secondary transition-colors" href="#">دليل مناطق الخدمة في القاهرة الكبرى</a></li>
 <li class=""><a class="hover:text-secondary transition-colors" href="#">سياسة فحص القطع والتوافق</a></li>
 <li class=""><a class="hover:text-secondary transition-colors" href="#">انضم كتجار معتمد</a></li>
 <li class=""><a class="hover:text-secondary transition-colors" href="#custom-request-section">تواصل معنا عبر واتساب</a></li>
@@ -509,19 +439,11 @@
 <div class="space-y-1.5 font-label-md text-label-md text-on-surface">
 <div class="flex items-center gap-1.5">
 <span class="material-symbols-outlined text-sm text-secondary" data-icon="location_on">location_on</span>
-<span class="">مدينة الحرفيين، القاهرة (بلوكات 7، 9، 12)</span>
+<span class="">القاهرة - جميع المناطق</span>
 </div>
 <div class="flex items-center gap-1.5">
 <span class="material-symbols-outlined text-sm text-secondary" data-icon="location_on">location_on</span>
-<span class="">صقر قريش، البساتين، المعادي</span>
-</div>
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-sm text-secondary" data-icon="location_on">location_on</span>
-<span class="">ميت غمر، الدقهلية</span>
-</div>
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-sm text-secondary" data-icon="location_on">location_on</span>
-<span class="">المنطقة الحرة، بورسعيد</span>
+<span class="">الجيزة - جميع المناطق</span>
 </div>
 </div>
 </div>
@@ -562,4 +484,6 @@
 
 
 <script type="module" src="/buyer-navigation.js"></script>
+<script type="module" src="/parts-search-ui.js"></script>
+<script src="/seller-locale.js"></script>
 </body></html>

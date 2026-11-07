@@ -1,8 +1,6 @@
 {
-  "firestore": [
-    {
-      "database": "(default)",
-      "rules": "firestore.rules"
-    }
-  ]
+  "firestore": {
+    "database": "(default)",
+    "rules": "firestore.rules"
+  }
 }
