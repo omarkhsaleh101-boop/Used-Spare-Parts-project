@@ -1,5 +1,6 @@
 import { fetchApprovedListings } from '/firebase-client.js';
-import { normalizeSearchValue, partCategories } from '/parts-search.js';
+import { normalizeSearchValue, LEGACY_CATEGORY_MAP, LEGACY_PART_MAP } from '/parts-search.js';
+import { getCategories, getSubcategories } from '/product-categories.js';
 import { parseYearField } from '/csv-import.js';
 import { openSelectDropdown } from '/html-utils.js';
 
@@ -32,13 +33,17 @@ for (const form of forms) {
   let inventory = [];
   let inventoryLoaded = false;
   const initial = Object.fromEntries(['make', 'model', 'year', 'category', 'part'].map(key => [key, params.get(key) || '']));
-  const label = item => `${item.ar} / ${item.en}`;
-  setOptions(category, partCategories.map(item => ({ value: item.id, label: label(item) })), initial.category);
+
+  const initialCategory = (LEGACY_CATEGORY_MAP && LEGACY_CATEGORY_MAP[initial.category]) || initial.category;
+  const initialPart = (LEGACY_PART_MAP && LEGACY_PART_MAP[initial.part]) || initial.part;
+
+  const categories = getCategories();
+  setOptions(category, categories.map(cat => ({ value: cat, label: cat })), initialCategory);
 
   function updateParts(selected = '') {
-    const group = partCategories.find(item => item.id === category.value);
-    setOptions(part, (group?.parts || []).map(item => ({ value: item.id, label: label(item) })), selected);
-    part.disabled = !group && !selected;
+    const subs = getSubcategories(category.value);
+    setOptions(part, subs.map(sub => ({ value: sub, label: sub })), selected);
+    part.disabled = !subs.length && !selected;
   }
 
   function valuesFor(field, listings) {
@@ -72,7 +77,7 @@ for (const form of forms) {
     year.disabled = !model.value && !selectedYear;
   }
 
-  updateParts(initial.part);
+  updateParts(initialPart);
   updateVehicles(initial.make, initial.model, initial.year);
   make.addEventListener('change', () => {
     updateVehicles(make.value, '', '');

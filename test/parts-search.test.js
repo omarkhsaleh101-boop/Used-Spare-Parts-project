@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { filterParts, partCategories } from '../parts-search.js';
+import { getCategories, getSubcategories } from '../product-categories.js';
 
 const listings = [
   { id: 'a', partName: 'إسكترا دركسيون كهرباء', make: 'Toyota', model: 'Corolla', year: '2016', partNumber: 'EPS-5' },
@@ -17,6 +18,27 @@ test('filters vehicle, category and part together using Arabic and English alias
   assert.deepEqual(ids(filterParts(listings, { category: 'ac' })), ['c']);
   assert.deepEqual(ids(filterParts(listings, { category: 'transmission' })), ['d']);
   assert.deepEqual(ids(filterParts(listings, { make: 'kia' })), ['c', 'e']);
+});
+
+test('filters using canonical Arabic product categories and subcategories', () => {
+  // Filtering legacy listings by canonical Arabic category
+  assert.deepEqual(ids(filterParts(listings, { category: 'عفشة' })), ['a', 'b']);
+  assert.deepEqual(ids(filterParts(listings, { category: 'تكييف' })), ['c']);
+  assert.deepEqual(ids(filterParts(listings, { category: 'ناقل الحركة (جير)' })), ['d']);
+  assert.deepEqual(ids(filterParts(listings, { category: 'عفشة', part: 'دركسيون (جريدة)' })), ['a', 'b']);
+
+  // Listings with explicit category and subcategory attributes
+  const catalogListings = [
+    { id: 'cat1', partName: 'كمبروسر تكييف نيسان صني', category: 'تكييف', subcategory: 'كمبروسر تكييف', make: 'Nissan', model: 'Sunny', year: '2019' },
+    { id: 'cat2', partName: 'مساعدين أمامي أصلي', category: 'عفشة', subcategory: 'مساعدين أمامي', make: 'Toyota', model: 'Corolla', year: '2018' },
+    { id: 'cat3', partName: 'طقم تيل فرامل أمامي كوري', category: 'فرامل', subcategory: 'تيل فرامل أمامي', make: 'Kia', model: 'Cerato', year: '2017' }
+  ];
+
+  assert.deepEqual(ids(filterParts(catalogListings, { category: 'تكييف' })), ['cat1']);
+  assert.deepEqual(ids(filterParts(catalogListings, { category: 'تكييف', part: 'كمبروسر تكييف' })), ['cat1']);
+  assert.deepEqual(ids(filterParts(catalogListings, { category: 'عفشة', part: 'مساعدين أمامي' })), ['cat2']);
+  assert.deepEqual(ids(filterParts(catalogListings, { category: 'فرامل', part: 'تيل فرامل أمامي' })), ['cat3']);
+  assert.deepEqual(ids(filterParts(catalogListings, { category: 'فرامل', part: 'كمبروسر تكييف' })), []);
 });
 
 test('combines text search and exact year with structured filters', () => {
@@ -51,7 +73,17 @@ test('matches parts with year ranges and multi-year lists when searching by sing
 test('invalid or inconsistent category and part IDs never silently return all results', () => {
   assert.deepEqual(filterParts(listings, { category: 'unknown' }), []);
   assert.deepEqual(filterParts(listings, { category: 'ac', part: 'gearbox' }), []);
+  assert.deepEqual(filterParts(listings, { category: 'تكييف', part: 'مقصات' }), []);
   assert.deepEqual(filterParts(listings, { part: 'gearbox' }), []);
+  assert.deepEqual(filterParts(listings, { part: 'مساعدين أمامي' }), []);
   const allParts = partCategories.flatMap(category => category.parts);
   assert.equal(new Set(allParts.map(part => part.id)).size, allParts.length);
+
+  // Validate all canonical product categories have subcategories
+  const categories = getCategories();
+  assert.ok(categories.length >= 20);
+  for (const cat of categories) {
+    const subs = getSubcategories(cat);
+    assert.ok(Array.isArray(subs) && subs.length > 0, `Category ${cat} should have subcategories`);
+  }
 });
