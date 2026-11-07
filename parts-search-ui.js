@@ -1,6 +1,7 @@
 import { fetchApprovedListings } from '/firebase-client.js';
 import { normalizeSearchValue, partCategories } from '/parts-search.js';
 import { parseYearField } from '/csv-import.js';
+import { openSelectDropdown } from '/html-utils.js';
 
 const forms = document.querySelectorAll('[data-parts-search]');
 const params = new URLSearchParams(location.search);
@@ -73,9 +74,24 @@ for (const form of forms) {
 
   updateParts(initial.part);
   updateVehicles(initial.make, initial.model, initial.year);
-  make.addEventListener('change', () => updateVehicles(make.value, '', ''));
-  model.addEventListener('change', () => updateVehicles(make.value, model.value, ''));
-  category.addEventListener('change', () => updateParts());
+  make.addEventListener('change', () => {
+    updateVehicles(make.value, '', '');
+    if (make.value && !model.disabled) {
+      openSelectDropdown(model);
+    }
+  });
+  model.addEventListener('change', () => {
+    updateVehicles(make.value, model.value, '');
+    if (model.value && !year.disabled) {
+      openSelectDropdown(year);
+    }
+  });
+  category.addEventListener('change', () => {
+    updateParts();
+    if (category.value && !part.disabled) {
+      openSelectDropdown(part);
+    }
+  });
   const query = form.elements.q;
   if (query) {
     const headerSearch = document.getElementById('header-search-input');

@@ -764,6 +764,7 @@
 <script type="module">
   import { createListing, ensureSellerAuth } from "/firebase-client.js";
   import { getCategories, getSubcategories } from "/product-categories.js";
+  import { openSelectDropdown } from "/html-utils.js";
 
   const categorySelect = document.getElementById('create-category');
   const subcategorySelect = document.getElementById('create-subcategory');
@@ -791,6 +792,9 @@
         opt.textContent = sub;
         subcategorySelect.appendChild(opt);
       });
+      if (categorySelect.value) {
+        openSelectDropdown(subcategorySelect);
+      }
     });
   }
 

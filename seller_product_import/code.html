@@ -254,7 +254,7 @@
 <!-- Firebase & Import Module -->
 <script type="module">
   import { parseImportRows, validateImportRow } from '/csv-import.js';
-  import { escapeHtml } from '/html-utils.js';
+  import { escapeHtml, openSelectDropdown } from '/html-utils.js';
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
   import { batchImportListings, ensureSellerAuth, getSellerProfile, compressListingImage } from '/firebase-client.js';
 
@@ -576,6 +576,7 @@
         if (!row) return;
         const field = control.getAttribute('data-field');
         row.data[field] = control.value.trim();
+        let nextFieldToOpen = null;
         if (field === 'make') {
           // Keep the hierarchy: reset the model when it does not belong to the new make
           const models = modelsForMake(row.data.make);
@@ -583,6 +584,7 @@
             row.data.model = '';
           }
           row.editing.add('model');
+          if (row.data.make) nextFieldToOpen = 'model';
         } else if (field === 'category') {
           // Keep category -> subcategory hierarchy
           const subs = getSubcategories(row.data.category);
@@ -590,10 +592,15 @@
             row.data.subcategory = '';
           }
           row.editing.add('subcategory');
+          if (row.data.category) nextFieldToOpen = 'subcategory';
         }
         row.editing.delete(field);
         row.validation = validateImportRow(row.data);
         renderTable();
+        if (nextFieldToOpen) {
+          const nextSelect = tableBody.querySelector(`.row-edit-control[data-id="${row.id}"][data-field="${nextFieldToOpen}"]`);
+          if (nextSelect) openSelectDropdown(nextSelect);
+        }
       });
     });
 
@@ -601,7 +608,7 @@
     if (pendingFocus) {
       const target = tableBody.querySelector(`.row-edit-control[data-id="${pendingFocus.id}"][data-field="${pendingFocus.field}"]`);
       pendingFocus = null;
-      if (target) target.focus();
+      if (target) openSelectDropdown(target);
     }
 
     // Thumbnails: click to view the photo enlarged

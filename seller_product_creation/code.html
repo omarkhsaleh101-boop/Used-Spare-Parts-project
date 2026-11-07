@@ -349,6 +349,7 @@
   import { createListing, ensureSellerAuth, getSellerProfile, compressListingImage, auth } from "/firebase-client.js";
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from "/product-categories.js";
   import { parseYearField } from "/csv-import.js";
+  import { openSelectDropdown } from "/html-utils.js";
 
   // Make -> models hierarchy (values match the lowercase stored data)
   const vehicleCatalog = {
@@ -402,7 +403,12 @@
     });
   }
 
-  makeSelect.addEventListener('change', () => populateModels(makeSelect.value));
+  makeSelect.addEventListener('change', () => {
+    populateModels(makeSelect.value);
+    if (makeSelect.value) {
+      openSelectDropdown(modelSelect);
+    }
+  });
 
   // Category -> Subcategories hierarchy
   const categorySelect = document.getElementById('create-category');
@@ -432,7 +438,12 @@
     });
   }
 
-  categorySelect.addEventListener('change', () => populateSubcategories(categorySelect.value));
+  categorySelect.addEventListener('change', () => {
+    populateSubcategories(categorySelect.value);
+    if (categorySelect.value) {
+      openSelectDropdown(subcategorySelect);
+    }
+  });
 
   // Greeting with the seller's real name and store
   ensureSellerAuth().then(async seller => {
