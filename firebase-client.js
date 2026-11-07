@@ -702,7 +702,18 @@ export async function createOrderRequest(listing, orderDetails) {
     };
 
     operation = 'create-order';
-    const created = await addDoc(collection(db, 'orders'), order);
+    let created;
+    try {
+      created = await addDoc(collection(db, 'orders'), order);
+    } catch (createErr) {
+      if (createErr.code === 'permission-denied' && 'orderNumber' in order) {
+        // Fallback for deployed Firestore rules that haven't updated hasOnly([...]) yet
+        const { orderNumber: _omitted, ...legacyOrder } = order;
+        created = await addDoc(collection(db, 'orders'), legacyOrder);
+      } else {
+        throw createErr;
+      }
+    }
     return { id: created.id, ...order };
   } catch (error) {
     handleFirestoreError(error, 'create', 'orders');
