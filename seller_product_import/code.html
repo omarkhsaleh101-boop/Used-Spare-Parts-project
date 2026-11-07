@@ -756,6 +756,7 @@
       } else {
         showToast(`تم استيراد ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
         setTimeout(() => {
+          // Redirect to seller dashboard products listing view to verify and approve
           window.location.href = '/seller_dashboard?view=products';
         }, 1500);
       }
