@@ -232,6 +232,35 @@
     <p id="buyer-order-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
   </form>
 </dialog>
+<dialog id="buyer-order-success-modal" aria-labelledby="buyer-order-success-modal-title" class="w-[calc(100%-2rem)] max-w-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 sm:p-7 text-on-surface shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm">
+  <div class="text-center">
+    <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+      <span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+    </div>
+    <h3 id="buyer-order-success-modal-title" class="mb-2 font-headline-sm text-lg sm:text-xl font-bold text-on-surface">تم إرسال طلب الشراء بنجاح</h3>
+    <div id="buyer-order-success-modal-number-wrap" class="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-3 py-1 text-xs text-on-surface-variant font-medium" dir="rtl">
+      <span>رقم الطلب:</span>
+      <strong id="buyer-order-success-modal-number" class="font-mono font-bold text-on-surface" dir="ltr">—</strong>
+    </div>
+    <p id="buyer-order-success-modal-message" class="mb-5 text-sm text-on-surface-variant leading-relaxed">تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.</p>
+
+    <!-- Optional Direct WhatsApp Button (if seller contact is available) -->
+    <a id="buyer-order-success-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="hidden mb-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all active:scale-95">
+      <span class="material-symbols-outlined text-[18px]">chat</span>
+      <span>إخطار التاجر عبر واتساب لتسريع الرد</span>
+    </a>
+
+    <!-- Primary Action Buttons from Screenshot -->
+    <div class="flex items-center gap-3">
+      <a id="buyer-order-success-track" href="/buyer_account#orders" class="flex-1 flex items-center justify-center rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white px-4 py-2.5 text-sm font-bold shadow-sm transition-all active:scale-95 text-center">
+        متابعة طلباتي
+      </a>
+      <button id="buyer-order-success-close" type="button" class="flex-1 rounded-xl border border-outline-variant bg-surface hover:bg-surface-container text-on-surface px-4 py-2.5 text-sm font-bold transition-all active:scale-95 text-center">
+        حسناً
+      </button>
+    </div>
+  </div>
+</dialog>
 </div>
 <div class="text-center text-xs text-outline flex items-center justify-center gap-2">
 <span class="material-symbols-outlined text-sm">local_shipping</span>
@@ -554,6 +583,13 @@
     if (event.target === orderModal) orderModal.close();
   });
 
+  const successModal = document.getElementById("buyer-order-success-modal");
+  const successModalClose = document.getElementById("buyer-order-success-close");
+  successModalClose?.addEventListener("click", () => successModal?.close());
+  successModal?.addEventListener("click", event => {
+    if (event.target === successModal) successModal.close();
+  });
+
   listingChoice?.addEventListener("change", () => {
     currentListing = availableListings.find(item => item.id === listingChoice.value) || null;
     orderMessage.classList.add("hidden");
@@ -612,24 +648,42 @@
       orderQuantity.value = "1";
       orderModal.close();
 
-      const successPanel = document.getElementById("buyer-order-success-panel");
+      const successModalNumber = document.getElementById("buyer-order-success-modal-number");
+      const successModalNumberWrap = document.getElementById("buyer-order-success-modal-number-wrap");
+      const successModalWhatsApp = document.getElementById("buyer-order-success-whatsapp");
+      const orderNum = createdOrder.orderNumber;
+
+      if (successModalNumber && orderNum) {
+        successModalNumber.textContent = orderNum;
+        if (successModalNumberWrap) successModalNumberWrap.classList.remove("hidden");
+      } else if (successModalNumberWrap) {
+        successModalNumberWrap.classList.add("hidden");
+      }
+
+      if (successModalWhatsApp) {
+        if (waUrl) {
+          successModalWhatsApp.href = waUrl;
+          successModalWhatsApp.classList.remove("hidden");
+        } else {
+          successModalWhatsApp.classList.add("hidden");
+        }
+      }
+
+      // Show the prominent success confirmation popup modal
+      if (successModal && typeof successModal.showModal === "function") {
+        successModal.showModal();
+      } else {
+        showAvailabilityMessage(orderNum ? `تم تسجيل طلبك برقم ${orderNum}. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.` : "تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
+      }
+
+      // Update background status text without showing the inline green panel
       const successText = document.getElementById("buyer-order-success-text");
       const waBtn = document.getElementById("buyer-order-whatsapp-notify");
-      const orderNum = createdOrder.orderNumber;
       if (successText && orderNum) {
         successText.innerHTML = `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong>. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.`;
       }
-      if (successPanel && waBtn && waUrl) {
+      if (waBtn && waUrl) {
         waBtn.href = waUrl;
-        successPanel.classList.remove("hidden");
-        // Also open WhatsApp directly in new window/tab to notify seller immediately
-        try {
-          window.open(waUrl, "_blank", "noopener,noreferrer");
-        } catch (openErr) {
-          console.warn("Could not automatically open WhatsApp window:", openErr);
-        }
-      } else {
-        showAvailabilityMessage(orderNum ? `تم تسجيل طلبك برقم ${orderNum}. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.` : "تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
       }
       availabilityMessage?.classList.remove("text-error");
       availabilityMessage?.classList.add("text-emerald-700");
