@@ -832,22 +832,45 @@ export async function updateOrderStatus(orderId, status) {
   }
 }
 
-// Create new single listing
+// Generate a unique product UUID
+export function generateProductUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return 'item_' + crypto.randomUUID().replace(/-/g, '');
+  }
+  return 'item_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
+}
+
+// Create new single listing or overwrite existing listing if an ID is supplied
 export async function createListing(listingData) {
   try {
     const user = await ensureSellerAuth();
-    const docId = 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+    const docId = listingData.id?.trim() || listingData.productId?.trim() || generateProductUuid();
+    const docRef = doc(db, 'listings', docId);
+
+    let existingData = null;
+    try {
+      const existingSnap = await getDoc(docRef);
+      if (existingSnap.exists()) {
+        existingData = existingSnap.data();
+      }
+    } catch {
+      // If getDoc fails (e.g. offline/rules), proceed to set
+    }
+
+    const nowIso = new Date().toISOString();
     const newDoc = {
+      ...(existingData || {}),
       ...listingData,
+      partNumber: listingData.partNumber ? String(listingData.partNumber).trim() : '',
       sellerId: user.uid,
       id: docId,
-      status: listingData.status || 'pending',
-      isAvailable: listingData.isAvailable ?? true,
-      lastVerifiedDate: listingData.lastVerifiedDate || new Date().toISOString().split('T')[0],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      status: listingData.status || (existingData?.status || 'pending'),
+      isAvailable: listingData.isAvailable ?? (existingData?.isAvailable ?? true),
+      lastVerifiedDate: listingData.lastVerifiedDate || existingData?.lastVerifiedDate || nowIso.split('T')[0],
+      createdAt: existingData?.createdAt || nowIso,
+      updatedAt: nowIso
     };
-    await setDoc(doc(db, 'listings', docId), newDoc);
+    await setDoc(docRef, newDoc);
     return newDoc;
   } catch (error) {
     handleFirestoreError(error, 'create', 'listings');

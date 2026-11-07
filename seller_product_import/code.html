@@ -434,7 +434,7 @@
 
     // Shows the saved value like the original design, with a small edit icon beside it.
     // A control is shown only for invalid fields, missing mandatory fields, or while editing.
-    const mandatoryFields = ['partName', 'partNumber', 'make', 'model', 'year'];
+    const mandatoryFields = ['partName', 'make', 'model', 'year'];
     const cell = (item, field, control, viewHtml) => {
       const hasValue = String(item.data[field] || '').trim() !== '';
       const fieldInvalid = item.validation.errors.some(err => err.includes(`(${field})`));
@@ -503,8 +503,8 @@
         </td>
         <td class="p-3 min-w-[120px]" data-preserve-language>
           ${cell(item, 'partNumber',
-            textControl(item, 'partNumber', 'رقم OEM (مطلوب)', 'dir="ltr"'),
-            `<span class="font-mono font-bold text-on-surface" dir="ltr">${escapeHtml(d.partNumber)}</span>`)}
+            textControl(item, 'partNumber', 'رقم OEM (اختياري)', 'dir="ltr"'),
+            `<span class="font-mono font-bold text-on-surface" dir="ltr">${escapeHtml(d.partNumber || '-')}</span>`)}
         </td>
         <td class="p-3 min-w-[110px]" data-preserve-language>
           ${cell(item, 'category',
@@ -714,8 +714,9 @@
         const d = item.data;
         const warrantyDays = d.warrantyDays?.trim() ? Number(d.warrantyDays) : 14;
         const listing = {
+          ...(d.id?.trim() ? { id: d.id.trim() } : {}),
           partName: d.partName,
-          partNumber: d.partNumber,
+          partNumber: d.partNumber ? d.partNumber.trim() : '',
           make: d.make.toLowerCase(),
           model: d.model.toLowerCase(),
           year: String(d.year || ''),

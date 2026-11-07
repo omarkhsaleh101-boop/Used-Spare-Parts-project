@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseCsv, parseImportRows, validateImportRow } from '../csv-import.js';
+import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv } from '../csv-import.js';
 import { escapeHtml } from '../html-utils.js';
 
 test('parses quoted commas, escaped quotes, and multiline fields', () => {
@@ -30,10 +30,12 @@ test('requires mandatory fields, allows empty price and warranty, validates numb
   const base = { partName: 'part', partNumber: '45510-02200', make: 'toyota', model: 'corolla', year: '2017', price: '10' };
   // Empty price is allowed (buyer contacts the seller); invalid numbers are not.
   assert.equal(validateImportRow({ ...base, price: '' }).isValid, true);
+  // OEM part number is optional (serves as product ID if provided)
+  assert.equal(validateImportRow({ ...base, partNumber: '' }).isValid, true);
   for (const price of ['0', '-1', '123junk', 'Infinity']) {
     assert.equal(validateImportRow({ ...base, price }).isValid, false, price);
   }
-  for (const field of ['partName', 'partNumber', 'make', 'model', 'year']) {
+  for (const field of ['partName', 'make', 'model', 'year']) {
     assert.equal(validateImportRow({ ...base, [field]: '' }).isValid, false, field);
   }
   // Empty warranty is allowed (defaults to 14 days); invalid numbers are not.
@@ -91,4 +93,39 @@ test('repository sample remains importable', async () => {
 
 test('escapes text used in HTML and attribute contexts', () => {
   assert.equal(escapeHtml(`&<>"'`), '&amp;&lt;&gt;&quot;&#39;');
+});
+
+test('parses CSV with optional id column and allows overwriting', () => {
+  const csvWithId = 'id,partName,partNumber,make,model,year\r\nitem_xyz123,كباس تكييف,,kia,cerato,2015\r\n';
+  const rows = parseImportRows(csvWithId);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, 'item_xyz123');
+  assert.equal(rows[0].partName, 'كباس تكييف');
+  assert.equal(rows[0].partNumber, '');
+  assert.equal(validateImportRow(rows[0]).isValid, true);
+});
+
+test('exportListingsToCsv exports listing array with backend id column', () => {
+  const listings = [
+    {
+      id: 'item_123',
+      partName: 'كباس تكييف, أصلي',
+      partNumber: 'OEM-9988',
+      make: 'kia',
+      model: 'cerato',
+      year: '2015',
+      price: 5000,
+      warrantyDays: 14,
+      quantity: 2
+    }
+  ];
+  const exported = exportListingsToCsv(listings);
+  assert.ok(exported.startsWith('id,partName,partNumber,make,model,year,category,subcategory,source,price,warrantyDays,quantity,photoUrl'));
+  assert.ok(exported.includes('item_123'));
+  assert.ok(exported.includes('"كباس تكييف, أصلي"'));
+  assert.ok(exported.includes('OEM-9988'));
+  const reimported = parseImportRows(exported);
+  assert.equal(reimported.length, 1);
+  assert.equal(reimported[0].id, 'item_123');
+  assert.equal(reimported[0].partName, 'كباس تكييف, أصلي');
 });

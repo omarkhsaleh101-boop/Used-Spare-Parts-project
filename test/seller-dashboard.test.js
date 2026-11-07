@@ -60,3 +60,19 @@ test('profile errors are logged and surfaced without inventing a store name', as
   assert.deepEqual(elements['seller-profile-error'].classList.removed, ['hidden']);
   assert.equal(errors.length, 1);
 });
+
+test('generateProductUuid creates unique valid document IDs', async () => {
+  const clientJs = await readFile(new URL('../firebase-client.js', import.meta.url), 'utf8');
+  const fnMatch = clientJs.match(/export function generateProductUuid\(\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(fnMatch, 'generateProductUuid function exists in firebase-client.js');
+
+  const generateProductUuid = runInNewContext(`(${fnMatch.replace('export function', 'function')})`, {
+    crypto: globalThis.crypto
+  });
+
+  const id1 = generateProductUuid();
+  const id2 = generateProductUuid();
+  assert.notEqual(id1, id2);
+  assert.match(id1, /^[a-zA-Z0-9_\-]+$/);
+  assert.ok(id1.length <= 128);
+});
