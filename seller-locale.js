@@ -890,7 +890,6 @@ const translations = new Map(Object.entries({
   'قطعة رقم: #JAP-89240': 'Part No.: #JAP-89240',
   'سعر القطعة الحالي (شامل الفحص):': 'Current part price (inspection included):',
   'جنيه مصري': 'EGP',
-  'وفرت 67%': 'Save 67%',
   'سعر القطعة جديدة في التوكيل:': 'New dealer price:',
   'فيشة بفيشة (Plug & Play)': 'Plug & Play',
   'خالية من البوش والطقطقة': 'No play or clicking',
