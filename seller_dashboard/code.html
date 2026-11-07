@@ -839,9 +839,8 @@
             <div class="flex flex-col items-center gap-1.5">
               <div class="flex items-center gap-1.5">
                 <input id="quantity-input-${escapeHtml(item.id)}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-surface-container-lowest border border-outline-variant rounded focus:border-secondary focus:ring-0 text-center" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون">
-                <button data-action="save-quantity" data-id="${escapeHtml(item.id)}" class="inline-flex items-center justify-center gap-1 rounded bg-emerald-700 px-2 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer whitespace-nowrap" title="حفظ الكمية الجديدة">
-                  <span class="material-symbols-outlined text-[16px]">save</span>
-                  <span>حفظ الكمية</span>
+                <button data-action="save-quantity" data-id="${escapeHtml(item.id)}" class="inline-flex items-center justify-center rounded bg-emerald-700 p-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer aspect-square" title="حفظ الكمية الجديدة">
+                  <span class="material-symbols-outlined text-[18px]">save</span>
                 </button>
               </div>
               <span class="text-[11px] text-on-surface-variant">المتاح: ${Math.max(0, quantity - Number(item.reservedQuantity || 0))} · محجوز: ${Number(item.reservedQuantity || 0)}</span>
@@ -852,11 +851,11 @@
               <div class="flex flex-col gap-1.5 items-start">
                 <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
                   <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
-                  قيد المراجعة (Pending)
+                  قيد المراجعة
                 </span>
                 <button data-action="approve" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm transition-transform active:scale-95 cursor-pointer" title="اعتماد ونشر في سوق الزبائن">
                   <span class="material-symbols-outlined text-[14px]">task_alt</span>
-                  اعتماد ونشر للزبائن
+                  اعتماد
                 </button>
               </div>
             ` : `
