@@ -148,6 +148,50 @@
     </div>
   </div>
 
+
+  <!-- Quick Half-Car Import -->
+  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm space-y-4 mb-8">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-7 h-7 rounded-full bg-secondary text-white flex items-center justify-center text-xs font-bold"><span class="material-symbols-outlined text-[16px]">bolt</span></span>
+        <h2 class="font-bold text-lg font-cairo text-on-surface">استيراد سريع لنص سيارة</h2>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div>
+        <label class="block text-xs font-bold text-on-surface mb-1">الماركة</label>
+        <select id="quick-import-make" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30">
+          <option value="" disabled selected>اختر الماركة</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-on-surface mb-1">الموديل</label>
+        <select id="quick-import-model" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" disabled>
+          <option value="" disabled selected>اختر الموديل</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-on-surface mb-1">سنة الصنع</label>
+        <input type="text" id="quick-import-year" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" placeholder="مثال: 2016 أو 2014-2019" dir="ltr">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-on-surface mb-1">نوع الاستيراد</label>
+        <select id="quick-import-type" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30">
+          <option value="" disabled selected>اختر النوع</option>
+          <option value="front_half">نص أمامي</option>
+          <option value="rear_half">نص خلفي</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex justify-end mt-4">
+      <button id="quick-import-generate-btn" class="px-6 py-2.5 bg-primary text-white rounded-lg text-sm font-bold hover:bg-secondary transition flex items-center gap-2 shadow-sm">
+        <span class="material-symbols-outlined text-base">auto_awesome</span>
+        <span>توليد قطع الغيار</span>
+      </button>
+    </div>
+  </section>
+
   <!-- Step 1: Upload Dropzone -->
   <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm space-y-4">
     <div class="flex items-center justify-between">
@@ -318,7 +362,94 @@
     return models;
   }
 
-  const dropZone = document.getElementById('drop-zone');
+
+  const quickImportMake = document.getElementById('quick-import-make');
+  const quickImportModel = document.getElementById('quick-import-model');
+  const quickImportYear = document.getElementById('quick-import-year');
+  const quickImportType = document.getElementById('quick-import-type');
+  const quickImportGenerateBtn = document.getElementById('quick-import-generate-btn');
+
+  // Populate Make Dropdown
+  Object.keys(vehicleCatalog).forEach(make => {
+    const opt = document.createElement('option');
+    opt.value = make;
+    opt.textContent = vehicleCatalog[make].label;
+    quickImportMake.appendChild(opt);
+  });
+
+  quickImportMake.addEventListener('change', () => {
+    const models = modelsForMake(quickImportMake.value);
+    quickImportModel.innerHTML = '<option value="" disabled selected>اختر الموديل</option>';
+    if (models.length > 0) {
+      quickImportModel.disabled = false;
+      models.forEach(model => {
+        const opt = document.createElement('option');
+        opt.value = model;
+        opt.textContent = model.toUpperCase();
+        quickImportModel.appendChild(opt);
+      });
+    } else {
+      quickImportModel.disabled = true;
+    }
+  });
+
+  quickImportGenerateBtn.addEventListener('click', () => {
+    const make = quickImportMake.value;
+    const model = quickImportModel.value;
+    const year = quickImportYear.value.trim();
+    const type = quickImportType.value;
+
+    if (!make || !model || !year || !type) {
+      showToast('يرجى تعبئة الماركة، الموديل، سنة الصنع، ونوع الاستيراد لتوليد القطع', true);
+      return;
+    }
+
+    const frontHalfParts = [
+      { partName: 'موتور كامل', category: 'محرك', subcategory: 'موتور كامل' },
+      { partName: 'دينامو', category: 'كهرباء', subcategory: 'دينامو' },
+      { partName: 'إكصدام أمامي', category: 'صاج ودوكو', subcategory: 'إكصدام أمامي' },
+      { partName: 'فانوس أمامي', category: 'فوانيس وكشافات', subcategory: 'فانوس أمامي' }
+    ];
+
+    const rearHalfParts = [
+      { partName: 'باب شنطة', category: 'صاج ودوكو', subcategory: 'باب شنطة' },
+      { partName: 'إكصدام خلفي', category: 'صاج ودوكو', subcategory: 'إكصدام خلفي' },
+      { partName: 'فانوس خلفي', category: 'فوانيس وكشافات', subcategory: 'فانوس خلفي' }
+    ];
+
+    const partsToGenerate = type === 'front_half' ? frontHalfParts : rearHalfParts;
+
+    partsToGenerate.forEach((part) => {
+      const index = parsedRows.length + 1;
+      const rowData = {
+        partName: part.partName,
+        make: make,
+        model: model,
+        year: year,
+        category: part.category,
+        subcategory: part.subcategory,
+      };
+
+      const newRow = {
+        id: 'row_' + Date.now() + '_' + index,
+        index: index,
+        data: rowData,
+        editing: new Set(),
+        validation: validateImportRow(rowData)
+      };
+
+      parsedRows.push(newRow);
+    });
+
+    renderTable();
+    showToast('تم توليد قطع الغيار بنجاح وإضافتها لجدول المعاينة');
+    // Clear inputs after generation
+    quickImportType.value = '';
+    quickImportYear.value = '';
+  });
+
+
+    const dropZone = document.getElementById('drop-zone');
   const fileInput = document.getElementById('csv-file-input');
   const rowPhotoInput = document.getElementById('row-photo-input');
   let photoTargetRowId = null;
