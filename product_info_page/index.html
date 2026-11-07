@@ -195,6 +195,19 @@
 <span class="material-symbols-outlined text-xl">location_on</span>
 <span>طلب شراء — غير مدفوع وغير مؤكد حتى قبول التاجر</span>
 </button>
+<div id="buyer-order-success-panel" class="hidden p-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 space-y-3">
+  <div class="flex items-start gap-2">
+    <span class="material-symbols-outlined text-emerald-700 text-2xl shrink-0">check_circle</span>
+    <div>
+      <h3 class="font-bold text-sm">تم إرسال طلب الشراء بنجاح!</h3>
+      <p id="buyer-order-success-text" class="text-xs text-emerald-800 mt-1">الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.</p>
+    </div>
+  </div>
+  <a id="buyer-order-whatsapp-notify" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 transition-all active:scale-95" href="#" target="_blank" rel="noopener noreferrer">
+    <span class="material-symbols-outlined text-[18px]">chat</span>
+    <span>إخطار التاجر عبر واتساب بوصول الطلب فوراً</span>
+  </a>
+</div>
 <p id="buyer-order-availability" class="hidden text-sm font-bold text-error" role="status" aria-live="polite"></p>
 <dialog id="buyer-order-modal" aria-labelledby="buyer-order-title" class="w-[calc(100%-2rem)] max-w-lg rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50">
   <form id="buyer-order-form" class="space-y-4 p-5 sm:p-6">
@@ -487,6 +500,7 @@
 
 <script type="module">
   import { auth, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, getAvailableListingQuantity } from "/firebase-client.js";
+  import { buildSellerWhatsAppNotificationUrl } from "/order-notifications.js";
 
   let currentListing = null;
   const orderForm = document.getElementById("buyer-order-form");
@@ -591,15 +605,37 @@
       if (loadedListing.status?.toLowerCase() !== "approved" || loadedListing.isAvailable !== true) {
         throw new Error("هذه القطعة غير متاحة للطلب حاليًا.");
       }
-      await createOrderRequest(loadedListing, {
+      const createdOrder = await createOrderRequest(loadedListing, {
         buyerName: document.getElementById("buyer-order-name").value,
         buyerContact,
         quantity: orderQuantity.value
       });
+
+      const sellerPhone = loadedListing.sellerContact || "";
+      const waUrl = buildSellerWhatsAppNotificationUrl({
+        order: createdOrder,
+        sellerPhone,
+        language: document.documentElement.lang || "ar"
+      });
+
       orderForm.reset();
       orderQuantity.value = "1";
       orderModal.close();
-      showAvailabilityMessage("تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
+
+      const successPanel = document.getElementById("buyer-order-success-panel");
+      const waBtn = document.getElementById("buyer-order-whatsapp-notify");
+      if (successPanel && waBtn && waUrl) {
+        waBtn.href = waUrl;
+        successPanel.classList.remove("hidden");
+        // Also open WhatsApp directly in new window/tab to notify seller immediately
+        try {
+          window.open(waUrl, "_blank", "noopener,noreferrer");
+        } catch (openErr) {
+          console.warn("Could not automatically open WhatsApp window:", openErr);
+        }
+      } else {
+        showAvailabilityMessage("تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
+      }
       availabilityMessage?.classList.remove("text-error");
       availabilityMessage?.classList.add("text-emerald-700");
     } catch (error) {

@@ -170,6 +170,7 @@
 <!-- Notification Bell -->
 <button id="seller-order-notifications" aria-label="تفعيل إشعارات الطلبات" title="تفعيل إشعارات الطلبات" type="button" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low">
 <span class="material-symbols-outlined">notifications</span>
+<span id="seller-notifications-badge" class="hidden absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-[10px] font-bold text-white flex items-center justify-center">0</span>
 </button>
 <button id="install-seller-app" type="button" class="hidden items-center gap-1.5 px-3 py-2 rounded-lg bg-primary-container text-white font-bold text-xs hover:bg-surface-dark" aria-label="تثبيت تطبيق التاجر">
 <span class="material-symbols-outlined text-[18px]">install_mobile</span>
@@ -497,9 +498,34 @@
     };
     try {
       unsubscribeSellerOrders = subscribeSellerOrders(sellerId, orders => {
+        const previousOrderIds = new Set((sellerOrders || []).map(o => o.id));
         sellerOrders = orders;
         sellerOrdersLoaded = true;
         renderOrders();
+
+        // In-app visual notification (Toast & Badge) when new pending order arrives while viewing the dashboard
+        const pendingOrders = orders.filter(o => o.status === 'pending');
+        const badge = document.getElementById('seller-notifications-badge');
+        if (badge) {
+          if (pendingOrders.length > 0) {
+            badge.textContent = pendingOrders.length > 99 ? '99+' : String(pendingOrders.length);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+
+        if (hasReceivedInitialOrders) {
+          const newPending = orders.filter(o => o.status === 'pending' && !previousOrderIds.has(o.id));
+          if (newPending.length > 0) {
+            const first = newPending[0];
+            const msg = newPending.length === 1
+              ? `🔔 طلب شراء جديد: ${first.partName || 'قطعة غيار'} (${first.quantity || 1} قطعة) من ${first.buyerName || 'المشتري'}`
+              : `🔔 لديك ${newPending.length} طلبات شراء جديدة بانتظار ردك`;
+            showToast(msg, 'success');
+          }
+        }
+
         window.dispatchEvent(new CustomEvent('seller-orders-updated', {
           detail: { orders, initial: !hasReceivedInitialOrders }
         }));

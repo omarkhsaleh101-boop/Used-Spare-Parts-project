@@ -145,9 +145,16 @@ window.addEventListener('seller-orders-updated', async event => {
 
   try {
     const registration = await navigator.serviceWorker.ready;
+    const firstOrder = newPendingOrders[0];
+    const details = newPendingOrders.length === 1 && firstOrder?.partName
+      ? ` (${firstOrder.partName}${firstOrder.quantity ? ` · ${firstOrder.quantity} قطعة` : ''})`
+      : '';
+    const bodyText = newPendingOrders.length === 1
+      ? (window.sellerTranslate?.(`لديك طلب جديد${details} بانتظار ردك.`) || `لديك طلب جديد${details} بانتظار ردك.`)
+      : (window.sellerTranslate?.(`لديك ${newPendingOrders.length} طلبات جديدة بانتظار ردك.`) || `لديك ${newPendingOrders.length} طلبات جديدة بانتظار ردك.`);
+
     await registration.showNotification(window.sellerTranslate?.('طلب شراء جديد') || 'طلب شراء جديد', {
-      body: window.sellerTranslate?.(newPendingOrders.length === 1 ? 'لديك طلب جديد بانتظار ردك.' : `لديك ${newPendingOrders.length} طلبات جديدة بانتظار ردك.`)
-        || `لديك ${newPendingOrders.length === 1 ? 'طلب جديد' : `${newPendingOrders.length} طلبات جديدة`} بانتظار ردك.`,
+      body: bodyText,
       icon: '/seller-app-icon.png',
       badge: '/seller-app-icon.png',
       tag: 'new-seller-orders',
