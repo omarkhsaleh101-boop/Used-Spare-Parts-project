@@ -181,6 +181,7 @@
           <option value="" disabled selected>اختر النوع</option>
           <option value="front_half">نص أمامي</option>
           <option value="rear_half">نص خلفي</option>
+          <option value="full_car">سيارة كاملة</option>
         </select>
       </div>
     </div>
@@ -314,6 +315,26 @@
   <img id="image-lightbox-img" src="" alt="عرض الصورة بالحجم الكامل" class="max-w-full max-h-full rounded-lg shadow-2xl object-contain">
 </div>
 
+
+<!-- Quick Import Selection Modal -->
+<div id="quick-import-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+  <div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div class="p-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+      <h3 class="font-bold text-lg font-cairo text-on-surface">تحديد القطع للاستيراد</h3>
+      <button id="quick-import-modal-close" class="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="p-4 overflow-y-auto flex-1 space-y-6" id="quick-import-modal-content" dir="rtl">
+      <!-- Content populated by JS -->
+    </div>
+    <div class="p-4 border-t border-outline-variant bg-surface-container-low flex justify-end gap-3" dir="rtl">
+      <button id="quick-import-modal-cancel" class="px-4 py-2 rounded-lg border border-outline-variant text-sm font-bold hover:bg-surface-container transition">إلغاء</button>
+      <button id="quick-import-modal-confirm" class="px-6 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:bg-secondary transition">تأكيد وإضافة</button>
+    </div>
+  </div>
+</div>
+
 <!-- Notification Modal/Toast -->
 <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-primary text-white px-6 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-bold transition-all">
   <span class="material-symbols-outlined text-emerald-400">check_circle</span>
@@ -393,6 +414,9 @@
     }
   });
 
+
+  let pendingQuickImportParams = null;
+
   quickImportGenerateBtn.addEventListener('click', () => {
     const make = quickImportMake.value;
     const model = quickImportModel.value;
@@ -417,9 +441,64 @@
       { partName: 'فانوس خلفي', category: 'فوانيس وكشافات', subcategory: 'فانوس خلفي' }
     ];
 
-    const partsToGenerate = type === 'front_half' ? frontHalfParts : rearHalfParts;
+    const partsToGenerate = type === 'front_half' ? frontHalfParts : (type === 'rear_half' ? rearHalfParts : [...frontHalfParts, ...rearHalfParts]);
 
-    partsToGenerate.forEach((part) => {
+    pendingQuickImportParams = { make, model, year, parts: partsToGenerate };
+
+    // Group by category
+    const groupedParts = {};
+    partsToGenerate.forEach((part, i) => {
+      if (!groupedParts[part.category]) {
+        groupedParts[part.category] = [];
+      }
+      groupedParts[part.category].push({ ...part, _index: i });
+    });
+
+    const modalContent = document.getElementById('quick-import-modal-content');
+    modalContent.innerHTML = '';
+
+    Object.keys(groupedParts).forEach(category => {
+      const section = document.createElement('div');
+      section.className = 'space-y-2';
+      section.innerHTML = `
+        <h4 class="font-bold text-on-surface border-b border-outline-variant pb-1 font-cairo">${category}</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+          ${groupedParts[category].map(p => `
+            <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer border border-transparent hover:border-outline-variant transition">
+              <input type="checkbox" class="part-checkbox w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary" value="${p._index}" checked>
+              <span class="text-sm font-bold text-on-surface">${p.partName}</span>
+            </label>
+          `).join('')}
+        </div>
+      `;
+      modalContent.appendChild(section);
+    });
+
+    document.getElementById('quick-import-modal').classList.remove('hidden');
+  });
+
+  document.getElementById('quick-import-modal-close').addEventListener('click', () => {
+    document.getElementById('quick-import-modal').classList.add('hidden');
+  });
+
+  document.getElementById('quick-import-modal-cancel').addEventListener('click', () => {
+    document.getElementById('quick-import-modal').classList.add('hidden');
+  });
+
+  document.getElementById('quick-import-modal-confirm').addEventListener('click', () => {
+    if (!pendingQuickImportParams) return;
+    const checkboxes = document.querySelectorAll('.part-checkbox:checked');
+    const selectedIndexes = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+    const { make, model, year, parts } = pendingQuickImportParams;
+    const selectedParts = parts.filter((_, i) => selectedIndexes.includes(i));
+
+    if (selectedParts.length === 0) {
+      showToast('يرجى اختيار قطعة واحدة على الأقل', true);
+      return;
+    }
+
+    selectedParts.forEach((part) => {
       const index = parsedRows.length + 1;
       const rowData = {
         partName: part.partName,
@@ -443,10 +522,12 @@
 
     renderTable();
     showToast('تم توليد قطع الغيار بنجاح وإضافتها لجدول المعاينة');
-    // Clear inputs after generation
+
     quickImportType.value = '';
     quickImportYear.value = '';
+    document.getElementById('quick-import-modal').classList.add('hidden');
   });
+
 
 
     const dropZone = document.getElementById('drop-zone');
