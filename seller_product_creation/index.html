@@ -260,7 +260,7 @@
 <input id="create-part-name" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="text" value="كباس تكييف مرسيدس E200 W212 استيراد أصلي بحالة الفابريكا بالبكرة والفيشة">
 </div>
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">الرقم المطبوع على القطعة (اختياري)</label>
+<label class="block font-label-md text-label-md text-on-surface mb-1">الرقم المطبوع على القطعة (OEM) (اختياري)</label>
 <input id="create-part-number" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface font-mono" placeholder="مثال: Denso A000830..." type="text">
 </div>
 </div>
@@ -815,7 +815,7 @@
       const category = document.getElementById("create-category")?.value || "";
       const subcategory = document.getElementById("create-subcategory")?.value || "";
       const partName = document.getElementById("create-part-name")?.value || "قطعة غيار استيراد";
-      const partNumber = document.getElementById("create-part-number")?.value || "OEM-" + Math.floor(100000 + Math.random() * 900000);
+      const partNumber = document.getElementById("create-part-number")?.value?.trim() || "";
       const price = Number(document.getElementById("create-price")?.value) || 5000;
       const quantity = Number(document.getElementById("create-quantity")?.value);
       const photoUrl = document.getElementById("create-photo-url")?.value || "";

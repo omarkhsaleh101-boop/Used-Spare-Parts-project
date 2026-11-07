@@ -275,10 +275,10 @@
     </div>
     <!-- Quick Actions -->
     <div class="flex items-center gap-2 sm:col-span-2 2xl:col-span-1">
-      <a href="/seller_product_import" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors">
-        <span class="material-symbols-outlined text-[18px]">upload_file</span>
-        استيراد CSV
-      </a>
+      <button id="export-csv-btn" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors cursor-pointer" title="تصدير القطع المحددة إلى ملف CSV">
+        <span class="material-symbols-outlined text-[18px]">file_download</span>
+        تصدير CSV
+      </button>
       <a href="/seller_product_creation" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-primary text-white hover:bg-surface-dark text-xs font-bold transition-colors">
         <span class="material-symbols-outlined text-[18px]">add_box</span>
         إضافة فردية
@@ -294,6 +294,9 @@
 <table class="w-full text-right border-collapse">
 <thead>
 <tr class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant font-label-md text-label-md">
+<th class="p-3.5 w-10 text-center">
+  <input type="checkbox" id="select-all-listings" class="rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer" title="تحديد كل القطع">
+</th>
 <th class="p-3.5">القطعة وتوافق السيارة</th>
 <th class="p-3.5">الكود والضمان</th>
 <th class="p-3.5 w-44">السعر للزبون (تعديل سريع)</th>
@@ -368,6 +371,7 @@
   import { fetchSellerListings, getSellerProfile, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig } from '/firebase-client.js';
   import { escapeHtml } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
+  import { exportListingsToCsv } from '/csv-import.js';
   import { getOrderPage } from '/order-pagination.js';
   import { signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
 
@@ -639,11 +643,11 @@
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="7" class="p-10 text-center text-on-surface-variant">
+          <td colspan="8" class="p-10 text-center text-on-surface-variant">
             <div class="flex flex-col items-center justify-center gap-2">
               <span class="material-symbols-outlined text-4xl text-outline">inventory_2</span>
               <p class="font-bold text-on-surface">لا توجد قطع تطابق معايير البحث أو التصفية الحالية</p>
-              <p class="text-xs">جرّب تغيير حالة الفلتر أو استيراد ملف CSV جديد للمخزن</p>
+              <p class="text-xs">جرّب تغيير حالة الفلتر أو إضافة قطعة جديدة للمخزن</p>
             </div>
           </td>
         </tr>
@@ -661,6 +665,9 @@
 
       return `
         <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${escapeHtml(item.id)}">
+          <td class="p-3.5 text-center">
+            <input type="checkbox" class="listing-checkbox rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer" data-id="${escapeHtml(item.id)}" title="تحديد القطعة للتصدير">
+          </td>
           <td class="p-3.5">
             <div class="flex items-center gap-3">
               <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}">
@@ -852,6 +859,50 @@
         }
       }
     });
+
+    // Handle Master Checkbox Change
+    const selectAllBox = document.getElementById('select-all-listings');
+    if (selectAllBox) {
+      selectAllBox.addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        document.querySelectorAll('.listing-checkbox').forEach(cb => {
+          cb.checked = checked;
+        });
+      });
+    }
+
+    // Export Marked Products Button Handler
+    const exportBtn = document.getElementById('export-csv-btn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => {
+        const markedCheckboxes = document.querySelectorAll('.listing-checkbox:checked');
+        let selectedListings = [];
+        if (markedCheckboxes.length > 0) {
+          const markedIds = new Set(Array.from(markedCheckboxes).map(cb => cb.dataset.id));
+          selectedListings = allListings.filter(item => markedIds.has(item.id));
+        } else {
+          // If no products are marked, export all filtered listings
+          selectedListings = getFilteredListings();
+        }
+
+        if (selectedListings.length === 0) {
+          showToast('لا توجد قطع لتصديرها.', 'error');
+          return;
+        }
+
+        const csvContent = exportListingsToCsv(selectedListings);
+        const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `inventory_export_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`تم تصدير ${selectedListings.length} قطعة بنجاح إلى ملف CSV`);
+      });
+    }
 
     // Handle Availability Select Change
     tbody.addEventListener('change', async (e) => {

@@ -63,7 +63,6 @@ import { isValidCategory, isValidSubcategory } from './product-categories.js';
 export function validateImportRow(row) {
   const errors = [];
   if (!row.partName?.trim()) errors.push('اسم القطعة مطلوب (partName)');
-  if (!row.partNumber?.trim()) errors.push('رقم القطعة (OEM) مطلوب (partNumber)');
   if (!row.make?.trim()) errors.push('ماركة السيارة مطلوبة (make)');
   if (!row.model?.trim()) errors.push('موديل السيارة مطلوب (model)');
   if (!row.year?.trim()) errors.push('سنة الصنع مطلوبة (year)');
@@ -87,5 +86,33 @@ export function validateImportRow(row) {
   if (row.quantity && (!Number.isSafeInteger(Number(row.quantity)) || Number(row.quantity) < 1)) {
     errors.push('الكمية يجب أن تكون عددًا صحيحًا أكبر من صفر (quantity)');
   }
+  if (row.id?.trim() && !/^[a-zA-Z0-9_\-]+$/.test(row.id.trim())) {
+    errors.push('معرف القطعة غير صالح (id)');
+  }
   return { isValid: errors.length === 0, errors };
+}
+
+// Convert an array of objects to CSV string
+export function exportListingsToCsv(listings) {
+  const headers = ['id', 'partName', 'partNumber', 'make', 'model', 'year', 'category', 'subcategory', 'source', 'price', 'warrantyDays', 'quantity', 'photoUrl'];
+  const escapeCsvValue = (val) => {
+    if (val === undefined || val === null) return '';
+    const str = String(val);
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const rows = [headers.join(',')];
+  for (const item of listings) {
+    const row = headers.map(header => {
+      if (header === 'photoUrl') {
+        return escapeCsvValue(item.photoUrls?.[0] || item.photoUrl || '');
+      }
+      return escapeCsvValue(item[header] ?? '');
+    });
+    rows.push(row.join(','));
+  }
+  return rows.join('\r\n');
 }
