@@ -9,6 +9,11 @@ export const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-cache');
+  next();
+});
+
 // Explicit clean routes for marketplace pages
 app.get(['/', '/index.html', '/home', '/home/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'home_page', 'code.html'));
