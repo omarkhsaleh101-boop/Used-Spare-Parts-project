@@ -39,11 +39,36 @@
         <a class="hover:text-primary transition-colors py-1" href="/">الرئيسية</a>
         <a class="hover:text-primary transition-colors py-1" href="/listing_page">سوق القطع</a>
         <a class="hover:text-primary transition-colors py-1" href="/seller_dashboard">لوحة التاجر</a>
-        <a class="text-secondary border-b-2 border-secondary font-bold py-1" href="/seller_product_import">استيراد CSV</a>
-        <a class="hover:text-primary transition-colors py-1" href="/seller_product_creation">إضافة فردية</a>
-      </nav>
+              </nav>
     </div>
     <div class="flex items-center gap-3">
+      <div class="relative inline-block text-right" id="add-part-dropdown-container">
+<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95 cursor-pointer">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span class="">إضافة قطعة للبيع</span>
+<span class="material-symbols-outlined text-[18px] transition-transform">expand_more</span>
+</button>
+<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-72 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
+<a href="/seller_product_creation" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">add_box</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-on-surface text-sm">إضافة قطعة فردية</span>
+<span class="text-xs text-on-surface-variant mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة ورقم القطعة والصور</span>
+</div>
+</a>
+<a href="/seller_product_import" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">upload_file</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-on-surface text-sm">إضافة وتحديث جماعي للقطع</span>
+<span class="text-xs text-on-surface-variant mt-0.5">رفع شيت إكسل، تحديث قوائم الأسعار</span>
+</div>
+</a>
+</div>
+</div>
       <span id="user-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-xs font-bold text-on-surface">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
         <span id="user-name">تاجر معتمد</span>
@@ -796,4 +821,13 @@
 </script>
 <script type="module" src="/seller-locale.js"></script>
 
+<script>
+  document.addEventListener('click', function(e) {
+    const dropdownBtn = document.getElementById('add-part-dropdown-btn');
+    const dropdownMenu = document.getElementById('add-part-dropdown-menu');
+    if (dropdownBtn && dropdownMenu && !dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
+      dropdownMenu.classList.add('hidden');
+    }
+  });
+</script>
 </body></html>
