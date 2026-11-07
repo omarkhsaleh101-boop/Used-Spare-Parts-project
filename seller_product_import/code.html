@@ -147,6 +147,9 @@
         الأعمدة المدعومة: partName, partNumber, make, model, year, category, subcategory, source, price, warrantyDays, quantity, photoUrl
       </p>
       <p class="text-xs text-on-surface-variant max-w-md">
+        سنة الصنع (year): يدعم سنة مفردة (مثل 2016) أو نطاق سنوات (مثل 2014-2019) أو سنوات متعددة مفصولة بفواصل (مثل 2014, 2015, 2016).
+      </p>
+      <p class="text-xs text-on-surface-variant max-w-md">
         السعر اختياري: اتركه فارغاً وسيتواصل المشتري معك. الضمان اختياري: عدد أيام، والافتراضي 14 يوم.
       </p>
       <p class="text-xs text-emerald-700 font-bold max-w-md flex items-center gap-1 justify-center">
@@ -529,7 +532,7 @@
         </td>
         <td class="p-3" data-preserve-language>
           ${cell(item, 'year',
-            textControl(item, 'year', 'السنة', 'dir="ltr" inputmode="numeric" maxlength="4"'),
+            textControl(item, 'year', '2014-2019 أو 2016', 'dir="ltr"'),
             `<span class="text-on-surface font-bold" dir="ltr">${escapeHtml(d.year)}</span>`)}
         </td>
         <td class="p-3 min-w-[110px]">

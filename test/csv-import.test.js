@@ -55,6 +55,32 @@ test('requires mandatory fields, allows empty price and warranty, validates numb
   assert.equal(validateImportRow({ ...base, category: 'عفشة', subcategory: 'مساعدين أمامي' }).isValid, true);
 });
 
+test('validates single year, year ranges, and multiple years', () => {
+  const base = { partName: 'part', partNumber: '45510-02200', make: 'toyota', model: 'corolla', year: '2017', price: '10' };
+
+  // Single valid 4-digit years
+  assert.equal(validateImportRow({ ...base, year: '2015' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, year: '1998' }).isValid, true);
+
+  // Year ranges
+  assert.equal(validateImportRow({ ...base, year: '2014-2019' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, year: '2014 - 2019' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, year: '2010–2015' }).isValid, true);
+
+  // Comma or slash separated years
+  assert.equal(validateImportRow({ ...base, year: '2014, 2015, 2016' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, year: '2015,2017,2019' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, year: '2014/2015' }).isValid, true);
+
+  // Invalid years
+  assert.equal(validateImportRow({ ...base, year: '' }).isValid, false);
+  assert.equal(validateImportRow({ ...base, year: '15' }).isValid, false);
+  assert.equal(validateImportRow({ ...base, year: 'abcd' }).isValid, false);
+  assert.equal(validateImportRow({ ...base, year: '2019-2014' }).isValid, false); // start > end
+  assert.equal(validateImportRow({ ...base, year: '2014-20' }).isValid, false);
+  assert.equal(validateImportRow({ ...base, year: '2014, 15' }).isValid, false);
+});
+
 test('repository sample remains importable', async () => {
   const sample = await readFile(new URL('../sample_spare_parts_import.csv', import.meta.url), 'utf8');
   const rows = parseImportRows(sample);
