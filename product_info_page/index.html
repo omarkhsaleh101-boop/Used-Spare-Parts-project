@@ -224,6 +224,21 @@
     <p id="buyer-order-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
   </form>
 </dialog>
+<dialog id="buyer-order-success-modal" aria-labelledby="buyer-order-success-title" class="w-[calc(100%-2rem)] max-w-md rounded-2xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50">
+  <div class="p-6 text-center space-y-4">
+    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+      <span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+    </div>
+    <div class="space-y-2">
+      <h3 id="buyer-order-success-title" class="text-xl font-headline-sm font-bold text-on-surface">تم إرسال طلب الشراء بنجاح</h3>
+      <p id="buyer-order-success-message" class="text-sm text-on-surface-variant leading-relaxed">تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.</p>
+    </div>
+    <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+      <a href="/buyer_account#orders" class="flex-1 inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 transition-colors">متابعة طلباتي</a>
+      <button id="buyer-order-success-close" type="button" class="flex-1 rounded-lg border border-outline-variant px-4 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-container transition-colors">حسناً</button>
+    </div>
+  </div>
+</dialog>
 </div>
 <div class="text-center text-xs text-outline flex items-center justify-center gap-2">
 <span class="material-symbols-outlined text-sm">local_shipping</span>
@@ -486,6 +501,8 @@
   let currentListing = null;
   const orderForm = document.getElementById("buyer-order-form");
   const orderModal = document.getElementById("buyer-order-modal");
+  const orderSuccessModal = document.getElementById("buyer-order-success-modal");
+  const closeOrderSuccessButton = document.getElementById("buyer-order-success-close");
   const orderButton = document.getElementById("request-order-open");
   const closeOrderButton = document.getElementById("buyer-order-close");
   const orderQuantity = document.getElementById("buyer-order-quantity");
@@ -545,6 +562,11 @@
     if (event.target === orderModal) orderModal.close();
   });
 
+  closeOrderSuccessButton?.addEventListener("click", () => orderSuccessModal?.close());
+  orderSuccessModal?.addEventListener("click", event => {
+    if (event.target === orderSuccessModal) orderSuccessModal.close();
+  });
+
   listingChoice?.addEventListener("change", () => {
     currentListing = availableListings.find(item => item.id === listingChoice.value) || null;
     orderMessage.classList.add("hidden");
@@ -594,9 +616,13 @@
       orderForm.reset();
       orderQuantity.value = "1";
       orderModal.close();
-      showAvailabilityMessage("تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
-      availabilityMessage?.classList.remove("text-error");
-      availabilityMessage?.classList.add("text-emerald-700");
+      if (orderSuccessModal?.showModal) {
+        orderSuccessModal.showModal();
+      } else {
+        showAvailabilityMessage("تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
+        availabilityMessage?.classList.remove("text-error");
+        availabilityMessage?.classList.add("text-emerald-700");
+      }
     } catch (error) {
       console.error("Failed to submit buyer order:", error);
       orderMessage.textContent = `تعذر إرسال الطلب: ${error.message}`;
