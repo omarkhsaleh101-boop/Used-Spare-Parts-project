@@ -283,7 +283,7 @@
     </div>
     <span id="orders-total-count" class="px-3 py-1 rounded-full bg-surface-container text-xs font-bold text-on-surface-variant">0 طلب</span>
   </div>
-  <div id="seller-orders-list" class="divide-y divide-outline-variant">
+  <div id="seller-orders-list">
     <p class="p-8 text-center text-sm text-on-surface-variant">جارٍ تحميل الطلبات...</p>
   </div>
 </section>
@@ -497,6 +497,7 @@
 <!-- Micro-interactions & Firebase Data Wiring Script -->
 <script type="module">
   import { fetchSellerListings, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth } from '/firebase-client.js';
+  import { formatOrderDate } from '/order-date.js';
 
   let allListings = [];
   let sellerOrders = [];
@@ -652,6 +653,99 @@
       delivered: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300',
       completed: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
     };
+    const statusIcons = {
+      pending: 'hourglass_top',
+      accepted: 'check_circle',
+      declined: 'cancel',
+      cancelled: 'cancel',
+      delivered: 'task_alt',
+      completed: 'task_alt'
+    };
+
+    const mobileCards = sellerOrders.map(order => {
+      const status = statusLabels[order.status] || escapeHtml(order.status);
+      const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
+      const statusIcon = statusIcons[order.status] || 'info';
+      const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || '')}`;
+      const buyerPhone = String(order.buyerContact || '').trim();
+      const buyerTel = buyerPhone.replace(/[^\d+]/g, '');
+      const canCallBuyer = /^\+?\d{7,15}$/.test(buyerTel);
+      const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ');
+      const formattedDate = formatOrderDate(order.createdAt, document.documentElement.lang);
+
+      const mobileActions = order.status === 'pending'
+        ? `<div class="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-outline-variant/60">
+             <button data-order-action="accepted" data-id="${escapeHtml(order.id)}" type="button" class="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all">
+               <span class="material-symbols-outlined text-[18px]">check_circle</span>
+               <span>قبول الطلب</span>
+             </button>
+             <button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 active:scale-[0.98] transition-all">
+               <span class="material-symbols-outlined text-[18px]">close</span>
+               <span>إلغاء الطلب</span>
+             </button>
+           </div>`
+        : order.status === 'accepted'
+          ? `<div class="space-y-2 pt-3 border-t border-outline-variant/60">
+               <p class="text-xs text-on-surface-variant leading-relaxed">ألغِ الطلب لإرجاع الكمية المحجوزة، أو أكّد التسليم بعد تسليم القطعة.</p>
+               <div class="flex flex-col sm:flex-row gap-2.5">
+                 <button data-order-action="delivered" data-id="${escapeHtml(order.id)}" type="button" class="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all">
+                   <span class="material-symbols-outlined text-[18px]">done_all</span>
+                   <span>تأكيد التسليم</span>
+                 </button>
+                 <button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 active:scale-[0.98] transition-all">
+                   <span class="material-symbols-outlined text-[18px]">restart_alt</span>
+                   <span>إلغاء الطلب وإرجاع المخزون</span>
+                 </button>
+               </div>
+             </div>`
+          : '';
+
+      return `<article class="p-4 sm:p-5 space-y-3.5 bg-surface-container-lowest">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${statusStyle}">
+            <span class="material-symbols-outlined text-[15px]">${statusIcon}</span>
+            <span>${status}</span>
+          </span>
+          <span class="inline-flex items-center gap-1 text-xs text-on-surface-variant font-medium" dir="auto">
+            <span class="material-symbols-outlined text-[15px] text-outline">schedule</span>
+            <span>${escapeHtml(formattedDate)}</span>
+          </span>
+        </div>
+        <div class="space-y-1.5">
+          <a data-preserve-language class="font-bold text-base text-blue-700 hover:underline leading-snug block" href="${listingHref}">
+            ${escapeHtml(order.partName)}
+          </a>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-2.5 py-1 text-xs font-bold text-on-surface">
+              <span class="material-symbols-outlined text-[15px] text-on-surface-variant">inventory_2</span>
+              <span>${escapeHtml(order.quantity)} قطعة</span>
+            </span>
+            ${vehicle ? `<span data-preserve-language class="inline-flex items-center gap-1.5 rounded-lg bg-surface-container-low border border-outline-variant/60 px-2.5 py-1 text-xs text-on-surface-variant">
+              <span class="material-symbols-outlined text-[15px]">directions_car</span>
+              <span>${escapeHtml(vehicle)}</span>
+            </span>` : ''}
+          </div>
+        </div>
+        <div class="rounded-xl border border-outline-variant/70 bg-surface-container-low/70 p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-on-surface-variant">
+              <span class="material-symbols-outlined text-[18px]">person</span>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[11px] text-on-surface-variant block font-medium">المشتري</span>
+              <strong data-preserve-language class="text-sm font-bold text-on-surface block truncate">${escapeHtml(order.buyerName)}</strong>
+              ${buyerPhone ? `<span class="text-xs text-on-surface-variant font-normal block" dir="ltr">${escapeHtml(buyerPhone)}</span>` : ''}
+            </div>
+          </div>
+          ${buyerPhone && canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-95 transition-all" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري">
+            <span class="material-symbols-outlined text-[16px]">call</span>
+            <span>اتصال</span>
+          </a>` : ''}
+        </div>
+        ${mobileActions}
+      </article>`;
+    }).join('');
+
     const rows = sellerOrders.map(order => {
       const status = statusLabels[order.status] || escapeHtml(order.status);
       const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
@@ -670,18 +764,30 @@
         <td class="min-w-64 px-4 py-4"><a class="font-bold text-blue-700 hover:underline" href="${listingHref}">${escapeHtml(order.partName)}</a>${vehicle ? `<span class="mt-1 block text-xs text-on-surface-variant">${escapeHtml(vehicle)}</span>` : ''}</td>
         <td class="whitespace-nowrap px-4 py-4"><strong>${escapeHtml(order.quantity)} قطعة</strong></td>
         <td class="min-w-44 px-4 py-4"><div class="flex flex-col items-center text-center"><strong>${escapeHtml(order.buyerName)}</strong>${buyerPhone ? `<div class="mt-1 flex items-center justify-center gap-1" dir="rtl">${canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span></a>` : ''}<span class="font-normal" dir="ltr">${escapeHtml(buyerPhone)}</span></div>` : ''}</div></td>
+        <td class="whitespace-nowrap px-4 py-4"><span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span></td>
         <td class="whitespace-nowrap px-4 py-4 text-center"><span class="inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusStyle}">${status}</span></td>
         <td class="min-w-64 px-4 py-4"><div class="flex flex-wrap items-center gap-2">${actions || '<span class="text-xs text-on-surface-variant">—</span>'}</div></td>
       </tr>`;
     }).join('');
-    container.innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[900px] text-sm">
-      <thead class="bg-surface-container-low text-on-surface-variant"><tr class="text-right text-xs font-bold">
-        <th scope="col" class="px-4 py-3">الطلب</th>
-        <th scope="col" class="px-4 py-3">الكمية</th>
-        <th scope="col" class="px-4 py-3 text-center">المشتري</th>
-        <th scope="col" class="px-4 py-3 text-center">حالة الطلب</th>
-        <th scope="col" class="px-4 py-3">تأكيد</th>
-      </tr></thead><tbody class="divide-y divide-outline-variant">${rows}</tbody></table></div>`;
+    container.innerHTML = `
+      <!-- Mobile / Responsive View: Interactive Order Cards (no horizontal scroll) -->
+      <div class="block lg:hidden divide-y divide-outline-variant">
+        ${mobileCards}
+      </div>
+      <!-- Desktop View: Full Data Table -->
+      <div class="hidden lg:block overflow-x-auto">
+        <table class="w-full min-w-[900px] text-sm">
+          <thead class="bg-surface-container-low text-on-surface-variant"><tr class="text-right text-xs font-bold">
+            <th scope="col" class="px-4 py-3">الطلب</th>
+            <th scope="col" class="px-4 py-3">الكمية</th>
+            <th scope="col" class="px-4 py-3 text-center">المشتري</th>
+            <th scope="col" class="px-4 py-3">تاريخ ووقت الطلب</th>
+            <th scope="col" class="px-4 py-3 text-center">حالة الطلب</th>
+            <th scope="col" class="px-4 py-3">تأكيد</th>
+          </tr></thead>
+          <tbody class="divide-y divide-outline-variant">${rows}</tbody>
+        </table>
+      </div>`;
   }
 
   function getFilteredListings() {

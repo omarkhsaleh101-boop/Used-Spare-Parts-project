@@ -40,7 +40,7 @@ test('setSellerAuthMode switches dynamically to register mode with Google signup
   setMode('register');
   assert.equal(elements['seller-auth-mode'].value, 'register');
   assert.equal(elements['seller-auth-title'].textContent, 'إنشاء حساب تاجر جديد');
-  assert.equal(elements['google-signin-text'].textContent, 'إنشاء حساب تاجر عبر Google (Firebase Auth)');
+  assert.equal(elements['google-signin-text'].textContent, 'إنشاء حساب تاجر عبر Google');
   assert.equal(elements['seller-divider-text'].textContent, 'أو بالتسجيل برقم الهاتف وكلمة المرور');
   assert.equal(elements['seller-name-field'].classList.classes.has('hidden'), false);
   assert.equal(elements['seller-password-confirm-field'].classList.classes.has('hidden'), false);
@@ -51,7 +51,7 @@ test('setSellerAuthMode switches dynamically to register mode with Google signup
   setMode('login');
   assert.equal(elements['seller-auth-mode'].value, 'login');
   assert.equal(elements['seller-auth-title'].textContent, 'تسجيل الدخول');
-  assert.equal(elements['google-signin-text'].textContent, 'دخول التاجر عبر Google (Firebase Auth)');
+  assert.equal(elements['google-signin-text'].textContent, 'دخول التاجر عبر Google');
   assert.equal(elements['seller-divider-text'].textContent, 'أو برقم الهاتف وكلمة المرور');
   assert.equal(elements['seller-name-field'].classList.classes.has('hidden'), true);
   assert.equal(elements['seller-password-confirm-field'].classList.classes.has('hidden'), true);

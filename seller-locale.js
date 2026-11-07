@@ -424,6 +424,7 @@ const translations = new Map(Object.entries({
   'عدد الطلبات': 'Order Count',
   'الاتصال بالمشتري': 'Call Buyer',
   'اتصل بالمشتري': 'Call Buyer',
+  'اتصال': 'Call',
   'إلغاء الطلب': 'Cancel Order',
   'نعم، ألغِ الطلب': 'Yes, cancel order',
   'نعم، تم التسليم': 'Yes, delivered',
