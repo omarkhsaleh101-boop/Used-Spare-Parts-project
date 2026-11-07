@@ -881,7 +881,6 @@ const translations = new Map(Object.entries({
   'خدمة العملاء': 'Customer service',
   'قطع غيار تويوتا': 'Toyota parts',
   'عفشة ونظام التوجيه': 'Suspension and steering',
-  'كود الفحص الميداني: #EG-HRF-8829 | تم التحقق من سلامة التروس': 'Inspection code: #EG-HRF-8829 | Gears verified',
   'تاريخ الإفراج: 18 يناير 2025': 'Release date: January 18, 2025',
   'تشغيل فيديو فحص التروس والفيشة (0:48 دقيقة)': 'Play gear and connector inspection video (0:48)',
   '+6 صور': '+6 photos',
