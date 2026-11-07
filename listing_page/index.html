@@ -45,8 +45,6 @@
 <nav class="hidden lg:flex items-center gap-6 font-heading text-sm font-semibold text-on-surface-variant">
 <a class="hover:text-primary transition-colors py-1" href="/">الرئيسية</a>
 <a class="text-secondary border-b-2 border-secondary font-bold py-1" href="/listing_page">قطع الغيار</a>
-<a class="hover:text-primary transition-colors py-1" href="/seller_dashboard">مراكز الحرفيين</a>
-<a class="hover:text-primary transition-colors py-1" href="/#custom-request-section">طلب قطعة</a>
 </nav>
 </div>
 <!-- Center Search Display -->
@@ -74,6 +72,7 @@
 <a data-seller-profile-link class="hidden inline-flex items-center justify-center text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
 <span class="material-symbols-outlined text-base">person</span>
 </a>
+<a data-seller-dashboard-link class="hidden items-center gap-1 text-on-surface text-xs font-bold px-3 py-2 rounded-lg hover:bg-surface-container-low" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span>لوحة التاجر</span></a>
 <button data-buyer-signout class="hidden items-center gap-1.5 text-on-surface text-xs font-bold px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-base">logout</span>تسجيل الخروج</button>
 </div>
 </div>
@@ -81,28 +80,14 @@
 <!-- BREADCRUMBS & CONTEXT BAR -->
 <section class="bg-surface border-b border-outline-variant">
 <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-<nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-on-surface-variant font-medium">
-<a class="hover:text-secondary flex items-center gap-1" href="#">
+<nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-on-surface-variant font-medium">
+<a class="hover:text-secondary flex items-center gap-1" href="/">
 <span class="material-symbols-outlined text-sm">home</span>
 <span class="">الرئيسية</span>
 </a>
 <span class="text-outline-variant">/</span>
-<a class="hover:text-secondary" href="#">عفشة وميكانيكا</a>
-<span class="text-outline-variant">/</span>
-<a class="hover:text-secondary" href="#">تويوتا كورولا (2014 - 2019)</a>
-<span class="text-outline-variant">/</span>
-<span class="text-primary font-bold">اسكترا دركسيون كهرباء EPS</span>
+<span class="text-primary font-bold" aria-current="page">قطع الغيار</span>
 </nav>
-<div class="flex items-center gap-2 font-medium">
-<span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low border border-outline-variant rounded-md text-primary font-semibold">
-<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-<span class="">18 عرض متوفر من تجار معتمدين</span>
-</span>
-<span class="hidden sm:inline-flex items-center gap-1 text-on-tertiary-container bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md text-xs font-bold">
-<span class="material-symbols-outlined text-xs">verified</span>
-          ضمان تجربة واسترجاع 14 يوم
-        </span>
-</div>
 </div>
 </section>
 <!-- MAIN VIEWPORT -->
@@ -110,244 +95,26 @@
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 <!-- ================= SIDEBAR: CLEAN FILTERS (3 Cols) ================= -->
 <aside class="lg:col-span-3 space-y-4">
-<!-- Header / Reset -->
-<div class="bg-surface p-4 rounded-xl border border-outline-variant flex items-center justify-between shadow-sm">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-secondary text-lg">filter_alt</span>
-<h2 class="font-heading font-bold text-sm text-primary">تصفية العروض</h2>
-</div>
-<button class="text-xs text-secondary hover:underline font-semibold">إعادة ضبط</button>
-</div>
-<!-- Filter 1: Market & Location -->
-<div class="bg-surface p-4 rounded-xl border border-outline-variant space-y-3 shadow-sm">
-<h3 class="font-heading text-xs font-bold text-primary flex items-center justify-between border-b border-outline-variant pb-2">
-<span class="">سوق التخريد والاستيراد</span>
-<span class="material-symbols-outlined text-sm text-outline">storefront</span>
-</h3>
-<div class="space-y-2 text-xs">
-<label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<span class="flex items-center gap-2">
-<input checked="" class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">الحرفيين (القاهرة)</span>
-</span>
-<span class="text-[11px] bg-surface-container px-1.5 py-0.5 rounded text-outline font-mono">9</span>
-</label>
-<label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<span class="flex items-center gap-2">
-<input checked="" class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">صقر قريش (المعادي)</span>
-</span>
-<span class="text-[11px] bg-surface-container px-1.5 py-0.5 rounded text-outline font-mono">4</span>
-</label>
-<label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<span class="flex items-center gap-2">
-<input class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">ميت نما وشبرا الخيمة</span>
-</span>
-<span class="text-[11px] bg-surface-container px-1.5 py-0.5 rounded text-outline font-mono">2</span>
-</label>
-<label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<span class="flex items-center gap-2">
-<input class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">الإسكندرية والمنصورة</span>
-</span>
-<span class="text-[11px] bg-surface-container px-1.5 py-0.5 rounded text-outline font-mono">3</span>
-</label>
-</div>
-</div>
-<!-- Filter 2: Condition -->
-<div class="bg-surface p-4 rounded-xl border border-outline-variant space-y-3 shadow-sm">
-<h3 class="font-heading text-xs font-bold text-primary flex items-center justify-between border-b border-outline-variant pb-2">
-<span class="">حالة القطعة والمصدر</span>
-<span class="material-symbols-outlined text-sm text-outline">tune</span>
-</h3>
-<div class="space-y-2 text-xs">
-<label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<span class="flex items-center gap-2">
-<input checked="" class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">وارد اليابان (خلع نصين أصلي)</span>
-</span>
-<span class="text-[11px] bg-surface-container px-1.5 py-0.5 rounded text-outline font-mono">11</span>
-</label>
-<label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<span class="flex items-center gap-2">
-<input class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">وارد أوروبا (كسر زيرو)</span>
-</span>
-<span class="text-[11px] bg-surface-container px-1.5 py-0.5 rounded text-outline font-mono">4</span>
-</label>
-<label class="flex items-center justify-between cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<span class="flex items-center gap-2">
-<input class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">خلع توكيل محلي بحالة الفابريكا</span>
-</span>
-<span class="text-[11px] bg-surface-container px-1.5 py-0.5 rounded text-outline font-mono">3</span>
-</label>
-</div>
-</div>
-<!-- Filter 3: Price Range -->
-<div class="bg-surface p-4 rounded-xl border border-outline-variant space-y-3 shadow-sm">
-<h3 class="font-heading text-xs font-bold text-primary flex items-center justify-between border-b border-outline-variant pb-2">
-<span class="">نطاق السعر</span>
-<span class="material-symbols-outlined text-sm text-outline">payments</span>
-</h3>
-<div class="pt-1 space-y-3">
-<input class="w-full h-1.5 bg-surface-container rounded-lg appearance-none cursor-pointer" max="12000" min="4000" step="500" type="range" value="9500">
-<div class="flex items-center justify-between text-xs font-semibold">
-<span class="bg-surface-container-low px-2 py-1 rounded border border-outline-variant font-mono">5,000 ج.م</span>
-<span class="text-outline text-[11px]">إلى</span>
-<span class="bg-surface-container-low px-2 py-1 rounded border border-outline-variant font-mono">9,500 ج.م</span>
-</div>
-</div>
-</div>
-<!-- Filter 4: Inspection & Guarantee -->
-<div class="bg-surface p-4 rounded-xl border border-outline-variant space-y-3 shadow-sm">
-<h3 class="font-heading text-xs font-bold text-primary flex items-center justify-between border-b border-outline-variant pb-2">
-<span class="">الضمان والاستلام</span>
-<span class="material-symbols-outlined text-sm text-outline">verified_user</span>
-</h3>
-<div class="space-y-2 text-xs">
-<label class="flex items-center gap-2 cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<input checked="" class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">ضمان تجربة 14 يوماً مع فاتورة</span>
-</label>
-<label class="flex items-center gap-2 cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<input checked="" class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">فحص ومعاينة الشحنة قبل الدفع</span>
-</label>
-<label class="flex items-center gap-2 cursor-pointer py-0.5 hover:text-secondary transition-colors">
-<input class="rounded border-outline text-secondary focus:ring-secondary w-3.5 h-3.5" type="checkbox">
-<span class="">متاح فيديو تجربة تشغيل الموتور</span>
-</label>
-</div>
-</div>
-<!-- VIN Assistance Helper -->
-<div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant space-y-2">
-<div class="flex items-center gap-2 text-secondary font-heading font-bold text-xs">
-<span class="material-symbols-outlined text-base">help</span>
-<span class="">تأكيد التوافق برقم الشاسيه</span>
-</div>
-<p class="text-xs text-on-surface-variant leading-relaxed">
-            أرسل صورة الرخصة أو رقم الشاسيه للتأكد من مطابقة كود الاسكترا قبل الشراء.
-          </p>
-<a class="inline-flex items-center gap-1 text-secondary text-xs font-bold hover:underline pt-1" href="#">
-<span class="">مساعدة فورية عبر واتساب</span>
-<span class="material-symbols-outlined text-xs">arrow_back</span>
-</a>
-</div>
+<form data-parts-search action="/listing_page" method="GET" class="bg-surface p-4 rounded-xl border border-outline-variant space-y-3 shadow-sm">
+<div class="flex items-center justify-between"><h2 class="font-bold">تصفية النتائج</h2><a href="/listing_page" class="text-xs hover:underline">مسح الكل</a></div>
+<label class="block text-xs font-bold">ماركة السيارة<select name="make" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل الماركات</option></select></label>
+<label class="block text-xs font-bold">الموديل<select name="model" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل الموديلات</option></select></label>
+<label class="block text-xs font-bold">سنة الصنع<select name="year" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل السنوات</option></select></label>
+<label class="block text-xs font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full rounded-lg border border-outline-variant"><option value="">كل التصنيفات</option></select></label>
+<label class="block text-xs font-bold">نوع القطعة<select name="part" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل الأنواع</option></select></label>
+<input type="hidden" name="q" value="">
+<p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
+<button type="submit" class="w-full rounded-lg bg-primary px-4 py-2 text-white font-bold">عرض النتائج</button>
+</form>
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (9 Cols) ================= -->
 <section class="lg:col-span-9 space-y-5">
-<!-- Controls Bar -->
-<div class="bg-surface p-3.5 rounded-xl border border-outline-variant flex flex-wrap items-center justify-between gap-3 shadow-sm">
-<div class="flex items-center gap-2 text-xs">
-<span class="text-on-surface-variant font-medium">ترتيب حسب:</span>
-<select class="bg-surface-container-low font-heading text-xs text-on-surface border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-secondary">
-<option selected="">الأعلى تقييماً وضماناً</option>
-<option>الأقل سعراً</option>
-<option>الأقرب إليك (الحرفيين أولاً)</option>
-</select>
-</div>
-<div class="flex items-center gap-3">
-<a class="bg-surface-container-low hover:bg-surface-container px-3 py-1.5 rounded-lg flex items-center gap-2 text-primary text-xs font-bold transition-colors border border-outline-variant" href="#comparison-matrix">
-<span class="material-symbols-outlined text-secondary text-base">compare_arrows</span>
-<span class="">المقارنة السريعة</span>
-<span class="px-1.5 py-0.5 rounded-full bg-secondary text-white text-[10px] font-mono">3</span>
-</a>
-</div>
-</div>
 <!-- ================= PRODUCT CARDS ================= -->
 <div id="listings-container" class="space-y-4 min-h-[400px]">
   <div class="p-12 text-center text-on-surface-variant flex flex-col items-center justify-center gap-3 bg-surface rounded-xl border border-outline-variant">
     <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
     <span class="font-bold text-sm">جاري جلب القطع المعتمدة والمتاحة من قاعدة بيانات Firebase...</span>
   </div>
-</div>
-<!-- ================= SPEED COMPARISON MATRIX ================= -->
-<section class="mt-8 bg-surface rounded-xl border border-outline-variant overflow-hidden shadow-sm" id="comparison-matrix">
-<div class="p-4 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
-<div class="flex items-center gap-2">
-<span class="p-1.5 rounded-lg bg-secondary text-white flex items-center justify-center">
-<span class="material-symbols-outlined text-base">balance</span>
-</span>
-<div>
-<h3 class="font-heading text-sm font-bold text-primary">
-                  مقارنة سريعة بين أفضل 3 عروض
-                </h3>
-<p class="text-xs text-on-surface-variant">قارن السعر وفترة الضمان وموقع التاجر قبل طلب المعاينة</p>
-</div>
-</div>
-<span class="text-[11px] bg-white border border-outline-variant text-primary px-2.5 py-1 rounded-md font-semibold">
-              تحديث اليوم
-            </span>
-</div>
-<div class="overflow-x-auto">
-<table class="w-full text-right border-collapse text-xs">
-<thead>
-<tr class="bg-surface border-b border-outline-variant font-heading text-primary">
-<th class="py-3 px-4 font-bold w-1/4">معيار المقارنة</th>
-<th class="py-3 px-4 font-bold text-center border-r border-outline-variant">
-                    معرض النجم
-                    <span class="text-[11px] text-outline font-normal block font-sans">الحرفيين</span>
-</th>
-<th class="py-3 px-4 font-bold text-center border-r border-outline-variant">
-                    المهندس مصطفى
-                    <span class="text-[11px] text-outline font-normal block font-sans">صقر قريش</span>
-</th>
-<th class="py-3 px-4 font-bold text-center border-r border-outline-variant">
-                    شركة البركة
-                    <span class="text-[11px] text-outline font-normal block font-sans">ميت نما</span>
-</th>
-</tr>
-</thead>
-<tbody class="divide-y divide-outline-variant">
-<tr>
-<td class="py-3 px-4 font-semibold text-primary bg-surface-container-low/30">السعر النهائي</td>
-<td class="py-3 px-4 text-center font-mono font-bold text-sm text-primary border-r border-outline-variant">6,800 ج.م</td>
-<td class="py-3 px-4 text-center font-mono font-bold text-sm text-primary border-r border-outline-variant">7,500 ج.م</td>
-<td class="py-3 px-4 text-center font-mono font-bold text-sm text-secondary border-r border-outline-variant">5,900 ج.م</td>
-</tr>
-<tr>
-<td class="py-3 px-4 font-semibold text-primary bg-surface-container-low/30">المصدر والوارد</td>
-<td class="py-3 px-4 text-center border-r border-outline-variant">اليابان (نصفين أصلي)</td>
-<td class="py-3 px-4 text-center border-r border-outline-variant">أوروبا (كسر زيرو)</td>
-<td class="py-3 px-4 text-center border-r border-outline-variant">دبي واليابان (خلع فابريكا)</td>
-</tr>
-<tr>
-<td class="py-3 px-4 font-semibold text-primary bg-surface-container-low/30">فترة الضمان</td>
-<td class="py-3 px-4 text-center font-semibold text-emerald-700 border-r border-outline-variant">14 يوم مع فاتورة</td>
-<td class="py-3 px-4 text-center font-semibold text-emerald-700 border-r border-outline-variant">30 يوم استبدال كامل</td>
-<td class="py-3 px-4 text-center font-semibold text-emerald-700 border-r border-outline-variant">14 يوم تجربة وفحص</td>
-</tr>
-<tr>
-<td class="py-3 px-4 font-semibold text-primary bg-surface-container-low/30">المعاينة والفحص</td>
-<td class="py-3 px-4 text-center border-r border-outline-variant">متاح فيديو + معاينة</td>
-<td class="py-3 px-4 text-center border-r border-outline-variant">تجربة بجهاز الفحص</td>
-<td class="py-3 px-4 text-center border-r border-outline-variant">فتح وتفتيش الشحنة</td>
-</tr>
-<tr class="bg-surface-container-low/40">
-<td class="py-3 px-4 font-semibold text-primary">التواصل المباشر</td>
-<td class="py-3 px-4 text-center border-r border-outline-variant">
-<button class="bg-primary hover:bg-opacity-90 text-white py-1 px-3 rounded text-xs font-bold transition-all">طلب شراء</button></td>
-<td class="py-3 px-4 text-center border-r border-outline-variant"><button class="bg-primary hover:bg-opacity-90 text-white py-1 px-3 rounded text-xs font-bold transition-all">طلب شراء</button></td>
-<td class="py-3 px-4 text-center border-r border-outline-variant">
-<button class="bg-primary hover:bg-opacity-90 text-white py-1 px-3 rounded text-xs font-bold transition-all">طلب شراء</button>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<!-- Pagination -->
-<div class="flex items-center justify-between pt-2">
-<p class="text-xs text-outline">عرض 1 - 3 من إجمالي 18 عرض متوفر</p>
-<div class="flex items-center gap-1 text-xs">
-<button class="px-2.5 py-1 bg-surface border border-outline-variant rounded text-outline hover:text-primary transition-colors">السابق</button>
-<button class="px-3 py-1 bg-secondary text-white font-bold rounded">1</button>
-<button class="px-3 py-1 bg-surface border border-outline-variant rounded hover:bg-surface-container transition-colors">2</button>
-<button class="px-3 py-1 bg-surface border border-outline-variant rounded hover:bg-surface-container transition-colors">3</button>
-<button class="px-2.5 py-1 bg-surface border border-outline-variant rounded text-on-surface hover:text-primary transition-colors">التالي</button>
-</div>
 </div>
 </section>
 </div>
@@ -366,11 +133,9 @@
 <!-- Links -->
 <nav class="flex flex-wrap items-center gap-4 font-medium">
 <a class="hover:text-secondary transition-colors" href="#">ضمان التجربة 14 يوماً</a>
-<a class="hover:text-secondary transition-colors" href="#">دليل الحرفيين وصقر قريش</a>
+<a class="hover:text-secondary transition-colors" href="#">دليل مناطق القاهرة الكبرى</a>
 <a class="hover:text-secondary transition-colors" href="#">انضم كتاجر معتمد</a>
 <a class="text-secondary font-bold flex items-center gap-1 hover:underline" href="#">
-<span class="material-symbols-outlined text-sm">chat</span>
-<span class="">خدمة العملاء</span>
 </a>
 </nav>
 </div>
@@ -378,14 +143,10 @@
 
 
 
-
-
-
-
-
-
 <script type="module">
   import { fetchApprovedListings, getAvailableListingQuantity } from "/firebase-client.js";
+  import { escapeHtml } from "/html-utils.js";
+  import { filterParts } from "/parts-search.js";
 
   let loadedListings = [];
 
@@ -395,7 +156,9 @@
       queryText: params.get("q") || params.get("query") || "",
       make: params.get("make") || "",
       model: params.get("model") || "",
-      year: params.get("year") || ""
+      year: params.get("year") || "",
+      category: params.get("category") || "",
+      part: params.get("part") || ""
     };
   }
 
@@ -407,8 +170,8 @@
     }
 
     try {
-      loadedListings = await fetchApprovedListings(filters);
-      renderCards(loadedListings);
+      loadedListings = await fetchApprovedListings();
+      filterLoadedListings();
     } catch (err) {
       console.error("Error loading approved listings:", err);
       const container = document.getElementById("listings-container");
@@ -416,7 +179,7 @@
         container.innerHTML = `
           <div class="p-8 text-center text-error bg-surface rounded-xl border border-outline-variant">
             <p class="font-bold">تعذر تحميل القطع من قاعدة بيانات المتجر</p>
-            <p class="text-xs text-on-surface-variant mt-1">${err.message || ""}</p>
+            <p class="text-xs text-on-surface-variant mt-1">${escapeHtml(err.message || "")}</p>
           </div>
         `;
       }
@@ -433,7 +196,7 @@
           <span class="material-symbols-outlined text-5xl text-outline">search_off</span>
           <h3 class="font-heading font-bold text-base text-primary">لم نعثر على قطع تطابق بحثك حالياً</h3>
           <p class="text-xs text-on-surface-variant max-w-md mx-auto">
-            تأكد من كتابة اسم القطعة أو رقمها بشكل صحيح، أو تصفح بقية القطع المتوفرة بضمان 14 يوم في سوق الحرفيين.
+            تأكد من كتابة اسم القطعة أو رقمها بشكل صحيح، أو تصفح بقية القطع المتوفرة بضمان 14 يوم في سوق الأصلي.
           </p>
           <a href="/listing_page" class="inline-block mt-2 px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors">
             عرض كافة القطع المعتمدة
@@ -450,16 +213,15 @@
       const cleanContact = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullContact = cleanContact.startsWith("20") ? cleanContact : ("20" + cleanContact.replace(/^0+/, ""));
       const carDetails = [item.make, item.model, item.year].filter(Boolean).join(" ");
-      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، بسعر ${item.price || 0} ج.م. هل القطعة متاحة؟`);
+      const waPriceText = Number(item.price) > 0 ? `بسعر ${item.price} ج.م. هل القطعة متاحة؟` : `ما هو السعر وهل القطعة متاحة؟`;
+      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، ${waPriceText}`);
       const waLink = `https://wa.me/${fullContact}?text=${waMsg}`;
-      const telLink = `tel:${item.sellerContact || "01029988770"}`;
-
       return `
-        <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 hover:border-outline hover:shadow-sm transition-all" data-id="${item.id}">
+        <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 hover:border-outline hover:shadow-sm transition-all" data-id="${escapeHtml(item.id)}">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <!-- Image & Badges (4 cols) -->
             <div class="md:col-span-4 relative rounded-lg overflow-hidden border border-outline-variant bg-surface-container-low aspect-[4/3] flex items-center justify-center">
-              <img class="w-full h-full object-cover" src="${photo}" alt="${item.partName || ""}">
+              <img class="w-full h-full object-cover" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" data-preserve-language>
               <span class="absolute bottom-2 left-2 bg-black/70 text-white text-[11px] px-2 py-0.5 rounded flex items-center gap-1 font-mono">
                 <span class="material-symbols-outlined text-xs">verified</span> فحص معتمد
               </span>
@@ -470,37 +232,38 @@
               <div>
                 <span class="text-[11px] font-semibold text-secondary flex items-center gap-1 mb-1">
                   <span class="material-symbols-outlined text-xs">directions_car</span>
-                  متوافق: ${item.make || ""} ${item.model || ""} ${item.year || ""}
+                  <span>متوافق:</span>
+                  <span data-preserve-language>${escapeHtml(item.make || "")} ${escapeHtml(item.model || "")} ${escapeHtml(item.year || "")}</span>
                 </span>
-                <h3 class="font-heading text-base font-bold text-primary leading-snug">
-                  ${item.partName || "قطع غيار سيارات استيراد"}
+                <h3 class="font-heading text-base font-bold text-primary leading-snug" data-preserve-language>
+                  ${escapeHtml(item.partName || "قطع غيار سيارات استيراد")}
                 </h3>
                 <p class="font-mono text-xs text-outline mt-0.5">
-                  رقم القطعة (OEM): <span class="text-on-surface font-semibold">${item.partNumber || "خلع فابريكا"}</span>
+                  <span>رقم القطعة (OEM):</span> <span class="text-on-surface font-semibold" data-preserve-language>${escapeHtml(item.partNumber || "خلع فابريكا")}</span>
                 </p>
-                ${item.fitmentEvidence ? `<p class="text-xs text-on-surface-variant mt-1 line-clamp-2">${item.fitmentEvidence}</p>` : ""}
+                ${item.fitmentEvidence ? `<p class="text-xs text-on-surface-variant mt-1 line-clamp-2">${escapeHtml(item.fitmentEvidence)}</p>` : ""}
               </div>
 
               <!-- Trust Points -->
               <div class="flex flex-wrap gap-1.5 text-xs">
                 <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-medium text-[11px]">
                   <span class="material-symbols-outlined text-xs">verified_user</span>
-                  ${item.returnTerms || "ضمان تجربة 14 يوماً بالفاتورة"}
+                  ${escapeHtml(item.returnTerms || "ضمان تجربة 14 يوماً بالفاتورة")}
                 </span>
                 <span class="inline-flex items-center gap-1 bg-surface-container-low text-on-surface px-2 py-0.5 rounded text-[11px]">
                   <span class="material-symbols-outlined text-xs">local_shipping</span>
-                  ${item.deliveryTerms || "شحن ومعاينة قبل الدفع"}
+                  ${escapeHtml(item.deliveryTerms || "شحن ومعاينة قبل الدفع")}
                 </span>
               </div>
 
               <!-- Merchant -->
               <div class="pt-2 border-t border-outline-variant flex items-center gap-2 text-xs">
                 <span class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center font-bold text-[10px] text-primary">
-                  ${(item.sellerName || "ت")[0]}
+                  ${escapeHtml((item.sellerName || "ت")[0])}
                 </span>
                 <div>
-                  <span class="font-bold text-primary">${item.sellerName || "مركز الفرسان للاستيراد"}</span>
-                  <span class="text-outline text-[11px] block">${item.sellerLocation || "الحرفيين - القاهرة"} • تاجر موثق</span>
+                  <span class="font-bold text-primary" data-preserve-language>${escapeHtml(item.sellerName || "مركز الفرسان للاستيراد")}</span>
+                  <span class="text-outline text-[11px] block"><span data-preserve-language>${escapeHtml(item.sellerLocation || "القاهرة الكبرى")}</span> • <span>تاجر موثق</span></span>
                 </div>
               </div>
             </div>
@@ -509,15 +272,19 @@
             <div class="md:col-span-3 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-r border-outline-variant pt-3 md:pt-0 md:pr-4">
               <div class="w-full text-right">
                 <div class="flex items-baseline md:justify-end gap-1">
-                  <span class="font-heading text-2xl font-extrabold text-primary font-mono">${Number(item.price || 0).toLocaleString()}</span>
+                  ${Number(item.price) > 0 ? `
+                  <span class="font-heading text-2xl font-extrabold text-primary font-mono">${Number(item.price).toLocaleString()}</span>
                   <span class="text-xs text-secondary font-bold">ج.م</span>
+                  ` : `
+                  <span class="font-heading text-sm font-extrabold text-amber-700">تواصل مع التاجر لمعرفة السعر</span>
+                  `}
                 </div>
                 <span class="text-[11px] text-emerald-700 font-semibold block mt-1">متوفر وجاهز للمعاينة</span>
               </div>
 
               <div class="w-full space-y-2 mt-4">
-                <a href="/product_info_page?id=${item.id}" class="w-full bg-primary hover:bg-surface-dark text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center block shadow-sm">
-                  تفاصيل القطعة والمطابقة
+                <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="w-full bg-primary hover:bg-surface-dark text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center block shadow-sm">
+                  طلب شراء
                 </a>
                 <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center flex items-center justify-center gap-1.5 shadow-sm">
                   <span class="material-symbols-outlined text-[16px]">chat</span>
@@ -535,14 +302,7 @@
   const searchForm = document.getElementById("header-search-form");
   const searchInput = document.getElementById("header-search-input");
   function filterLoadedListings() {
-    const value = searchInput?.value.trim().toLowerCase() || "";
-    if (!value) {
-      renderCards(loadedListings);
-      return;
-    }
-    renderCards(loadedListings.filter(item => [
-      item.partName, item.partNumber, item.make, item.model, item.year, item.fitmentEvidence
-    ].some(field => String(field || "").toLowerCase().includes(value))));
+    renderCards(filterParts(loadedListings, { ...getUrlParams(), queryText: searchInput?.value || '' }));
   }
 
   searchInput?.addEventListener("input", filterLoadedListings);
@@ -561,8 +321,12 @@
     });
   }
 
+  window.addEventListener("popstate", () => window.location.reload());
+
   // Load listings on mount
   loadData();
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
+<script type="module" src="/parts-search-ui.js"></script>
+<script src="/seller-locale.js"></script>
 </body></html>

@@ -14,7 +14,7 @@ service cloud.firestore {
     function isBuyerAccount() {
       return isSignedIn()
         && request.auth.token.email is string
-        && request.auth.token.email.matches('^[0-9]{10}@buyer-login\\.souqalasli\\.invalid$');
+        && request.auth.token.email.matches('^[0-9]{7,15}@buyer-login\\.souqalasli\\.invalid$');
     }
 
     function isSellerAccount() {

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html class="min-h-full" dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>بيانات المتجر | سوق الأصلي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+</head>
+<body class="min-h-screen bg-slate-50 font-[Tajawal] text-slate-900">
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
+      <a class="flex items-center gap-2 font-bold" href="/seller_dashboard">
+        <span class="material-symbols-outlined">car_repair</span>
+        <span>سوق الأصلي</span>
+      </a>
+      <a class="inline-flex items-center gap-1 text-sm font-bold text-slate-600 hover:text-black" href="/seller_dashboard">
+        <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
+        لوحة التاجر
+      </a>
+    </div>
+  </header>
+  <main class="mx-auto max-w-3xl px-4 py-8">
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <h1 class="text-2xl font-extrabold">بيانات المتجر والتواصل</h1>
+      <p class="mt-2 text-sm text-slate-600">أضف بيانات متجرك وموقعه ورقم التواصل ليتمكن المشترون من التعرف على حسابك.</p>
+      <p id="seller-account-status" class="mt-5 rounded-lg bg-slate-100 p-3 text-sm font-bold" role="status" aria-live="polite">جارٍ التحقق من الحساب...</p>
+      <form id="seller-profile-form" class="mt-5 hidden gap-4 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-name">اسم التاجر</label>
+          <input id="seller-profile-name" class="w-full rounded-lg border-slate-300" autocomplete="name" maxlength="120" required>
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-store">اسم المتجر</label>
+          <input id="seller-profile-store" class="w-full rounded-lg border-slate-300" autocomplete="organization" maxlength="120" required>
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-phone">رقم التواصل</label>
+          <input id="seller-profile-phone" class="w-full rounded-lg border-slate-300" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="seller-profile-phone-help" maxlength="30" required>
+          <p id="seller-profile-phone-help" class="mt-1 text-xs text-slate-500">مثال: 01012345678</p>
+        </div>
+        <div class="sm:col-start-1">
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-governorate">المحافظة</label>
+          <select id="seller-profile-governorate" class="w-full rounded-lg border-slate-300" required>
+            <option value="" disabled selected>اختر المحافظة</option>
+          </select>
+        </div>
+        <div class="sm:col-start-1">
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-area">المنطقة</label>
+          <select id="seller-profile-area" class="w-full rounded-lg border-slate-300" required>
+            <option value="" disabled selected>اختر المحافظة أولاً</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-sm font-bold" for="seller-profile-address-details">تفاصيل العنوان</label>
+          <input id="seller-profile-address-details" class="w-full rounded-lg border-slate-300" autocomplete="street-address" aria-describedby="seller-profile-address-help" minlength="5" maxlength="200" required>
+          <p id="seller-profile-address-help" class="mt-1 text-xs text-slate-500">الشارع ورقم المحل وعلامة مميزة</p>
+        </div>
+        <div class="sm:col-span-2">
+          <button id="seller-profile-save" class="rounded-lg bg-black px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800" type="submit">حفظ البيانات والمتابعة</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script type="module">
+    import { auth, getSellerProfile, saveSellerProfile, SELLER_GOVERNORATE_AREAS } from "/firebase-client.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { openSelectDropdown } from "/html-utils.js";
+
+    const form = document.getElementById("seller-profile-form");
+    const status = document.getElementById("seller-account-status");
+    const governorateSelect = document.getElementById("seller-profile-governorate");
+    const areaSelect = document.getElementById("seller-profile-area");
+    let activeUid = null;
+
+    function showStatus(message, isError = false) {
+      status.textContent = message;
+      status.className = `mt-5 rounded-lg p-3 text-sm font-bold ${isError ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-700"}`;
+    }
+
+    Object.keys(SELLER_GOVERNORATE_AREAS).forEach(governorate => {
+      const option = document.createElement("option");
+      option.value = governorate;
+      option.textContent = governorate;
+      governorateSelect.appendChild(option);
+    });
+
+    function populateAreas(governorate, selectedArea = "") {
+      const areas = SELLER_GOVERNORATE_AREAS[governorate] || [];
+      areaSelect.innerHTML = "";
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.disabled = true;
+      placeholder.textContent = areas.length ? "اختر المنطقة" : "اختر المحافظة أولاً";
+      areaSelect.appendChild(placeholder);
+      areas.forEach(area => {
+        const option = document.createElement("option");
+        option.value = area;
+        option.textContent = area;
+        areaSelect.appendChild(option);
+      });
+      areaSelect.value = areas.includes(selectedArea) ? selectedArea : "";
+    }
+
+    // Guide the user to pick a governorate first instead of a dead disabled field.
+    areaSelect.addEventListener("mousedown", event => {
+      if (governorateSelect.value) return;
+      event.preventDefault();
+      governorateSelect.focus();
+      governorateSelect.classList.add("ring-2", "ring-black");
+      setTimeout(() => governorateSelect.classList.remove("ring-2", "ring-black"), 1500);
+      showStatus("اختر المحافظة أولاً لعرض قائمة المناطق.");
+    });
+
+    governorateSelect.addEventListener("change", () => {
+      populateAreas(governorateSelect.value);
+      if (governorateSelect.value) {
+        openSelectDropdown(areaSelect);
+      }
+    });
+
+    onAuthStateChanged(auth, async user => {
+      if (!user || user.isAnonymous) {
+        window.location.replace("/account_access");
+        return;
+      }
+      if (user.email?.endsWith("@buyer-login.souqalasli.invalid")) {
+        window.location.replace("/buyer_account#profile");
+        return;
+      }
+      activeUid = user.uid;
+      let profile = null;
+      try {
+        profile = await getSellerProfile(user.uid);
+      } catch (error) {
+        console.warn("Could not load seller profile (new seller or uninitialized):", error);
+      }
+      const phoneFromEmail = user.email?.match(/^(\d{10})@phone-login\.souqalasli\.invalid$/)?.[1];
+      const savedName = localStorage.getItem("boop_merchant_name") || "";
+      const savedPhone = localStorage.getItem("boop_merchant_phone") || "";
+      document.getElementById("seller-profile-name").value = profile?.sellerName || savedName || user.displayName || "";
+      document.getElementById("seller-profile-store").value = profile?.storeName || savedName || user.displayName || "";
+      document.getElementById("seller-profile-phone").value = profile?.phone || (phoneFromEmail ? `0${phoneFromEmail}` : "") || savedPhone || user.phoneNumber || "";
+      if (profile?.governorate && SELLER_GOVERNORATE_AREAS[profile.governorate]) {
+        governorateSelect.value = profile.governorate;
+        populateAreas(profile.governorate, profile?.area || "");
+      }
+      document.getElementById("seller-profile-address-details").value = profile?.addressDetails || "";
+      form.classList.remove("hidden");
+      form.classList.add("grid");
+      showStatus("أكمل رقم التواصل والعنوان بالكامل ثم احفظ للمتابعة إلى لوحة التاجر.");
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!activeUid || auth.currentUser?.uid !== activeUid) {
+        showStatus("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.", true);
+        return;
+      }
+      const submit = document.getElementById("seller-profile-save");
+      submit.disabled = true;
+      showStatus("جارٍ حفظ بيانات المتجر...");
+      try {
+        const sellerName = document.getElementById("seller-profile-name").value.trim();
+        const storeName = document.getElementById("seller-profile-store").value.trim();
+        const phone = document.getElementById("seller-profile-phone").value.trim();
+        await saveSellerProfile({
+          sellerName,
+          storeName,
+          phone,
+          governorate: governorateSelect.value,
+          area: areaSelect.value,
+          addressDetails: document.getElementById("seller-profile-address-details").value
+        });
+        localStorage.setItem("boop_merchant_logged_in", "true");
+        localStorage.setItem("boop_merchant_name", storeName || sellerName);
+        localStorage.setItem("boop_merchant_phone", phone);
+        showStatus("تم حفظ بيانات المتجر بنجاح. جارٍ فتح لوحة التاجر...");
+        setTimeout(() => window.location.assign("/seller_dashboard"), 900);
+      } catch (error) {
+        console.error("Could not save seller profile:", error);
+        showStatus(`تعذر حفظ بيانات المتجر: ${error.message}`, true);
+        submit.disabled = false;
+      }
+    });
+  </script>
+  <script type="module" src="/seller-locale.js"></script>
+</body>
+</html>
