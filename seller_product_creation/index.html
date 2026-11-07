@@ -37,7 +37,6 @@
 <a class="text-on-surface-variant hover:text-on-surface pb-1 text-label-lg font-label-lg transition-colors" href="/">الرئيسية</a>
 <a class="text-on-surface-variant hover:text-on-surface pb-1 text-label-lg font-label-lg transition-colors" href="/listing_page">قطع الغيار</a>
 <a class="border-b-2 border-secondary text-secondary font-bold pb-1 text-label-lg font-label-lg" href="/seller_dashboard">لوحة التاجر</a>
-<a class="text-on-surface-variant hover:text-on-surface pb-1 text-label-lg font-label-lg transition-colors" href="/seller_product_import">الاستيراد الجماعي</a>
 </nav>
 <!-- Trailing Actions -->
 <div class="flex shrink-0 items-center gap-1 sm:gap-3">
@@ -48,7 +47,33 @@
 </button>
 </div>
 <div class="hidden sm:block h-6 w-px bg-outline-variant mx-1"></div>
-<button aria-label="أضف قطعة للبيع" class="bg-primary text-on-primary px-2 sm:px-4 py-2 rounded-lg font-label-lg text-label-lg flex items-center gap-1.5 shadow-sm hover:bg-primary/80 transition-transform active:scale-95" title="أضف قطعة للبيع"><span class="material-symbols-outlined text-lg" data-icon="add_circle">add_circle</span><span class="hidden sm:inline">أضف قطعة للبيع</span></button>
+<div class="relative inline-block text-right" id="add-part-dropdown-container">
+<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95 cursor-pointer">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span class="">إضافة قطعة للبيع</span>
+<span class="material-symbols-outlined text-[18px] transition-transform">expand_more</span>
+</button>
+<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-72 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
+<a href="/seller_product_creation" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">add_box</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-on-surface text-sm">إضافة قطعة فردية</span>
+<span class="text-xs text-on-surface-variant mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة ورقم القطعة والصور</span>
+</div>
+</a>
+<a href="/seller_product_import" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">upload_file</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-on-surface text-sm">إضافة وتحديث جماعي للقطع</span>
+<span class="text-xs text-on-surface-variant mt-0.5">رفع شيت إكسل، تحديث قوائم الأسعار</span>
+</div>
+</a>
+</div>
+</div>
 </div>
 </div>
 </header>
@@ -883,5 +908,14 @@
       }
     });
   }
+</script>
+<script>
+  document.addEventListener('click', function(e) {
+    const dropdownBtn = document.getElementById('add-part-dropdown-btn');
+    const dropdownMenu = document.getElementById('add-part-dropdown-menu');
+    if (dropdownBtn && dropdownMenu && !dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
+      dropdownMenu.classList.add('hidden');
+    }
+  });
 </script>
 </body></html>
