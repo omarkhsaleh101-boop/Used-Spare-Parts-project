@@ -450,6 +450,7 @@
 
   // Populate Multi-Select Year Dropdown Options (descending from current year to 1975)
   const selectedQuickYears = new Set();
+  let hoveredQuickYear = null;
   let quickYearOpenedAt = 0;
   const maxQuickYear = Math.max(new Date().getFullYear(), 2026);
   for (let yr = maxQuickYear; yr >= 1975; yr--) {
@@ -470,6 +471,22 @@
       .join(', ');
   }
 
+  function updateQuickYearHoverPreview() {
+    const singleSelected = selectedQuickYears.size === 1 ? Number(Array.from(selectedQuickYears)[0]) : null;
+    const hoverNum = Number(hoveredQuickYear);
+    const showPreview = singleSelected !== null && Number.isFinite(hoverNum) && hoverNum !== singleSelected;
+    const minPreview = showPreview ? Math.min(singleSelected, hoverNum) : null;
+    const maxPreview = showPreview ? Math.max(singleSelected, hoverNum) : null;
+
+    quickImportYearOptions.querySelectorAll('.quick-year-option').forEach(label => {
+      const yrNum = Number(label.dataset.year);
+      const checked = selectedQuickYears.has(label.dataset.year);
+      const inPreview = showPreview && !checked && yrNum >= minPreview && yrNum <= maxPreview;
+      label.classList.toggle('bg-primary/5', inPreview);
+      label.classList.toggle('border-primary/20', inPreview);
+    });
+  }
+
   function syncQuickYearUI() {
     const formatted = getFormattedQuickYears();
     const hasSelection = selectedQuickYears.size > 0;
@@ -486,6 +503,7 @@
       label.classList.toggle('bg-primary/10', checked);
       label.classList.toggle('border-primary/30', checked);
     });
+    updateQuickYearHoverPreview();
   }
 
   Object.defineProperty(quickImportYear, 'value', {
@@ -535,11 +553,37 @@
     const cb = e.target.closest('.quick-year-checkbox');
     if (!cb) return;
     if (cb.checked) {
-      selectedQuickYears.add(cb.value);
+      if (selectedQuickYears.size > 0) {
+        const existingNums = Array.from(selectedQuickYears).map(Number).filter(Number.isFinite);
+        const clickedNum = Number(cb.value);
+        const startYear = Math.min(...existingNums, clickedNum);
+        const endYear = Math.max(...existingNums, clickedNum);
+        for (let yr = startYear; yr <= endYear; yr++) {
+          selectedQuickYears.add(String(yr));
+        }
+      } else {
+        selectedQuickYears.add(cb.value);
+      }
     } else {
       selectedQuickYears.delete(cb.value);
     }
     syncQuickYearUI();
+  });
+
+  quickImportYearOptions.addEventListener('mouseover', (e) => {
+    const option = e.target.closest('.quick-year-option');
+    const yr = option ? option.dataset.year : null;
+    if (hoveredQuickYear !== yr) {
+      hoveredQuickYear = yr;
+      updateQuickYearHoverPreview();
+    }
+  });
+
+  quickImportYearOptions.addEventListener('mouseleave', () => {
+    if (hoveredQuickYear !== null) {
+      hoveredQuickYear = null;
+      updateQuickYearHoverPreview();
+    }
   });
 
   quickImportYearClearBtn.addEventListener('click', () => {

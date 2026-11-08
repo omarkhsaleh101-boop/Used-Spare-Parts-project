@@ -84,5 +84,6 @@ test('seller_product_import triggers openSelectDropdown for chained editing and 
     assert.match(content, /openSelectDropdown\(quickImportType\)/);
     assert.match(content, /id="quick-import-year-menu"/);
     assert.match(content, /aria-multiselectable="true"/);
+    assert.match(content, /for \(let yr = startYear; yr <= endYear; yr\+\+\)/);
   }
 });
