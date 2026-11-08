@@ -311,7 +311,7 @@
     <td colspan="7" class="p-8 text-center text-on-surface-variant">
       <div class="flex flex-col items-center justify-center gap-3">
         <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <span class="font-bold text-sm">جاري تحميل قائمة المخزن والقطع من قاعدة بيانات Firebase...</span>
+        <span class="font-bold text-sm">جاري تحميل قائمة المخزن والقطع من قاعدة بياناتك </span>
       </div>
     </td>
   </tr>
@@ -476,7 +476,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="7" class="p-8 text-center text-error">
-              <p class="font-bold">تعذر تحميل بيانات المخزن من Firebase</p>
+              <p class="font-bold">تعذر تحميل بياناتك المخزن من </p>
               <p class="text-xs text-on-surface-variant mt-1">${escapeHtml(err.message || '')}</p>
               <button onclick="window.location.reload()" class="mt-3 px-4 py-1.5 bg-primary text-white rounded text-xs font-bold">إعادة المحاولة</button>
             </td>
@@ -518,7 +518,7 @@
       document.getElementById('orders-pagination').classList.add('hidden');
       const container = document.getElementById('seller-orders-list');
       const errorText = err.code === 'permission-denied'
-        ? `رفضت قواعد Firestore قراءة الطلبات. تحقق من نشر قواعد Firestore على قاعدة "${firebaseConfig.firestoreDatabaseId}" في المشروع ${firebaseConfig.projectId}.`
+        ? `رفضت قواعد قراءة الطلبات. "${firebaseConfig.firestoreDatabaseId}" في المشروع ${firebaseConfig.projectId}.`
         : (err.message || 'خطأ غير معروف');
       if (container) container.innerHTML = `<p class="p-6 text-center text-sm text-error">تعذر تحميل الطلبات: ${escapeHtml(errorText)}</p>`;
     };
