@@ -1283,6 +1283,16 @@ function addDirectionalStyles() {
   const style = document.createElement('style');
   style.id = 'seller-locale-styles';
   style.textContent = `
+    html[dir="rtl"] select:not([multiple]):not([size]) {
+      background-position: left 0.5rem center !important;
+      padding-left: 2.5rem !important;
+      padding-right: 0.75rem !important;
+    }
+    html[dir="ltr"] select:not([multiple]):not([size]) {
+      background-position: right 0.5rem center !important;
+      padding-right: 2.5rem !important;
+      padding-left: 0.75rem !important;
+    }
     html[dir="ltr"] .mr-auto { margin-right: 0 !important; margin-left: auto !important; }
     html[dir="ltr"] .ml-auto { margin-left: 0 !important; margin-right: auto !important; }
     html[dir="ltr"] .text-right { text-align: left !important; }

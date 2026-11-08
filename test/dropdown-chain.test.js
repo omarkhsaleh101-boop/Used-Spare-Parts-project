@@ -91,3 +91,10 @@ test('seller_product_import triggers openSelectDropdown for chained editing and 
     assert.match(content, /for \(let yr = startYear; yr <= endYear; yr\+\+\)/);
   }
 });
+
+test('seller-locale.js positions select dropdown arrows on the left in RTL to avoid overlapping text', () => {
+  const content = readFileSync(new URL('../seller-locale.js', import.meta.url), 'utf-8');
+  assert.match(content, /html\[dir="rtl"\]\s+select:not\(\[multiple\]\):not\(\[size\]\)/);
+  assert.match(content, /background-position:\s*left 0\.5rem center\s*!important/);
+  assert.match(content, /padding-left:\s*2\.5rem\s*!important/);
+});
