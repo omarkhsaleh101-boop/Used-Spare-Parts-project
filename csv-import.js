@@ -134,6 +134,112 @@ export function matchesYear(listingYear, searchYear) {
   return String(listingYear ?? '').trim() === normSearch;
 }
 
+export function findMatchingStockListing(stockListings, targetPart) {
+  if (!Array.isArray(stockListings) || !targetPart) return null;
+
+  const norm = val => String(val ?? '').trim().toLowerCase();
+  const tMake = norm(targetPart.make);
+  const tModel = norm(targetPart.model);
+  const tYearRaw = norm(targetPart.year);
+  const tPartName = norm(targetPart.partName);
+  const tCategory = norm(targetPart.category);
+  const tSubcategory = norm(targetPart.subcategory);
+
+  if (!tMake || !tModel || (!tPartName && !tSubcategory)) return null;
+
+  const tYearParsed = parseYearField(targetPart.year);
+
+  const candidates = [];
+
+  for (const item of stockListings) {
+    if (!item) continue;
+    const numPrice = Number(item.price);
+    const hasPrice = Number.isFinite(numPrice) && numPrice > 0;
+    const partNumber = String(item.partNumber ?? '').trim();
+    const hasPartNumber = partNumber !== '';
+
+    if (!hasPrice && !hasPartNumber) continue;
+
+    if (norm(item.make) !== tMake || norm(item.model) !== tModel) continue;
+
+    const iYearRaw = norm(item.year);
+    const iYearParsed = parseYearField(item.year);
+    const exactYearMatch = (tYearRaw && iYearRaw === tYearRaw) || (
+      tYearParsed.isValid &&
+      iYearParsed.isValid &&
+      tYearParsed.years.length === iYearParsed.years.length &&
+      tYearParsed.years.every((y, idx) => y === iYearParsed.years[idx])
+    );
+    const overlappingYearMatch = !exactYearMatch && (
+      tYearParsed.isValid &&
+      iYearParsed.isValid &&
+      tYearParsed.years.some(y => iYearParsed.years.includes(y))
+    );
+
+    if (!exactYearMatch && !overlappingYearMatch) continue;
+
+    const iPartName = norm(item.partName);
+    const iCategory = norm(item.category);
+    const iSubcategory = norm(item.subcategory);
+
+    const exactNameMatch = Boolean(
+      tPartName &&
+      iPartName === tPartName &&
+      (!tCategory || !iCategory || iCategory === tCategory) &&
+      (!tSubcategory || !iSubcategory || iSubcategory === tSubcategory)
+    );
+    const exactSubcategoryMatch = Boolean(
+      tSubcategory &&
+      iSubcategory === tSubcategory &&
+      (!tCategory || !iCategory || iCategory === tCategory)
+    );
+
+    if (!exactNameMatch && !exactSubcategoryMatch) continue;
+
+    const baseScore = (exactYearMatch ? 20 : 10) + (exactNameMatch && exactSubcategoryMatch ? 8 : exactNameMatch ? 6 : 4);
+    const score = baseScore + (hasPrice ? 2 : 0) + (hasPartNumber ? 1 : 0);
+    const timestamp = String(item.updatedAt || item.createdAt || '');
+
+    candidates.push({
+      item,
+      score,
+      baseScore,
+      timestamp,
+      price: hasPrice ? numPrice : null,
+      partNumber: hasPartNumber ? partNumber : ''
+    });
+  }
+
+  if (candidates.length === 0) return null;
+
+  candidates.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.timestamp.localeCompare(a.timestamp);
+  });
+
+  const best = candidates[0];
+  let resolvedPrice = best.price;
+  let resolvedPartNumber = best.partNumber;
+
+  for (const cand of candidates) {
+    if ( resolvedPrice === null && cand.price !== null) resolvedPrice = cand.price;
+    if (!resolvedPartNumber && cand.partNumber) resolvedPartNumber = cand.partNumber;
+    if (resolvedPrice !== null && resolvedPartNumber) break;
+  }
+
+  return {
+    ...best.item,
+    ...(resolvedPrice !== null ? { price: resolvedPrice } : {}),
+    ...(resolvedPartNumber ? { partNumber: resolvedPartNumber } : {})
+  };
+}
+
+export function findMatchingStockPrice(stockListings, targetPart) {
+  const matched = findMatchingStockListing(stockListings, targetPart);
+  const numPrice = Number(matched?.price);
+  return Number.isFinite(numPrice) && numPrice > 0 ? numPrice : null;
+}
+
 export function validateImportRow(row) {
   const errors = [];
   if (!row.partName?.trim()) errors.push('اسم القطعة مطلوب (partName)');

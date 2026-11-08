@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv } from '../csv-import.js';
+import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv, findMatchingStockListing, findMatchingStockPrice } from '../csv-import.js';
 import { escapeHtml } from '../html-utils.js';
 
 test('parses quoted commas, escaped quotes, and multiline fields', () => {
@@ -149,4 +149,120 @@ test('exportListingsToCsv neutralizes spreadsheet formula injection prefixes', (
   assert.equal(rows[0].partName, "'=CMD|' /C calc'!A0");
   assert.equal(rows[0].partNumber, "'+12345");
   assert.equal(rows[0].source, "'@SUM(1+1)");
+});
+
+test('findMatchingStockListing and findMatchingStockPrice match identical stock products and extract price and partNumber', () => {
+  const sellerStock = [
+    {
+      id: 'stock_1',
+      partName: 'موتور كامل',
+      partNumber: 'ENG-COR-2016',
+      category: 'محرك',
+      subcategory: 'موتور كامل',
+      make: 'Toyota',
+      model: 'Corolla',
+      year: '2016',
+      price: 45000,
+      updatedAt: '2026-11-05T10:00:00Z'
+    },
+    {
+      id: 'stock_2',
+      partName: 'فانوس أمامي أصلي',
+      partNumber: 'HL-COR-1419',
+      category: 'فوانيس وكشافات',
+      subcategory: 'فانوس أمامي',
+      make: 'toyota',
+      model: 'corolla',
+      year: '2014-2019',
+      price: 7500,
+      updatedAt: '2026-11-06T10:00:00Z'
+    },
+    {
+      id: 'stock_3',
+      partName: 'إكصدام أمامي',
+      partNumber: 'BMP-COR-2016',
+      category: 'صاج ودوكو',
+      subcategory: 'إكصدام أمامي',
+      make: 'toyota',
+      model: 'corolla',
+      year: '2016',
+      price: 0,
+      updatedAt: '2026-11-07T10:00:00Z'
+    }
+  ];
+
+  // Exact match on make, model, year, partName/category/subcategory returns price & partNumber
+  const matchEngine = findMatchingStockListing(sellerStock, {
+    partName: 'موتور كامل',
+    category: 'محرك',
+    subcategory: 'موتور كامل',
+    make: 'toyota',
+    model: 'corolla',
+    year: '2016'
+  });
+  assert.ok(matchEngine);
+  assert.equal(matchEngine.price, 45000);
+  assert.equal(matchEngine.partNumber, 'ENG-COR-2016');
+  assert.equal(findMatchingStockPrice(sellerStock, {
+    partName: 'موتور كامل',
+    category: 'محرك',
+    subcategory: 'موتور كامل',
+    make: 'toyota',
+    model: 'corolla',
+    year: '2016'
+  }), 45000);
+
+  // Matches subcategory with overlapping year range (2016 within 2014-2019)
+  const matchHeadlight = findMatchingStockListing(sellerStock, {
+    partName: 'فانوس أمامي',
+    category: 'فوانيس وكشافات',
+    subcategory: 'فانوس أمامي',
+    make: 'toyota',
+    model: 'corolla',
+    year: '2016'
+  });
+  assert.ok(matchHeadlight);
+  assert.equal(matchHeadlight.price, 7500);
+  assert.equal(matchHeadlight.partNumber, 'HL-COR-1419');
+
+  // Stock item with partNumber but no price (price: 0) still returns partNumber and null price
+  const matchBumper = findMatchingStockListing(sellerStock, {
+    partName: 'إكصدام أمامي',
+    category: 'صاج ودوكو',
+    subcategory: 'إكصدام أمامي',
+    make: 'toyota',
+    model: 'corolla',
+    year: '2016'
+  });
+  assert.ok(matchBumper);
+  assert.equal(matchBumper.partNumber, 'BMP-COR-2016');
+  assert.equal(findMatchingStockPrice(sellerStock, {
+    partName: 'إكصدام أمامي',
+    category: 'صاج ودوكو',
+    subcategory: 'إكصدام أمامي',
+    make: 'toyota',
+    model: 'corolla',
+    year: '2016'
+  }), null);
+
+  // Non-matching part or vehicle returns null
+  assert.equal(findMatchingStockListing(sellerStock, {
+    partName: 'دينامو',
+    category: 'كهرباء',
+    subcategory: 'دينامو',
+    make: 'toyota',
+    model: 'corolla',
+    year: '2016'
+  }), null);
+});
+
+test('quick half/full car import modal includes editable price and partNumber fields prefilled from stock', async () => {
+  for (const relPath of ['../seller_product_import/code.html', '../seller_product_import/index.html']) {
+    const html = await readFile(new URL(relPath, import.meta.url), 'utf8');
+    assert.ok(html.includes('id="quick-import-modal"'), `${relPath} has quick-import-modal`);
+    assert.ok(html.includes('part-price-input'), `${relPath} renders editable price input in modal`);
+    assert.ok(html.includes('part-number-input'), `${relPath} renders editable partNumber input in modal`);
+    assert.ok(html.includes('الرقم التعريفي (اختياري)'), `${relPath} labels partNumber as الرقم التعريفي (اختياري)`);
+    assert.ok(html.includes('findMatchingStockListing'), `${relPath} looks up matching stock items`);
+  }
 });
