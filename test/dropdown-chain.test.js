@@ -57,10 +57,14 @@ test('openSelectDropdown gracefully catches showPicker and focus exceptions', ()
   assert.doesNotThrow(() => openSelectDropdown(throwingSelect));
 });
 
-test('seller_product_creation triggers openSelectDropdown for subcategory and model', () => {
+test('seller_product_creation triggers openSelectDropdown for subcategory, model, year, and category', () => {
   const content = readFileSync(new URL('../seller_product_creation/code.html', import.meta.url), 'utf-8');
   assert.match(content, /openSelectDropdown\(subcategorySelect\)/);
   assert.match(content, /openSelectDropdown\(modelSelect\)/);
+  assert.match(content, /openSelectDropdown\(yearSelect\)/);
+  assert.match(content, /openSelectDropdown\(categorySelect\)/);
+  assert.match(content, /id="create-year-menu"/);
+  assert.match(content, /for \(let yr = startYear; yr <= endYear; yr\+\+\)/);
 });
 
 test('parts-search-ui.js triggers openSelectDropdown for dependent dropdowns', () => {

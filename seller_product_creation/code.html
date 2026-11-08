@@ -133,10 +133,35 @@
 <option value="" disabled selected>اختر الماركة أولاً</option>
 </select>
 </div>
-<div>
+<div class="relative" id="create-year-container">
 <label class="block font-label-md text-label-md text-on-surface mb-1">سنة أو سنوات الصنع</label>
-<input id="create-year" required dir="ltr" placeholder="مثال: 2016 أو 2014-2019" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="text">
-<p class="text-[11px] text-on-surface-variant mt-1">سنة واحدة (2016) أو نطاق توافق (2014-2019) أو سنوات مفصولة بفاصلة (2014, 2016).</p>
+<button
+  type="button"
+  id="create-year"
+  aria-haspopup="listbox"
+  aria-expanded="false"
+  class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface flex items-center justify-between gap-2 text-right cursor-pointer"
+>
+  <span id="create-year-placeholder" class="truncate text-on-surface-variant">اختر سنة الصنع</span>
+  <span id="create-year-value" class="truncate text-on-surface font-mono font-bold hidden" dir="ltr" data-preserve-language></span>
+  <span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0 pointer-events-none">expand_more</span>
+</button>
+<div
+  id="create-year-menu"
+  role="listbox"
+  aria-multiselectable="true"
+  class="hidden absolute right-0 left-0 mt-1 rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg z-30 overflow-hidden"
+>
+  <div class="p-2 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2">
+    <span class="text-[11px] font-bold text-on-surface-variant">اختر سنة أو أكثر</span>
+    <div class="flex items-center gap-1.5">
+      <button type="button" id="create-year-clear" class="px-2 py-1 rounded text-[11px] font-bold text-on-surface-variant hover:bg-surface-container transition hidden">مسح</button>
+      <button type="button" id="create-year-done" class="px-3 py-1 rounded-lg bg-primary text-white text-xs font-bold hover:bg-secondary transition">تم</button>
+    </div>
+  </div>
+  <div id="create-year-options" class="max-h-56 overflow-y-auto p-1.5 grid grid-cols-2 sm:grid-cols-3 gap-1" dir="ltr" data-preserve-language>
+  </div>
+</div>
 </div>
 </div>
 </div>
@@ -403,6 +428,181 @@
 
   const makeSelect = document.getElementById('create-make');
   const modelSelect = document.getElementById('create-model');
+  const yearSelect = document.getElementById('create-year');
+  const createYearContainer = document.getElementById('create-year-container');
+  const createYearMenu = document.getElementById('create-year-menu');
+  const createYearOptions = document.getElementById('create-year-options');
+  const createYearPlaceholder = document.getElementById('create-year-placeholder');
+  const createYearValueEl = document.getElementById('create-year-value');
+  const createYearClearBtn = document.getElementById('create-year-clear');
+  const createYearDoneBtn = document.getElementById('create-year-done');
+  const categorySelect = document.getElementById('create-category');
+  const subcategorySelect = document.getElementById('create-subcategory');
+
+  // Populate Multi-Select Year Dropdown Options (descending from current year to 1975)
+  const selectedCreateYears = new Set();
+  let hoveredCreateYear = null;
+  let createYearOpenedAt = 0;
+  const maxCreateYear = Math.max(new Date().getFullYear(), 2026);
+  for (let yr = maxCreateYear; yr >= 1975; yr--) {
+    const yearStr = String(yr);
+    const label = document.createElement('label');
+    label.className = 'create-year-option flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-transparent hover:bg-surface-container cursor-pointer select-none transition text-xs font-mono font-bold text-on-surface';
+    label.dataset.year = yearStr;
+    label.innerHTML = `
+      <input type="checkbox" value="${yearStr}" class="create-year-checkbox w-3.5 h-3.5 rounded text-primary border-outline-variant focus:ring-primary cursor-pointer shrink-0">
+      <span>${yearStr}</span>
+    `;
+    createYearOptions.appendChild(label);
+  }
+
+  function getFormattedCreateYears() {
+    return Array.from(selectedCreateYears)
+      .sort((a, b) => Number(a) - Number(b))
+      .join(', ');
+  }
+
+  function updateCreateYearHoverPreview() {
+    const singleSelected = selectedCreateYears.size === 1 ? Number(Array.from(selectedCreateYears)[0]) : null;
+    const hoverNum = Number(hoveredCreateYear);
+    const showPreview = singleSelected !== null && Number.isFinite(hoverNum) && hoverNum !== singleSelected;
+    const minPreview = showPreview ? Math.min(singleSelected, hoverNum) : null;
+    const maxPreview = showPreview ? Math.max(singleSelected, hoverNum) : null;
+
+    createYearOptions.querySelectorAll('.create-year-option').forEach(label => {
+      const yrNum = Number(label.dataset.year);
+      const checked = selectedCreateYears.has(label.dataset.year);
+      const inPreview = showPreview && !checked && yrNum >= minPreview && yrNum <= maxPreview;
+      label.classList.toggle('bg-primary/5', inPreview);
+      label.classList.toggle('border-primary/20', inPreview);
+    });
+  }
+
+  function syncCreateYearUI() {
+    const formatted = getFormattedCreateYears();
+    const hasSelection = selectedCreateYears.size > 0;
+    createYearPlaceholder.classList.toggle('hidden', hasSelection);
+    createYearValueEl.classList.toggle('hidden', !hasSelection);
+    createYearValueEl.textContent = formatted;
+    createYearClearBtn.classList.toggle('hidden', !hasSelection);
+
+    createYearOptions.querySelectorAll('.create-year-option').forEach(label => {
+      const yr = label.dataset.year;
+      const checked = selectedCreateYears.has(yr);
+      const cb = label.querySelector('.create-year-checkbox');
+      if (cb) cb.checked = checked;
+      label.classList.toggle('bg-primary/10', checked);
+      label.classList.toggle('border-primary/30', checked);
+    });
+    updateCreateYearHoverPreview();
+  }
+
+  Object.defineProperty(yearSelect, 'value', {
+    get() {
+      return getFormattedCreateYears();
+    },
+    set(val) {
+      selectedCreateYears.clear();
+      const raw = String(val ?? '').trim();
+      if (raw) {
+        const parsed = parseYearField(raw);
+        if (parsed.isValid) {
+          parsed.years.forEach(y => selectedCreateYears.add(String(y)));
+        }
+      }
+      syncCreateYearUI();
+    }
+  });
+
+  function openCreateYearDropdown() {
+    createYearOpenedAt = Date.now();
+    createYearMenu.classList.remove('hidden');
+    yearSelect.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeCreateYearDropdown(advanceToNext = false) {
+    if (createYearMenu.classList.contains('hidden')) return;
+    createYearMenu.classList.add('hidden');
+    yearSelect.setAttribute('aria-expanded', 'false');
+    if (advanceToNext && selectedCreateYears.size > 0) {
+      yearSelect.dispatchEvent(new Event('change'));
+    }
+  }
+
+  yearSelect.showPicker = openCreateYearDropdown;
+
+  yearSelect.addEventListener('click', () => {
+    if (Date.now() - createYearOpenedAt < 80) return;
+    if (createYearMenu.classList.contains('hidden')) {
+      openCreateYearDropdown();
+    } else {
+      closeCreateYearDropdown(true);
+    }
+  });
+
+  createYearOptions.addEventListener('change', (e) => {
+    const cb = e.target.closest('.create-year-checkbox');
+    if (!cb) return;
+    if (cb.checked) {
+      if (selectedCreateYears.size > 0) {
+        const existingNums = Array.from(selectedCreateYears).map(Number).filter(Number.isFinite);
+        const clickedNum = Number(cb.value);
+        const startYear = Math.min(...existingNums, clickedNum);
+        const endYear = Math.max(...existingNums, clickedNum);
+        for (let yr = startYear; yr <= endYear; yr++) {
+          selectedCreateYears.add(String(yr));
+        }
+      } else {
+        selectedCreateYears.add(cb.value);
+      }
+    } else {
+      selectedCreateYears.delete(cb.value);
+    }
+    syncCreateYearUI();
+  });
+
+  createYearOptions.addEventListener('mouseover', (e) => {
+    const option = e.target.closest('.create-year-option');
+    const yr = option ? option.dataset.year : null;
+    if (hoveredCreateYear !== yr) {
+      hoveredCreateYear = yr;
+      updateCreateYearHoverPreview();
+    }
+  });
+
+  createYearOptions.addEventListener('mouseleave', () => {
+    if (hoveredCreateYear !== null) {
+      hoveredCreateYear = null;
+      updateCreateYearHoverPreview();
+    }
+  });
+
+  createYearClearBtn.addEventListener('click', () => {
+    selectedCreateYears.clear();
+    syncCreateYearUI();
+  });
+
+  createYearDoneBtn.addEventListener('click', () => {
+    closeCreateYearDropdown(true);
+  });
+
+  createYearContainer.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !createYearMenu.classList.contains('hidden')) {
+      e.stopPropagation();
+      closeCreateYearDropdown(false);
+    } else if (e.key === 'Enter' && !createYearMenu.classList.contains('hidden')) {
+      e.preventDefault();
+      closeCreateYearDropdown(true);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (createYearMenu.classList.contains('hidden')) return;
+    if (Date.now() - createYearOpenedAt < 80) return;
+    if (createYearContainer.contains(e.target)) return;
+    const clickedOtherField = makeSelect.contains(e.target) || modelSelect.contains(e.target) || categorySelect.contains(e.target) || subcategorySelect.contains(e.target);
+    closeCreateYearDropdown(!clickedOtherField);
+  });
 
   Object.entries(vehicleCatalog).forEach(([value, info]) => {
     const option = document.createElement('option');
@@ -429,15 +629,26 @@
   }
 
   makeSelect.addEventListener('change', () => {
+    closeCreateYearDropdown(false);
     populateModels(makeSelect.value);
     if (makeSelect.value) {
       openSelectDropdown(modelSelect);
     }
   });
 
+  modelSelect.addEventListener('change', () => {
+    if (modelSelect.value) {
+      openSelectDropdown(yearSelect);
+    }
+  });
+
+  yearSelect.addEventListener('change', () => {
+    if (yearSelect.value.trim()) {
+      openSelectDropdown(categorySelect);
+    }
+  });
+
   // Category -> Subcategories hierarchy
-  const categorySelect = document.getElementById('create-category');
-  const subcategorySelect = document.getElementById('create-subcategory');
 
   getCategories().forEach(cat => {
     const opt = document.createElement('option');
@@ -611,7 +822,7 @@
     const yearParsed = parseYearField(year);
     if (!yearParsed.isValid) {
       alert(window.sellerTranslate?.(yearParsed.error) || yearParsed.error);
-      yearInput.focus();
+      openSelectDropdown(yearInput);
       restoreButtons();
       return;
     }
