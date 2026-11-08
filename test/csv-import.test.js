@@ -129,3 +129,24 @@ test('exportListingsToCsv exports listing array with backend id column', () => {
   assert.equal(reimported[0].id, 'item_123');
   assert.equal(reimported[0].partName, 'كباس تكييف, أصلي');
 });
+
+test('exportListingsToCsv neutralizes spreadsheet formula injection prefixes', () => {
+  const exported = exportListingsToCsv([
+    {
+      id: 'item_formula',
+      partName: '=CMD|\' /C calc\'!A0',
+      partNumber: '+12345',
+      make: 'kia',
+      model: 'cerato',
+      year: '2015',
+      source: '@SUM(1+1)',
+      price: 1000,
+      warrantyDays: 14,
+      quantity: 1
+    }
+  ]);
+  const rows = parseImportRows(exported);
+  assert.equal(rows[0].partName, "'=CMD|' /C calc'!A0");
+  assert.equal(rows[0].partNumber, "'+12345");
+  assert.equal(rows[0].source, "'@SUM(1+1)");
+});

@@ -6,6 +6,7 @@ import { openSelectDropdown } from '/html-utils.js';
 
 const forms = document.querySelectorAll('[data-parts-search]');
 const params = new URLSearchParams(location.search);
+const sharedListingsPromise = forms.length > 0 ? fetchApprovedListings() : null;
 
 function setOptions(select, entries, selected) {
   const first = select.options[0];
@@ -15,7 +16,8 @@ function setOptions(select, entries, selected) {
     option.setAttribute('data-preserve-language', '');
     select.add(option);
   }
-  const match = [...select.options].find(option => normalizeSearchValue(option.value) === normalizeSearchValue(selected));
+  const normSelected = normalizeSearchValue(selected);
+  const match = [...select.options].find(option => normalizeSearchValue(option.value) === normSelected);
   if (selected && !match) {
     const option = new Option(selected, selected);
     option.setAttribute('data-preserve-language', '');
@@ -55,12 +57,14 @@ for (const form of forms) {
         const parsed = parseYearField(value);
         if (parsed.isValid && parsed.years.length > 0) {
           for (const yr of parsed.years) {
-            if (!values.has(normalizeSearchValue(yr))) values.set(normalizeSearchValue(yr), yr);
+            const normYr = normalizeSearchValue(yr);
+            if (!values.has(normYr)) values.set(normYr, yr);
           }
           continue;
         }
       }
-      if (!values.has(normalizeSearchValue(value))) values.set(normalizeSearchValue(value), value);
+      const normValue = normalizeSearchValue(value);
+      if (!values.has(normValue)) values.set(normValue, value);
     }
     return [...values.values()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
       .map(value => ({ value, label: value }));
@@ -68,9 +72,15 @@ for (const form of forms) {
 
   function updateVehicles(selectedMake, selectedModel, selectedYear) {
     setOptions(make, valuesFor('make', inventory), selectedMake);
-    const matchingMake = inventory.filter(item => !make.value || normalizeSearchValue(item.make) === normalizeSearchValue(make.value));
+    const normMake = make.value ? normalizeSearchValue(make.value) : '';
+    const matchingMake = normMake
+      ? inventory.filter(item => normalizeSearchValue(item.make) === normMake)
+      : inventory;
     setOptions(model, valuesFor('model', matchingMake), selectedModel);
-    const matchingModel = matchingMake.filter(item => !model.value || normalizeSearchValue(item.model) === normalizeSearchValue(model.value));
+    const normModel = model.value ? normalizeSearchValue(model.value) : '';
+    const matchingModel = normModel
+      ? matchingMake.filter(item => normalizeSearchValue(item.model) === normModel)
+      : matchingMake;
     setOptions(year, valuesFor('year', matchingModel), selectedYear);
     make.disabled = !inventoryLoaded && !selectedMake;
     model.disabled = !make.value && !selectedModel;
@@ -103,7 +113,7 @@ for (const form of forms) {
     query.value = params.get('q') || params.get('query') || '';
     headerSearch?.addEventListener('input', () => { query.value = headerSearch.value.trim(); });
   }
-  fetchApprovedListings().then(listings => {
+  sharedListingsPromise.then(listings => {
     inventory = listings;
     inventoryLoaded = true;
     updateVehicles(make.value || initial.make, model.value || initial.model, year.value || initial.year);

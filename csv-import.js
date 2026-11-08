@@ -64,26 +64,34 @@ export function isValidYearValue(yearNum) {
   return Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= 2099;
 }
 
+const yearParseCache = new Map();
+
 export function parseYearField(yearStr) {
   const raw = String(yearStr ?? '').trim();
   if (!raw) return { isValid: false, years: [], error: 'سنة الصنع مطلوبة (year)' };
 
+  const cached = yearParseCache.get(raw);
+  if (cached) return cached;
+
+  let result;
   // Check if it's a range like "2014-2019", "2014 - 2019", "2014–2019"
   const rangeMatch = raw.match(/^(\d{4})\s*[-–—]\s*(\d{4})$/);
   if (rangeMatch) {
     const startYear = parseInt(rangeMatch[1], 10);
     const endYear = parseInt(rangeMatch[2], 10);
     if (!isValidYearValue(startYear) || !isValidYearValue(endYear)) {
-      return { isValid: false, years: [], error: 'سنوات الصنع يجب أن تكون أعوام صحيحة (year)' };
+      result = { isValid: false, years: [], error: 'سنوات الصنع يجب أن تكون أعوام صحيحة (year)' };
+    } else if (startYear > endYear) {
+      result = { isValid: false, years: [], error: 'بداية نطاق السنوات يجب أن تسبق نهايته (year)' };
+    } else {
+      const years = [];
+      for (let y = startYear; y <= endYear; y++) {
+        years.push(String(y));
+      }
+      result = { isValid: true, years, isRange: true, startYear, endYear, formatted: `${startYear}-${endYear}` };
     }
-    if (startYear > endYear) {
-      return { isValid: false, years: [], error: 'بداية نطاق السنوات يجب أن تسبق نهايته (year)' };
-    }
-    const years = [];
-    for (let y = startYear; y <= endYear; y++) {
-      years.push(String(y));
-    }
-    return { isValid: true, years, isRange: true, startYear, endYear, formatted: `${startYear}-${endYear}` };
+    yearParseCache.set(raw, result);
+    return result;
   }
 
   // Check if comma, semicolon, or slash separated years e.g. "2014, 2015, 2016" or "2014/2015"
@@ -92,19 +100,27 @@ export function parseYearField(yearStr) {
     const years = [];
     for (const part of parts) {
       if (!/^\d{4}$/.test(part) || !isValidYearValue(parseInt(part, 10))) {
-        return { isValid: false, years: [], error: 'سنوات الصنع يجب أن تتكون من 4 أرقام لكل عام (year)' };
+        result = { isValid: false, years: [], error: 'سنوات الصنع يجب أن تتكون من 4 أرقام لكل عام (year)' };
+        yearParseCache.set(raw, result);
+        return result;
       }
       years.push(part);
     }
-    return { isValid: true, years: [...new Set(years)], formatted: parts.join(', ') };
+    result = { isValid: true, years: [...new Set(years)], formatted: parts.join(', ') };
+    yearParseCache.set(raw, result);
+    return result;
   }
 
   // Check single 4-digit year
   if (/^\d{4}$/.test(raw) && isValidYearValue(parseInt(raw, 10))) {
-    return { isValid: true, years: [raw], formatted: raw };
+    result = { isValid: true, years: [raw], formatted: raw };
+    yearParseCache.set(raw, result);
+    return result;
   }
 
-  return { isValid: false, years: [], error: 'سنة الصنع غير صالحة. استخدم عامًا (مثل 2016) أو نطاقًا (مثل 2014-2019) أو قائمة سنوات (year)' };
+  result = { isValid: false, years: [], error: 'سنة الصنع غير صالحة. استخدم عامًا (مثل 2016) أو نطاقًا (مثل 2014-2019) أو قائمة سنوات (year)' };
+  yearParseCache.set(raw, result);
+  return result;
 }
 
 export function matchesYear(listingYear, searchYear) {
@@ -162,7 +178,10 @@ export function exportListingsToCsv(listings) {
   const headers = ['id', 'partName', 'partNumber', 'make', 'model', 'year', 'category', 'subcategory', 'source', 'price', 'warrantyDays', 'quantity', 'photoUrl'];
   const escapeCsvValue = (val) => {
     if (val === undefined || val === null) return '';
-    const str = String(val);
+    let str = String(val);
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
     if (/[",\n\r]/.test(str)) {
       return `"${str.replace(/"/g, '""')}"`;
     }

@@ -13,6 +13,8 @@ import {
   collection,
   query,
   where,
+  limit,
+  writeBatch,
   onSnapshot,
   getDocFromServer,
   runTransaction
@@ -127,6 +129,24 @@ function writeLocalCache(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Ignore storage quota / privacy mode errors
+  }
+}
+
+export function clearAuthLocalStorage() {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('souq_') || key.startsWith('boop_merchant_'))) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage access errors
   }
 }
 
@@ -585,15 +605,29 @@ export const INITIAL_APPROVED_LISTINGS = [
   }
 ];
 
+const APPROVED_LISTINGS_CACHE_TTL_MS = 5000;
+let approvedListingsCache = null;
+let approvedListingsCacheTimestamp = 0;
+let approvedListingsInFlightPromise = null;
+
+export function invalidateApprovedListingsCache() {
+  approvedListingsCache = null;
+  approvedListingsCacheTimestamp = 0;
+  approvedListingsInFlightPromise = null;
+}
+
 // Seed listings if empty or requested
 export async function seedInitialListingsIfEmpty() {
   try {
-    const snap = await getDocs(collection(db, 'listings'));
+    const snap = await getDocs(query(collection(db, 'listings'), limit(1)));
     if (snap.empty) {
       console.log('Seeding initial approved listings...');
+      const batch = writeBatch(db);
       for (const item of INITIAL_APPROVED_LISTINGS) {
-        await setDoc(doc(db, 'listings', item.id), item);
+        batch.set(doc(db, 'listings', item.id), item);
       }
+      await batch.commit();
+      invalidateApprovedListingsCache();
       console.log('Seeding complete.');
     }
   } catch (err) {
@@ -609,28 +643,50 @@ export function getAvailableListingQuantity(listing) {
   return Math.max(0, quantity - reservedQuantity);
 }
 
-// Fetch approved & available listings for buyers with local case-insensitive matching
-export async function fetchApprovedListings(filters = {}) {
-  try {
-    const listingsRef = collection(db, 'listings');
-    // Query approved listings from Firestore
-    const q = query(
-      listingsRef,
-      where('status', '==', 'approved'),
-      where('isAvailable', '==', true)
-    );
-    const snap = await getDocs(q);
-    let results = [];
-    snap.forEach(docSnap => {
-      results.push({ id: docSnap.id, ...docSnap.data() });
-    });
+async function loadRawApprovedListings({ forceRefresh = false } = {}) {
+  const now = Date.now();
+  if (!forceRefresh && approvedListingsCache && (now - approvedListingsCacheTimestamp) < APPROVED_LISTINGS_CACHE_TTL_MS) {
+    return approvedListingsCache;
+  }
+  if (!forceRefresh && approvedListingsInFlightPromise) {
+    return approvedListingsInFlightPromise;
+  }
 
-    // Keep sample inventory visible for an empty demo database.
-    if (results.length === 0) {
-      results = INITIAL_APPROVED_LISTINGS.map(item => ({ ...item, isDemoListing: true }));
+  approvedListingsInFlightPromise = (async () => {
+    try {
+      const listingsRef = collection(db, 'listings');
+      // Query approved listings from Firestore
+      const q = query(
+        listingsRef,
+        where('status', '==', 'approved'),
+        where('isAvailable', '==', true)
+      );
+      const snap = await getDocs(q);
+      let results = [];
+      snap.forEach(docSnap => {
+        results.push({ id: docSnap.id, ...docSnap.data() });
+      });
+
+      // Keep sample inventory visible for an empty demo database.
+      if (results.length === 0) {
+        results = INITIAL_APPROVED_LISTINGS.map(item => ({ ...item, isDemoListing: true }));
+      }
+      results = results.filter(item => item.isAvailable !== false && getAvailableListingQuantity(item) > 0);
+      approvedListingsCache = results;
+      approvedListingsCacheTimestamp = Date.now();
+      return results;
+    } finally {
+      approvedListingsInFlightPromise = null;
     }
-    results = results.filter(item => item.isAvailable !== false && getAvailableListingQuantity(item) > 0);
+  })();
 
+  return approvedListingsInFlightPromise;
+}
+
+// Fetch approved & available listings for buyers with local case-insensitive matching
+export async function fetchApprovedListings(filters = {}, options = {}) {
+  try {
+    const results = await loadRawApprovedListings(options);
     return filterParts(results, filters);
   } catch (error) {
     handleFirestoreError(error, 'list', 'listings');
@@ -641,6 +697,10 @@ export async function fetchApprovedListings(filters = {}) {
 // Fetch single listing by ID
 export async function fetchListingById(listingId) {
   try {
+    if (approvedListingsCache && (Date.now() - approvedListingsCacheTimestamp) < APPROVED_LISTINGS_CACHE_TTL_MS) {
+      const cachedHit = approvedListingsCache.find(item => item.id === listingId);
+      if (cachedHit) return { ...cachedHit };
+    }
     const initialListing = INITIAL_APPROVED_LISTINGS.find(item => item.id === listingId);
     const docRef = doc(db, 'listings', listingId);
     const docSnap = await getDoc(docRef);
@@ -778,6 +838,14 @@ export async function createOrderRequest(listing, orderDetails) {
       throw new Error('أدخل كمية صحيحة لا تقل عن قطعة واحدة.');
     }
 
+    const availableQuantity = getAvailableListingQuantity(currentListing);
+    if (availableQuantity < 1) {
+      throw new Error('هذه القطعة لم تعد متاحة للطلب.');
+    }
+    if (quantity > availableQuantity) {
+      throw new Error(`الكمية المطلوبة غير متوفرة. المتاح حاليًا: ${availableQuantity} قطعة.`);
+    }
+
     const orderNumber = generateOrderNumber(currentListing.sellerId);
     const order = {
       orderNumber,
@@ -805,18 +873,9 @@ export async function createOrderRequest(listing, orderDetails) {
       created = await addDoc(collection(db, 'orders'), order);
     } catch (createErr) {
       if (createErr.code === 'permission-denied') {
-        // Fallback for deployed Firestore rules that haven't updated hasOnly([...]) yet
+        // Fallback for deployed Firestore rules that haven't updated hasOnly([...]) with orderNumber yet
         const { orderNumber: _omitted, ...legacyOrder } = order;
-        try {
-          created = await addDoc(collection(db, 'orders'), legacyOrder);
-        } catch (legacyErr) {
-          if (legacyErr.code === 'permission-denied') {
-            const { buyerId: _omittedBuyer, ...oldestOrder } = legacyOrder;
-            created = await addDoc(collection(db, 'orders'), oldestOrder);
-          } else {
-            throw legacyErr;
-          }
-        }
+        created = await addDoc(collection(db, 'orders'), legacyOrder);
       } else {
         throw createErr;
       }
@@ -906,7 +965,7 @@ export async function updateOrderStatus(orderId, status) {
         transaction.update(listingRef, {
           quantity: remainingQuantity,
           reservedQuantity: remainingReserved,
-          isAvailable: listing.isAvailable === true && remainingAvailable > 0,
+          isAvailable: listing.status === 'approved' && remainingAvailable > 0,
           updatedAt: new Date().toISOString()
         });
         transaction.update(orderRef, {
@@ -948,6 +1007,7 @@ export async function updateOrderStatus(orderId, status) {
       };
     });
 
+    invalidateApprovedListingsCache();
     return result;
   } catch (error) {
     handleFirestoreError(error, 'update', `orders/${orderId}`);
@@ -966,37 +1026,58 @@ export function generateProductUuid() {
   return 'item_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
 }
 
+function buildListingDocument(listingData, sellerId, existingData, docId, nowIso = new Date().toISOString()) {
+  const existingReserved = Number(existingData?.reservedQuantity || 0);
+  const incomingQuantity = listingData.quantity !== undefined ? Number(listingData.quantity) : Number(existingData?.quantity ?? 1);
+  const reservedQuantity = listingData.reservedQuantity !== undefined
+    ? Math.min(incomingQuantity, Math.max(0, Number(listingData.reservedQuantity)))
+    : Math.min(incomingQuantity, Math.max(0, existingReserved));
+  return {
+    ...(existingData || {}),
+    ...listingData,
+    ...(existingReserved > 0 || listingData.reservedQuantity !== undefined ? { reservedQuantity } : {}),
+    partNumber: listingData.partNumber ? String(listingData.partNumber).trim() : '',
+    sellerId,
+    id: docId,
+    status: listingData.status || (existingData?.status || 'pending'),
+    isAvailable: listingData.isAvailable ?? (existingData?.isAvailable ?? true),
+    lastVerifiedDate: listingData.lastVerifiedDate || existingData?.lastVerifiedDate || nowIso.split('T')[0],
+    createdAt: existingData?.createdAt || nowIso,
+    updatedAt: nowIso
+  };
+}
+
 // Create new single listing or overwrite existing listing if an ID is supplied
-export async function createListing(listingData) {
+export async function createListing(listingData, { seller = null, existingListingsMap = null } = {}) {
   try {
-    const user = await ensureSellerAuth();
-    const docId = listingData.id?.trim() || listingData.productId?.trim() || generateProductUuid();
+    const user = seller || await ensureSellerAuth();
+    const explicitId = listingData.id?.trim() || listingData.productId?.trim() || '';
+    const docId = explicitId || generateProductUuid();
     const docRef = doc(db, 'listings', docId);
 
-    let existingData = null;
-    try {
-      const existingSnap = await getDoc(docRef);
-      if (existingSnap.exists()) {
-        existingData = existingSnap.data();
+    if (explicitId && !existingListingsMap) {
+      try {
+        const newDoc = await runTransaction(db, async transaction => {
+          const existingSnap = await transaction.get(docRef);
+          const existingData = existingSnap.exists() ? existingSnap.data() : null;
+          const built = buildListingDocument(listingData, user.uid, existingData, docId);
+          transaction.set(docRef, built);
+          return built;
+        });
+        invalidateApprovedListingsCache();
+        return newDoc;
+      } catch {
+        // Fallback if transaction read fails due to offline cache/rules
       }
-    } catch {
-      // If getDoc fails (e.g. offline/rules), proceed to set
     }
 
-    const nowIso = new Date().toISOString();
-    const newDoc = {
-      ...(existingData || {}),
-      ...listingData,
-      partNumber: listingData.partNumber ? String(listingData.partNumber).trim() : '',
-      sellerId: user.uid,
-      id: docId,
-      status: listingData.status || (existingData?.status || 'pending'),
-      isAvailable: listingData.isAvailable ?? (existingData?.isAvailable ?? true),
-      lastVerifiedDate: listingData.lastVerifiedDate || existingData?.lastVerifiedDate || nowIso.split('T')[0],
-      createdAt: existingData?.createdAt || nowIso,
-      updatedAt: nowIso
-    };
+    const existingData = explicitId && existingListingsMap && existingListingsMap.has(explicitId)
+      ? existingListingsMap.get(explicitId)
+      : null;
+
+    const newDoc = buildListingDocument(listingData, user.uid, existingData, docId);
     await setDoc(docRef, newDoc);
+    invalidateApprovedListingsCache();
     return newDoc;
   } catch (error) {
     handleFirestoreError(error, 'create', 'listings');
@@ -1004,18 +1085,85 @@ export async function createListing(listingData) {
   }
 }
 
-// Batch import multiple listings
+// Batch import multiple listings using a single seller lookup and Firestore writeBatch chunks
 export async function batchImportListings(listingsArray) {
-  const imported = [];
-  const errors = [];
-  for (const item of listingsArray) {
+  if (!Array.isArray(listingsArray) || listingsArray.length === 0) {
+    return { imported: [], errors: [] };
+  }
+
+  let user;
+  try {
+    user = await ensureSellerAuth();
+  } catch (authErr) {
+    return {
+      imported: [],
+      errors: listingsArray.map(item => ({ item, error: authErr.message }))
+    };
+  }
+
+  const hasExplicitIds = listingsArray.some(item => Boolean(item?.id?.trim() || item?.productId?.trim()));
+  const existingListingsMap = new Map();
+  if (hasExplicitIds) {
     try {
-      const created = await createListing(item);
-      imported.push(created);
-    } catch (err) {
-      errors.push({ item, error: err.message });
+      const existingSellerListings = await fetchSellerListings(user.uid);
+      for (const existing of existingSellerListings) {
+        if (existing?.id) existingListingsMap.set(existing.id, existing);
+      }
+    } catch {
+      // If prefetch fails, proceed with clean writes
     }
   }
+
+  const imported = [];
+  const errors = [];
+  const nowIso = new Date().toISOString();
+  const BATCH_CHUNK_SIZE = 500;
+
+  for (let i = 0; i < listingsArray.length; i += BATCH_CHUNK_SIZE) {
+    const chunk = listingsArray.slice(i, i + BATCH_CHUNK_SIZE);
+    const prepared = [];
+
+    for (const item of chunk) {
+      try {
+        const explicitId = item.id?.trim() || item.productId?.trim() || '';
+        const docId = explicitId || generateProductUuid();
+        const docRef = doc(db, 'listings', docId);
+        const existingData = explicitId ? (existingListingsMap.get(explicitId) || null) : null;
+        const newDoc = buildListingDocument(item, user.uid, existingData, docId, nowIso);
+        prepared.push({ item, docRef, newDoc });
+      } catch (prepErr) {
+        errors.push({ item, error: prepErr.message });
+      }
+    }
+
+    if (prepared.length === 0) continue;
+
+    try {
+      const batch = writeBatch(db);
+      for (const { docRef, newDoc } of prepared) {
+        batch.set(docRef, newDoc);
+      }
+      await batch.commit();
+      for (const { newDoc } of prepared) {
+        imported.push(newDoc);
+        existingListingsMap.set(newDoc.id, newDoc);
+      }
+    } catch {
+      // Fallback to per-item writes to isolate individual document errors
+      for (const { item, docRef, newDoc } of prepared) {
+        try {
+          await setDoc(docRef, newDoc);
+          imported.push(newDoc);
+          existingListingsMap.set(newDoc.id, newDoc);
+        } catch (itemErr) {
+          handleFirestoreError(itemErr, 'create', 'listings');
+          errors.push({ item, error: itemErr.message });
+        }
+      }
+    }
+  }
+
+  invalidateApprovedListingsCache();
   return { imported, errors };
 }
 
@@ -1027,6 +1175,7 @@ export async function updateListing(listingId, updates) {
       ...updates,
       updatedAt: new Date().toISOString()
     });
+    invalidateApprovedListingsCache();
     return true;
   } catch (error) {
     handleFirestoreError(error, 'update', `listings/${listingId}`);
@@ -1042,6 +1191,7 @@ export async function deleteListing(listingId) {
   try {
     const docRef = doc(db, 'listings', listingId);
     await deleteDoc(docRef);
+    invalidateApprovedListingsCache();
     return true;
   } catch (error) {
     handleFirestoreError(error, 'delete', `listings/${listingId}`);

@@ -38,6 +38,13 @@ test('application routes serve the canonical pages and shared assets', async t =
   for (const [route, file] of Object.entries(routes)) {
     const response = await fetch(base + route);
     assert.equal(response.status, 200, route);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
     assert.equal(await response.text(), await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), route);
+  }
+
+  for (const blockedRoute of ['/server.js', '/firestore.rules', '/package.json', '/firebase-blueprint.json', '/test/server.test.js']) {
+    const response = await fetch(base + blockedRoute);
+    assert.equal(response.status, 404, `expected 404 for ${blockedRoute}`);
   }
 });

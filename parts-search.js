@@ -171,60 +171,69 @@ export function filterParts(listings, filters = {}) {
     if (!isSubValid) return [];
   }
 
-  // Precompute matching terms
+  // Precompute normalized matching terms once before filtering
   let partTerms = null;
   if (hasPart) {
     const legacyGroup = partCategories.find(c => c.id === category);
     const legacyPart = legacyGroup?.parts.find(p => p.id === part);
-    if (legacyPart?.terms) {
-      partTerms = legacyPart.terms;
-    } else {
-      partTerms = getSubcategoryTerms(resolvedPart);
-    }
+    const rawTerms = legacyPart?.terms ? legacyPart.terms : getSubcategoryTerms(resolvedPart);
+    partTerms = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
   }
 
   let categoryTerms = null;
   if (hasCategory && !hasPart) {
     const legacyGroup = partCategories.find(c => c.id === category);
+    let rawTerms;
     if (legacyGroup) {
-      categoryTerms = legacyGroup.parts.flatMap(p => p.terms);
+      rawTerms = legacyGroup.parts.flatMap(p => p.terms);
     } else {
       const subs = getSubcategories(resolvedCategory);
-      categoryTerms = [resolvedCategory, ...subs.flatMap(s => getSubcategoryTerms(s))];
+      rawTerms = [resolvedCategory, ...subs.flatMap(s => getSubcategoryTerms(s))];
     }
+    categoryTerms = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
   }
 
   const search = normalizeSearchValue(queryText);
-  const selected = value => value && normalizeSearchValue(value) !== 'all';
+  const normMake = normalizeSearchValue(make);
+  const normModel = normalizeSearchValue(model);
+  const normYear = normalizeSearchValue(year);
+  const normResolvedPart = hasPart ? normalizeSearchValue(resolvedPart) : '';
+  const normResolvedCategory = hasCategory ? normalizeSearchValue(resolvedCategory) : '';
+  const hasMake = Boolean(normMake && normMake !== 'all');
+  const hasModel = Boolean(normModel && normModel !== 'all');
+  const hasYear = Boolean(normYear && normYear !== 'all');
 
   return listings.filter(item => {
-    if (selected(make) && normalizeSearchValue(item.make) !== normalizeSearchValue(make)) return false;
-    if (selected(model) && normalizeSearchValue(item.model) !== normalizeSearchValue(model)) return false;
-    if (selected(year)) {
-      if (normalizeSearchValue(item.year) !== normalizeSearchValue(year) && !matchesYear(item.year, year)) {
+    if (hasMake && normalizeSearchValue(item.make) !== normMake) return false;
+    if (hasModel && normalizeSearchValue(item.model) !== normModel) return false;
+    if (hasYear) {
+      if (normalizeSearchValue(item.year) !== normYear && !matchesYear(item.year, year)) {
         return false;
       }
     }
 
+    let normPartName = null;
+    const getNormPartName = () => (normPartName ??= normalizeSearchValue(item.partName));
+
     if (hasPart) {
       const subcategoryMatch = item.subcategory && (
-        normalizeSearchValue(item.subcategory) === normalizeSearchValue(resolvedPart)
+        normalizeSearchValue(item.subcategory) === normResolvedPart
       );
       const nameMatch = partTerms && partTerms.some(term =>
-        normalizeSearchValue(item.partName).includes(normalizeSearchValue(term))
+        getNormPartName().includes(term)
       );
       if (!subcategoryMatch && !nameMatch) return false;
     } else if (hasCategory) {
       const categoryMatch = item.category && (
-        normalizeSearchValue(item.category) === normalizeSearchValue(resolvedCategory)
+        normalizeSearchValue(item.category) === normResolvedCategory
       );
       const nameMatch = categoryTerms && categoryTerms.some(term =>
-        normalizeSearchValue(item.partName).includes(normalizeSearchValue(term))
+        getNormPartName().includes(term)
       );
       if (!categoryMatch && !nameMatch) return false;
     }
 
-    return !search || [item.partName, item.partNumber, item.make, item.model, item.year, item.fitmentEvidence, item.category, item.subcategory]
+    return !search || getNormPartName().includes(search) || [item.partNumber, item.make, item.model, item.year, item.fitmentEvidence, item.category, item.subcategory]
       .some(value => normalizeSearchValue(value).includes(search));
   });
 }

@@ -374,7 +374,7 @@
   import { createListing, ensureSellerAuth, getSellerProfile, compressListingImage, auth } from "/firebase-client.js";
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from "/product-categories.js";
   import { parseYearField } from "/csv-import.js";
-  import { openSelectDropdown } from "/html-utils.js";
+  import { openSelectDropdown, escapeHtml } from "/html-utils.js";
 
   // Make -> models hierarchy (values match the lowercase stored data)
   const vehicleCatalog = {
@@ -500,7 +500,7 @@
       const tile = document.createElement('div');
       tile.className = 'relative rounded-lg border border-outline-variant overflow-hidden group aspect-video bg-surface-container';
       tile.innerHTML = `
-        <img src="${dataUrl}" class="w-full h-full object-cover" alt="صورة القطعة ${index + 1}">
+        <img src="${escapeHtml(dataUrl)}" class="w-full h-full object-cover" alt="صورة القطعة ${index + 1}">
         ${index === 0 ? '<span class="absolute bottom-1 right-1 px-1.5 py-0.5 bg-primary/80 text-on-primary text-label-sm font-label-sm rounded">الواجهة الرئيسية</span>' : ''}
         <button data-index="${index}" class="remove-photo-btn absolute top-1 left-1 bg-error text-on-error p-1 rounded-full opacity-80 hover:opacity-100 transition-opacity" title="حذف" type="button">
           <span class="material-symbols-outlined text-xs" data-icon="close">close</span>

@@ -71,7 +71,7 @@
 </div>
       <span id="user-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-xs font-bold text-on-surface">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span id="user-name">تاجر معتمد</span>
+        <span id="user-name">تاجر الحرفيين</span>
       </span>
       <a href="/seller_dashboard" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container font-bold text-xs">
         <span class="material-symbols-outlined text-base">dashboard</span>
@@ -86,7 +86,7 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 text-xs text-on-surface-variant">
     <a href="/seller_dashboard" class="hover:text-primary">لوحة التاجر</a>
     <span>/</span>
-    <a href="/seller_dashboard?view=products" class="hover:text-primary">المخزن</a>
+    <a href="/seller_dashboard" class="hover:text-primary">المخزن</a>
     <span>/</span>
     <span class="text-primary font-bold">الاستيراد والتحديث الجماعي عبر CSV</span>
   </div>
@@ -148,51 +148,6 @@
     </div>
   </div>
 
-
-  <!-- Quick Half-Car Import -->
-  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm space-y-4 mb-8">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="w-7 h-7 rounded-full bg-secondary text-white flex items-center justify-center text-xs font-bold"><span class="material-symbols-outlined text-[16px]">bolt</span></span>
-        <h2 class="font-bold text-lg font-cairo text-on-surface">استيراد سريع لنص سيارة</h2>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">الماركة</label>
-        <select id="quick-import-make" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30">
-          <option value="" disabled selected>اختر الماركة</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">الموديل</label>
-        <select id="quick-import-model" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" disabled>
-          <option value="" disabled selected>اختر الموديل</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">سنة الصنع</label>
-        <input type="text" id="quick-import-year" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" placeholder="مثال: 2016 أو 2014-2019" dir="ltr">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">نوع الاستيراد</label>
-        <select id="quick-import-type" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30">
-          <option value="" disabled selected>اختر النوع</option>
-          <option value="front_half">نص أمامي</option>
-          <option value="rear_half">نص خلفي</option>
-          <option value="full_car">سيارة كاملة</option>
-        </select>
-      </div>
-    </div>
-    <div class="flex justify-end mt-4">
-      <button id="quick-import-generate-btn" class="px-6 py-2.5 bg-primary text-white rounded-lg text-sm font-bold hover:bg-secondary transition flex items-center gap-2 shadow-sm">
-        <span class="material-symbols-outlined text-base">auto_awesome</span>
-        <span>توليد قطع الغيار</span>
-      </button>
-    </div>
-  </section>
-
   <!-- Step 1: Upload Dropzone -->
   <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm space-y-4">
     <div class="flex items-center justify-between">
@@ -205,8 +160,6 @@
 
     <!-- Hidden native input -->
     <input type="file" id="csv-file-input" accept=".csv, text/csv" class="hidden">
-    <!-- Hidden per-row photo picker (opens the camera or gallery on mobile) -->
-    <input type="file" id="row-photo-input" accept="image/*" class="hidden">
 
     <div id="drop-zone" class="border-2 border-dashed border-outline-variant hover:border-primary rounded-xl p-8 text-center bg-surface-container-low transition cursor-pointer flex flex-col items-center justify-center gap-2">
       <div class="w-14 h-14 rounded-full bg-surface-container flex items-center justify-center text-secondary">
@@ -214,17 +167,7 @@
       </div>
       <p class="font-bold text-base text-on-surface font-cairo">اضغط هنا لاختيار ملف CSV أو اسحبه وأفلته هنا</p>
       <p class="text-xs text-on-surface-variant max-w-md">
-        الأعمدة المدعومة: partName, partNumber, make, model, year, category, subcategory, source, price, warrantyDays, quantity, photoUrl
-      </p>
-      <p class="text-xs text-on-surface-variant max-w-md">
-        سنة الصنع (year): يدعم سنة مفردة (مثل 2016) أو نطاق سنوات (مثل 2014-2019) أو سنوات متعددة مفصولة بفواصل (مثل 2014, 2015, 2016).
-      </p>
-      <p class="text-xs text-on-surface-variant max-w-md">
-        السعر اختياري: اتركه فارغاً وسيتواصل المشتري معك. الضمان اختياري: عدد أيام، والافتراضي 14 يوم.
-      </p>
-      <p class="text-xs text-emerald-700 font-bold max-w-md flex items-center gap-1 justify-center">
-        <span class="material-symbols-outlined text-sm">photo_camera</span>
-        عمود photoUrl اختياري: أضف صورة لكل قطعة بزر الكاميرا في جدول المعاينة مباشرة من كاميرا الموبايل أو الاستوديو.
+        الأعمدة المدعومة: partName, partNumber, make, model, year, price, condition, fitmentEvidence, photoUrl, sellerContact
       </p>
       <span id="file-name-badge" class="hidden mt-2 text-xs font-mono font-bold bg-primary text-white px-3 py-1 rounded-full"></span>
     </div>
@@ -253,20 +196,17 @@
             <th class="p-3">صورة المعاينة</th>
             <th class="p-3">اسم القطعة</th>
             <th class="p-3">رقم القطعة (OEM)</th>
-            <th class="p-3">التصنيف</th>
-            <th class="p-3">نوع القطعة</th>
-            <th class="p-3">الماركة</th>
-            <th class="p-3">الموديل</th>
-            <th class="p-3 w-20">السنة</th>
+            <th class="p-3">ماركة وموديل وسنة</th>
             <th class="p-3">السعر (ج.م)</th>
-            <th class="p-3 w-24">الضمان (أيام)</th>
-            <th class="p-3 text-center w-16">إجراء</th>
+            <th class="p-3">الحالة والضمان</th>
+            <th class="p-3 text-center">حالة الفحص والتحقق</th>
+            <th class="p-3 text-center w-20">إجراء</th>
           </tr>
         </thead>
         <tbody id="staging-table-body" class="divide-y divide-outline-variant text-on-surface">
           <!-- Empty State -->
           <tr id="empty-row">
-            <td colspan="12" class="p-12 text-center text-on-surface-variant">
+            <td colspan="9" class="p-12 text-center text-on-surface-variant">
               <span class="material-symbols-outlined text-4xl text-outline mb-2">description</span>
               <p class="font-bold text-sm">لم يتم رفع أو اختيار أي ملف CSV بعد</p>
               <p class="text-xs text-outline mt-1">اضغط على "تجربة تحميل عينة فوري" بالأعلى لتجربة المنظومة فوراً أو اختر ملفك الخاص.</p>
@@ -296,7 +236,7 @@
       </div>
     </div>
     <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-      <a href="/seller_dashboard?view=products" class="px-4 py-2 border border-outline-variant rounded-lg text-xs font-bold hover:bg-surface-container transition">
+      <a href="/seller_dashboard" class="px-4 py-2 border border-outline-variant rounded-lg text-xs font-bold hover:bg-surface-container transition">
         إلغاء والعودة
       </a>
       <button id="confirm-import-btn" disabled class="px-6 py-2.5 bg-primary text-white rounded-lg text-xs font-bold hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2 shadow-sm">
@@ -307,34 +247,6 @@
   </div>
 </footer>
 
-<!-- Image Lightbox -->
-<div id="image-lightbox" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 cursor-zoom-out">
-  <button id="image-lightbox-close" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition" title="إغلاق">
-    <span class="material-symbols-outlined">close</span>
-  </button>
-  <img id="image-lightbox-img" src="" alt="عرض الصورة بالحجم الكامل" class="max-w-full max-h-full rounded-lg shadow-2xl object-contain">
-</div>
-
-
-<!-- Quick Import Selection Modal -->
-<div id="quick-import-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-  <div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
-    <div class="p-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
-      <h3 class="font-bold text-lg font-cairo text-on-surface">تحديد القطع للاستيراد</h3>
-      <button id="quick-import-modal-close" class="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
-    <div class="p-4 overflow-y-auto flex-1 space-y-6" id="quick-import-modal-content" dir="rtl">
-      <!-- Content populated by JS -->
-    </div>
-    <div class="p-4 border-t border-outline-variant bg-surface-container-low flex justify-end gap-3" dir="rtl">
-      <button id="quick-import-modal-cancel" class="px-4 py-2 rounded-lg border border-outline-variant text-sm font-bold hover:bg-surface-container transition">إلغاء</button>
-      <button id="quick-import-modal-confirm" class="px-6 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:bg-secondary transition">تأكيد وإضافة</button>
-    </div>
-  </div>
-</div>
-
 <!-- Notification Modal/Toast -->
 <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-primary text-white px-6 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-bold transition-all">
   <span class="material-symbols-outlined text-emerald-400">check_circle</span>
@@ -343,197 +255,13 @@
 
 <!-- Firebase & Import Module -->
 <script type="module">
-  import { parseImportRows, validateImportRow } from '/csv-import.js';
-  import { escapeHtml, openSelectDropdown } from '/html-utils.js';
-  import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
-  import { batchImportListings, ensureSellerAuth, getSellerProfile, compressListingImage } from '/firebase-client.js';
+  import { batchImportListings, ensureSellerAuth } from '/firebase-client.js';
 
   let parsedRows = [];
   let currentFilter = 'all';
-  let pendingFocus = null;
 
-  // Make -> models hierarchy for the vehicle fields (values match the lowercase stored data)
-  const vehicleCatalog = {
-    'toyota': { label: 'تويوتا (Toyota)', models: ['corolla', 'yaris', 'camry', 'hilux', 'land cruiser', 'fortuner', 'rav4'] },
-    'hyundai': { label: 'هيونداي (Hyundai)', models: ['elantra', 'accent', 'verna', 'tucson', 'i10', 'i20', 'i30'] },
-    'kia': { label: 'كيا (Kia)', models: ['cerato', 'sportage', 'rio', 'picanto', 'sorento', 'carens'] },
-    'nissan': { label: 'نيسان (Nissan)', models: ['sunny', 'sentra', 'qashqai', 'juke', 'x-trail', 'pickup'] },
-    'chevrolet': { label: 'شيفروليه (Chevrolet)', models: ['aveo', 'lanos', 'optra', 'cruze', 'captiva'] },
-    'mitsubishi': { label: 'ميتسوبيشي (Mitsubishi)', models: ['lancer', 'pajero', 'attrage', 'xpander'] },
-    'mercedes-benz': { label: 'مرسيدس بنز (Mercedes-Benz)', models: ['c-class', 'e-class', 's-class', 'cla', 'gla'] },
-    'bmw': { label: 'بي إم دبليو (BMW)', models: ['316', '318', '320', '520', 'x1', 'x3'] },
-    'volkswagen': { label: 'فولكس فاجن (Volkswagen)', models: ['passat', 'jetta', 'golf', 'tiguan'] },
-    'skoda': { label: 'سكودا (Skoda)', models: ['octavia', 'fabia', 'superb', 'kodiaq'] },
-    'suzuki': { label: 'سوزوكي (Suzuki)', models: ['swift', 'alto', 'vitara', 'ciaz'] },
-    'fiat': { label: 'فيات (Fiat)', models: ['128', 'punto', 'tipo', 'uno', '500'] },
-    'renault': { label: 'رينو (Renault)', models: ['logan', 'sandero', 'megane', 'duster', 'fluence'] },
-    'peugeot': { label: 'بيجو (Peugeot)', models: ['301', '308', '405', '508', '2008', '3008'] },
-    'opel': { label: 'أوبل (Opel)', models: ['astra', 'corsa', 'vectra', 'insignia'] },
-    'honda': { label: 'هوندا (Honda)', models: ['civic', 'accord', 'crv', 'city'] },
-    'mazda': { label: 'مازدا (Mazda)', models: ['3', '6', 'cx-5'] },
-    'daewoo': { label: 'دايو (Daewoo)', models: ['lanos', 'nubira', 'juliet', 'espero'] },
-    'geely': { label: 'جيلي (Geely)', models: ['emgrand', 'coolray', 'pandino'] },
-    'chery': { label: 'شيري (Chery)', models: ['tiggo', 'arrizo', 'envy'] },
-    'byd': { label: 'بي واي دي (BYD)', models: ['f3', 'l3', 'f0'] }
-  };
-
-  function modelsForMake(make) {
-    const key = String(make || '').toLowerCase();
-    const models = vehicleCatalog[key] ? [...vehicleCatalog[key].models] : [];
-    return models;
-  }
-
-
-  const quickImportMake = document.getElementById('quick-import-make');
-  const quickImportModel = document.getElementById('quick-import-model');
-  const quickImportYear = document.getElementById('quick-import-year');
-  const quickImportType = document.getElementById('quick-import-type');
-  const quickImportGenerateBtn = document.getElementById('quick-import-generate-btn');
-
-  // Populate Make Dropdown
-  Object.keys(vehicleCatalog).forEach(make => {
-    const opt = document.createElement('option');
-    opt.value = make;
-    opt.textContent = vehicleCatalog[make].label;
-    quickImportMake.appendChild(opt);
-  });
-
-  quickImportMake.addEventListener('change', () => {
-    const models = modelsForMake(quickImportMake.value);
-    quickImportModel.innerHTML = '<option value="" disabled selected>اختر الموديل</option>';
-    if (models.length > 0) {
-      quickImportModel.disabled = false;
-      models.forEach(model => {
-        const opt = document.createElement('option');
-        opt.value = model;
-        opt.textContent = model.toUpperCase();
-        quickImportModel.appendChild(opt);
-      });
-    } else {
-      quickImportModel.disabled = true;
-    }
-  });
-
-
-  let pendingQuickImportParams = null;
-
-  quickImportGenerateBtn.addEventListener('click', () => {
-    const make = quickImportMake.value;
-    const model = quickImportModel.value;
-    const year = quickImportYear.value.trim();
-    const type = quickImportType.value;
-
-    if (!make || !model || !year || !type) {
-      showToast('يرجى تعبئة الماركة، الموديل، سنة الصنع، ونوع الاستيراد لتوليد القطع', true);
-      return;
-    }
-
-    const frontHalfParts = [
-      { partName: 'موتور كامل', category: 'محرك', subcategory: 'موتور كامل' },
-      { partName: 'دينامو', category: 'كهرباء', subcategory: 'دينامو' },
-      { partName: 'إكصدام أمامي', category: 'صاج ودوكو', subcategory: 'إكصدام أمامي' },
-      { partName: 'فانوس أمامي', category: 'فوانيس وكشافات', subcategory: 'فانوس أمامي' }
-    ];
-
-    const rearHalfParts = [
-      { partName: 'باب شنطة', category: 'صاج ودوكو', subcategory: 'باب شنطة' },
-      { partName: 'إكصدام خلفي', category: 'صاج ودوكو', subcategory: 'إكصدام خلفي' },
-      { partName: 'فانوس خلفي', category: 'فوانيس وكشافات', subcategory: 'فانوس خلفي' }
-    ];
-
-    const partsToGenerate = type === 'front_half' ? frontHalfParts : (type === 'rear_half' ? rearHalfParts : [...frontHalfParts, ...rearHalfParts]);
-
-    pendingQuickImportParams = { make, model, year, parts: partsToGenerate };
-
-    // Group by category
-    const groupedParts = {};
-    partsToGenerate.forEach((part, i) => {
-      if (!groupedParts[part.category]) {
-        groupedParts[part.category] = [];
-      }
-      groupedParts[part.category].push({ ...part, _index: i });
-    });
-
-    const modalContent = document.getElementById('quick-import-modal-content');
-    modalContent.innerHTML = '';
-
-    Object.keys(groupedParts).forEach(category => {
-      const section = document.createElement('div');
-      section.className = 'space-y-2';
-      section.innerHTML = `
-        <h4 class="font-bold text-on-surface border-b border-outline-variant pb-1 font-cairo">${category}</h4>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-          ${groupedParts[category].map(p => `
-            <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer border border-transparent hover:border-outline-variant transition">
-              <input type="checkbox" class="part-checkbox w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary" value="${p._index}" checked>
-              <span class="text-sm font-bold text-on-surface">${p.partName}</span>
-            </label>
-          `).join('')}
-        </div>
-      `;
-      modalContent.appendChild(section);
-    });
-
-    document.getElementById('quick-import-modal').classList.remove('hidden');
-  });
-
-  document.getElementById('quick-import-modal-close').addEventListener('click', () => {
-    document.getElementById('quick-import-modal').classList.add('hidden');
-  });
-
-  document.getElementById('quick-import-modal-cancel').addEventListener('click', () => {
-    document.getElementById('quick-import-modal').classList.add('hidden');
-  });
-
-  document.getElementById('quick-import-modal-confirm').addEventListener('click', () => {
-    if (!pendingQuickImportParams) return;
-    const checkboxes = document.querySelectorAll('.part-checkbox:checked');
-    const selectedIndexes = Array.from(checkboxes).map(cb => parseInt(cb.value));
-
-    const { make, model, year, parts } = pendingQuickImportParams;
-    const selectedParts = parts.filter((_, i) => selectedIndexes.includes(i));
-
-    if (selectedParts.length === 0) {
-      showToast('يرجى اختيار قطعة واحدة على الأقل', true);
-      return;
-    }
-
-    selectedParts.forEach((part) => {
-      const index = parsedRows.length + 1;
-      const rowData = {
-        partName: part.partName,
-        make: make,
-        model: model,
-        year: year,
-        category: part.category,
-        subcategory: part.subcategory,
-      };
-
-      const newRow = {
-        id: 'row_' + Date.now() + '_' + index,
-        index: index,
-        data: rowData,
-        editing: new Set(),
-        validation: validateImportRow(rowData)
-      };
-
-      parsedRows.push(newRow);
-    });
-
-    renderTable();
-    showToast('تم توليد قطع الغيار بنجاح وإضافتها لجدول المعاينة');
-
-    quickImportType.value = '';
-    quickImportYear.value = '';
-    document.getElementById('quick-import-modal').classList.add('hidden');
-  });
-
-
-
-    const dropZone = document.getElementById('drop-zone');
+  const dropZone = document.getElementById('drop-zone');
   const fileInput = document.getElementById('csv-file-input');
-  const rowPhotoInput = document.getElementById('row-photo-input');
-  let photoTargetRowId = null;
   const fileNameBadge = document.getElementById('file-name-badge');
   const tableBody = document.getElementById('staging-table-body');
   const kpiTotal = document.getElementById('kpi-total');
@@ -545,11 +273,6 @@
   const bottomStatusText = document.getElementById('bottom-status-text');
   const confirmBtn = document.getElementById('confirm-import-btn');
   const loadSampleBtn = document.getElementById('load-sample-btn');
-  let fileLoadSequence = 0;
-
-  function resetRows() {
-    parsedRows = [];
-  }
 
   // Trigger file select
   dropZone.addEventListener('click', () => fileInput.click());
@@ -573,66 +296,108 @@
   fileInput.addEventListener('change', (e) => {
     if (e.target.files.length > 0) {
       handleFile(e.target.files[0]);
-      e.target.value = '';
     }
   });
 
   // Sample data loader
   loadSampleBtn.addEventListener('click', async () => {
-    const sequence = ++fileLoadSequence;
-    resetRows();
-    renderTable();
-    fileNameBadge.classList.add('hidden');
     try {
       const res = await fetch('/sample_spare_parts_import.csv');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
-      if (sequence !== fileLoadSequence) return;
       fileNameBadge.textContent = 'sample_spare_parts_import.csv (بيانات تجريبية)';
       fileNameBadge.classList.remove('hidden');
       processCSVContent(text);
     } catch (err) {
-      if (sequence === fileLoadSequence) showToast('تعذر تحميل ملف العينة: ' + err.message, true);
+      showToast('تعذر تحميل ملف العينة: ' + err.message, true);
     }
   });
 
   function handleFile(file) {
-    const sequence = ++fileLoadSequence;
-    resetRows();
-    renderTable();
-    fileNameBadge.classList.add('hidden');
-    if (!file.name.toLowerCase().endsWith('.csv')) {
-      alert(window.sellerTranslate?.('يرجى اختيار ملف بصيغة CSV (.csv)') || 'يرجى اختيار ملف بصيغة CSV (.csv)');
+    if (!file.name.endsWith('.csv')) {
+      alert('يرجى اختيار ملف بصيغة CSV (.csv)');
       return;
     }
     fileNameBadge.textContent = file.name;
     fileNameBadge.classList.remove('hidden');
     const reader = new FileReader();
-    reader.onload = (e) => {
-      if (sequence === fileLoadSequence) processCSVContent(e.target.result);
-    };
-    reader.onerror = () => {
-      if (sequence === fileLoadSequence) showToast('تعذر قراءة ملف CSV.', true);
-    };
+    reader.onload = (e) => processCSVContent(e.target.result);
     reader.readAsText(file);
   }
 
   // Parse CSV text into array of objects
   function processCSVContent(csvText) {
-    parsedRows = [];
-    try {
-      parsedRows = parseImportRows(csvText).map((row, index) => ({
-        id: 'row_' + (index + 1),
-        index: index + 1,
-        data: row,
-        editing: new Set(),
-        validation: validateImportRow(row)
-      }));
-    } catch (error) {
-      console.error('Could not parse CSV:', error);
-      showToast(error.message, true);
+    csvText = csvText.replace(/^\uFEFF/, '');
+    const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+    if (lines.length < 2) {
+      alert('الملف فارغ أو لا يحتوي على صفوف صالحة.');
+      return;
     }
+
+    const headers = parseCSVLine(lines[0]).map(h => h.trim());
+    parsedRows = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const values = parseCSVLine(lines[i]);
+      const row = {};
+      headers.forEach((h, index) => {
+        row[h] = values[index] ? values[index].trim() : '';
+      });
+      // Validate
+      const validation = validateRow(row);
+      parsedRows.push({
+        id: 'row_' + i,
+        index: i,
+        data: row,
+        validation
+      });
+    }
+
     renderTable();
+  }
+
+  function parseCSVLine(line) {
+    const result = [];
+    let insideQuotes = false;
+    let entry = '';
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        insideQuotes = !insideQuotes;
+      } else if (char === ',' && !insideQuotes) {
+        result.push(entry);
+        entry = '';
+      } else {
+        entry += char;
+      }
+    }
+    result.push(entry);
+    return result;
+  }
+
+  // Validation function
+  function validateRow(row) {
+    const errors = [];
+    if (!row.partName || row.partName.trim() === '') {
+      errors.push('اسم القطعة مطلوب (partName)');
+    }
+    if (!row.make || row.make.trim() === '') {
+      errors.push('ماركة السيارة مطلوبة (make)');
+    }
+    if (!row.model || row.model.trim() === '') {
+      errors.push('موديل السيارة مطلوب (model)');
+    }
+    const numPrice = parseFloat(row.price);
+    if (!row.price || isNaN(numPrice) || numPrice <= 0) {
+      errors.push('السعر غير محدد أو غير صالح (price)');
+    }
+    if (row.quantity && (!Number.isInteger(Number(row.quantity)) || Number(row.quantity) < 1)) {
+      errors.push('الكمية يجب أن تكون عددًا صحيحًا أكبر من صفر (quantity)');
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
   }
 
   // Render Table
@@ -658,132 +423,56 @@
     if (currentFilter === 'invalid') filtered = invalidRows;
 
     if (filtered.length === 0) {
-      tableBody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-on-surface-variant font-bold">لا توجد صفوف تطابق هذا التصنيف</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-on-surface-variant font-bold">لا توجد صفوف تطابق هذا التصنيف</td></tr>`;
       return;
     }
-
-    const inputClass = (invalid) => `row-edit-control w-full rounded border px-2 py-1.5 text-xs focus:border-primary focus:ring-1 focus:ring-primary/30 ${invalid ? 'border-red-400 ring-1 ring-red-300 bg-red-50' : 'border-outline-variant bg-surface-container-lowest'}`;
-
-    const editIcon = (item, field) => `
-      <button data-id="${item.id}" data-field="${field}" class="edit-field-btn p-0.5 text-outline hover:text-primary transition shrink-0" title="تعديل">
-        <span class="material-symbols-outlined text-[14px]">edit</span>
-      </button>`;
-
-    // Shows the saved value like the original design, with a small edit icon beside it.
-    // A control is shown only for invalid fields, missing mandatory fields, or while editing.
-    const mandatoryFields = ['partName', 'make', 'model', 'year'];
-    const cell = (item, field, control, viewHtml) => {
-      const hasValue = String(item.data[field] || '').trim() !== '';
-      const fieldInvalid = item.validation.errors.some(err => err.includes(`(${field})`));
-      if (fieldInvalid || item.editing.has(field) || (!hasValue && mandatoryFields.includes(field))) return control;
-      return `<div class="flex items-center gap-1">${viewHtml}${editIcon(item, field)}</div>`;
-    };
-
-    const textControl = (item, field, placeholder, extra = '') => {
-      const value = item.data[field] || '';
-      const invalid = !String(value).trim() || item.validation.errors.some(err => err.includes(`(${field})`));
-      return `<input data-id="${item.id}" data-field="${field}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" ${extra} class="${inputClass(invalid)}">`;
-    };
-
-    const selectControl = (item, field, options, placeholder) => {
-      const rawValue = String(item.data[field] || '');
-      const value = rawValue.toLowerCase();
-      const list = [...options];
-      if (value && !list.map(o => o.toLowerCase()).includes(value)) list.unshift(rawValue);
-      const invalid = !value.trim();
-      return `<select data-id="${item.id}" data-field="${field}" class="${inputClass(invalid)}">
-        <option value="" disabled ${value ? '' : 'selected'}>${escapeHtml(placeholder)}</option>
-        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt.toLowerCase() === value ? 'selected' : ''}>${escapeHtml(vehicleCatalog[opt]?.label || opt)}</option>`).join('')}
-      </select>`;
-    };
-
-    const categorySelectControl = (item, field, options, placeholder) => {
-      const value = String(item.data[field] || '');
-      const list = [...options];
-      if (value && !list.includes(value)) list.unshift(value);
-      const invalid = !value.trim();
-      return `<select data-id="${item.id}" data-field="${field}" class="${inputClass(invalid)}">
-        <option value="" disabled ${value ? '' : 'selected'}>${escapeHtml(placeholder)}</option>
-        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt === value ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
-      </select>`;
-    };
 
     filtered.forEach(item => {
       const d = item.data;
       const v = item.validation;
       const tr = document.createElement('tr');
-      tr.className = `align-middle hover:bg-surface-container-low transition ${!v.isValid ? 'bg-red-50/50' : ''}`;
-      if (!v.isValid) tr.title = v.errors.join(' • ');
+      tr.className = `hover:bg-surface-container-low transition ${!v.isValid ? 'bg-red-50/50' : ''}`;
 
-      const photoSrc = item.imageDataUrl
-        || (d.photoUrl && d.photoUrl.startsWith('http') ? d.photoUrl : '')
-        || 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
-
-      const yearModels = modelsForMake(d.make);
-      const subcategories = getSubcategories(d.category);
+      const photoSrc = d.photoUrl && d.photoUrl.startsWith('http')
+        ? d.photoUrl
+        : 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
 
       tr.innerHTML = `
         <td class="p-3 text-center font-mono font-bold">${item.index}</td>
         <td class="p-3">
-          <div class="relative w-14">
-            <img src="${escapeHtml(photoSrc)}" data-full-src="${escapeHtml(photoSrc)}" class="row-photo-view w-14 h-11 object-cover rounded border ${item.imageDataUrl ? 'border-emerald-400 ring-1 ring-emerald-300' : 'border-outline-variant'} bg-surface cursor-zoom-in" alt="معاينة" title="اضغط لتكبير الصورة">
-            <button data-id="${item.id}" class="row-photo-btn absolute -bottom-1.5 -left-1.5 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow hover:bg-secondary transition" title="التقط صورة أو اخترها من الجهاز">
-              <span class="material-symbols-outlined text-[14px]">photo_camera</span>
-            </button>
-          </div>
-          ${item.imageDataUrl ? '<span class="text-[9px] text-emerald-700 font-bold block mt-2">صورة من جهازك</span>' : ''}
-        </td>
-        <td class="p-3 min-w-[160px]" data-preserve-language>
-          ${cell(item, 'partName',
-            textControl(item, 'partName', 'اسم القطعة (مطلوب)'),
-            `<span class="font-bold text-on-surface">${escapeHtml(d.partName)}</span>`)}
-        </td>
-        <td class="p-3 min-w-[120px]" data-preserve-language>
-          ${cell(item, 'partNumber',
-            textControl(item, 'partNumber', 'رقم OEM (اختياري)', 'dir="ltr"'),
-            `<span class="font-mono font-bold text-on-surface" dir="ltr">${escapeHtml(d.partNumber || '-')}</span>`)}
-        </td>
-        <td class="p-3 min-w-[110px]" data-preserve-language>
-          ${cell(item, 'category',
-            categorySelectControl(item, 'category', getCategories(), 'اختر التصنيف'),
-            `<span class="font-bold text-on-surface">${escapeHtml(d.category || '-')}</span>`)}
-        </td>
-        <td class="p-3 min-w-[120px]" data-preserve-language>
-          ${cell(item, 'subcategory',
-            String(d.category || '').trim()
-              ? categorySelectControl(item, 'subcategory', subcategories, 'اختر نوع القطعة')
-              : `<span class="text-[11px] text-outline">اختر التصنيف أولاً</span>`,
-            `<span class="font-bold text-on-surface">${escapeHtml(d.subcategory || '-')}</span>`)}
-        </td>
-        <td class="p-3 min-w-[110px]" data-preserve-language>
-          ${cell(item, 'make',
-            selectControl(item, 'make', Object.keys(vehicleCatalog), 'اختر الماركة'),
-            `<span class="font-bold text-on-surface uppercase">${escapeHtml(d.make)}</span>`)}
-        </td>
-        <td class="p-3 min-w-[110px]" data-preserve-language>
-          ${cell(item, 'model',
-            String(d.make || '').trim()
-              ? selectControl(item, 'model', yearModels, 'اختر الموديل')
-              : `<span class="text-[11px] text-outline">اختر الماركة أولاً</span>`,
-            `<span class="font-bold text-on-surface uppercase">${escapeHtml(d.model)}</span>`)}
-        </td>
-        <td class="p-3" data-preserve-language>
-          ${cell(item, 'year',
-            textControl(item, 'year', '2014-2019 أو 2016', 'dir="ltr"'),
-            `<span class="text-on-surface font-bold" dir="ltr">${escapeHtml(d.year)}</span>`)}
-        </td>
-        <td class="p-3 min-w-[110px]">
-          ${cell(item, 'price',
-            `${textControl(item, 'price', 'بدون سعر', 'dir="ltr" inputmode="decimal"')}
-             <span class="text-[10px] text-amber-700 font-bold block mt-1">فارغ = سيتواصل المشتري معك</span>`,
-            d.price?.trim()
-              ? `<span class="font-bold font-cairo text-sm text-primary">${parseFloat(d.price).toLocaleString()} ج.م</span>`
-              : `<span class="text-[11px] text-amber-700 font-bold leading-tight">بدون سعر<br>سيتواصل المشتري معك</span>`)}
+          <img src="${photoSrc}" class="w-12 h-10 object-cover rounded border border-outline-variant bg-surface" alt="معاينة">
         </td>
         <td class="p-3">
-          ${cell(item, 'warrantyDays',
-            textControl(item, 'warrantyDays', '14', 'dir="ltr" inputmode="numeric" maxlength="3"'),
-            `<span class="text-[11px] text-emerald-700 font-bold whitespace-nowrap">ضمان ${escapeHtml(d.warrantyDays?.trim() || '14')} يوم</span>`)}
+          <span class="font-bold text-on-surface block">${d.partName || '<span class="text-red-600 font-bold">مفقود</span>'}</span>
+          <span class="text-[11px] text-outline">${d.fitmentEvidence || 'لا توجد ملاحظات تطابق'}</span>
+        </td>
+        <td class="p-3 font-mono font-bold text-on-surface">${d.partNumber || '<span class="text-outline">غير متوفر</span>'}</td>
+        <td class="p-3">
+          <span class="font-bold text-on-surface uppercase">${d.make || '-'} / ${d.model || '-'}</span>
+          <span class="text-[11px] text-outline block">سنة: ${d.year || 'عام'}</span>
+        </td>
+        <td class="p-3 font-bold font-cairo text-sm text-primary">
+          ${d.price ? parseFloat(d.price).toLocaleString() + ' ج.م' : '<span class="text-red-600 font-bold">غير محدد</span>'}
+        </td>
+        <td class="p-3">
+          <span class="text-[11px] text-on-surface-variant block">${d.condition || 'مستعمل استيراد'}</span>
+          <span class="text-[10px] text-emerald-700 font-bold">ضمان 14 يوم</span>
+        </td>
+        <td class="p-3 text-center">
+          ${v.isValid ? `
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+              <span class="material-symbols-outlined text-xs">verified</span>
+              <span>سليمة (Pending)</span>
+            </span>
+          ` : `
+            <div class="inline-flex flex-col items-center">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">
+                <span class="material-symbols-outlined text-xs">error</span>
+                <span>حقول ناقصة</span>
+              </span>
+              <span class="text-[10px] text-red-700 font-bold mt-1 text-right max-w-[140px] leading-tight">${v.errors.join(' • ')}</span>
+            </div>
+          `}
         </td>
         <td class="p-3 text-center">
           <button data-id="${item.id}" class="delete-row-btn p-1 text-outline hover:text-red-600 transition" title="حذف هذا الصف">
@@ -792,73 +481,6 @@
         </td>
       `;
       tableBody.appendChild(tr);
-    });
-
-    // Pencil icon: switch a saved value back to an editable control
-    document.querySelectorAll('.edit-field-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const row = parsedRows.find(r => r.id === btn.getAttribute('data-id'));
-        if (!row) return;
-        const field = btn.getAttribute('data-field');
-        row.editing.add(field);
-        pendingFocus = { id: row.id, field };
-        renderTable();
-      });
-    });
-
-    // Inline editing: update the row data and re-validate when a field changes
-    document.querySelectorAll('.row-edit-control').forEach(control => {
-      control.addEventListener('change', () => {
-        const row = parsedRows.find(r => r.id === control.getAttribute('data-id'));
-        if (!row) return;
-        const field = control.getAttribute('data-field');
-        row.data[field] = control.value.trim();
-        let nextFieldToOpen = null;
-        if (field === 'make') {
-          // Keep the hierarchy: reset the model when it does not belong to the new make
-          const models = modelsForMake(row.data.make);
-          if (row.data.model && !models.includes(String(row.data.model).toLowerCase())) {
-            row.data.model = '';
-          }
-          row.editing.add('model');
-          if (row.data.make) nextFieldToOpen = 'model';
-        } else if (field === 'category') {
-          // Keep category -> subcategory hierarchy
-          const subs = getSubcategories(row.data.category);
-          if (row.data.subcategory && !subs.includes(row.data.subcategory)) {
-            row.data.subcategory = '';
-          }
-          row.editing.add('subcategory');
-          if (row.data.category) nextFieldToOpen = 'subcategory';
-        }
-        row.editing.delete(field);
-        row.validation = validateImportRow(row.data);
-        renderTable();
-        if (nextFieldToOpen) {
-          const nextSelect = tableBody.querySelector(`.row-edit-control[data-id="${row.id}"][data-field="${nextFieldToOpen}"]`);
-          if (nextSelect) openSelectDropdown(nextSelect);
-        }
-      });
-    });
-
-    // Restore focus to the control the seller just activated
-    if (pendingFocus) {
-      const target = tableBody.querySelector(`.row-edit-control[data-id="${pendingFocus.id}"][data-field="${pendingFocus.field}"]`);
-      pendingFocus = null;
-      if (target) openSelectDropdown(target);
-    }
-
-    // Thumbnails: click to view the photo enlarged
-    document.querySelectorAll('.row-photo-view').forEach(img => {
-      img.addEventListener('click', () => openLightbox(img.getAttribute('data-full-src')));
-    });
-
-    // Camera buttons: open the device picker (camera or gallery) for this row
-    document.querySelectorAll('.row-photo-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        photoTargetRowId = btn.getAttribute('data-id');
-        rowPhotoInput.click();
-      });
     });
 
     // Delete buttons
@@ -870,43 +492,6 @@
       });
     });
   }
-
-  // Image lightbox controls
-  const lightbox = document.getElementById('image-lightbox');
-  const lightboxImg = document.getElementById('image-lightbox-img');
-
-  function openLightbox(src) {
-    if (!src) return;
-    lightboxImg.src = src;
-    lightbox.classList.remove('hidden');
-  }
-
-  function closeLightbox() {
-    lightbox.classList.add('hidden');
-    lightboxImg.src = '';
-  }
-
-  lightbox.addEventListener('click', closeLightbox);
-  document.getElementById('image-lightbox-close').addEventListener('click', closeLightbox);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) closeLightbox();
-  });
-
-  // Compress and attach the chosen photo to the row that requested it
-  rowPhotoInput.addEventListener('change', async () => {
-    const file = rowPhotoInput.files?.[0];
-    rowPhotoInput.value = '';
-    const row = parsedRows.find(r => r.id === photoTargetRowId);
-    photoTargetRowId = null;
-    if (!file || !row) return;
-    try {
-      row.imageDataUrl = await compressListingImage(file);
-      renderTable();
-    } catch (err) {
-      console.error('Could not process the photo:', err);
-      showToast(err.message, true);
-    }
-  });
 
   // Filter Buttons
   document.getElementById('filter-all-btn').addEventListener('click', (e) => {
@@ -936,7 +521,7 @@
   confirmBtn.addEventListener('click', async () => {
     const validRows = parsedRows.filter(r => r.validation.isValid);
     if (validRows.length === 0) {
-      alert(window.sellerTranslate?.('لا توجد صفوف صالحة للاستيراد.') || 'لا توجد صفوف صالحة للاستيراد.');
+      alert('لا توجد صفوف صالحة للاستيراد.');
       return;
     }
 
@@ -950,40 +535,35 @@
       const seller = await ensureSellerAuth({ interactive: true });
       const sellerId = seller.uid;
       const sellerName = seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار';
-      let sellerProfile = null;
-      try { sellerProfile = await getSellerProfile(sellerId); } catch { /* profile is optional here */ }
 
       const rowByListing = new Map();
       const listingsToImport = validRows.map(item => {
         const d = item.data;
-        const warrantyDays = d.warrantyDays?.trim() ? Number(d.warrantyDays) : 14;
         const listing = {
-          ...(d.id?.trim() ? { id: d.id.trim() } : {}),
           partName: d.partName,
-          partNumber: d.partNumber ? d.partNumber.trim() : '',
+          partNumber: d.partNumber || '',
           make: d.make.toLowerCase(),
           model: d.model.toLowerCase(),
           year: String(d.year || ''),
-          category: d.category?.trim() || '',
-          subcategory: d.subcategory?.trim() || '',
-          // Empty price means the buyer should contact the seller for a quote
-          price: d.price?.trim() ? Number(d.price) : 0,
-          warrantyDays: warrantyDays,
-          quantity: d.quantity ? Number(d.quantity) : 1,
-          photoUrls: item.imageDataUrl ? [item.imageDataUrl] : (d.photoUrl ? [d.photoUrl] : [
+          category: d.category || '',
+          subcategory: d.subcategory || '',
+          condition: d.condition || 'وارد اليابان خلع توكيل',
+          price: parseFloat(d.price) || 0,
+          quantity: parseInt(d.quantity) || 1,
+          photoUrls: d.photoUrl ? [d.photoUrl] : [
             'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g'
-          ]),
-          deliveryTerms: 'توصيل داخل القاهرة الكبرى والدفع بعد المعاينة',
-          returnTerms: `ضمان تجربة ${warrantyDays} يوماً مع حق الاسترجاع`,
+          ],
+          fitmentEvidence: d.fitmentEvidence || 'مطابقة تامة للموديل',
+          deliveryTerms: 'شحن لجميع المحافظات والدفع بعد المعاينة',
+          returnTerms: 'ضمان تجربة 14 يوماً مع حق الاسترجاع',
           sellerId: sellerId,
           sellerName: sellerName,
-          sellerContact: sellerProfile?.phone || localStorage.getItem('boop_merchant_phone') || '',
-          sellerLocation: sellerProfile?.address || 'القاهرة الكبرى',
+          sellerContact: d.sellerContact || '01029988770',
+          sellerLocation: 'مدينة الحرفيين - بلوك 9',
           status: 'pending', // Starts as Pending review as instructed
           isAvailable: true,
           lastVerifiedDate: new Date().toISOString().split('T')[0]
         };
-        if (d.source?.trim()) listing.source = d.source.trim();
         rowByListing.set(listing, item);
         return listing;
       });
@@ -1004,7 +584,6 @@
       } else {
         showToast(`تم استيراد ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
         setTimeout(() => {
-          // Redirect to seller dashboard products listing view to verify and approve
           window.location.href = '/seller_dashboard?view=products';
         }, 1500);
       }
@@ -1031,7 +610,6 @@
     }, 3500);
   }
 </script>
-<script type="module" src="/seller-locale.js"></script>
 
 <script>
   document.addEventListener('click', function(e) {

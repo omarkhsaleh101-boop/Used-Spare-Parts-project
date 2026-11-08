@@ -1,7 +1,7 @@
 <!DOCTYPE html><html dir="rtl" lang="ar"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title>سوق الأصلي - إضافة القطع عبر CSV</title>
+<title>سوق الأصلي - استيراد وإضافة القطع عبر CSV</title>
 <!-- Fonts -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
@@ -88,7 +88,7 @@
     <span>/</span>
     <a href="/seller_dashboard?view=products" class="hover:text-primary">المخزن</a>
     <span>/</span>
-    <span class="text-primary font-bold">الإضافة والتحديث الجماعي عبر CSV</span>
+    <span class="text-primary font-bold">الاستيراد والتحديث الجماعي عبر CSV</span>
   </div>
 </div>
 
@@ -96,9 +96,11 @@
   <!-- Hero banner -->
   <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
     <div>
+      <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold mb-2">
         <span class="material-symbols-outlined text-xs">cloud_sync</span>
+        <span>مربوط بقاعدة بيانات Firestore</span>
       </div>
-      <h1 class="text-2xl md:text-3xl font-extrabold text-on-surface font-cairo">إضافة وتحديث قطع الغيار بملف CSV</h1>
+      <h1 class="text-2xl md:text-3xl font-extrabold text-on-surface font-cairo">استيراد وتحديث قطع الغيار بملف CSV</h1>
       <p class="text-sm text-on-surface-variant mt-1 max-w-2xl">
         ارفع ملف CSV يحتوي على قطع غيار متجرك. يمكنك معاينة الحقول، اكتشاف النواقص، واعتماد القطع لتدخل مباشرة في مخزنك وتبدأ في حالة "قيد المراجعة" (Pending Review).
       </p>
@@ -128,7 +130,7 @@
     </div>
     <div class="bg-surface-container-lowest border border-emerald-200 rounded-xl p-4 shadow-sm flex items-center justify-between bg-emerald-50/30">
       <div>
-        <span class="text-xs text-emerald-800 font-bold block">جاهزة للإضافة (سليمة)</span>
+        <span class="text-xs text-emerald-800 font-bold block">جاهزة للاستيراد (سليمة)</span>
         <span id="kpi-valid" class="text-2xl font-extrabold font-cairo text-emerald-700 mt-1 block">0</span>
       </div>
       <div class="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700">
@@ -145,51 +147,6 @@
       </div>
     </div>
   </div>
-
-
-  <!-- Quick Half-Car Import -->
-  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm space-y-4 mb-8">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="w-7 h-7 rounded-full bg-secondary text-white flex items-center justify-center text-xs font-bold"><span class="material-symbols-outlined text-[16px]">bolt</span></span>
-        <h2 class="font-bold text-lg font-cairo text-on-surface">إدخال سريع: سيارة كاملة | نصف أمامي | نصف خلفي</h2>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">الماركة</label>
-        <select id="quick-import-make" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30">
-          <option value="" disabled selected>اختر الماركة</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">الموديل</label>
-        <select id="quick-import-model" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" disabled>
-          <option value="" disabled selected>اختر الموديل</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">سنة الصنع</label>
-        <input type="text" id="quick-import-year" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" placeholder="مثال: 2016 أو 2014-2019" dir="ltr">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">إضافة</label>
-        <select id="quick-import-type" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30">
-          <option value="" disabled selected>اختر النوع</option>
-          <option value="front_half">نص أمامي</option>
-          <option value="rear_half">نص خلفي</option>
-          <option value="full_car">سيارة كاملة</option>
-        </select>
-      </div>
-    </div>
-    <div class="flex justify-end mt-4">
-      <button id="quick-import-generate-btn" class="px-6 py-2.5 bg-primary text-white rounded-lg text-sm font-bold hover:bg-secondary transition flex items-center gap-2 shadow-sm">
-        <span class="material-symbols-outlined text-base">auto_awesome</span>
-        <span>توليد قطع الغيار</span>
-      </button>
-    </div>
-  </section>
 
   <!-- Step 1: Upload Dropzone -->
   <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm space-y-4">
@@ -285,7 +242,7 @@
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <span id="bottom-status-text" class="font-bold text-sm text-on-surface font-cairo">جاهز للإضافة: 0 قطعة صالحة</span>
+          <span id="bottom-status-text" class="font-bold text-sm text-on-surface font-cairo">جاهز للاستيراد: 0 قطعة صالحة</span>
           <span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5 rounded">ستبدأ كـ Pending Review</span>
         </div>
         <p class="text-xs text-on-surface-variant">
@@ -298,7 +255,7 @@
         إلغاء والعودة
       </a>
       <button id="confirm-import-btn" disabled class="px-6 py-2.5 bg-primary text-white rounded-lg text-xs font-bold hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2 shadow-sm">
-        <span>تأكيد وإضافة القطع إلى المخزن</span>
+        <span>تأكيد واستيراد القطع إلى المخزن</span>
         <span class="material-symbols-outlined text-base">arrow_back</span>
       </button>
     </div>
@@ -311,26 +268,6 @@
     <span class="material-symbols-outlined">close</span>
   </button>
   <img id="image-lightbox-img" src="" alt="عرض الصورة بالحجم الكامل" class="max-w-full max-h-full rounded-lg shadow-2xl object-contain">
-</div>
-
-
-<!-- Quick Import Selection Modal -->
-<div id="quick-import-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-  <div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
-    <div class="p-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
-      <h3 class="font-bold text-lg font-cairo text-on-surface">تحديد القطع للإضافة</h3>
-      <button id="quick-import-modal-close" class="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
-    <div class="p-4 overflow-y-auto flex-1 space-y-6" id="quick-import-modal-content" dir="rtl">
-      <!-- Content populated by JS -->
-    </div>
-    <div class="p-4 border-t border-outline-variant bg-surface-container-low flex justify-end gap-3" dir="rtl">
-      <button id="quick-import-modal-cancel" class="px-4 py-2 rounded-lg border border-outline-variant text-sm font-bold hover:bg-surface-container transition">إلغاء</button>
-      <button id="quick-import-modal-confirm" class="px-6 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:bg-secondary transition">تأكيد وإضافة</button>
-    </div>
-  </div>
 </div>
 
 <!-- Notification Modal/Toast -->
@@ -381,154 +318,7 @@
     return models;
   }
 
-
-  const quickImportMake = document.getElementById('quick-import-make');
-  const quickImportModel = document.getElementById('quick-import-model');
-  const quickImportYear = document.getElementById('quick-import-year');
-  const quickImportType = document.getElementById('quick-import-type');
-  const quickImportGenerateBtn = document.getElementById('quick-import-generate-btn');
-
-  // Populate Make Dropdown
-  Object.keys(vehicleCatalog).forEach(make => {
-    const opt = document.createElement('option');
-    opt.value = make;
-    opt.textContent = vehicleCatalog[make].label;
-    quickImportMake.appendChild(opt);
-  });
-
-  quickImportMake.addEventListener('change', () => {
-    const models = modelsForMake(quickImportMake.value);
-    quickImportModel.innerHTML = '<option value="" disabled selected>اختر الموديل</option>';
-    if (models.length > 0) {
-      quickImportModel.disabled = false;
-      models.forEach(model => {
-        const opt = document.createElement('option');
-        opt.value = model;
-        opt.textContent = model.toUpperCase();
-        quickImportModel.appendChild(opt);
-      });
-    } else {
-      quickImportModel.disabled = true;
-    }
-  });
-
-
-  let pendingQuickImportParams = null;
-
-  quickImportGenerateBtn.addEventListener('click', () => {
-    const make = quickImportMake.value;
-    const model = quickImportModel.value;
-    const year = quickImportYear.value.trim();
-    const type = quickImportType.value;
-
-    if (!make || !model || !year || !type) {
-      showToast('يرجى تعبئة الماركة، الموديل، سنة الصنع، ونوع ال لتوليد القطع', true);
-      return;
-    }
-
-    const frontHalfParts = [
-      { partName: 'موتور كامل', category: 'محرك', subcategory: 'موتور كامل' },
-      { partName: 'دينامو', category: 'كهرباء', subcategory: 'دينامو' },
-      { partName: 'إكصدام أمامي', category: 'صاج ودوكو', subcategory: 'إكصدام أمامي' },
-      { partName: 'فانوس أمامي', category: 'فوانيس وكشافات', subcategory: 'فانوس أمامي' }
-    ];
-
-    const rearHalfParts = [
-      { partName: 'باب شنطة', category: 'صاج ودوكو', subcategory: 'باب شنطة' },
-      { partName: 'إكصدام خلفي', category: 'صاج ودوكو', subcategory: 'إكصدام خلفي' },
-      { partName: 'فانوس خلفي', category: 'فوانيس وكشافات', subcategory: 'فانوس خلفي' }
-    ];
-
-    const partsToGenerate = type === 'front_half' ? frontHalfParts : (type === 'rear_half' ? rearHalfParts : [...frontHalfParts, ...rearHalfParts]);
-
-    pendingQuickImportParams = { make, model, year, parts: partsToGenerate };
-
-    // Group by category
-    const groupedParts = {};
-    partsToGenerate.forEach((part, i) => {
-      if (!groupedParts[part.category]) {
-        groupedParts[part.category] = [];
-      }
-      groupedParts[part.category].push({ ...part, _index: i });
-    });
-
-    const modalContent = document.getElementById('quick-import-modal-content');
-    modalContent.innerHTML = '';
-
-    Object.keys(groupedParts).forEach(category => {
-      const section = document.createElement('div');
-      section.className = 'space-y-2';
-      section.innerHTML = `
-        <h4 class="font-bold text-on-surface border-b border-outline-variant pb-1 font-cairo">${category}</h4>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-          ${groupedParts[category].map(p => `
-            <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer border border-transparent hover:border-outline-variant transition">
-              <input type="checkbox" class="part-checkbox w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary" value="${p._index}" checked>
-              <span class="text-sm font-bold text-on-surface">${p.partName}</span>
-            </label>
-          `).join('')}
-        </div>
-      `;
-      modalContent.appendChild(section);
-    });
-
-    document.getElementById('quick-import-modal').classList.remove('hidden');
-  });
-
-  document.getElementById('quick-import-modal-close').addEventListener('click', () => {
-    document.getElementById('quick-import-modal').classList.add('hidden');
-  });
-
-  document.getElementById('quick-import-modal-cancel').addEventListener('click', () => {
-    document.getElementById('quick-import-modal').classList.add('hidden');
-  });
-
-  document.getElementById('quick-import-modal-confirm').addEventListener('click', () => {
-    if (!pendingQuickImportParams) return;
-    const checkboxes = document.querySelectorAll('.part-checkbox:checked');
-    const selectedIndexes = Array.from(checkboxes).map(cb => parseInt(cb.value));
-
-    const { make, model, year, parts } = pendingQuickImportParams;
-    const selectedParts = parts.filter((_, i) => selectedIndexes.includes(i));
-
-    if (selectedParts.length === 0) {
-      showToast('يرجى اختيار قطعة واحدة على الأقل', true);
-      return;
-    }
-
-    selectedParts.forEach((part) => {
-      const index = parsedRows.length + 1;
-      const rowData = {
-        partName: part.partName,
-        make: make,
-        model: model,
-        year: year,
-        category: part.category,
-        subcategory: part.subcategory,
-      };
-
-      const newRow = {
-        id: 'row_' + Date.now() + '_' + index,
-        index: index,
-        data: rowData,
-        editing: new Set(),
-        validation: validateImportRow(rowData)
-      };
-
-      parsedRows.push(newRow);
-    });
-
-    renderTable();
-    showToast('تم توليد قطع الغيار بنجاح وإضافتها لجدول المعاينة');
-
-    quickImportType.value = '';
-    quickImportYear.value = '';
-    document.getElementById('quick-import-modal').classList.add('hidden');
-  });
-
-
-
-    const dropZone = document.getElementById('drop-zone');
+  const dropZone = document.getElementById('drop-zone');
   const fileInput = document.getElementById('csv-file-input');
   const rowPhotoInput = document.getElementById('row-photo-input');
   let photoTargetRowId = null;
@@ -648,7 +438,7 @@
     btnCountValid.textContent = validRows.length;
     btnCountInvalid.textContent = invalidRows.length;
 
-    bottomStatusText.textContent = `جاهز للإضافة: ${validRows.length} قطعة صالحة (${invalidRows.length} غير صالحة)`;
+    bottomStatusText.textContent = `جاهز للاستيراد: ${validRows.length} قطعة صالحة (${invalidRows.length} غير صالحة)`;
     confirmBtn.disabled = validRows.length === 0;
 
     let filtered = parsedRows;
@@ -934,7 +724,7 @@
   confirmBtn.addEventListener('click', async () => {
     const validRows = parsedRows.filter(r => r.validation.isValid);
     if (validRows.length === 0) {
-      alert(window.sellerTranslate?.('لا توجد صفوف صالحة للإضافة.') || 'لا توجد صفوف صالحة للإضافة.');
+      alert(window.sellerTranslate?.('لا توجد صفوف صالحة للاستيراد.') || 'لا توجد صفوف صالحة للاستيراد.');
       return;
     }
 
@@ -993,14 +783,14 @@
         const failedRows = new Set(errors.map(({ item }) => rowByListing.get(item)).filter(Boolean));
         parsedRows = parsedRows.filter(row => !validRows.includes(row) || failedRows.has(row));
         confirmBtn.innerHTML = `
-          <span>تأكيد وإضافة القطع إلى المخزن</span>
+          <span>تأكيد واستيراد القطع إلى المخزن</span>
           <span class="material-symbols-outlined text-base">arrow_back</span>
         `;
         renderTable();
         const firstError = errors[0].error || 'خطأ غير معروف';
-        showToast(`تم إضافة ${imported.length} وتعذر إضافة ${errors.length}. ${firstError}`, true);
+        showToast(`تم استيراد ${imported.length} وتعذر استيراد ${errors.length}. ${firstError}`, true);
       } else {
-        showToast(`تم إضافة ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
+        showToast(`تم استيراد ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
         setTimeout(() => {
           // Redirect to seller dashboard products listing view to verify and approve
           window.location.href = '/seller_dashboard?view=products';
@@ -1009,10 +799,10 @@
 
     } catch (err) {
       console.error('Bulk import failed:', err);
-      showToast('خطأ أثناء الإضافة: ' + err.message, true);
+      showToast('خطأ أثناء الاستيراد: ' + err.message, true);
       confirmBtn.disabled = false;
       confirmBtn.innerHTML = `
-        <span>تأكيد وإضافة القطع إلى المخزن</span>
+        <span>تأكيد واستيراد القطع إلى المخزن</span>
         <span class="material-symbols-outlined text-base">arrow_back</span>
       `;
     }

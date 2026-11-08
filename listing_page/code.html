@@ -149,6 +149,7 @@
   import { filterParts } from "/parts-search.js";
 
   let loadedListings = [];
+  let hasLoadedListings = false;
 
   function getUrlParams() {
     const params = new URLSearchParams(window.location.search);
@@ -171,6 +172,7 @@
 
     try {
       loadedListings = await fetchApprovedListings();
+      hasLoadedListings = true;
       filterLoadedListings();
     } catch (err) {
       console.error("Error loading approved listings:", err);
@@ -317,7 +319,11 @@
         currentUrl.searchParams.delete("q");
       }
       window.history.pushState({}, "", currentUrl);
-      loadData();
+      if (hasLoadedListings) {
+        filterLoadedListings();
+      } else {
+        loadData();
+      }
     });
   }
 

@@ -1,4 +1,4 @@
-import { auth } from '/firebase-client.js';
+import { auth, clearAuthLocalStorage } from '/firebase-client.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
 
 const accessLinks = document.querySelectorAll('[data-account-access-link]');
@@ -42,6 +42,7 @@ signOutButtons.forEach(button => {
     button.disabled = true;
     try {
       await signOut(auth);
+      clearAuthLocalStorage();
       window.location.assign('/');
     } catch (error) {
       console.error('Account sign-out failed:', error);

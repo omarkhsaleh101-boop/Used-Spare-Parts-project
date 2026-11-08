@@ -9,8 +9,16 @@ export const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
+app.disable('x-powered-by');
+
 app.use((req, res, next) => {
-  res.set('Cache-Control', 'no-cache');
+  res.set({
+    'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'self';"
+  });
   next();
 });
 
@@ -63,8 +71,72 @@ app.get(['/seller-locale.js', '/login/seller-locale.js'], (req, res) => {
   res.sendFile(path.join(__dirname, 'seller-locale.js'));
 });
 
-// Static assets and fallback files
-app.use(express.static(__dirname, { index: ['code.html', 'index.html'] }));
+// Explicitly allowlisted public assets (do not expose repository root or internal backend files)
+const PUBLIC_ROOT_FILES = [
+  'firebase-client.js',
+  'seller-locale.js',
+  'html-utils.js',
+  'parts-search.js',
+  'parts-search-ui.js',
+  'product-categories.js',
+  'csv-import.js',
+  'buyer-navigation.js',
+  'order-number.js',
+  'order-date.js',
+  'order-pagination.js',
+  'order-notifications.js',
+  'seller-app-install.js',
+  'sw.js',
+  'seller-app.webmanifest',
+  'seller-app-offline.html',
+  'seller-app-icon.png',
+  'seller-app-icon.svg',
+  'sample_spare_parts_import.csv'
+];
+
+for (const fileName of PUBLIC_ROOT_FILES) {
+  app.get(`/${fileName}`, (req, res) => {
+    res.sendFile(path.join(__dirname, fileName));
+  });
+}
+
+const PUBLIC_PAGE_DIRS = [
+  'home_page',
+  'listing_page',
+  'product_info_page',
+  'login',
+  'account_access',
+  'buyer_account',
+  'seller_account',
+  'seller_dashboard',
+  'seller_product_creation',
+  'seller_product_import'
+];
+
+for (const dirName of PUBLIC_PAGE_DIRS) {
+  for (const asset of ['code.html', 'index.html', 'screen.png']) {
+    app.get(`/${dirName}/${asset}`, (req, res) => {
+      res.sendFile(path.join(__dirname, dirName, asset));
+    });
+  }
+}
+
+// Block direct access to internal backend, configuration, and test files
+app.use((req, res, next) => {
+  const reqPath = req.path || '';
+  if (
+    reqPath === '/server.js' ||
+    reqPath === '/firestore.rules' ||
+    reqPath.startsWith('/test/') ||
+    reqPath.startsWith('/node_modules/') ||
+    reqPath.startsWith('/.') ||
+    /\.(json|rules|log|lock|md)$/i.test(reqPath)
+  ) {
+    res.status(404).end();
+    return;
+  }
+  next();
+});
 
 // Catch-all route to home page
 app.get('*', (req, res) => {

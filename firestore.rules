@@ -25,7 +25,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email == 'omar.kh.saleh101@gmail.com') ||
+        (request.auth.token.email == 'omar.kh.saleh101@gmail.com' && request.auth.token.email_verified == true) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -51,6 +51,9 @@ service cloud.firestore {
         && (!('reservedQuantity' in data)
           || (data.reservedQuantity is int && data.reservedQuantity >= 0
             && data.reservedQuantity <= data.quantity))
+        && (!('photoUrls' in data) || (data.photoUrls is list && data.photoUrls.size() <= 10))
+        && (!('sellerName' in data) || (data.sellerName is string && data.sellerName.size() <= 200))
+        && (!('sellerContact' in data) || (data.sellerContact is string && data.sellerContact.size() <= 60))
         && data.sellerId is string && data.sellerId.size() > 0 && data.sellerId.size() <= 128
         && data.status in ['pending', 'approved', 'rejected']
         && data.isAvailable is bool;
@@ -85,18 +88,19 @@ service cloud.firestore {
 
       // Create: Authenticated seller creating their own listing, initial status must be pending (unless admin)
       allow create: if isValidId(listingId)
-        && isSignedIn()
+        && (isSellerAccount() || isAdmin())
         && incoming().sellerId == request.auth.uid
         && isValidListing(incoming())
         && (incoming().status == 'pending' || isAdmin());
 
       // Update: Seller modifying their own listing or Admin approving/updating
       allow update: if isValidId(listingId)
-        && isSignedIn()
+        && (isSellerAccount() || isAdmin())
         && (
           isAdmin() ||
           (
-            existing().sellerId == request.auth.uid
+            isSellerAccount()
+            && existing().sellerId == request.auth.uid
             && incoming().sellerId == existing().sellerId
             && isValidListing(incoming())
             && (
@@ -109,7 +113,7 @@ service cloud.firestore {
 
       // Delete: Owner or Admin
       allow delete: if isValidId(listingId)
-        && isSignedIn()
+        && (isSellerAccount() || isAdmin())
         && (existing().sellerId == request.auth.uid || isAdmin());
     }
 
@@ -193,11 +197,20 @@ service cloud.firestore {
         && (!('listingMake' in request.resource.data) || request.resource.data.listingMake is string)
         && (!('listingModel' in request.resource.data) || request.resource.data.listingModel is string)
         && (!('listingYear' in request.resource.data) || request.resource.data.listingYear is string)
-        && (!('listingPrice' in request.resource.data)
-          || (request.resource.data.listingPrice is number && request.resource.data.listingPrice >= 0))
+        && request.resource.data.listingPrice is number
+        && request.resource.data.listingPrice >= 0
+        && request.resource.data.listingPrice == (
+          ('price' in orderListing(request.resource.data) && orderListing(request.resource.data).price is number)
+            ? orderListing(request.resource.data).price
+            : 0
+        )
         && request.resource.data.sellerId is string
         && request.resource.data.quantity is int
         && request.resource.data.quantity > 0
+        && request.resource.data.quantity <= (
+          (('quantity' in orderListing(request.resource.data)) ? orderListing(request.resource.data).quantity : 1) -
+          (('reservedQuantity' in orderListing(request.resource.data)) ? orderListing(request.resource.data).reservedQuantity : 0)
+        )
         && request.resource.data.buyerName is string
         && request.resource.data.buyerName.size() > 0
         && request.resource.data.buyerName.size() <= 120
@@ -214,7 +227,7 @@ service cloud.firestore {
       allow get, list: if isSignedIn()
         && (existing().sellerId == request.auth.uid || existing().buyerId == request.auth.uid);
 
-      allow update: if isSignedIn()
+      allow update: if (isSellerAccount() || isAdmin())
         && existing().sellerId == request.auth.uid
         && incoming().sellerId == existing().sellerId
         && incoming().listingId == existing().listingId
@@ -288,7 +301,8 @@ service cloud.firestore {
 
     // Admins Collection
     match /admins/{adminId} {
-      allow read: if isSignedIn();
+      allow get: if isOwner(adminId) || isAdmin();
+      allow list: if isAdmin();
       allow write: if false;
     }
   }

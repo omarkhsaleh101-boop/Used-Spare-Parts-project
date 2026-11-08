@@ -364,7 +364,7 @@
 </nav>
 <!-- Micro-interactions & Firebase Data Wiring Script -->
 <script type="module">
-  import { fetchSellerListings, getSellerProfile, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig } from '/firebase-client.js';
+  import { fetchSellerListings, getSellerProfile, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig, clearAuthLocalStorage } from '/firebase-client.js';
   import { escapeHtml } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
@@ -542,6 +542,7 @@
     button.disabled = true;
     try {
       await signOut(auth);
+      clearAuthLocalStorage();
       location.href = '/login';
     } catch (err) {
       console.error('Seller sign-out failed:', err);
