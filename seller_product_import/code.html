@@ -1,7 +1,7 @@
 <!DOCTYPE html><html dir="rtl" lang="ar"><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title>سوق الأصلي - استيراد وإضافة القطع عبر CSV</title>
+<title>سوق الأصلي - إضافة القطع عبر CSV</title>
 <!-- Fonts -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
@@ -88,7 +88,7 @@
     <span>/</span>
     <a href="/seller_dashboard?view=products" class="hover:text-primary">المخزن</a>
     <span>/</span>
-    <span class="text-primary font-bold">الاستيراد والتحديث الجماعي عبر CSV</span>
+    <span class="text-primary font-bold">الإضافة والتحديث الجماعي عبر CSV</span>
   </div>
 </div>
 
@@ -100,7 +100,7 @@
         <span class="material-symbols-outlined text-xs">cloud_sync</span>
         <span>مربوط بقاعدة بيانات Firestore</span>
       </div>
-      <h1 class="text-2xl md:text-3xl font-extrabold text-on-surface font-cairo">استيراد وتحديث قطع الغيار بملف CSV</h1>
+      <h1 class="text-2xl md:text-3xl font-extrabold text-on-surface font-cairo">إضافة وتحديث قطع الغيار بملف CSV</h1>
       <p class="text-sm text-on-surface-variant mt-1 max-w-2xl">
         ارفع ملف CSV يحتوي على قطع غيار متجرك. يمكنك معاينة الحقول، اكتشاف النواقص، واعتماد القطع لتدخل مباشرة في مخزنك وتبدأ في حالة "قيد المراجعة" (Pending Review).
       </p>
@@ -130,7 +130,7 @@
     </div>
     <div class="bg-surface-container-lowest border border-emerald-200 rounded-xl p-4 shadow-sm flex items-center justify-between bg-emerald-50/30">
       <div>
-        <span class="text-xs text-emerald-800 font-bold block">جاهزة للاستيراد (سليمة)</span>
+        <span class="text-xs text-emerald-800 font-bold block">جاهزة للإضافة (سليمة)</span>
         <span id="kpi-valid" class="text-2xl font-extrabold font-cairo text-emerald-700 mt-1 block">0</span>
       </div>
       <div class="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700">
@@ -154,7 +154,7 @@
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-2">
         <span class="w-7 h-7 rounded-full bg-secondary text-white flex items-center justify-center text-xs font-bold"><span class="material-symbols-outlined text-[16px]">bolt</span></span>
-        <h2 class="font-bold text-lg font-cairo text-on-surface">استيراد سريع لنص سيارة</h2>
+        <h2 class="font-bold text-lg font-cairo text-on-surface">إدخال سريع: سيارة كاملة | نصف أمامي | نصف خلفي</h2>
       </div>
     </div>
 
@@ -176,7 +176,7 @@
         <input type="text" id="quick-import-year" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" placeholder="مثال: 2016 أو 2014-2019" dir="ltr">
       </div>
       <div>
-        <label class="block text-xs font-bold text-on-surface mb-1">نوع الاستيراد</label>
+        <label class="block text-xs font-bold text-on-surface mb-1">إضافة</label>
         <select id="quick-import-type" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30">
           <option value="" disabled selected>اختر النوع</option>
           <option value="front_half">نص أمامي</option>
@@ -287,7 +287,7 @@
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <span id="bottom-status-text" class="font-bold text-sm text-on-surface font-cairo">جاهز للاستيراد: 0 قطعة صالحة</span>
+          <span id="bottom-status-text" class="font-bold text-sm text-on-surface font-cairo">جاهز للإضافة: 0 قطعة صالحة</span>
           <span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5 rounded">ستبدأ كـ Pending Review</span>
         </div>
         <p class="text-xs text-on-surface-variant">
@@ -300,7 +300,7 @@
         إلغاء والعودة
       </a>
       <button id="confirm-import-btn" disabled class="px-6 py-2.5 bg-primary text-white rounded-lg text-xs font-bold hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2 shadow-sm">
-        <span>تأكيد واستيراد القطع إلى المخزن</span>
+        <span>تأكيد وإضافة القطع إلى المخزن</span>
         <span class="material-symbols-outlined text-base">arrow_back</span>
       </button>
     </div>
@@ -320,7 +320,7 @@
 <div id="quick-import-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
   <div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
     <div class="p-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
-      <h3 class="font-bold text-lg font-cairo text-on-surface">تحديد القطع للاستيراد</h3>
+      <h3 class="font-bold text-lg font-cairo text-on-surface">تحديد القطع للإضافة</h3>
       <button id="quick-import-modal-close" class="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition">
         <span class="material-symbols-outlined">close</span>
       </button>
@@ -424,7 +424,7 @@
     const type = quickImportType.value;
 
     if (!make || !model || !year || !type) {
-      showToast('يرجى تعبئة الماركة، الموديل، سنة الصنع، ونوع الاستيراد لتوليد القطع', true);
+      showToast('يرجى تعبئة الماركة، الموديل، سنة الصنع، ونوع ال لتوليد القطع', true);
       return;
     }
 
@@ -650,7 +650,7 @@
     btnCountValid.textContent = validRows.length;
     btnCountInvalid.textContent = invalidRows.length;
 
-    bottomStatusText.textContent = `جاهز للاستيراد: ${validRows.length} قطعة صالحة (${invalidRows.length} غير صالحة)`;
+    bottomStatusText.textContent = `جاهز للإضافة: ${validRows.length} قطعة صالحة (${invalidRows.length} غير صالحة)`;
     confirmBtn.disabled = validRows.length === 0;
 
     let filtered = parsedRows;
@@ -936,7 +936,7 @@
   confirmBtn.addEventListener('click', async () => {
     const validRows = parsedRows.filter(r => r.validation.isValid);
     if (validRows.length === 0) {
-      alert(window.sellerTranslate?.('لا توجد صفوف صالحة للاستيراد.') || 'لا توجد صفوف صالحة للاستيراد.');
+      alert(window.sellerTranslate?.('لا توجد صفوف صالحة للإضافة.') || 'لا توجد صفوف صالحة للإضافة.');
       return;
     }
 
@@ -995,14 +995,14 @@
         const failedRows = new Set(errors.map(({ item }) => rowByListing.get(item)).filter(Boolean));
         parsedRows = parsedRows.filter(row => !validRows.includes(row) || failedRows.has(row));
         confirmBtn.innerHTML = `
-          <span>تأكيد واستيراد القطع إلى المخزن</span>
+          <span>تأكيد وإضافة القطع إلى المخزن</span>
           <span class="material-symbols-outlined text-base">arrow_back</span>
         `;
         renderTable();
         const firstError = errors[0].error || 'خطأ غير معروف';
-        showToast(`تم استيراد ${imported.length} وتعذر استيراد ${errors.length}. ${firstError}`, true);
+        showToast(`تم إضافة ${imported.length} وتعذر إضافة ${errors.length}. ${firstError}`, true);
       } else {
-        showToast(`تم استيراد ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
+        showToast(`تم إضافة ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
         setTimeout(() => {
           // Redirect to seller dashboard products listing view to verify and approve
           window.location.href = '/seller_dashboard?view=products';
@@ -1011,10 +1011,10 @@
 
     } catch (err) {
       console.error('Bulk import failed:', err);
-      showToast('خطأ أثناء الاستيراد: ' + err.message, true);
+      showToast('خطأ أثناء الإضافة: ' + err.message, true);
       confirmBtn.disabled = false;
       confirmBtn.innerHTML = `
-        <span>تأكيد واستيراد القطع إلى المخزن</span>
+        <span>تأكيد وإضافة القطع إلى المخزن</span>
         <span class="material-symbols-outlined text-base">arrow_back</span>
       `;
     }
