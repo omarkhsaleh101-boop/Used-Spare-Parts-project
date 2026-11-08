@@ -75,7 +75,14 @@ test('seller_account triggers openSelectDropdown for areaSelect', () => {
   assert.match(content, /openSelectDropdown\(areaSelect\)/);
 });
 
-test('seller_product_import triggers openSelectDropdown for chained editing', () => {
-  const content = readFileSync(new URL('../seller_product_import/code.html', import.meta.url), 'utf-8');
-  assert.match(content, /openSelectDropdown\(nextSelect\)/);
+test('seller_product_import triggers openSelectDropdown for chained editing and quick import dropdowns', () => {
+  for (const relPath of ['../seller_product_import/code.html', '../seller_product_import/index.html']) {
+    const content = readFileSync(new URL(relPath, import.meta.url), 'utf-8');
+    assert.match(content, /openSelectDropdown\(nextSelect\)/);
+    assert.match(content, /openSelectDropdown\(quickImportModel\)/);
+    assert.match(content, /openSelectDropdown\(quickImportYear\)/);
+    assert.match(content, /openSelectDropdown\(quickImportType\)/);
+    assert.match(content, /id="quick-import-year-menu"/);
+    assert.match(content, /aria-multiselectable="true"/);
+  }
 });

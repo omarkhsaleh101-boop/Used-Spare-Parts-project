@@ -169,9 +169,35 @@
           <option value="" disabled selected>اختر الموديل</option>
         </select>
       </div>
-      <div>
+      <div class="relative" id="quick-import-year-container">
         <label class="block text-xs font-bold text-on-surface mb-1">سنة الصنع</label>
-        <input type="text" id="quick-import-year" class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" placeholder="مثال: 2016 أو 2014-2019" dir="ltr">
+        <button
+          type="button"
+          id="quick-import-year"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          class="w-full rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30 flex items-center justify-between gap-2 text-right cursor-pointer"
+        >
+          <span id="quick-import-year-placeholder" class="truncate text-on-surface-variant">اختر سنة الصنع</span>
+          <span id="quick-import-year-value" class="truncate text-on-surface font-mono font-bold hidden" dir="ltr" data-preserve-language></span>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0 pointer-events-none">expand_more</span>
+        </button>
+        <div
+          id="quick-import-year-menu"
+          role="listbox"
+          aria-multiselectable="true"
+          class="hidden absolute right-0 left-0 mt-1 rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg z-30 overflow-hidden"
+        >
+          <div class="p-2 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-on-surface-variant">اختر سنة أو أكثر</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="quick-import-year-clear" class="px-2 py-1 rounded text-[11px] font-bold text-on-surface-variant hover:bg-surface-container transition hidden">مسح</button>
+              <button type="button" id="quick-import-year-done" class="px-3 py-1 rounded-lg bg-primary text-white text-xs font-bold hover:bg-secondary transition">تم</button>
+            </div>
+          </div>
+          <div id="quick-import-year-options" class="max-h-56 overflow-y-auto p-1.5 grid grid-cols-2 sm:grid-cols-3 gap-1" dir="ltr" data-preserve-language>
+          </div>
+        </div>
       </div>
       <div>
         <label class="block text-xs font-bold text-on-surface mb-1">إضافة</label>
@@ -343,7 +369,7 @@
 
 <!-- Firebase & Import Module -->
 <script type="module">
-  import { parseImportRows, validateImportRow, findMatchingStockListing } from '/csv-import.js';
+  import { parseImportRows, validateImportRow, findMatchingStockListing, parseYearField } from '/csv-import.js';
   import { escapeHtml, openSelectDropdown } from '/html-utils.js';
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
   import { batchImportListings, ensureSellerAuth, getSellerProfile, compressListingImage, fetchSellerListings } from '/firebase-client.js';
@@ -412,8 +438,136 @@
   const quickImportMake = document.getElementById('quick-import-make');
   const quickImportModel = document.getElementById('quick-import-model');
   const quickImportYear = document.getElementById('quick-import-year');
+  const quickImportYearContainer = document.getElementById('quick-import-year-container');
+  const quickImportYearMenu = document.getElementById('quick-import-year-menu');
+  const quickImportYearOptions = document.getElementById('quick-import-year-options');
+  const quickImportYearPlaceholder = document.getElementById('quick-import-year-placeholder');
+  const quickImportYearValueEl = document.getElementById('quick-import-year-value');
+  const quickImportYearClearBtn = document.getElementById('quick-import-year-clear');
+  const quickImportYearDoneBtn = document.getElementById('quick-import-year-done');
   const quickImportType = document.getElementById('quick-import-type');
   const quickImportGenerateBtn = document.getElementById('quick-import-generate-btn');
+
+  // Populate Multi-Select Year Dropdown Options (descending from current year to 1975)
+  const selectedQuickYears = new Set();
+  let quickYearOpenedAt = 0;
+  const maxQuickYear = Math.max(new Date().getFullYear(), 2026);
+  for (let yr = maxQuickYear; yr >= 1975; yr--) {
+    const yearStr = String(yr);
+    const label = document.createElement('label');
+    label.className = 'quick-year-option flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-transparent hover:bg-surface-container cursor-pointer select-none transition text-xs font-mono font-bold text-on-surface';
+    label.dataset.year = yearStr;
+    label.innerHTML = `
+      <input type="checkbox" value="${yearStr}" class="quick-year-checkbox w-3.5 h-3.5 rounded text-primary border-outline-variant focus:ring-primary cursor-pointer shrink-0">
+      <span>${yearStr}</span>
+    `;
+    quickImportYearOptions.appendChild(label);
+  }
+
+  function getFormattedQuickYears() {
+    return Array.from(selectedQuickYears)
+      .sort((a, b) => Number(a) - Number(b))
+      .join(', ');
+  }
+
+  function syncQuickYearUI() {
+    const formatted = getFormattedQuickYears();
+    const hasSelection = selectedQuickYears.size > 0;
+    quickImportYearPlaceholder.classList.toggle('hidden', hasSelection);
+    quickImportYearValueEl.classList.toggle('hidden', !hasSelection);
+    quickImportYearValueEl.textContent = formatted;
+    quickImportYearClearBtn.classList.toggle('hidden', !hasSelection);
+
+    quickImportYearOptions.querySelectorAll('.quick-year-option').forEach(label => {
+      const yr = label.dataset.year;
+      const checked = selectedQuickYears.has(yr);
+      const cb = label.querySelector('.quick-year-checkbox');
+      if (cb) cb.checked = checked;
+      label.classList.toggle('bg-primary/10', checked);
+      label.classList.toggle('border-primary/30', checked);
+    });
+  }
+
+  Object.defineProperty(quickImportYear, 'value', {
+    get() {
+      return getFormattedQuickYears();
+    },
+    set(val) {
+      selectedQuickYears.clear();
+      const raw = String(val ?? '').trim();
+      if (raw) {
+        const parsed = parseYearField(raw);
+        if (parsed.isValid) {
+          parsed.years.forEach(y => selectedQuickYears.add(String(y)));
+        }
+      }
+      syncQuickYearUI();
+    }
+  });
+
+  function openQuickYearDropdown() {
+    quickYearOpenedAt = Date.now();
+    quickImportYearMenu.classList.remove('hidden');
+    quickImportYear.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeQuickYearDropdown(advanceToNext = false) {
+    if (quickImportYearMenu.classList.contains('hidden')) return;
+    quickImportYearMenu.classList.add('hidden');
+    quickImportYear.setAttribute('aria-expanded', 'false');
+    if (advanceToNext && selectedQuickYears.size > 0) {
+      quickImportYear.dispatchEvent(new Event('change'));
+    }
+  }
+
+  quickImportYear.showPicker = openQuickYearDropdown;
+
+  quickImportYear.addEventListener('click', () => {
+    if (Date.now() - quickYearOpenedAt < 80) return;
+    if (quickImportYearMenu.classList.contains('hidden')) {
+      openQuickYearDropdown();
+    } else {
+      closeQuickYearDropdown(true);
+    }
+  });
+
+  quickImportYearOptions.addEventListener('change', (e) => {
+    const cb = e.target.closest('.quick-year-checkbox');
+    if (!cb) return;
+    if (cb.checked) {
+      selectedQuickYears.add(cb.value);
+    } else {
+      selectedQuickYears.delete(cb.value);
+    }
+    syncQuickYearUI();
+  });
+
+  quickImportYearClearBtn.addEventListener('click', () => {
+    selectedQuickYears.clear();
+    syncQuickYearUI();
+  });
+
+  quickImportYearDoneBtn.addEventListener('click', () => {
+    closeQuickYearDropdown(true);
+  });
+
+  quickImportYearContainer.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !quickImportYearMenu.classList.contains('hidden')) {
+      e.stopPropagation();
+      closeQuickYearDropdown(false);
+    } else if (e.key === 'Enter' && !quickImportYearMenu.classList.contains('hidden')) {
+      e.preventDefault();
+      closeQuickYearDropdown(true);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (quickImportYearMenu.classList.contains('hidden')) return;
+    if (Date.now() - quickYearOpenedAt < 80) return;
+    if (quickImportYearContainer.contains(e.target)) return;
+    const clickedOtherField = quickImportMake.contains(e.target) || quickImportModel.contains(e.target) || quickImportType.contains(e.target);
+    closeQuickYearDropdown(!clickedOtherField);
+  });
 
   // Populate Make Dropdown
   Object.keys(vehicleCatalog).forEach(make => {
@@ -424,6 +578,7 @@
   });
 
   quickImportMake.addEventListener('change', () => {
+    closeQuickYearDropdown(false);
     const models = modelsForMake(quickImportMake.value);
     quickImportModel.innerHTML = '<option value="" disabled selected>اختر الموديل</option>';
     if (models.length > 0) {
@@ -437,6 +592,18 @@
       openSelectDropdown(quickImportModel);
     } else {
       quickImportModel.disabled = true;
+    }
+  });
+
+  quickImportModel.addEventListener('change', () => {
+    if (quickImportModel.value) {
+      openSelectDropdown(quickImportYear);
+    }
+  });
+
+  quickImportYear.addEventListener('change', () => {
+    if (quickImportYear.value.trim()) {
+      openSelectDropdown(quickImportType);
     }
   });
 
