@@ -51,6 +51,7 @@ service cloud.firestore {
         && (!('reservedQuantity' in data)
           || (data.reservedQuantity is int && data.reservedQuantity >= 0
             && data.reservedQuantity <= data.quantity))
+        && (!('trackInventory' in data) || data.trackInventory is bool)
         && (!('photoUrls' in data) || (data.photoUrls is list && data.photoUrls.size() <= 10))
         && (!('sellerName' in data) || (data.sellerName is string && data.sellerName.size() <= 200))
         && (!('sellerContact' in data) || (data.sellerContact is string && data.sellerContact.size() <= 60))
@@ -146,7 +147,7 @@ service cloud.firestore {
         && isSellerAccount()
         && request.resource.data.keys().hasOnly([
           'sellerName', 'storeName', 'phone', 'governorate', 'area',
-          'addressDetails', 'address', 'createdAt', 'updatedAt'
+          'addressDetails', 'address', 'trackInventory', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.sellerName is string
         && request.resource.data.sellerName.size() >= 2
@@ -166,6 +167,8 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['addressDetails'])
           || (request.resource.data.addressDetails is string
             && request.resource.data.addressDetails.size() <= 200))
+        && (!request.resource.data.keys().hasAny(['trackInventory'])
+          || request.resource.data.trackInventory is bool)
         && request.resource.data.address is string
         && request.resource.data.address.size() <= 300
         && request.resource.data.createdAt is string
@@ -207,9 +210,13 @@ service cloud.firestore {
         && request.resource.data.sellerId is string
         && request.resource.data.quantity is int
         && request.resource.data.quantity > 0
-        && request.resource.data.quantity <= (
-          (('quantity' in orderListing(request.resource.data)) ? orderListing(request.resource.data).quantity : 1) -
-          (('reservedQuantity' in orderListing(request.resource.data)) ? orderListing(request.resource.data).reservedQuantity : 0)
+        && (
+          (!('trackInventory' in orderListing(request.resource.data))
+            || orderListing(request.resource.data).trackInventory == false)
+          || request.resource.data.quantity <= (
+            (('quantity' in orderListing(request.resource.data)) ? orderListing(request.resource.data).quantity : 1) -
+            (('reservedQuantity' in orderListing(request.resource.data)) ? orderListing(request.resource.data).reservedQuantity : 0)
+          )
         )
         && request.resource.data.buyerName is string
         && request.resource.data.buyerName.size() > 0
@@ -245,6 +252,12 @@ service cloud.firestore {
           ) ||
           (
             existing().status == 'pending'
+            && incoming().status == 'accepted'
+            && (!('stockReserved' in incoming()) || incoming().stockReserved == false)
+            && (!('trackInventory' in orderListing(existing())) || orderListing(existing()).trackInventory == false)
+          ) ||
+          (
+            existing().status == 'pending'
             && incoming().status == 'declined'
             && !('stockReserved' in incoming())
           ) ||
@@ -271,12 +284,7 @@ service cloud.firestore {
             existing().status == 'accepted'
             && incoming().status == 'cancelled'
             && (!('stockReserved' in existing()) || existing().stockReserved == false)
-            && incoming().stockReserved == false
-            && orderListingAfter(existing()).quantity
-              == orderListing(existing()).quantity + existing().quantity
-            && orderListingAfter(existing()).reservedQuantity
-              == (('reservedQuantity' in orderListing(existing()))
-                ? orderListing(existing()).reservedQuantity : 0)
+            && (!('stockReserved' in incoming()) || incoming().stockReserved == false)
           ) ||
           (
             existing().status == 'accepted'

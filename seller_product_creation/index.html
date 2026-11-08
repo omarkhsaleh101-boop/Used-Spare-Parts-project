@@ -494,9 +494,9 @@
 </label>
 </div>
 </div>
-<div class="max-w-xs">
+<div id="create-quantity-wrap" class="max-w-xs hidden">
 <label for="create-quantity" class="block font-label-md text-label-md text-on-surface mb-1">عدد القطع المتاحة بالمخزون</label>
-<input id="create-quantity" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="1" step="1" value="1" required>
+<input id="create-quantity" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="1" step="1" value="1">
 </div>
 </div>
 </div>
@@ -787,9 +787,21 @@
 
 
 <script type="module">
-  import { createListing, ensureSellerAuth } from "/firebase-client.js";
+  import { createListing, ensureSellerAuth, getSellerProfile } from "/firebase-client.js";
   import { getCategories, getSubcategories } from "/product-categories.js";
   import { openSelectDropdown } from "/html-utils.js";
+
+  let sellerTrackInventory = false;
+  ensureSellerAuth().then(async seller => {
+    try {
+      const profile = await getSellerProfile(seller.uid);
+      sellerTrackInventory = Boolean(profile?.trackInventory);
+      const quantityWrap = document.getElementById('create-quantity-wrap');
+      const quantityInput = document.getElementById('create-quantity');
+      if (quantityWrap) quantityWrap.classList.toggle('hidden', !sellerTrackInventory);
+      if (quantityInput) quantityInput.required = sellerTrackInventory;
+    } catch { /* optional */ }
+  }).catch(() => {});
 
   const categorySelect = document.getElementById('create-category');
   const subcategorySelect = document.getElementById('create-subcategory');
@@ -862,8 +874,8 @@
       const partName = document.getElementById("create-part-name")?.value || "قطعة غيار استيراد";
       const partNumber = document.getElementById("create-part-number")?.value?.trim() || "";
       const price = Number(document.getElementById("create-price")?.value) || 5000;
-      const quantity = Number(document.getElementById("create-quantity")?.value);
-      if (!Number.isInteger(quantity) || quantity < 1) {
+      const quantity = sellerTrackInventory ? Number(document.getElementById("create-quantity")?.value) : 1;
+      if (sellerTrackInventory && (!Number.isInteger(quantity) || quantity < 1)) {
         alert("يرجى إدخال كمية صحيحة أكبر من صفر.");
         if (submitBtn) submitBtn.disabled = false;
         return;
@@ -881,6 +893,7 @@
         condition: "وارد أوروبا - خلع أصلي فابريكا",
         price,
         quantity,
+        trackInventory: sellerTrackInventory,
         category,
         subcategory,
         photoUrls: [defaultPhoto],

@@ -164,3 +164,70 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
   assert.ok(htmlOutput.includes('data-order-action="delivered" data-id="ord-accepted"'), 'confirm delivery button on accepted order exists');
   assert.ok(htmlOutput.includes('data-order-action="cancelled" data-id="ord-accepted"'), 'cancel button on accepted order exists');
 });
+
+test('per-seller inventory tracking can be disabled (default) or enabled per seller', async () => {
+  const clientJs = await readFile(new URL('../firebase-client.js', import.meta.url), 'utf8');
+  const isTrackMatch = clientJs.match(/export function isInventoryTrackingEnabled\(entity\) \{[\s\S]*?\n\}/)?.[0];
+  const isAvailMatch = clientJs.match(/export function isListingAvailable\(listing\) \{[\s\S]*?\n\}/)?.[0];
+  const getQtyMatch = clientJs.match(/export function getAvailableListingQuantity\(listing\) \{[\s\S]*?\n\}/)?.[0];
+  const buildDocMatch = clientJs.match(/function buildListingDocument\([\s\S]*?\n\}/)?.[0];
+
+  assert.ok(isTrackMatch && isAvailMatch && getQtyMatch && buildDocMatch, 'inventory helper functions exist');
+
+  const ctx = {};
+  runInNewContext(
+    [
+      isTrackMatch.replace('export function', 'function'),
+      isAvailMatch.replace('export function', 'function'),
+      getQtyMatch.replace('export function', 'function'),
+      buildDocMatch,
+      'this.isInventoryTrackingEnabled = isInventoryTrackingEnabled;',
+      'this.isListingAvailable = isListingAvailable;',
+      'this.getAvailableListingQuantity = getAvailableListingQuantity;',
+      'this.buildListingDocument = buildListingDocument;'
+    ].join('\n'),
+    ctx
+  );
+
+  // Seller with inventory disabled (default): product is available until manually marked isAvailable: false, even if quantity is 0 or reserved
+  const untrackItem = ctx.buildListingDocument(
+    { partName: 'فتيس', price: 5000, quantity: 0, reservedQuantity: 0, isAvailable: true },
+    'seller-no-inv',
+    null,
+    'item-1',
+    '2026-11-08T10:00:00.000Z',
+    false
+  );
+  assert.equal(untrackItem.trackInventory, false);
+  assert.equal(ctx.isInventoryTrackingEnabled(untrackItem), false);
+  assert.equal(ctx.isListingAvailable(untrackItem), true);
+  assert.ok(ctx.getAvailableListingQuantity(untrackItem) > 0);
+
+  // When manually marked unavailable, it becomes unavailable
+  const manuallyUnavailable = { ...untrackItem, isAvailable: false };
+  assert.equal(ctx.isListingAvailable(manuallyUnavailable), false);
+  assert.equal(ctx.getAvailableListingQuantity(manuallyUnavailable), 0);
+
+  // Seller with inventory enabled: availability depends on quantity - reservedQuantity > 0
+  const trackedItem = ctx.buildListingDocument(
+    { partName: 'كمبروسر', price: 3000, quantity: 2, reservedQuantity: 2, isAvailable: true },
+    'seller-with-inv',
+    null,
+    'item-2',
+    '2026-11-08T10:00:00.000Z',
+    true
+  );
+  assert.equal(trackedItem.trackInventory, true);
+  assert.equal(ctx.isInventoryTrackingEnabled(trackedItem), true);
+  assert.equal(ctx.isListingAvailable(trackedItem), false);
+  assert.equal(ctx.getAvailableListingQuantity(trackedItem), 0);
+
+  const trackedInStock = { ...trackedItem, reservedQuantity: 1 };
+  assert.equal(ctx.isListingAvailable(trackedInStock), true);
+  assert.equal(ctx.getAvailableListingQuantity(trackedInStock), 1);
+
+  // Verify seller_account and seller_dashboard have the inventory tracking toggle controls
+  const sellerAccountHtml = await readFile(new URL('../seller_account/code.html', import.meta.url), 'utf8');
+  assert.ok(sellerAccountHtml.includes('id="seller-profile-track-inventory"'), 'seller account has trackInventory checkbox');
+  assert.ok(html.includes('id="seller-track-inventory-toggle"'), 'seller dashboard has trackInventory toggle');
+});

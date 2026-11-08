@@ -57,6 +57,15 @@
           <input id="seller-profile-address-details" class="w-full rounded-lg border-slate-300" autocomplete="street-address" aria-describedby="seller-profile-address-help" minlength="5" maxlength="200" required>
           <p id="seller-profile-address-help" class="mt-1 text-xs text-slate-500">الشارع ورقم المحل وعلامة مميزة</p>
         </div>
+        <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <label class="flex cursor-pointer items-start gap-3" for="seller-profile-track-inventory">
+            <input id="seller-profile-track-inventory" class="mt-1 h-4 w-4 rounded border-slate-300 text-black focus:ring-black" type="checkbox">
+            <div>
+              <span class="block text-sm font-bold text-slate-900">تفعيل إدارة المخزون والكميات لكل قطعة</span>
+              <span class="mt-1 block text-xs leading-relaxed text-slate-600">عند إيقاف هذا الخيار (الوضع الافتراضي لمعظم التجار)، يمكنك عرض القطع وتحديد حالتها (معروض للبيع / غير متوفر) مباشرة بدون تتبع عدد القطع.</span>
+            </div>
+          </label>
+        </div>
         <div class="sm:col-span-2">
           <button id="seller-profile-save" class="rounded-lg bg-black px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800" type="submit">حفظ البيانات والمتابعة</button>
         </div>
@@ -147,6 +156,10 @@
         populateAreas(profile.governorate, profile?.area || "");
       }
       document.getElementById("seller-profile-address-details").value = profile?.addressDetails || "";
+      const trackInventoryCheckbox = document.getElementById("seller-profile-track-inventory");
+      if (trackInventoryCheckbox) {
+        trackInventoryCheckbox.checked = Boolean(profile?.trackInventory);
+      }
       form.classList.remove("hidden");
       form.classList.add("grid");
       showStatus("أكمل رقم التواصل والعنوان بالكامل ثم احفظ للمتابعة إلى لوحة التاجر.");
@@ -165,17 +178,20 @@
         const sellerName = document.getElementById("seller-profile-name").value.trim();
         const storeName = document.getElementById("seller-profile-store").value.trim();
         const phone = document.getElementById("seller-profile-phone").value.trim();
+        const trackInventory = Boolean(document.getElementById("seller-profile-track-inventory")?.checked);
         await saveSellerProfile({
           sellerName,
           storeName,
           phone,
           governorate: governorateSelect.value,
           area: areaSelect.value,
-          addressDetails: document.getElementById("seller-profile-address-details").value
+          addressDetails: document.getElementById("seller-profile-address-details").value,
+          trackInventory
         });
         localStorage.setItem("boop_merchant_logged_in", "true");
         localStorage.setItem("boop_merchant_name", storeName || sellerName);
         localStorage.setItem("boop_merchant_phone", phone);
+        localStorage.setItem("boop_merchant_track_inventory", String(trackInventory));
         showStatus("تم حفظ بيانات المتجر بنجاح. جارٍ فتح لوحة التاجر...");
         setTimeout(() => window.location.assign("/seller_dashboard"), 900);
       } catch (error) {

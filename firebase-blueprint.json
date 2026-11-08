@@ -48,6 +48,10 @@
           "type": "number",
           "description": "Available stock quantity"
         },
+        "trackInventory": {
+          "type": "boolean",
+          "description": "Whether per-product quantity tracking is enabled for this seller/listing"
+        },
         "photoUrls": {
           "type": "array",
           "description": "Array of preview image URLs"

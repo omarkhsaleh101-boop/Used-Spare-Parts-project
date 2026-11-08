@@ -301,6 +301,10 @@ export function isSellerProfileComplete(profile) {
   );
 }
 
+export function isInventoryTrackingEnabled(entity) {
+  return entity?.trackInventory === true;
+}
+
 export async function getSellerProfile(uid = auth.currentUser?.uid) {
   if (!uid) return null;
   const user = auth.currentUser;
@@ -308,10 +312,18 @@ export async function getSellerProfile(uid = auth.currentUser?.uid) {
     throw new Error('يجب تسجيل الدخول إلى حساب التاجر لعرض بيانات المتجر.');
   }
   const cacheKey = `souq_seller_profile_${uid}`;
+  const cached = readLocalCache(cacheKey);
   try {
     const profileSnap = await getDoc(doc(db, 'sellerProfiles', uid));
     if (profileSnap.exists()) {
-      const profile = { id: profileSnap.id, ...profileSnap.data() };
+      const data = profileSnap.data();
+      const profile = {
+        id: profileSnap.id,
+        ...data,
+        trackInventory: data.trackInventory !== undefined
+          ? Boolean(data.trackInventory)
+          : Boolean(cached?.trackInventory ?? false)
+      };
       writeLocalCache(cacheKey, profile);
       return profile;
     }
@@ -319,11 +331,56 @@ export async function getSellerProfile(uid = auth.currentUser?.uid) {
     handleFirestoreError(error, 'get', `sellerProfiles/${uid}`);
     if (error.code !== 'permission-denied') throw error;
   }
-  const cached = readLocalCache(cacheKey);
-  return cached ? { id: uid, ...cached } : null;
+  return cached ? { id: uid, ...cached, trackInventory: Boolean(cached.trackInventory ?? false) } : null;
 }
 
-export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails }) {
+export async function setSellerInventoryTracking(trackInventory, uid = auth.currentUser?.uid) {
+  const user = auth.currentUser;
+  if (!user || !uid || user.uid !== uid || user.isAnonymous || user.email?.endsWith('@buyer-login.souqalasli.invalid')) {
+    throw new Error('سجّل الدخول إلى حساب التاجر لتعديل إعدادات المخزون.');
+  }
+  const normalized = Boolean(trackInventory);
+  const cacheKey = `souq_seller_profile_${uid}`;
+  const cached = readLocalCache(cacheKey) || {};
+  const timestamp = new Date().toISOString();
+  writeLocalCache(cacheKey, { ...cached, id: uid, trackInventory: normalized, updatedAt: timestamp });
+
+  try {
+    const profileRef = doc(db, 'sellerProfiles', uid);
+    const snap = await getDoc(profileRef);
+    if (snap.exists()) {
+      await updateDoc(profileRef, { trackInventory: normalized, updatedAt: timestamp });
+    }
+  } catch (err) {
+    console.warn('Could not persist trackInventory on sellerProfile document:', err.message);
+  }
+
+  try {
+    const listingsSnap = await getDocs(query(collection(db, 'listings'), where('sellerId', '==', uid)));
+    if (!listingsSnap.empty) {
+      const docs = listingsSnap.docs;
+      for (let i = 0; i < docs.length; i += 500) {
+        const batch = writeBatch(db);
+        for (const listingDoc of docs.slice(i, i + 500)) {
+          const data = listingDoc.data();
+          const updates = { trackInventory: normalized, updatedAt: timestamp };
+          if (normalized && data.isAvailable !== false && Number(data.quantity ?? 0) <= 0) {
+            updates.quantity = 1;
+          }
+          batch.update(listingDoc.ref, updates);
+        }
+        await batch.commit();
+      }
+      invalidateApprovedListingsCache();
+    }
+  } catch (err) {
+    console.warn('Could not sync trackInventory to seller listings:', err.message);
+  }
+
+  return normalized;
+}
+
+export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails, trackInventory }) {
   const user = auth.currentUser;
   if (!user || user.isAnonymous || user.email?.endsWith('@buyer-login.souqalasli.invalid')) {
     throw new Error('سجّل الدخول إلى حساب التاجر لحفظ بيانات المتجر.');
@@ -360,6 +417,9 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
   } catch (error) {
     console.warn('Could not read existing seller profile before saving:', error);
   }
+  const normalizedTrackInventory = trackInventory !== undefined
+    ? Boolean(trackInventory)
+    : Boolean(existingProfile?.trackInventory ?? false);
   const timestamp = new Date().toISOString();
   const profile = {
     sellerName: normalizedSellerName,
@@ -369,6 +429,7 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
     area: normalizedArea,
     addressDetails: normalizedAddressDetails,
     address: `${normalizedGovernorate} - ${normalizedArea} - ${normalizedAddressDetails}`,
+    trackInventory: normalizedTrackInventory,
     createdAt: existingProfile?.createdAt || timestamp,
     updatedAt: timestamp
   };
@@ -383,8 +444,20 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
   try {
     await setDoc(doc(db, 'sellerProfiles', user.uid), profile);
   } catch (error) {
-    handleFirestoreError(error, 'write', `sellerProfiles/${user.uid}`);
-    if (error.code !== 'permission-denied') throw error;
+    if (error.code === 'permission-denied') {
+      try {
+        const { trackInventory: _omitted, ...legacyProfile } = profile;
+        await setDoc(doc(db, 'sellerProfiles', user.uid), legacyProfile);
+      } catch (fallbackError) {
+        handleFirestoreError(fallbackError, 'write', `sellerProfiles/${user.uid}`);
+      }
+    } else {
+      handleFirestoreError(error, 'write', `sellerProfiles/${user.uid}`);
+      throw error;
+    }
+  }
+  if (trackInventory !== undefined && Boolean(existingProfile?.trackInventory) !== normalizedTrackInventory) {
+    await setSellerInventoryTracking(normalizedTrackInventory, user.uid);
   }
   return { id: user.uid, ...profile };
 }
@@ -637,7 +710,19 @@ export async function seedInitialListingsIfEmpty() {
 
 // Ensure database has initial approved catalog
 
+export function isListingAvailable(listing) {
+  if (!listing || listing.isAvailable === false) return false;
+  if (!isInventoryTrackingEnabled(listing)) return true;
+  const quantity = Math.max(0, Number(listing?.quantity ?? 1));
+  const reservedQuantity = Math.max(0, Number(listing?.reservedQuantity ?? 0));
+  return Math.max(0, quantity - reservedQuantity) > 0;
+}
+
 export function getAvailableListingQuantity(listing) {
+  if (!listing || listing.isAvailable === false) return 0;
+  if (!isInventoryTrackingEnabled(listing)) {
+    return Math.max(1, Number(listing?.quantity ?? 1) - Math.max(0, Number(listing?.reservedQuantity ?? 0)));
+  }
   const quantity = Math.max(0, Number(listing?.quantity ?? 1));
   const reservedQuantity = Math.max(0, Number(listing?.reservedQuantity ?? 0));
   return Math.max(0, quantity - reservedQuantity);
@@ -838,12 +923,14 @@ export async function createOrderRequest(listing, orderDetails) {
       throw new Error('أدخل كمية صحيحة لا تقل عن قطعة واحدة.');
     }
 
-    const availableQuantity = getAvailableListingQuantity(currentListing);
-    if (availableQuantity < 1) {
-      throw new Error('هذه القطعة لم تعد متاحة للطلب.');
-    }
-    if (quantity > availableQuantity) {
-      throw new Error(`الكمية المطلوبة غير متوفرة. المتاح حاليًا: ${availableQuantity} قطعة.`);
+    if (isInventoryTrackingEnabled(currentListing)) {
+      const availableQuantity = getAvailableListingQuantity(currentListing);
+      if (availableQuantity < 1) {
+        throw new Error('هذه القطعة لم تعد متاحة للطلب.');
+      }
+      if (quantity > availableQuantity) {
+        throw new Error(`الكمية المطلوبة غير متوفرة. المتاح حاليًا: ${availableQuantity} قطعة.`);
+      }
     }
 
     const orderNumber = generateOrderNumber(currentListing.sellerId);
@@ -925,9 +1012,17 @@ export async function updateOrderStatus(orderId, status) {
         if (!listingSnap.exists()) throw new Error('القطعة المرتبطة بالطلب لم تعد موجودة.');
 
         const listing = listingSnap.data();
+        const wasReserved = order.stockReserved === true;
+        if (!wasReserved && !isInventoryTrackingEnabled(listing)) {
+          transaction.update(orderRef, {
+            status,
+            stockReserved: false,
+            updatedAt: new Date().toISOString()
+          });
+          return { order, remainingQuantity: null, remainingReserved: null, remainingAvailable: null, stockTracked: false };
+        }
         const currentQuantity = Number(listing.quantity ?? 1);
         const currentReserved = Number(listing.reservedQuantity ?? 0);
-        const wasReserved = order.stockReserved === true;
         const remainingQuantity = wasReserved ? currentQuantity : currentQuantity + order.quantity;
         const remainingReserved = wasReserved ? currentReserved - order.quantity : currentReserved;
         if (wasReserved && (remainingReserved < 0 || currentQuantity < order.quantity)) {
@@ -945,7 +1040,7 @@ export async function updateOrderStatus(orderId, status) {
           stockReserved: false,
           updatedAt: new Date().toISOString()
         });
-        return { order, remainingQuantity, remainingReserved, remainingAvailable };
+        return { order, remainingQuantity, remainingReserved, remainingAvailable, stockTracked: true };
       }
       if (status === 'delivered' && order.status === 'accepted') {
         const listingRef = doc(db, 'listings', order.listingId);
@@ -953,9 +1048,17 @@ export async function updateOrderStatus(orderId, status) {
         if (!listingSnap.exists()) throw new Error('القطعة المرتبطة بالطلب لم تعد موجودة.');
 
         const listing = listingSnap.data();
-          const currentQuantity = Number(listing.quantity ?? 1);
-        const currentReserved = Number(listing.reservedQuantity ?? 0);
         const wasReserved = order.stockReserved === true;
+        if (!wasReserved && !isInventoryTrackingEnabled(listing)) {
+          transaction.update(orderRef, {
+            status,
+            stockReserved: false,
+            updatedAt: new Date().toISOString()
+          });
+          return { order, remainingQuantity: null, remainingReserved: null, remainingAvailable: null, stockTracked: false };
+        }
+        const currentQuantity = Number(listing.quantity ?? 1);
+        const currentReserved = Number(listing.reservedQuantity ?? 0);
         const remainingQuantity = wasReserved ? currentQuantity - order.quantity : currentQuantity;
         const remainingReserved = wasReserved ? currentReserved - order.quantity : currentReserved;
         if (wasReserved && (remainingQuantity < 0 || remainingReserved < 0)) {
@@ -973,7 +1076,7 @@ export async function updateOrderStatus(orderId, status) {
           stockReserved: false,
           updatedAt: new Date().toISOString()
         });
-        return { order, remainingQuantity, remainingReserved, remainingAvailable };
+        return { order, remainingQuantity, remainingReserved, remainingAvailable, stockTracked: true };
       }
       if (status !== 'accepted' || order.status !== 'pending') {
         throw new Error('لا يمكن تغيير حالة الطلب من حالته الحالية.');
@@ -984,6 +1087,19 @@ export async function updateOrderStatus(orderId, status) {
       if (!listingSnap.exists()) throw new Error('القطعة المرتبطة بالطلب لم تعد موجودة.');
 
       const listing = listingSnap.data();
+      if (!isInventoryTrackingEnabled(listing)) {
+        if (listing.isAvailable === false) {
+          throw new Error('هذه القطعة غير متوفرة حاليًا لقبول الطلب.');
+        }
+        transaction.update(orderRef, { status, stockReserved: false, updatedAt: new Date().toISOString() });
+        return {
+          order,
+          remainingQuantity: null,
+          remainingReserved: null,
+          remainingAvailable: null,
+          stockTracked: false
+        };
+      }
       const currentQuantity = Number(listing.quantity ?? 1);
       const currentReserved = Number(listing.reservedQuantity ?? 0);
       const availableQuantity = Math.max(0, currentQuantity - currentReserved);
@@ -1003,7 +1119,8 @@ export async function updateOrderStatus(orderId, status) {
         order,
         remainingQuantity: currentQuantity,
         remainingReserved,
-        remainingAvailable
+        remainingAvailable,
+        stockTracked: true
       };
     });
 
@@ -1026,15 +1143,22 @@ export function generateProductUuid() {
   return 'item_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
 }
 
-function buildListingDocument(listingData, sellerId, existingData, docId, nowIso = new Date().toISOString()) {
+function buildListingDocument(listingData, sellerId, existingData, docId, nowIso = new Date().toISOString(), defaultTrackInventory = false) {
   const existingReserved = Number(existingData?.reservedQuantity || 0);
   const incomingQuantity = listingData.quantity !== undefined ? Number(listingData.quantity) : Number(existingData?.quantity ?? 1);
   const reservedQuantity = listingData.reservedQuantity !== undefined
     ? Math.min(incomingQuantity, Math.max(0, Number(listingData.reservedQuantity)))
     : Math.min(incomingQuantity, Math.max(0, existingReserved));
+  const trackInventory = listingData.trackInventory !== undefined
+    ? Boolean(listingData.trackInventory)
+    : existingData?.trackInventory !== undefined
+      ? Boolean(existingData.trackInventory)
+      : Boolean(defaultTrackInventory);
   return {
     ...(existingData || {}),
     ...listingData,
+    quantity: incomingQuantity,
+    trackInventory,
     ...(existingReserved > 0 || listingData.reservedQuantity !== undefined ? { reservedQuantity } : {}),
     partNumber: listingData.partNumber ? String(listingData.partNumber).trim() : '',
     sellerId,
@@ -1051,6 +1175,8 @@ function buildListingDocument(listingData, sellerId, existingData, docId, nowIso
 export async function createListing(listingData, { seller = null, existingListingsMap = null } = {}) {
   try {
     const user = seller || await ensureSellerAuth();
+    const cachedProfile = readLocalCache(`souq_seller_profile_${user.uid}`);
+    const defaultTrackInventory = Boolean(cachedProfile?.trackInventory ?? false);
     const explicitId = listingData.id?.trim() || listingData.productId?.trim() || '';
     const docId = explicitId || generateProductUuid();
     const docRef = doc(db, 'listings', docId);
@@ -1060,7 +1186,7 @@ export async function createListing(listingData, { seller = null, existingListin
         const newDoc = await runTransaction(db, async transaction => {
           const existingSnap = await transaction.get(docRef);
           const existingData = existingSnap.exists() ? existingSnap.data() : null;
-          const built = buildListingDocument(listingData, user.uid, existingData, docId);
+          const built = buildListingDocument(listingData, user.uid, existingData, docId, new Date().toISOString(), defaultTrackInventory);
           transaction.set(docRef, built);
           return built;
         });
@@ -1075,7 +1201,7 @@ export async function createListing(listingData, { seller = null, existingListin
       ? existingListingsMap.get(explicitId)
       : null;
 
-    const newDoc = buildListingDocument(listingData, user.uid, existingData, docId);
+    const newDoc = buildListingDocument(listingData, user.uid, existingData, docId, new Date().toISOString(), defaultTrackInventory);
     await setDoc(docRef, newDoc);
     invalidateApprovedListingsCache();
     return newDoc;
@@ -1100,6 +1226,9 @@ export async function batchImportListings(listingsArray) {
       errors: listingsArray.map(item => ({ item, error: authErr.message }))
     };
   }
+
+  const cachedProfile = readLocalCache(`souq_seller_profile_${user.uid}`);
+  const defaultTrackInventory = Boolean(cachedProfile?.trackInventory ?? false);
 
   const hasExplicitIds = listingsArray.some(item => Boolean(item?.id?.trim() || item?.productId?.trim()));
   const existingListingsMap = new Map();
@@ -1129,7 +1258,7 @@ export async function batchImportListings(listingsArray) {
         const docId = explicitId || generateProductUuid();
         const docRef = doc(db, 'listings', docId);
         const existingData = explicitId ? (existingListingsMap.get(explicitId) || null) : null;
-        const newDoc = buildListingDocument(item, user.uid, existingData, docId, nowIso);
+        const newDoc = buildListingDocument(item, user.uid, existingData, docId, nowIso, defaultTrackInventory);
         prepared.push({ item, docRef, newDoc });
       } catch (prepErr) {
         errors.push({ item, error: prepErr.message });
