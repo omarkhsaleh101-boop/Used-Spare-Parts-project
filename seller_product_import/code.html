@@ -359,6 +359,7 @@
         </tbody>
       </table>
     </div>
+    <div id="staging-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant bg-surface-container-low p-4 text-xs"></div>
   </section>
 </main>
 
@@ -436,9 +437,12 @@
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
   import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261124-batchfix';
   import { guardSellerPage } from '/seller-auth-guard.js';
+  import { renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
 
+  const STAGING_PAGE_SIZE = 25;
   let parsedRows = [];
   let currentFilter = 'all';
+  let stagingPage = 1;
   let pendingFocus = null;
   let sellerStockListings = [];
   let sellerStockLoaded = false;
@@ -952,6 +956,7 @@
 
   function resetRows() {
     parsedRows = [];
+    stagingPage = 1;
   }
 
   // Trigger file select
@@ -1025,6 +1030,7 @@
   // Parse CSV text into array of objects
   function processCSVContent(csvText) {
     parsedRows = [];
+    stagingPage = 1;
     try {
       parsedRows = parseImportRows(csvText).map((row, index) => ({
         id: 'row_' + (index + 1),
@@ -1062,10 +1068,34 @@
     if (currentFilter === 'valid') filtered = validRows;
     if (currentFilter === 'invalid') filtered = invalidRows;
 
+    const stagingPaginationEl = document.getElementById('staging-pagination');
     if (filtered.length === 0) {
+      if (stagingPaginationEl) {
+        stagingPaginationEl.classList.add('hidden');
+        stagingPaginationEl.innerHTML = '';
+      }
       tableBody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-on-surface-variant font-bold">لا توجد صفوف تطابق هذا التصنيف</td></tr>`;
       return;
     }
+
+    const pageInfo = renderPaginationControls(stagingPaginationEl, {
+      total: filtered.length,
+      page: stagingPage,
+      pageSize: STAGING_PAGE_SIZE,
+      lang: document.documentElement.lang || 'ar',
+      itemLabelAr: 'صف',
+      itemLabelEn: 'rows',
+      summaryId: 'staging-page-summary',
+      prevId: 'staging-previous',
+      nextId: 'staging-next',
+      onPageChange: nextPage => {
+        stagingPage = nextPage;
+        renderTable();
+        scrollSectionIntoView(tableBody.closest('section'));
+      }
+    });
+    stagingPage = pageInfo.page;
+    const visibleRows = filtered.slice(pageInfo.start, pageInfo.end);
 
     const inputClass = (invalid) => `row-edit-control w-full rounded border px-2 py-1.5 text-xs focus:border-primary focus:ring-1 focus:ring-primary/30 ${invalid ? 'border-red-400 ring-1 ring-red-300 bg-red-50' : 'border-outline-variant bg-surface-container-lowest'}`;
 
@@ -1115,7 +1145,7 @@
 
     const defaultImportPhoto = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
 
-    filtered.forEach(item => {
+    visibleRows.forEach(item => {
       const d = item.data;
       const v = item.validation;
       const tr = document.createElement('tr');
@@ -1316,18 +1346,25 @@
   // Filter Buttons
   document.getElementById('filter-all-btn').addEventListener('click', (e) => {
     currentFilter = 'all';
+    stagingPage = 1;
     setActiveFilterBtn(e.target);
     renderTable();
   });
   document.getElementById('filter-valid-btn').addEventListener('click', (e) => {
     currentFilter = 'valid';
+    stagingPage = 1;
     setActiveFilterBtn(e.target);
     renderTable();
   });
   document.getElementById('filter-invalid-btn').addEventListener('click', (e) => {
     currentFilter = 'invalid';
+    stagingPage = 1;
     setActiveFilterBtn(e.target);
     renderTable();
+  });
+
+  window.addEventListener('seller-language-changed', () => {
+    if (parsedRows.length > 0) renderTable();
   });
 
   function setActiveFilterBtn(targetBtn) {

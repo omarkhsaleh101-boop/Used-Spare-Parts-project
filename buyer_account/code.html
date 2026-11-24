@@ -161,6 +161,7 @@
             </div>
           </div>
         </div>
+        <div id="buyer-orders-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 p-4 text-sm"></div>
       </section>
 
       <section id="buyer-profile-panel" class="hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -193,8 +194,10 @@
     import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/supabase-client.js?v=20261124-batchfix";
     import { formatOrderDate } from "/order-date.js";
     import { getOrderNumber } from "/order-number.js";
+    import { getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
 
+    const BUYER_ORDERS_PAGE_SIZE = 10;
     const authPanel = document.getElementById("buyer-auth-panel");
     const accountPanel = document.getElementById("buyer-account-panel");
     const authForm = document.getElementById("buyer-auth-form");
@@ -212,6 +215,7 @@
     let currentProfile = null;
     let renderingUserId = null;
     let currentOrders = null;
+    let buyerOrdersPage = 1;
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -350,10 +354,43 @@
     function renderOrders(orders) {
       currentOrders = orders;
       ordersCount.textContent = `${orders.length} طلب`;
+      const paginationEl = document.getElementById("buyer-orders-pagination");
       if (!orders.length) {
+        if (paginationEl) {
+          paginationEl.classList.add("hidden");
+          paginationEl.innerHTML = "";
+        }
         ordersList.innerHTML = '<p class="p-8 text-center text-sm text-slate-500">لم ترسل أي طلبات بعد. تصفح القطع واختر القطعة المناسبة.</p>';
         return;
       }
+
+      const pageSize = typeof BUYER_ORDERS_PAGE_SIZE === "number" ? BUYER_ORDERS_PAGE_SIZE : 10;
+      const requestedPage = typeof buyerOrdersPage === "number" ? buyerOrdersPage : 1;
+      const pageInfo = typeof renderPaginationControls === "function"
+        ? renderPaginationControls(paginationEl, {
+            total: orders.length,
+            page: requestedPage,
+            pageSize,
+            lang: document.documentElement.lang || "ar",
+            itemLabelAr: "طلب",
+            itemLabelEn: "orders",
+            summaryId: "buyer-orders-page-summary",
+            prevId: "buyer-orders-previous",
+            nextId: "buyer-orders-next",
+            onPageChange: nextPage => {
+              buyerOrdersPage = nextPage;
+              if (currentOrders) renderOrders(currentOrders);
+              if (typeof scrollSectionIntoView === "function") {
+                scrollSectionIntoView(ordersPanel);
+              }
+            }
+          })
+        : (typeof getOrderPage === "function"
+            ? getOrderPage(orders.length, requestedPage, pageSize)
+            : { page: 1, pageCount: 1, start: 0, end: orders.length });
+      if (typeof buyerOrdersPage === "number") buyerOrdersPage = pageInfo.page;
+      const pageOrders = orders.slice(pageInfo.start, pageInfo.end);
+
       const labels = { pending: "بانتظار رد التاجر", accepted: "مقبول", declined: "مرفوض", cancelled: "ملغي", delivered: "تم التسليم", completed: "تم التسليم" };
       const statusStyles = {
         pending: "bg-amber-100 text-amber-800",
@@ -364,7 +401,7 @@
         completed: "bg-emerald-100 text-emerald-800"
       };
 
-      const mobileCards = orders.map(order => {
+      const mobileCards = pageOrders.map(order => {
         const orderNumber = getOrderNumber(order);
         const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(" ");
         const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
@@ -413,7 +450,7 @@
         </article>`;
       }).join("");
 
-      const rows = orders.map(order => {
+      const rows = pageOrders.map(order => {
         const orderNumber = getOrderNumber(order);
         const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(" ");
         const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
@@ -482,6 +519,8 @@
         if (userChanged) {
           unsubscribeOrders?.();
           currentOrders = null;
+          buyerOrdersPage = 1;
+          document.getElementById("buyer-orders-pagination")?.classList.add("hidden");
           ordersList.setAttribute("aria-busy", "true");
           ordersList.innerHTML = renderOrdersSkeleton(3, "buyer");
           unsubscribeOrders = subscribeBuyerOrders(user.uid, orders => {
@@ -490,6 +529,7 @@
           }, error => {
             console.error("Could not load buyer orders:", error);
             currentOrders = null;
+            document.getElementById("buyer-orders-pagination")?.classList.add("hidden");
             ordersList.setAttribute("aria-busy", "false");
             ordersList.innerHTML = `<p class="p-6 text-center text-sm text-red-700">تعذر تحميل الطلبات: ${escapeHtml(error.message)}</p>`;
           });

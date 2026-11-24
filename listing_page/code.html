@@ -178,7 +178,11 @@
 </form>
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (9 Cols) ================= -->
-<section class="lg:col-span-9 space-y-5">
+<section id="listings-section" class="lg:col-span-9 space-y-5">
+<div id="listings-results-bar" class="hidden flex flex-wrap items-center justify-between gap-2 pb-1 text-xs text-on-surface-variant">
+  <p id="listings-results-summary" class="font-bold text-on-surface tabular-nums" aria-live="polite"></p>
+  <span id="listings-page-indicator" class="font-medium text-on-surface-variant tabular-nums"></span>
+</div>
 <!-- ================= PRODUCT CARDS ================= -->
 <div id="listings-container" class="space-y-4 min-h-[400px]" aria-busy="true">
   <div data-skeleton="listings" role="status" aria-live="polite" class="space-y-4">
@@ -278,6 +282,7 @@
     </article>
   </div>
 </div>
+<div id="listings-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface p-4 shadow-sm"></div>
 </section>
 </div>
 </main>
@@ -307,9 +312,12 @@
   import { fetchApprovedListings, getAvailableListingQuantity } from "/supabase-client.js";
   import { escapeHtml, sanitizeImageUrl } from "/html-utils.js";
   import { filterParts } from "/parts-search.js";
+  import { getOrderPage, parsePageParam, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js";
 
+  const LISTINGS_PAGE_SIZE = 12;
   let loadedListings = [];
   let hasLoadedListings = false;
+  let currentPage = parsePageParam(window.location.search);
 
   function getUrlParams() {
     const params = new URLSearchParams(window.location.search);
@@ -323,17 +331,37 @@
     };
   }
 
+  function syncUrlPageParam(page, replace = false) {
+    const currentUrl = new URL(window.location.href);
+    if (page > 1) {
+      currentUrl.searchParams.set("page", String(page));
+    } else {
+      currentUrl.searchParams.delete("page");
+    }
+    if (currentUrl.href === window.location.href) return;
+    if (replace) {
+      window.history.replaceState({}, "", currentUrl);
+    } else {
+      window.history.pushState({}, "", currentUrl);
+    }
+  }
+
   async function loadData() {
     const filters = getUrlParams();
+    currentPage = parsePageParam(window.location.search);
     syncSearchInputs(filters.queryText || "");
 
     try {
       loadedListings = await fetchApprovedListings();
       hasLoadedListings = true;
-      filterLoadedListings();
+      filterLoadedListings({ resetPage: false });
     } catch (err) {
       console.error("Error loading approved listings:", err);
       const container = document.getElementById("listings-container");
+      const paginationEl = document.getElementById("listings-pagination");
+      const resultsBar = document.getElementById("listings-results-bar");
+      if (paginationEl) paginationEl.classList.add("hidden");
+      if (resultsBar) resultsBar.classList.add("hidden");
       if (container) {
         container.setAttribute("aria-busy", "false");
         container.innerHTML = `
@@ -348,10 +376,19 @@
 
   function renderCards(listings) {
     const container = document.getElementById("listings-container");
+    const paginationEl = document.getElementById("listings-pagination");
+    const resultsBar = document.getElementById("listings-results-bar");
+    const resultsSummary = document.getElementById("listings-results-summary");
+    const pageIndicator = document.getElementById("listings-page-indicator");
     if (!container) return;
     container.setAttribute("aria-busy", "false");
 
     if (!listings || listings.length === 0) {
+      if (paginationEl) {
+        paginationEl.classList.add("hidden");
+        paginationEl.innerHTML = "";
+      }
+      if (resultsBar) resultsBar.classList.add("hidden");
       container.innerHTML = `
         <div class="p-12 text-center bg-surface rounded-xl border border-outline-variant space-y-3">
           <span class="material-symbols-outlined text-5xl text-outline">search_off</span>
@@ -367,9 +404,41 @@
       return;
     }
 
+    const lang = document.documentElement.lang || "ar";
+    const pageInfo = renderPaginationControls(paginationEl, {
+      total: listings.length,
+      page: currentPage,
+      pageSize: LISTINGS_PAGE_SIZE,
+      lang,
+      itemLabelAr: "قطعة",
+      itemLabelEn: "parts",
+      summaryId: "listings-page-summary",
+      prevId: "listings-previous",
+      nextId: "listings-next",
+      onPageChange: nextPage => {
+        currentPage = nextPage;
+        syncUrlPageParam(nextPage, false);
+        filterLoadedListings({ resetPage: false });
+        scrollSectionIntoView(document.getElementById("listings-section"));
+      }
+    });
+    currentPage = pageInfo.page;
+    syncUrlPageParam(currentPage, true);
+
+    if (resultsBar && resultsSummary && pageIndicator) {
+      resultsBar.classList.remove("hidden");
+      resultsSummary.textContent = lang === "en"
+        ? `Showing ${pageInfo.start + 1}–${pageInfo.end} of ${listings.length} verified parts`
+        : `عرض ${pageInfo.start + 1}–${pageInfo.end} من ${listings.length} قطعة متاحة`;
+      pageIndicator.textContent = pageInfo.pageCount > 1
+        ? (lang === "en" ? `Page ${pageInfo.page} of ${pageInfo.pageCount}` : `الصفحة ${pageInfo.page} من ${pageInfo.pageCount}`)
+        : "";
+    }
+
+    const visibleListings = listings.slice(pageInfo.start, pageInfo.end);
     const defaultImg = "https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg";
 
-    container.innerHTML = listings.map(item => {
+    container.innerHTML = visibleListings.map(item => {
       const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : "", defaultImg);
       const cleanContact = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullContact = cleanContact.startsWith("20") ? cleanContact : ("20" + cleanContact.replace(/^0+/, ""));
@@ -481,7 +550,8 @@
     return (mobileSearchInput?.value || searchInput?.value || "");
   }
 
-  function filterLoadedListings() {
+  function filterLoadedListings({ resetPage = false } = {}) {
+    if (resetPage) currentPage = 1;
     renderCards(filterParts(loadedListings, { ...getUrlParams(), queryText: getActiveSearchValue() }));
   }
 
@@ -492,6 +562,7 @@
     } else {
       currentUrl.searchParams.delete("q");
     }
+    currentUrl.searchParams.delete("page");
     window.history.pushState({}, "", currentUrl);
   }
 
@@ -500,6 +571,7 @@
     const val = sourceInput?.value || "";
     syncSearchInputs(val, sourceInput);
     updateUrlQuery(val);
+    currentPage = 1;
     if (hasLoadedListings) {
       filterLoadedListings();
     } else {
@@ -512,7 +584,7 @@
     if (searchInputDebounceTimer !== null) clearTimeout(searchInputDebounceTimer);
     searchInputDebounceTimer = setTimeout(() => {
       searchInputDebounceTimer = null;
-      filterLoadedListings();
+      filterLoadedListings({ resetPage: true });
     }, 150);
   }
 
@@ -528,14 +600,29 @@
     syncSearchInputs("");
     updateUrlQuery("");
     if (hasLoadedListings) {
-      filterLoadedListings();
+      filterLoadedListings({ resetPage: true });
     }
     mobileSearchInput?.focus();
   });
   searchForm?.addEventListener("submit", e => handleSearchSubmit(e, searchInput));
   mobileSearchForm?.addEventListener("submit", e => handleSearchSubmit(e, mobileSearchInput));
 
-  window.addEventListener("popstate", () => window.location.reload());
+  window.addEventListener("popstate", () => {
+    if (!hasLoadedListings) {
+      window.location.reload();
+      return;
+    }
+    const filters = getUrlParams();
+    currentPage = parsePageParam(window.location.search);
+    syncSearchInputs(filters.queryText || "");
+    filterLoadedListings({ resetPage: false });
+  });
+
+  window.addEventListener("seller-language-changed", () => {
+    if (hasLoadedListings) {
+      filterLoadedListings({ resetPage: false });
+    }
+  });
 
   // Load listings on mount
   loadData();

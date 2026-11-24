@@ -539,7 +539,7 @@
   import { formatOrderDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
   import { exportListingsToCsv } from '/csv-import.js';
-  import { getOrderPage } from '/order-pagination.js';
+  import { getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js?v=20261124-bulk';
 
@@ -785,23 +785,6 @@
     }
   });
 
-  document.getElementById('orders-previous').addEventListener('click', () => {
-    ordersPage -= 1;
-    renderOrders();
-  });
-  document.getElementById('orders-next').addEventListener('click', () => {
-    ordersPage += 1;
-    renderOrders();
-  });
-  document.getElementById('inventory-previous')?.addEventListener('click', () => {
-    inventoryPage = Math.max(1, inventoryPage - 1);
-    renderTable();
-  });
-  document.getElementById('inventory-next')?.addEventListener('click', () => {
-    inventoryPage += 1;
-    renderTable();
-  });
-
   function renderOrders() {
     const container = document.getElementById('seller-orders-list');
     if (!container) return;
@@ -815,14 +798,37 @@
     }
     document.getElementById('orders-total-count').textContent = `${sellerOrders.length} طلب`;
     const pagination = document.getElementById('orders-pagination');
-    const page = getOrderPage(sellerOrders.length, ordersPage);
-    ordersPage = page.page;
-    pagination.classList.toggle('hidden', page.pageCount <= 1);
-    document.getElementById('orders-previous').disabled = page.page === 1;
-    document.getElementById('orders-next').disabled = page.page === page.pageCount;
-    document.getElementById('orders-page-summary').textContent = document.documentElement.lang === 'en'
-      ? `Page ${page.page} of ${page.pageCount} · Orders ${page.start + 1}–${page.end} of ${sellerOrders.length}`
-      : `الصفحة ${page.page} من ${page.pageCount} · الطلبات ${page.start + 1}–${page.end} من ${sellerOrders.length}`;
+    let page;
+    if (typeof renderPaginationControls === 'function') {
+      page = renderPaginationControls(pagination, {
+        total: sellerOrders.length,
+        page: ordersPage,
+        pageSize: 10,
+        lang: document.documentElement.lang || 'ar',
+        itemLabelAr: 'طلب',
+        itemLabelEn: 'orders',
+        summaryId: 'orders-page-summary',
+        prevId: 'orders-previous',
+        nextId: 'orders-next',
+        onPageChange: nextPage => {
+          ordersPage = nextPage;
+          renderOrders();
+          if (typeof scrollSectionIntoView === 'function') {
+            scrollSectionIntoView(document.getElementById('seller-orders'));
+          }
+        }
+      });
+      ordersPage = page.page;
+    } else {
+      page = getOrderPage(sellerOrders.length, ordersPage);
+      ordersPage = page.page;
+      pagination.classList.toggle('hidden', page.pageCount <= 1);
+      document.getElementById('orders-previous').disabled = page.page === 1;
+      document.getElementById('orders-next').disabled = page.page === page.pageCount;
+      document.getElementById('orders-page-summary').textContent = document.documentElement.lang === 'en'
+        ? `Page ${page.page} of ${page.pageCount} · Orders ${page.start + 1}–${page.end} of ${sellerOrders.length}`
+        : `الصفحة ${page.page} من ${page.pageCount} · الطلبات ${page.start + 1}–${page.end} من ${sellerOrders.length}`;
+    }
     if (sellerOrders.length === 0) {
       container.innerHTML = '<p class="p-8 text-center text-sm text-on-surface-variant">لا توجد طلبات شراء حتى الآن.</p>';
       return;
@@ -1040,22 +1046,24 @@
       return;
     }
 
-    const page = getOrderPage(filtered.length, inventoryPage, INVENTORY_PAGE_SIZE);
-    inventoryPage = page.page;
     const paginationEl = document.getElementById('inventory-pagination');
-    if (paginationEl) {
-      paginationEl.classList.toggle('hidden', page.pageCount <= 1);
-      const prevBtn = document.getElementById('inventory-previous');
-      const nextBtn = document.getElementById('inventory-next');
-      const summaryEl = document.getElementById('inventory-page-summary');
-      if (prevBtn) prevBtn.disabled = page.page === 1;
-      if (nextBtn) nextBtn.disabled = page.page === page.pageCount;
-      if (summaryEl) {
-        summaryEl.textContent = document.documentElement.lang === 'en'
-          ? `Page ${page.page} of ${page.pageCount} · Parts ${page.start + 1}–${page.end} of ${filtered.length}`
-          : `الصفحة ${page.page} من ${page.pageCount} · القطع ${page.start + 1}–${page.end} من ${filtered.length}`;
+    const page = renderPaginationControls(paginationEl, {
+      total: filtered.length,
+      page: inventoryPage,
+      pageSize: INVENTORY_PAGE_SIZE,
+      lang: document.documentElement.lang || 'ar',
+      itemLabelAr: 'قطعة',
+      itemLabelEn: 'parts',
+      summaryId: 'inventory-page-summary',
+      prevId: 'inventory-previous',
+      nextId: 'inventory-next',
+      onPageChange: nextPage => {
+        inventoryPage = nextPage;
+        renderTable();
+        scrollSectionIntoView(document.getElementById('seller-inventory'));
       }
-    }
+    });
+    inventoryPage = page.page;
 
     const visibleRows = filtered.slice(page.start, page.end);
     tbody.innerHTML = visibleRows.map(item => {
