@@ -105,3 +105,30 @@ test('account and login phone fields enforce LTR input direction and tabular-num
     assert.match(inputMatch[0], /\btabular-nums\b/, `${page} input#${id} must specify tabular-nums`);
   }
 });
+
+test('all pages prevent Material Symbols ligature text flash (FOUT) using display=block and icons-ready guard', async () => {
+  for (const page of [...ALL_PAGES, 'index.html']) {
+    const html = await readText(page);
+    assert.doesNotMatch(
+      html,
+      /Material\+Symbols\+Outlined[^"']*display=swap/i,
+      `${page} must not load Material Symbols with display=swap (causes raw ligature text flash)`
+    );
+    assert.match(
+      html,
+      /Material\+Symbols\+Outlined[^"']*display=block/i,
+      `${page} must load Material Symbols with display=block`
+    );
+    assert.match(
+      html,
+      /html:not\(\.icons-ready\)\s+\.material-symbols-outlined/,
+      `${page} must hide raw icon ligatures until Material Symbols font is loaded`
+    );
+    assert.match(
+      html,
+      /icons-ready/,
+      `${page} must wire icons-ready class reveal after Material Symbols font loads`
+    );
+  }
+});
+

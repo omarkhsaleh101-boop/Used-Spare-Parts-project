@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS CDN with Plugins -->
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <!-- Verbatim Tailwind Configuration -->
@@ -21,6 +21,14 @@
       display: inline-block;
       vertical-align: middle;
       line-height: 1;
+    }
+    html:not(.icons-ready) .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      overflow: hidden;
+      color: transparent !important;
+      user-select: none;
     }
     .ltr-isolate {
       direction: ltr;
@@ -45,6 +53,44 @@
       user-select: none;
     }
   </style>
+<script>
+  (function () {
+    var root = document.documentElement;
+    function hasLoadedMaterialIcons() {
+      if (!document.fonts) return true;
+      var loaded = false;
+      document.fonts.forEach(function (face) {
+        if (face.family.replace(/['"]/g, '') === 'Material Symbols Outlined' && face.status === 'loaded') {
+          loaded = true;
+        }
+      });
+      return loaded;
+    }
+    function revealIcons() {
+      if (root.classList.contains('icons-ready')) return true;
+      if (hasLoadedMaterialIcons()) {
+        root.classList.add('icons-ready');
+        return true;
+      }
+      return false;
+    }
+    if (revealIcons()) return;
+    if (document.fonts) {
+      if (typeof document.fonts.addEventListener === 'function') {
+        document.fonts.addEventListener('loadingdone', revealIcons);
+      }
+      var triggerLoad = function () {
+        if (revealIcons()) return;
+        if (typeof document.fonts.load === 'function') {
+          document.fonts.load('24px "Material Symbols Outlined"').then(revealIcons, function () {});
+        }
+      };
+      document.fonts.ready.then(triggerLoad);
+      document.addEventListener('DOMContentLoaded', triggerLoad, { once: true });
+      window.addEventListener('load', triggerLoad, { once: true });
+    }
+  })();
+</script>
 <script>
   (function () {
     const params = new URLSearchParams(window.location.search);

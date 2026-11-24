@@ -4,9 +4,64 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>تسجيل الدخول | سوق الأصلي</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <style>
+    .material-symbols-outlined {
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    html:not(.icons-ready) .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      overflow: hidden;
+      color: transparent !important;
+      user-select: none;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function hasLoadedMaterialIcons() {
+        if (!document.fonts) return true;
+        var loaded = false;
+        document.fonts.forEach(function (face) {
+          if (face.family.replace(/['"]/g, '') === 'Material Symbols Outlined' && face.status === 'loaded') {
+            loaded = true;
+          }
+        });
+        return loaded;
+      }
+      function revealIcons() {
+        if (root.classList.contains('icons-ready')) return true;
+        if (hasLoadedMaterialIcons()) {
+          root.classList.add('icons-ready');
+          return true;
+        }
+        return false;
+      }
+      if (revealIcons()) return;
+      if (document.fonts) {
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', revealIcons);
+        }
+        var triggerLoad = function () {
+          if (revealIcons()) return;
+          if (typeof document.fonts.load === 'function') {
+            document.fonts.load('24px "Material Symbols Outlined"').then(revealIcons, function () {});
+          }
+        };
+        document.fonts.ready.then(triggerLoad);
+        document.addEventListener('DOMContentLoaded', triggerLoad, { once: true });
+        window.addEventListener('load', triggerLoad, { once: true });
+      }
+    })();
+  </script>
 </head>
 <body class="min-h-screen bg-slate-50 font-[Tajawal] text-slate-900">
   <header class="border-b border-slate-200 bg-white">

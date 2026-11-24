@@ -7,7 +7,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <!-- Material Symbols Outlined -->
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS v3 -->
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script id="tailwind-config">
@@ -19,6 +19,14 @@
       line-height: 1;
       display: inline-block;
       vertical-align: middle;
+    }
+    html:not(.icons-ready) .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      overflow: hidden;
+      color: transparent !important;
+      user-select: none;
     }
     .ltr-isolate {
       direction: ltr;
@@ -38,6 +46,44 @@
       -webkit-appearance: none;
     }
   </style>
+<script>
+  (function () {
+    var root = document.documentElement;
+    function hasLoadedMaterialIcons() {
+      if (!document.fonts) return true;
+      var loaded = false;
+      document.fonts.forEach(function (face) {
+        if (face.family.replace(/['"]/g, '') === 'Material Symbols Outlined' && face.status === 'loaded') {
+          loaded = true;
+        }
+      });
+      return loaded;
+    }
+    function revealIcons() {
+      if (root.classList.contains('icons-ready')) return true;
+      if (hasLoadedMaterialIcons()) {
+        root.classList.add('icons-ready');
+        return true;
+      }
+      return false;
+    }
+    if (revealIcons()) return;
+    if (document.fonts) {
+      if (typeof document.fonts.addEventListener === 'function') {
+        document.fonts.addEventListener('loadingdone', revealIcons);
+      }
+      var triggerLoad = function () {
+        if (revealIcons()) return;
+        if (typeof document.fonts.load === 'function') {
+          document.fonts.load('24px "Material Symbols Outlined"').then(revealIcons, function () {});
+        }
+      };
+      document.fonts.ready.then(triggerLoad);
+      document.addEventListener('DOMContentLoaded', triggerLoad, { once: true });
+      window.addEventListener('load', triggerLoad, { once: true });
+    }
+  })();
+</script>
 </head>
 <body class="bg-background text-on-surface antialiased font-sans min-h-screen flex flex-col selection:bg-secondary-fixed selection:text-on-secondary-fixed">
 <!-- TOP NAVIGATION BAR -->
