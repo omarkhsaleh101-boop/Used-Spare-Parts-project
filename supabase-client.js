@@ -428,7 +428,7 @@ export function clearAuthLocalStorage() {
   }
 }
 
-function normalizeEgyptianPhoneForLogin(phone) {
+export function normalizeEgyptianPhoneForLogin(phone) {
   const digits = String(phone || '')
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .replace(/\D/g, '');
@@ -443,28 +443,39 @@ function normalizeEgyptianPhoneForLogin(phone) {
   return local;
 }
 
-function buyerAuthEmailFromPhone(phone) {
+export function buyerAuthEmailFromPhone(phone) {
   return `${normalizeEgyptianPhoneForLogin(phone)}${BUYER_LOGIN_DOMAIN}`;
 }
 
-function sellerAuthEmailFromPhone(phone) {
+export function sellerAuthEmailFromPhone(phone) {
   return `${normalizeEgyptianPhoneForLogin(phone)}${SELLER_LOGIN_DOMAIN}`;
 }
 
-function mapPhoneAuthError(error, role = 'seller') {
+export function mapPhoneAuthError(error, role = 'seller') {
   const msg = String(error?.message || '').toLowerCase();
-  if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('user_already_exists')) {
+  const code = String(error?.code || '').toLowerCase();
+  if (msg.includes('already registered') || msg.includes('already exists') || code === 'user_already_exists') {
     return new Error(role === 'buyer'
       ? 'هذا الرقم مسجل بالفعل. اختر «تسجيل الدخول».'
       : 'رقم الهاتف مسجل بالفعل كحساب تاجر. اختر «تسجيل الدخول».');
   }
-  if (msg.includes('invalid login credentials') || msg.includes('invalid_credentials')) {
+  if (msg.includes('invalid login credentials') || code === 'invalid_credentials') {
     return new Error('رقم الهاتف أو كلمة المرور غير صحيحة.');
   }
-  if (msg.includes('email not confirmed')) {
-    return new Error('يرجى تعطيل خيار تأكيد البريد الإلكتروني (Confirm Email) في إعدادات Supabase Authentication لتفعيل الدخول برقم الهاتف.');
+  if (msg.includes('email not confirmed') || code === 'email_not_confirmed') {
+    return new Error('يرجى تعطيل خيار تأكيد البريد الإلكتروني (Confirm email) في Supabase Dashboard > Authentication > Providers > Email لتفعيل الدخول الفوري برقم الهاتف.');
   }
-  if (msg.includes('rate limit') || error?.status === 429) {
+  if (
+    code === 'over_email_send_rate_limit' ||
+    msg.includes('email rate limit') ||
+    msg.includes('over_email_send_rate_limit')
+  ) {
+    return new Error('تجاوز خادم البريد الافتراضي في Supabase الحد المسموح (رسالتان/ساعة) لأن خيار «Confirm email» ما زال مفعّلاً. عطّل Confirm email من Supabase Dashboard > Authentication > Providers > Email ثم أعد المحاولة.');
+  }
+  if (code === 'email_address_invalid' || (msg.includes('email address') && msg.includes('invalid'))) {
+    return new Error('رفض Supabase صيغة البريد الإلكتروني للحساب. حدّث الصفحة (Ctrl+Shift+R) ثم أعد المحاولة.');
+  }
+  if (msg.includes('rate limit') || code === 'over_request_rate_limit' || error?.status === 429) {
     return new Error('محاولات دخول كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');
   }
   if (msg.includes('password') && msg.includes('least')) {
@@ -474,10 +485,6 @@ function mapPhoneAuthError(error, role = 'seller') {
 }
 
 export async function registerBuyerAccount({ phone, password, buyerName }) {
-  const authRate = authActionLimiter.check('buyer-register');
-  if (!authRate.allowed) {
-    throw new Error('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
-  }
   const localPhone = normalizeEgyptianPhoneForLogin(phone);
   const name = String(buyerName || '').trim();
   if (name.length < 2 || name.length > 120) {
@@ -485,6 +492,10 @@ export async function registerBuyerAccount({ phone, password, buyerName }) {
   }
   if (String(password || '').length < 8) {
     throw new Error('استخدم كلمة مرور لا تقل عن 8 أحرف.');
+  }
+  const authRate = authActionLimiter.check('buyer-register');
+  if (!authRate.allowed) {
+    throw new Error('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
   }
 
   const email = `${localPhone}${BUYER_LOGIN_DOMAIN}`;
@@ -508,7 +519,7 @@ export async function registerBuyerAccount({ phone, password, buyerName }) {
     throw new Error('تعذر إنشاء حساب المشتري.');
   }
   if (!data?.session) {
-    throw new Error('تم إنشاء الحساب ولكن يلزم تعطيل Confirm Email في Supabase Authentication للدخول الفوري برقم الهاتف.');
+    throw new Error('تم إنشاء الحساب ولكن يلزم تعطيل Confirm email في Supabase Dashboard > Authentication > Providers > Email للدخول الفوري برقم الهاتف.');
   }
 
   const normalizedUser = normalizeAuthUser(data.user);
@@ -518,11 +529,11 @@ export async function registerBuyerAccount({ phone, password, buyerName }) {
 }
 
 export async function signInBuyerAccount({ phone, password }) {
+  const email = buyerAuthEmailFromPhone(phone);
   const authRate = authActionLimiter.check('buyer-signin');
   if (!authRate.allowed) {
     throw new Error('محاولات دخول كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
   }
-  const email = buyerAuthEmailFromPhone(phone);
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password: String(password || '')
@@ -536,10 +547,6 @@ export async function signInBuyerAccount({ phone, password }) {
 }
 
 export async function registerSellerAccount({ phone, password, sellerName }) {
-  const authRate = authActionLimiter.check('seller-register');
-  if (!authRate.allowed) {
-    throw new Error('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
-  }
   const localPhone = normalizeEgyptianPhoneForLogin(phone);
   const name = String(sellerName || '').trim();
   if (name.length < 2 || name.length > 120) {
@@ -547,6 +554,10 @@ export async function registerSellerAccount({ phone, password, sellerName }) {
   }
   if (String(password || '').length < 8) {
     throw new Error('استخدم كلمة مرور لا تقل عن 8 أحرف.');
+  }
+  const authRate = authActionLimiter.check('seller-register');
+  if (!authRate.allowed) {
+    throw new Error('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
   }
 
   const email = `${localPhone}${SELLER_LOGIN_DOMAIN}`;
@@ -570,7 +581,7 @@ export async function registerSellerAccount({ phone, password, sellerName }) {
     throw new Error('تعذر إنشاء حساب التاجر.');
   }
   if (!data?.session) {
-    throw new Error('تم إنشاء الحساب ولكن يلزم تعطيل Confirm Email في Supabase Authentication للدخول الفوري برقم الهاتف.');
+    throw new Error('تم إنشاء الحساب ولكن يلزم تعطيل Confirm email في Supabase Dashboard > Authentication > Providers > Email للدخول الفوري برقم الهاتف.');
   }
 
   const normalizedUser = normalizeAuthUser(data.user);
@@ -579,11 +590,11 @@ export async function registerSellerAccount({ phone, password, sellerName }) {
 }
 
 export async function signInSellerAccount({ phone, password }) {
+  const email = sellerAuthEmailFromPhone(phone);
   const authRate = authActionLimiter.check('seller-signin');
   if (!authRate.allowed) {
     throw new Error('محاولات دخول كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
   }
-  const email = sellerAuthEmailFromPhone(phone);
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password: String(password || '')

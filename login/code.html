@@ -315,12 +315,13 @@
     signInSellerAccount,
     getSellerProfile,
     isSellerProfileComplete
-  } from "/supabase-client.js";
+  } from "/supabase-client.js?v=20261124-auth";
   import { sanitizeSafeReturnTo } from "/html-utils.js";
 
   const authMessage = document.getElementById("seller-auth-message");
   const googleBtn = document.getElementById("google-signin-btn");
   let handledOAuthSession = false;
+  let isPhoneAuthSubmitting = false;
 
   function showAuthMessage(message, isError = true) {
     if (!authMessage) return;
@@ -395,6 +396,7 @@
 
   // Redirect already-authenticated sellers (including after Google OAuth redirect return)
   onAuthStateChanged(auth, async (user) => {
+    if (isPhoneAuthSubmitting) return;
     if (isAuthenticatedSellerUser(user)) {
       await handleGoogleAuthSuccess(user);
     }
@@ -433,6 +435,7 @@
       authMessage?.classList.add("hidden");
       submitButton.disabled = true;
       submitButton.querySelector("span").textContent = mode === "register" ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...";
+      isPhoneAuthSubmitting = true;
       try {
         if (mode === "register") {
           const passwordConfirm = document.getElementById("seller-password-confirm").value;
@@ -442,6 +445,7 @@
             password,
             sellerName: document.getElementById("seller-name-input").value
           });
+          handledOAuthSession = true;
           localStorage.setItem("boop_merchant_name", user.displayName || document.getElementById("seller-name-input").value.trim());
           localStorage.setItem("boop_merchant_phone", phone);
           localStorage.setItem("boop_merchant_logged_in", "true");
@@ -450,6 +454,7 @@
           return;
         }
         const user = await signInSellerAccount({ phone, password });
+        handledOAuthSession = true;
         localStorage.setItem("boop_merchant_name", user.displayName || "تاجر معتمد");
         localStorage.setItem("boop_merchant_phone", phone);
         localStorage.setItem("boop_merchant_logged_in", "true");
@@ -458,6 +463,7 @@
         console.error("Seller sign-in failed:", err);
         showAuthMessage(`تعذر ${mode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${err.message}`);
       } finally {
+        isPhoneAuthSubmitting = false;
         submitButton.disabled = false;
         submitButton.querySelector("span").textContent =
           document.getElementById("seller-auth-mode").value === "register" ? "إنشاء حساب التاجر" : "تسجيل الدخول";

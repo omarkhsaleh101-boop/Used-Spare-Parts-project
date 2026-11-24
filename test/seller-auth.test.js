@@ -59,3 +59,53 @@ test('setSellerAuthMode switches dynamically to register mode with Google signup
   assert.equal(elements['seller-password-confirm'].required, false);
   assert.equal(elements['seller-auth-submit'].spanText, 'تسجيل الدخول');
 });
+
+test('phone login normalization and synthetic email domains reject invalid phones and use .com domains', async () => {
+  const {
+    normalizeEgyptianPhoneForLogin,
+    buyerAuthEmailFromPhone,
+    sellerAuthEmailFromPhone,
+    mapPhoneAuthError
+  } = await import('../supabase-client.js');
+
+  assert.equal(normalizeEgyptianPhoneForLogin('01012345678'), '1012345678');
+  assert.equal(normalizeEgyptianPhoneForLogin('+201122334455'), '1122334455');
+  assert.equal(normalizeEgyptianPhoneForLogin('٠١٢٣٤٥٦٧٨٩٠'), '1234567890');
+  assert.equal(buyerAuthEmailFromPhone('01012345678'), '1012345678@buyer-login.souqalasli.com');
+  assert.equal(sellerAuthEmailFromPhone('01012345678'), '1012345678@phone-login.souqalasli.com');
+
+  assert.throws(() => normalizeEgyptianPhoneForLogin('12345'), /رقم هاتف مصريًا صحيحًا/);
+
+  const emailRateErr = mapPhoneAuthError({ message: 'email rate limit exceeded', status: 429 }, 'seller');
+  assert.match(emailRateErr.message, /Confirm email/);
+
+  const codeRateErr = mapPhoneAuthError({ message: 'Too many requests', code: 'over_email_send_rate_limit', status: 429 }, 'buyer');
+  assert.match(codeRateErr.message, /Confirm email/);
+
+  const genericRateErr = mapPhoneAuthError({ message: 'Request rate limit reached', status: 429 }, 'seller');
+  assert.match(genericRateErr.message, /محاولات دخول كثيرة/);
+
+  const invalidEmailErr = mapPhoneAuthError({ message: 'Email address "1012345678@phone-login.souqalasli.invalid" is invalid', code: 'email_address_invalid' }, 'seller');
+  assert.match(invalidEmailErr.message, /Ctrl\+Shift\+R/);
+
+  const alreadyExistsSeller = mapPhoneAuthError({ message: 'User already registered' }, 'seller');
+  assert.match(alreadyExistsSeller.message, /مسجل بالفعل كحساب تاجر/);
+
+  const alreadyExistsBuyer = mapPhoneAuthError({ message: 'User already registered' }, 'buyer');
+  assert.match(alreadyExistsBuyer.message, /هذا الرقم مسجل بالفعل/);
+});
+
+test('login page guards phone submission against OAuth listener races and validates before rate-limiting', async () => {
+  const supabaseClientSource = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const regSellerBody = supabaseClientSource.match(/export async function registerSellerAccount[\s\S]*?\n\}/)?.[0] || '';
+  assert.ok(regSellerBody.indexOf('normalizeEgyptianPhoneForLogin') < regSellerBody.indexOf('authActionLimiter.check'),
+    'registerSellerAccount must validate phone before consuming client rate-limit attempts');
+
+  const regBuyerBody = supabaseClientSource.match(/export async function registerBuyerAccount[\s\S]*?\n\}/)?.[0] || '';
+  assert.ok(regBuyerBody.indexOf('normalizeEgyptianPhoneForLogin') < regBuyerBody.indexOf('authActionLimiter.check'),
+    'registerBuyerAccount must validate phone before consuming client rate-limit attempts');
+
+  assert.match(html, /isPhoneAuthSubmitting/, 'login/code.html must prevent onAuthStateChanged race during phone auth submit');
+  assert.match(html, /\/supabase-client\.js\?v=/, 'login/code.html must cache-bust /supabase-client.js');
+});
+
