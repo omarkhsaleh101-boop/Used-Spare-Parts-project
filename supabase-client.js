@@ -1117,18 +1117,21 @@ export async function batchImportListings(listingsArray) {
   return { successCount, failedCount: failedRows.length, failedRows };
 }
 
-export async function updateListing(id, updates = {}) {
-  const seller = await ensureSellerAuth();
+async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
   const safeUpdates = {};
 
   if (updates.status !== undefined) {
+    const normalizedStatus = String(updates.status).trim().toLowerCase();
     const isAdmin = await checkIsAdmin(seller);
-    if (!isAdmin) {
-      const err = new Error('اعتماد أو تغيير حالة مراجعة الإعلانات متاح للمسؤول الرئيسي فقط.');
+    if (!['pending', 'approved', 'rejected'].includes(normalizedStatus)) {
+      throw new Error('حالة الإعلان غير صالحة.');
+    }
+    if (normalizedStatus === 'rejected' && !isAdmin) {
+      const err = new Error('رفض الإعلانات متاح للمسؤول الرئيسي فقط.');
       err.code = 'auth/admin-required';
       throw err;
     }
-    safeUpdates.status = String(updates.status).trim().toLowerCase();
+    safeUpdates.status = normalizedStatus;
   }
   if (updates.price !== undefined) safeUpdates.price = Number(updates.price);
   if (updates.quantity !== undefined) safeUpdates.quantity = Math.max(0, Math.floor(Number(updates.quantity)));
@@ -1141,9 +1144,22 @@ export async function updateListing(id, updates = {}) {
   if (updates.photoUrls !== undefined) safeUpdates.photo_urls = Array.isArray(updates.photoUrls) ? updates.photoUrls.slice(0, 5) : [];
 
   safeUpdates.last_verified_date = new Date().toISOString().split('T')[0];
+  return safeUpdates;
+}
+
+export async function updateListing(id, updates = {}) {
+  const seller = await ensureSellerAuth();
+  const isAdmin = await checkIsAdmin(seller);
+  const safeUpdates = await buildSafeListingUpdatePayload(updates, seller);
 
   const { error } = await runDbOperation(
-    () => supabase.from('listings').update(safeUpdates).eq('id', id),
+    () => {
+      let query = supabase.from('listings').update(safeUpdates).eq('id', id);
+      if (!isAdmin) {
+        query = query.eq('seller_id', seller.uid);
+      }
+      return query;
+    },
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:update-listing' }
   );
   if (error) {
@@ -1154,10 +1170,49 @@ export async function updateListing(id, updates = {}) {
   return true;
 }
 
+export async function bulkUpdateListings(ids = [], updates = {}) {
+  const seller = await ensureSellerAuth();
+  const isAdmin = await checkIsAdmin(seller);
+  const uniqueIds = Array.from(new Set((Array.isArray(ids) ? ids : []).map(id => String(id || '').trim()).filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return { updatedIds: [], updatedCount: 0 };
+  }
+
+  const safeUpdates = await buildSafeListingUpdatePayload(updates, seller);
+  const CHUNK_SIZE = 100;
+
+  for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+    const { error } = await runDbOperation(
+      () => {
+        let query = supabase.from('listings').update(safeUpdates).in('id', chunk);
+        if (!isAdmin) {
+          query = query.eq('seller_id', seller.uid);
+        }
+        return query;
+      },
+      { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:bulk-update-listings' }
+    );
+    if (error) {
+      throw mapSupabaseError(error, 'تعذر تنفيذ التحديث الجماعي على القطع المحددة.');
+    }
+  }
+
+  invalidateApprovedListingsCache();
+  return { updatedIds: uniqueIds, updatedCount: uniqueIds.length };
+}
+
 export async function deleteListing(id) {
-  await ensureSellerAuth();
+  const seller = await ensureSellerAuth();
+  const isAdmin = await checkIsAdmin(seller);
   const { error } = await runDbOperation(
-    () => supabase.from('listings').delete().eq('id', id),
+    () => {
+      let query = supabase.from('listings').delete().eq('id', id);
+      if (!isAdmin) {
+        query = query.eq('seller_id', seller.uid);
+      }
+      return query;
+    },
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:delete-listing' }
   );
   if (error) {
@@ -1166,6 +1221,73 @@ export async function deleteListing(id) {
 
   invalidateApprovedListingsCache();
   return true;
+}
+
+export async function bulkDeleteListings(ids = []) {
+  const seller = await ensureSellerAuth();
+  const isAdmin = await checkIsAdmin(seller);
+  const uniqueIds = Array.from(new Set((Array.isArray(ids) ? ids : []).map(id => String(id || '').trim()).filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return { deletedIds: [], deletedCount: 0, failedIds: [], hasOrderLinkedFailures: false };
+  }
+
+  const CHUNK_SIZE = 100;
+  const deletedIds = [];
+  const failedIds = [];
+  let hasOrderLinkedFailures = false;
+
+  for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+    const { error } = await runDbOperation(
+      () => {
+        let query = supabase.from('listings').delete().in('id', chunk);
+        if (!isAdmin) {
+          query = query.eq('seller_id', seller.uid);
+        }
+        return query;
+      },
+      { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:bulk-delete-listings' }
+    );
+
+    if (!error) {
+      deletedIds.push(...chunk);
+      continue;
+    }
+
+    // If a listing in the chunk is referenced by existing orders (FK 23503), delete the remaining items individually
+    if (error.code === '23503') {
+      hasOrderLinkedFailures = true;
+      for (const id of chunk) {
+        const { error: singleErr } = await runDbOperation(
+          () => {
+            let query = supabase.from('listings').delete().eq('id', id);
+            if (!isAdmin) {
+              query = query.eq('seller_id', seller.uid);
+            }
+            return query;
+          },
+          { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:bulk-delete-single' }
+        );
+        if (!singleErr) {
+          deletedIds.push(id);
+        } else {
+          failedIds.push(id);
+          if (singleErr.code === '23503') hasOrderLinkedFailures = true;
+        }
+      }
+      continue;
+    }
+
+    throw mapSupabaseError(error, 'تعذر حذف القطع المحددة.');
+  }
+
+  invalidateApprovedListingsCache();
+  return {
+    deletedIds,
+    deletedCount: deletedIds.length,
+    failedIds,
+    hasOrderLinkedFailures
+  };
 }
 
 // ---------------------------------------------------------------------------

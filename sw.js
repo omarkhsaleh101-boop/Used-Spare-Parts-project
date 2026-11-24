@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v12';
+const CACHE_NAME = 'seller-app-shell-v13';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -19,7 +19,8 @@ const STATIC_CACHE_PATHS = new Set([
   '/order-date.js',
   '/order-number.js',
   '/order-pagination.js',
-  '/order-notifications.js'
+  '/order-notifications.js',
+  '/bulk-inventory-actions.js'
 ]);
 
 function fetchWithTimeout(request, timeoutMs) {

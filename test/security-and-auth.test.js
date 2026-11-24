@@ -157,11 +157,11 @@ test('PostgreSQL RLS & Storage migration enforce admin email o.saleh.se@gmail.co
     assert.match(migrationSql, new RegExp(`ALTER TABLE public\\.${tbl}\\s+ENABLE ROW LEVEL SECURITY;`), `RLS must be enabled on ${tbl}`);
   }
 
-  // Listing moderation trigger + admin-only approval + photo_urls cap
+  // Listing moderation trigger + seller confirm/unconfirm + admin-only rejection + photo_urls cap
   assert.ok(migrationSql.includes('jsonb_array_length(photo_urls) <= 5'));
   assert.ok(migrationSql.includes('enforce_listing_moderation_rules'));
-  assert.ok(migrationSql.includes("OLD.status = 'rejected' AND NEW.status = 'pending'"));
-  assert.ok(migrationSql.includes('Only administrators can approve or reject listings.'));
+  assert.ok(migrationSql.includes("OLD.status = 'rejected' AND NEW.status = 'approved'"));
+  assert.ok(migrationSql.includes('Only administrators can reject listings or override rejected status.'));
 
   // Storage bucket listing-photos with 5MB limit, raster MIME types, and seller-scoped folder RLS
   assert.ok(migrationSql.includes("'listing-photos'"));

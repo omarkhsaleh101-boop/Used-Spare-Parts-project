@@ -14,6 +14,12 @@ import {
   buildListingDocument,
   mapListingRowToClient
 } from '../supabase-client.js';
+import {
+  BULK_ACTIONS,
+  getSelectionState,
+  planBulkListingAction,
+  applyBulkActionLocally
+} from '../bulk-inventory-actions.js';
 
 const html = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
 const identityFunction = html.match(/  async function loadSellerIdentity\(seller\) \{[\s\S]*?\n  \}/)?.[0];
@@ -203,4 +209,98 @@ test('per-seller inventory tracking can be disabled (default) or enabled per sel
   const sellerAccountHtml = await readFile(new URL('../seller_account/code.html', import.meta.url), 'utf8');
   assert.ok(sellerAccountHtml.includes('id="seller-profile-track-inventory"'), 'seller account has trackInventory checkbox');
   assert.ok(html.includes('id="seller-track-inventory-toggle"'), 'seller dashboard has trackInventory toggle');
+});
+
+test('bulk-inventory-actions plans and applies confirm, unconfirm, availability toggles, and delete accurately', () => {
+  const sampleListings = [
+    { id: 'p1', partName: 'اسكترا', status: 'pending', isAvailable: true, quantity: 3, reservedQuantity: 0, trackInventory: true },
+    { id: 'p2', partName: 'كباس تكييف', status: 'pending', isAvailable: false, quantity: 0, reservedQuantity: 0, trackInventory: true },
+    { id: 'p3', partName: 'فانوس أمامي', status: 'approved', isAvailable: true, quantity: 2, reservedQuantity: 0, trackInventory: false }
+  ];
+
+  // Selection state calculation (partial & full)
+  const partialState = getSelectionState(['p1', 'p2', 'p3'], new Set(['p1', 'p3']));
+  assert.equal(partialState.totalSelectedCount, 2);
+  assert.equal(partialState.allVisibleSelected, false);
+  assert.equal(partialState.someVisibleSelected, true);
+
+  const fullState = getSelectionState(['p1', 'p2', 'p3'], new Set(['p1', 'p2', 'p3']));
+  assert.equal(fullState.allVisibleSelected, true);
+  assert.equal(fullState.someVisibleSelected, false);
+
+  // Confirm all (respects per-item inventory tracking for p2 with 0 stock)
+  const confirmPlan = planBulkListingAction({
+    action: BULK_ACTIONS.CONFIRM,
+    listings: sampleListings,
+    selectedIds: ['p1', 'p2'],
+    trackInventory: true
+  });
+  assert.equal(confirmPlan.selectedCount, 2);
+  assert.equal(confirmPlan.batches.length, 2);
+  assert.deepEqual(confirmPlan.batches[0], { ids: ['p1'], updates: { status: 'approved', isAvailable: true } });
+  assert.deepEqual(confirmPlan.batches[1], { ids: ['p2'], updates: { status: 'approved', isAvailable: false } });
+  const afterConfirm = applyBulkActionLocally(sampleListings, confirmPlan);
+  assert.equal(afterConfirm.find(x => x.id === 'p1').status, 'approved');
+  assert.equal(afterConfirm.find(x => x.id === 'p1').isAvailable, true);
+  assert.equal(afterConfirm.find(x => x.id === 'p2').status, 'approved');
+  assert.equal(afterConfirm.find(x => x.id === 'p2').isAvailable, false);
+
+  // Unconfirm selected items back to pending
+  const unconfirmPlan = planBulkListingAction({
+    action: BULK_ACTIONS.UNCONFIRM,
+    listings: afterConfirm,
+    selectedIds: ['p1', 'p3']
+  });
+  assert.deepEqual(unconfirmPlan.batches, [{ ids: ['p1', 'p3'], updates: { status: 'pending' } }]);
+  const afterUnconfirm = applyBulkActionLocally(afterConfirm, unconfirmPlan);
+  assert.equal(afterUnconfirm.find(x => x.id === 'p1').status, 'pending');
+  assert.equal(afterUnconfirm.find(x => x.id === 'p3').status, 'pending');
+
+  // Make available skips zero-stock tracked listing p2 while updating p1 and untracked p3
+  const availPlan = planBulkListingAction({
+    action: BULK_ACTIONS.MAKE_AVAILABLE,
+    listings: sampleListings,
+    selectedIds: ['p1', 'p2', 'p3'],
+    trackInventory: true
+  });
+  assert.deepEqual(availPlan.targetIds, ['p1', 'p3']);
+  assert.deepEqual(availPlan.skippedIds, ['p2']);
+  assert.equal(availPlan.skippedReason, 'zero-stock');
+
+  // Make unavailable marks all selected items unavailable
+  const unavailPlan = planBulkListingAction({
+    action: BULK_ACTIONS.MAKE_UNAVAILABLE,
+    listings: sampleListings,
+    selectedIds: ['p1', 'p3']
+  });
+  const afterUnavail = applyBulkActionLocally(sampleListings, unavailPlan);
+  assert.equal(afterUnavail.find(x => x.id === 'p1').isAvailable, false);
+  assert.equal(afterUnavail.find(x => x.id === 'p3').isAvailable, false);
+
+  // Delete removes only deleted IDs
+  const deletePlan = planBulkListingAction({
+    action: BULK_ACTIONS.DELETE,
+    listings: sampleListings,
+    selectedIds: ['p1', 'p2']
+  });
+  const afterDelete = applyBulkActionLocally(sampleListings, deletePlan, ['p1']);
+  assert.deepEqual(afterDelete.map(x => x.id), ['p2', 'p3']);
+});
+
+test('seller dashboard provides centralized bulk actions dropdown beside export button with all 5 seller actions and accessible confirmation dialog', () => {
+  const bulkContainerIdx = html.indexOf('id="bulk-actions-dropdown-container"');
+  const exportBtnIdx = html.indexOf('id="export-csv-btn"');
+  assert.ok(bulkContainerIdx > 0, 'centralized bulk actions dropdown exists');
+  assert.ok(exportBtnIdx > bulkContainerIdx, 'bulk actions button sits directly beside export CSV button');
+
+  assert.ok(html.includes('id="bulk-actions-btn"'));
+  assert.ok(html.includes('id="bulk-actions-menu"'));
+  assert.ok(html.includes('id="bulk-selected-count"'));
+  assert.ok(html.includes('data-bulk-action="confirm"'));
+  assert.ok(html.includes('data-bulk-action="unconfirm"'));
+  assert.ok(html.includes('data-bulk-action="make-available"'));
+  assert.ok(html.includes('data-bulk-action="make-unavailable"'));
+  assert.ok(html.includes('data-bulk-action="delete"'));
+  assert.ok(html.includes('id="seller-bulk-confirmation"'));
+  assert.ok(!html.includes('confirm(window.sellerTranslate'), 'legacy window.confirm replaced with accessible dialog');
 });

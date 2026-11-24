@@ -298,8 +298,13 @@ BEGIN
         RAISE EXCEPTION 'Cannot reassign listing ownership.' USING ERRCODE = '42501';
       END IF;
       IF NEW.status IS DISTINCT FROM OLD.status THEN
-        IF NOT (OLD.status = 'rejected' AND NEW.status = 'pending') THEN
-          RAISE EXCEPTION 'Only administrators can approve or reject listings.' USING ERRCODE = '42501';
+        -- Sellers may confirm (pending -> approved), unconfirm (approved -> pending),
+        -- or resubmit a rejected listing for review (rejected -> pending).
+        -- Only administrators may set status = 'rejected' or directly approve a rejected listing.
+        IF NEW.status = 'rejected'
+           OR (OLD.status = 'rejected' AND NEW.status = 'approved')
+           OR NEW.status NOT IN ('pending', 'approved') THEN
+          RAISE EXCEPTION 'Only administrators can reject listings or override rejected status.' USING ERRCODE = '42501';
         END IF;
       END IF;
     END IF;

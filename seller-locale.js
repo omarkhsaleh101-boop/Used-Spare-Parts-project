@@ -115,6 +115,25 @@ const translations = new Map(Object.entries({
   'الاستيراد والتحديث الجماعي عبر CSV': 'Bulk Import & Update via CSV',
   'استيراد CSV': 'Import CSV',
   'تصدير CSV': 'Export CSV',
+  'تصدير': 'Export',
+  'إجراءات جماعية': 'Bulk Actions',
+  'لم يتم تحديد أي قطعة': 'No parts selected',
+  'تحديد الكل': 'Select all',
+  'إلغاء التحديد': 'Clear selection',
+  'حالة الاعتماد والنشر': 'Approval & Publishing',
+  'اعتماد ونشر المحدد': 'Confirm & Publish Selected',
+  'إلغاء اعتماد المحدد': 'Unconfirm Selected',
+  'حالة التوفر للبيع': 'Availability Status',
+  'إتاحة المحدد للبيع': 'Mark Selected Available',
+  'جعل المحدد غير متوفر': 'Mark Selected Unavailable',
+  'حذف القطع': 'Delete Parts',
+  'حذف المحدد نهائياً': 'Delete Selected Permanently',
+  'تصدير القطع المحددة إلى ملف CSV': 'Export selected parts to CSV',
+  'تأكيد حذف القطع': 'Confirm Part Deletion',
+  'تأكيد الحذف': 'Confirm Delete',
+  'إلغاء الاعتماد': 'Unconfirm',
+  'اعتماد': 'Confirm',
+  'تحديد كل القطع': 'Select all parts',
   'استيراد وتحديث المخزن': 'Import & Update Inventory',
   'تصفح السوق': 'Browse Marketplace',
   'تصفح قطع الغيار كمشتري': 'Browse Parts as a Buyer',
@@ -1210,6 +1229,8 @@ function getTranslation(text) {
   }
   const delivered = text.match(/^(\d+)\s+قطعة تم تسليمها بنجاح$/);
   if (delivered) return `${delivered[1]} parts delivered successfully`;
+  const bulkSelected = text.match(/^تم تحديد (\d+) من (\d+) قطعة$/);
+  if (bulkSelected) return `Selected ${bulkSelected[1]} of ${bulkSelected[2]} parts`;
   return null;
 }
 
@@ -1314,7 +1335,8 @@ function addDirectionalStyles() {
       border-left-width: 0 !important;
       border-right-width: 1px !important;
     }
-    html[dir="ltr"] #add-part-dropdown-menu {
+    html[dir="ltr"] #add-part-dropdown-menu,
+    html[dir="ltr"] #bulk-actions-menu {
       left: auto !important;
       right: 0 !important;
     }

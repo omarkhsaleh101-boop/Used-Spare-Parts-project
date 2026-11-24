@@ -330,6 +330,7 @@ const PUBLIC_ROOT_FILES = [
   'error-reporting-client.js',
   'skeleton-loaders.js',
   'supabase-client.js',
+  'bulk-inventory-actions.js',
   'seller-auth-guard.js',
   'seller-locale.js',
   'html-utils.js',

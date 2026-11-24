@@ -251,9 +251,9 @@
 <!-- ======================================================== -->
 <!-- SECTION 3: INVENTORY CONTROLS & SMART BULK ACTIONS       -->
 <!-- ======================================================== -->
-<section id="seller-inventory" class="seller-products-section bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+<section id="seller-inventory" class="seller-products-section bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-visible">
 <!-- Controls & Filter Toolbar -->
-<div class="p-4 md:p-5 border-b border-outline-variant flex flex-col gap-4">
+<div class="p-4 md:p-5 border-b border-outline-variant flex flex-col gap-4 rounded-t-xl">
 <div class="flex flex-wrap items-center justify-between gap-3">
 <div>
 <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">
@@ -286,14 +286,14 @@
     </button>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-5 gap-3">
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3">
     <!-- Text Search Input -->
-    <div class="2xl:col-span-2 relative">
+    <div class="xl:col-span-4 relative">
       <span class="material-symbols-outlined absolute right-3 top-3 text-outline text-[20px]">search</span>
       <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو الموديل..." type="text">
     </div>
     <!-- Car Make Filter -->
-    <div>
+    <div class="xl:col-span-2">
       <select id="inventory-make-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
         <option value="">جميع الشركات (تويوتا، مرسيدس، هيونداي...)</option>
         <option value="toyota">تويوتا - Toyota</option>
@@ -304,7 +304,7 @@
       </select>
     </div>
     <!-- Category Filter -->
-    <div>
+    <div class="xl:col-span-3">
       <select id="inventory-category-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
         <option value="">كل التصنيفات (ميكانيكا، عفشة، إلكترونيات...)</option>
         <option value="engine">مواتير وكباسات تكييف</option>
@@ -313,11 +313,51 @@
         <option value="body">فوانيس وكبائن صاج</option>
       </select>
     </div>
-    <!-- Quick Actions -->
-    <div class="flex items-center gap-2 sm:col-span-2 2xl:col-span-1">
-      <button id="export-csv-btn" class="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors cursor-pointer" title="تصدير القطع المحددة إلى ملف CSV" aria-label="تصدير القطع المحددة إلى ملف CSV">
+    <!-- Centralized Bulk Actions + Export CSV -->
+    <div class="flex items-center gap-2 sm:col-span-2 xl:col-span-3">
+      <div class="relative flex-1 min-w-0" id="bulk-actions-dropdown-container">
+        <button id="bulk-actions-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bulk-actions-menu" class="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[18px]">checklist</span>
+          <span>إجراءات جماعية</span>
+          <span id="bulk-selected-count" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-primary text-[11px] font-extrabold tabular-nums">0</span>
+          <span class="material-symbols-outlined text-[18px]">expand_more</span>
+        </button>
+        <div id="bulk-actions-menu" role="menu" aria-labelledby="bulk-actions-btn" class="hidden absolute left-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl bg-surface-container-lowest border border-outline-variant shadow-xl z-50 overflow-hidden divide-y divide-outline-variant">
+          <div class="px-3.5 py-2.5 bg-surface-container-low flex items-center justify-between gap-2">
+            <span id="bulk-menu-selection-label" class="text-xs font-bold text-on-surface-variant">لم يتم تحديد أي قطعة</span>
+            <button id="bulk-menu-toggle-select-all" type="button" class="text-xs font-bold text-primary hover:underline cursor-pointer whitespace-nowrap">تحديد الكل</button>
+          </div>
+          <div class="py-1" role="group" aria-label="حالة الاعتماد والنشر">
+            <button type="button" role="menuitem" data-bulk-action="confirm" disabled class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-bold text-on-surface hover:bg-emerald-50 hover:text-emerald-900 disabled:opacity-45 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-emerald-700">task_alt</span>
+              <span>اعتماد ونشر المحدد</span>
+            </button>
+            <button type="button" role="menuitem" data-bulk-action="unconfirm" disabled class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-bold text-on-surface hover:bg-amber-50 hover:text-amber-900 disabled:opacity-45 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-amber-700">unpublished</span>
+              <span>إلغاء اعتماد المحدد</span>
+            </button>
+          </div>
+          <div class="py-1" role="group" aria-label="حالة التوفر للبيع">
+            <button type="button" role="menuitem" data-bulk-action="make-available" disabled class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-bold text-on-surface hover:bg-emerald-50 hover:text-emerald-900 disabled:opacity-45 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
+              <span>إتاحة المحدد للبيع</span>
+            </button>
+            <button type="button" role="menuitem" data-bulk-action="make-unavailable" disabled class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-bold text-on-surface hover:bg-surface-container-low disabled:opacity-45 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant">block</span>
+              <span>جعل المحدد غير متوفر</span>
+            </button>
+          </div>
+          <div class="py-1" role="group" aria-label="حذف القطع">
+            <button type="button" role="menuitem" data-bulk-action="delete" disabled class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-45 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-red-600">delete_forever</span>
+              <span>حذف المحدد نهائياً</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <button id="export-csv-btn" type="button" class="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors cursor-pointer whitespace-nowrap" title="تصدير القطع المحددة إلى ملف CSV" aria-label="تصدير القطع المحددة إلى ملف CSV">
         <span class="material-symbols-outlined text-[18px]">file_download</span>
-        <span class="sm:hidden">تصدير CSV</span>
+        <span class="sm:hidden">تصدير</span>
       </button>
     </div>
   </div>
@@ -383,11 +423,21 @@
 </table>
 </div>
 <!-- Table Pagination and Bulk Export -->
-<div class="p-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3 bg-surface-container-low text-xs text-on-surface-variant">
+<div class="p-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3 bg-surface-container-low text-xs text-on-surface-variant rounded-b-xl">
 <span>إجمالي <strong id="inventory-summary-count">0</strong> صنفًا</span>
 <span id="inventory-summary-units-wrap" class="hidden">إجمالي الكمية المتبقية: <strong id="inventory-summary-units">0</strong> وحدة</span>
 </div>
 </section>
+<dialog id="seller-bulk-confirmation" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="seller-bulk-confirmation-title">
+  <form method="dialog" class="space-y-4 p-5 sm:p-6">
+    <h3 id="seller-bulk-confirmation-title" class="text-lg font-bold">تأكيد حذف القطع</h3>
+    <p id="seller-bulk-confirmation-message" class="text-sm text-on-surface-variant leading-relaxed"></p>
+    <div class="flex justify-end gap-2">
+      <button id="seller-bulk-cancel" type="button" class="min-h-[44px] rounded-lg border border-outline-variant px-4 py-2 text-sm font-bold hover:bg-surface-container cursor-pointer">رجوع</button>
+      <button id="seller-bulk-confirm" type="submit" class="min-h-[44px] rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800 cursor-pointer">تأكيد الحذف</button>
+    </div>
+  </form>
+</dialog>
 </main>
 <!-- ======================================================== -->
 <!-- FOOTER (SHARED COMPONENT: Footer)                        -->
@@ -432,15 +482,18 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage } from '/supabase-client.js';
+  import { fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, updateListing, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage } from '/supabase-client.js';
   import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
   import { exportListingsToCsv } from '/csv-import.js';
   import { getOrderPage } from '/order-pagination.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
+  import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js';
 
   let allListings = [];
+  let selectedListingIds = new Set();
+  let isBulkActionRunning = false;
   let sellerOrders = [];
   let sellerOrdersLoaded = false;
   let ordersPage = 1;
@@ -886,6 +939,10 @@
     if (!tbody) return;
 
     const filtered = getFilteredListings();
+    const validIds = new Set(allListings.map(item => item.id));
+    for (const id of [...selectedListingIds]) {
+      if (!validIds.has(id)) selectedListingIds.delete(id);
+    }
 
     if (filtered.length === 0) {
       tbody.innerHTML = `
@@ -899,20 +956,22 @@
           </td>
         </tr>
       `;
+      syncSelectionUI(filtered);
       return;
     }
 
     tbody.innerHTML = filtered.map(item => {
       const isPending = (item.status || 'pending').toLowerCase() === 'pending';
+      const isSelected = selectedListingIds.has(item.id);
       const quantity = Math.max(0, Number(item.quantity ?? 1));
       const isAvailable = isItemAvailable(item);
       const defaultImg = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
       const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : '', defaultImg);
 
       return `
-        <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${escapeHtml(item.id)}">
+        <tr class="hover:bg-surface transition-colors duration-150 ${isSelected ? 'bg-primary/5' : (isPending ? 'bg-amber-50/40' : '')}" data-id="${escapeHtml(item.id)}">
           <td class="p-3.5 text-center">
-            <input type="checkbox" class="listing-checkbox rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer" data-id="${escapeHtml(item.id)}" title="تحديد القطعة للتصدير">
+            <input type="checkbox" class="listing-checkbox rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer" data-id="${escapeHtml(item.id)}" ${isSelected ? 'checked' : ''} aria-label="تحديد ${escapeHtml(item.partName || 'القطعة')}" title="تحديد القطعة للإجراءات الجماعية أو التصدير">
           </td>
           <td class="p-3.5">
             <div class="flex items-center gap-3">
@@ -969,17 +1028,21 @@
                   <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
                   قيد المراجعة
                 </span>
-                ${isCurrentUserAdmin ? `
                 <button data-action="approve" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm transition-transform active:scale-95 cursor-pointer" title="اعتماد ونشر في سوق الزبائن">
                   <span class="material-symbols-outlined text-[14px]">task_alt</span>
                   اعتماد
                 </button>
-                ` : ''}
               </div>
             ` : `
-              <div class="flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full w-fit">
-                <span class="material-symbols-outlined text-[16px]">verified</span>
-                معتمد للبيع بالسوق
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full w-fit">
+                  <span class="material-symbols-outlined text-[16px]">verified</span>
+                  معتمد للبيع بالسوق
+                </span>
+                <button data-action="unconfirm" data-id="${escapeHtml(item.id)}" class="px-2 py-1 bg-surface-container hover:bg-amber-50 text-on-surface-variant hover:text-amber-900 border border-outline-variant rounded text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer" title="إلغاء الاعتماد وإرجاع القطعة للمراجعة">
+                  <span class="material-symbols-outlined text-[14px]">unpublished</span>
+                  إلغاء الاعتماد
+                </button>
               </div>
             `}
           </td>
@@ -1005,7 +1068,218 @@
         </tr>
       `;
     }).join('');
+    syncSelectionUI(filtered);
   }
+
+  function closeBulkActionsMenu() {
+    const menu = document.getElementById('bulk-actions-menu');
+    const btn = document.getElementById('bulk-actions-btn');
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function syncSelectionUI(filteredListings = getFilteredListings()) {
+    const visibleIds = filteredListings.map(item => item.id);
+    const state = getSelectionState(visibleIds, selectedListingIds);
+    const selectAllBox = document.getElementById('select-all-listings');
+    if (selectAllBox) {
+      selectAllBox.checked = state.allVisibleSelected;
+      selectAllBox.indeterminate = state.someVisibleSelected;
+    }
+
+    const bulkBtn = document.getElementById('bulk-actions-btn');
+    const badge = document.getElementById('bulk-selected-count');
+    const menuLabel = document.getElementById('bulk-menu-selection-label');
+    const toggleSelectAllBtn = document.getElementById('bulk-menu-toggle-select-all');
+    const hasSelection = state.totalSelectedCount > 0;
+
+    if (badge) {
+      badge.textContent = String(state.totalSelectedCount);
+      badge.classList.toggle('hidden', !hasSelection);
+    }
+    if (bulkBtn) {
+      bulkBtn.classList.toggle('bg-primary', hasSelection);
+      bulkBtn.classList.toggle('text-white', hasSelection);
+      bulkBtn.classList.toggle('border-primary', hasSelection);
+      bulkBtn.classList.toggle('hover:bg-surface-dark', hasSelection);
+      bulkBtn.classList.toggle('bg-surface-container', !hasSelection);
+      bulkBtn.classList.toggle('text-on-surface', !hasSelection);
+      bulkBtn.classList.toggle('border-outline-variant', !hasSelection);
+      bulkBtn.classList.toggle('hover:bg-surface-container-high', !hasSelection);
+    }
+    if (menuLabel) {
+      menuLabel.textContent = hasSelection
+        ? `تم تحديد ${state.totalSelectedCount} قطعة`
+        : 'لم يتم تحديد أي قطعة';
+    }
+    if (toggleSelectAllBtn) {
+      toggleSelectAllBtn.classList.toggle('hidden', state.totalVisibleCount === 0);
+      toggleSelectAllBtn.textContent = state.allVisibleSelected
+        ? 'إلغاء التحديد'
+        : `تحديد الكل (${state.totalVisibleCount})`;
+    }
+
+    document.querySelectorAll('#bulk-actions-menu [data-bulk-action]').forEach(actionBtn => {
+      actionBtn.disabled = !hasSelection || isBulkActionRunning;
+    });
+  }
+
+  const bulkConfirmDialog = document.getElementById('seller-bulk-confirmation');
+  const bulkConfirmForm = bulkConfirmDialog?.querySelector('form');
+  const bulkConfirmTitle = document.getElementById('seller-bulk-confirmation-title');
+  const bulkConfirmMessage = document.getElementById('seller-bulk-confirmation-message');
+  const bulkConfirmSubmitBtn = document.getElementById('seller-bulk-confirm');
+  const bulkConfirmCancelBtn = document.getElementById('seller-bulk-cancel');
+  let pendingDeleteIds = null;
+
+  function openDeleteConfirmationModal(ids = []) {
+    if (!ids.length || !bulkConfirmDialog) return;
+    pendingDeleteIds = [...ids];
+    const count = ids.length;
+    if (bulkConfirmTitle) {
+      bulkConfirmTitle.textContent = count === 1 ? 'تأكيد حذف القطعة' : `تأكيد حذف ${count} قطعة`;
+    }
+    if (bulkConfirmMessage) {
+      bulkConfirmMessage.textContent = count === 1
+        ? 'هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟ لا يمكن التراجع عن هذا الإجراء.'
+        : `هل أنت متأكد من حذف ${count} قطعة محددة نهائياً من مخزنك؟ لا يمكن التراجع عن هذا الإجراء.`;
+    }
+    if (bulkConfirmSubmitBtn) {
+      bulkConfirmSubmitBtn.disabled = false;
+      bulkConfirmSubmitBtn.textContent = count === 1 ? 'نعم، احذف القطعة' : `نعم، احذف (${count})`;
+    }
+    bulkConfirmDialog.showModal();
+  }
+
+  async function executeBulkAction(action) {
+    if (isBulkActionRunning) return;
+    const plan = planBulkListingAction({
+      action,
+      listings: allListings,
+      selectedIds: selectedListingIds,
+      trackInventory: sellerTrackInventory
+    });
+
+    if (plan.selectedCount === 0) {
+      showToast('حدد قطعة واحدة على الأقل أولاً لتنفيذ الإجراء الجماعي.', 'error');
+      return;
+    }
+
+    closeBulkActionsMenu();
+
+    if (action === BULK_ACTIONS.DELETE) {
+      openDeleteConfirmationModal(plan.targetIds);
+      return;
+    }
+
+    if (action === BULK_ACTIONS.MAKE_AVAILABLE && plan.batches.length === 0) {
+      showToast('القطع المحددة كميتها صفر بالمخزون. أضف كمية أولاً قبل تفعيل التوفر.', 'error');
+      return;
+    }
+
+    const bulkBtn = document.getElementById('bulk-actions-btn');
+    isBulkActionRunning = true;
+    if (bulkBtn) bulkBtn.disabled = true;
+    syncSelectionUI();
+
+    try {
+      for (const batch of plan.batches) {
+        await bulkUpdateListings(batch.ids, batch.updates);
+      }
+      allListings = applyBulkActionLocally(allListings, plan);
+      selectedListingIds.clear();
+      updateKPIs();
+      renderTable();
+
+      if (action === BULK_ACTIONS.CONFIRM) {
+        showToast(`تم اعتماد ونشر ${plan.selectedCount} قطعة بنجاح.`);
+      } else if (action === BULK_ACTIONS.UNCONFIRM) {
+        showToast(`تم إلغاء اعتماد ${plan.selectedCount} قطعة وإرجاعها للمراجعة.`);
+      } else if (action === BULK_ACTIONS.MAKE_AVAILABLE) {
+        const updatedCount = plan.targetIds.length;
+        const skippedCount = plan.skippedIds.length;
+        showToast(
+          skippedCount > 0
+            ? `تم إتاحة ${updatedCount} قطعة للبيع، وتخطي ${skippedCount} قطعة لعدم توفر كمية بالمخزون.`
+            : `تم إتاحة ${updatedCount} قطعة للبيع في السوق بنجاح.`
+        );
+      } else if (action === BULK_ACTIONS.MAKE_UNAVAILABLE) {
+        showToast(`تم تغيير حالة ${plan.selectedCount} قطعة إلى غير متوفر / محجوز.`);
+      }
+    } catch (err) {
+      console.error('Bulk inventory action failed:', err);
+      showToast('تعذر تنفيذ الإجراء الجماعي: ' + (err.message || ''), 'error');
+      renderTable();
+    } finally {
+      isBulkActionRunning = false;
+      if (bulkBtn) bulkBtn.disabled = false;
+      syncSelectionUI();
+    }
+  }
+
+  bulkConfirmCancelBtn?.addEventListener('click', () => {
+    pendingDeleteIds = null;
+    bulkConfirmDialog?.close();
+  });
+  bulkConfirmDialog?.addEventListener('click', event => {
+    if (event.target === bulkConfirmDialog) {
+      pendingDeleteIds = null;
+      bulkConfirmDialog.close();
+    }
+  });
+  bulkConfirmForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!pendingDeleteIds || pendingDeleteIds.length === 0 || isBulkActionRunning) return;
+    const idsToDelete = [...pendingDeleteIds];
+    isBulkActionRunning = true;
+    if (bulkConfirmSubmitBtn) {
+      bulkConfirmSubmitBtn.disabled = true;
+      bulkConfirmSubmitBtn.textContent = 'جارٍ الحذف...';
+    }
+    try {
+      const result = idsToDelete.length === 1
+        ? (await deleteListing(idsToDelete[0]), { deletedIds: idsToDelete, deletedCount: 1, failedIds: [], hasOrderLinkedFailures: false })
+        : await bulkDeleteListings(idsToDelete);
+
+      const deletedSet = new Set(result.deletedIds);
+      allListings = allListings.filter(item => !deletedSet.has(item.id));
+      for (const id of deletedSet) selectedListingIds.delete(id);
+      pendingDeleteIds = null;
+      bulkConfirmDialog?.close();
+      updateKPIs();
+      renderTable();
+
+      if (result.failedIds.length > 0 && result.hasOrderLinkedFailures) {
+        showToast(
+          result.deletedCount > 0
+            ? `تم حذف ${result.deletedCount} قطعة، وتعذر حذف ${result.failedIds.length} قطعة لارتباطها بطلبات شراء قائمة.`
+            : 'تعذر حذف القطع المحددة لارتباطها بطلبات شراء قائمة. يمكنك جعلها غير متوفرة بدلاً من الحذف.',
+          result.deletedCount > 0 ? 'success' : 'error'
+        );
+      } else {
+        showToast(
+          result.deletedCount === 1
+            ? 'تم حذف القطعة من المخزن بنجاح.'
+            : `تم حذف ${result.deletedCount} قطعة من المخزن بنجاح.`
+        );
+      }
+    } catch (err) {
+      console.error('Delete listings failed:', err);
+      const isOrderLinked = err?.code === '23503';
+      showToast(
+        isOrderLinked
+          ? 'لا يمكن حذف هذه القطعة لارتباطها بطلب شراء قائم. يمكنك جعلها غير متوفرة بدلاً من الحذف.'
+          : 'فشل حذف القطع: ' + (err.message || ''),
+        'error'
+      );
+      bulkConfirmDialog?.close();
+    } finally {
+      isBulkActionRunning = false;
+      pendingDeleteIds = null;
+      if (bulkConfirmSubmitBtn) bulkConfirmSubmitBtn.disabled = false;
+      syncSelectionUI();
+    }
+  });
 
   // Event Delegation on Table
   const tbody = document.getElementById('inventory-table-body');
@@ -1017,12 +1291,8 @@
       const id = btn.dataset.id;
       if (!id) return;
 
-      // 1. Approve Pending Listing (Admin-only)
+      // 1. Confirm Pending Listing (Seller or Admin)
       if (action === 'approve') {
-        if (!isCurrentUserAdmin) {
-          showToast('اعتماد الإعلانات متاح للمسؤول الرئيسي فقط.', 'error');
-          return;
-        }
         btn.disabled = true;
         btn.innerHTML = `<span class="material-symbols-outlined text-[14px] animate-spin">refresh</span> جاري النشر...`;
         try {
@@ -1039,6 +1309,26 @@
         } catch (err) {
           console.error(err);
           showToast('حدث خطأ أثناء الاعتماد: ' + err.message, 'error');
+          renderTable();
+        }
+      }
+
+      // 1b. Unconfirm Approved Listing (return to pending)
+      if (action === 'unconfirm') {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="material-symbols-outlined text-[14px] animate-spin">refresh</span> جارٍ التحديث...`;
+        try {
+          const item = allListings.find(i => i.id === id);
+          await updateListing(id, { status: 'pending' });
+          if (item) {
+            item.status = 'pending';
+          }
+          updateKPIs();
+          renderTable();
+          showToast('تم إلغاء اعتماد القطعة وإرجاعها لقائمة المراجعة.');
+        } catch (err) {
+          console.error(err);
+          showToast('حدث خطأ أثناء إلغاء الاعتماد: ' + err.message, 'error');
           renderTable();
         }
       }
@@ -1138,21 +1428,9 @@
         }
       }
 
-      // 3. Delete Listing
+      // 3. Delete Listing (via accessible in-app confirmation modal)
       if (action === 'delete') {
-        if (!confirm(window.sellerTranslate?.('هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟') || 'هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟')) return;
-        btn.disabled = true;
-        try {
-          await deleteListing(id);
-          allListings = allListings.filter(i => i.id !== id);
-          updateKPIs();
-          renderTable();
-          showToast('تم حذف القطعة من المخزن بنجاح.');
-        } catch (err) {
-          console.error(err);
-          showToast('فشل حذف القطعة: ' + err.message, 'error');
-          btn.disabled = false;
-        }
+        openDeleteConfirmationModal([id]);
       }
     });
 
@@ -1161,9 +1439,55 @@
     if (selectAllBox) {
       selectAllBox.addEventListener('change', (e) => {
         const checked = e.target.checked;
+        const filtered = getFilteredListings();
+        filtered.forEach(item => {
+          if (checked) selectedListingIds.add(item.id);
+          else selectedListingIds.delete(item.id);
+        });
         document.querySelectorAll('.listing-checkbox').forEach(cb => {
           cb.checked = checked;
+          const row = cb.closest('tr');
+          if (row) row.classList.toggle('bg-primary/5', checked);
         });
+        syncSelectionUI(filtered);
+      });
+    }
+
+    // Centralized Bulk Actions Dropdown Wiring
+    const bulkActionsBtn = document.getElementById('bulk-actions-btn');
+    const bulkActionsMenu = document.getElementById('bulk-actions-menu');
+    const bulkToggleSelectAllBtn = document.getElementById('bulk-menu-toggle-select-all');
+    if (bulkActionsBtn && bulkActionsMenu) {
+      bulkActionsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpening = bulkActionsMenu.classList.contains('hidden');
+        bulkActionsMenu.classList.toggle('hidden', !isOpening);
+        bulkActionsBtn.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
+        if (isOpening) syncSelectionUI();
+      });
+
+      bulkActionsMenu.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('button[data-bulk-action]');
+        if (!actionBtn || actionBtn.disabled) return;
+        executeBulkAction(actionBtn.dataset.bulkAction);
+      });
+    }
+    if (bulkToggleSelectAllBtn) {
+      bulkToggleSelectAllBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const filtered = getFilteredListings();
+        const state = getSelectionState(filtered.map(i => i.id), selectedListingIds);
+        const shouldSelectAll = !state.allVisibleSelected;
+        filtered.forEach(item => {
+          if (shouldSelectAll) selectedListingIds.add(item.id);
+          else selectedListingIds.delete(item.id);
+        });
+        document.querySelectorAll('.listing-checkbox').forEach(cb => {
+          cb.checked = shouldSelectAll;
+          const row = cb.closest('tr');
+          if (row) row.classList.toggle('bg-primary/5', shouldSelectAll);
+        });
+        syncSelectionUI(filtered);
       });
     }
 
@@ -1171,11 +1495,9 @@
     const exportBtn = document.getElementById('export-csv-btn');
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
-        const markedCheckboxes = document.querySelectorAll('.listing-checkbox:checked');
         let selectedListings = [];
-        if (markedCheckboxes.length > 0) {
-          const markedIds = new Set(Array.from(markedCheckboxes).map(cb => cb.dataset.id));
-          selectedListings = allListings.filter(item => markedIds.has(item.id));
+        if (selectedListingIds.size > 0) {
+          selectedListings = allListings.filter(item => selectedListingIds.has(item.id));
         } else {
           // If no products are marked, export all filtered listings
           selectedListings = getFilteredListings();
@@ -1200,8 +1522,21 @@
       });
     }
 
-    // Handle Availability Select Change
+    // Handle Row Checkbox & Availability Select Changes
     tbody.addEventListener('change', async (e) => {
+      const checkbox = e.target.closest('input.listing-checkbox');
+      if (checkbox) {
+        const id = checkbox.dataset.id;
+        if (id) {
+          if (checkbox.checked) selectedListingIds.add(id);
+          else selectedListingIds.delete(id);
+          const row = checkbox.closest('tr');
+          if (row) row.classList.toggle('bg-primary/5', checkbox.checked);
+          syncSelectionUI();
+        }
+        return;
+      }
+
       const select = e.target.closest('select[data-action="toggle-availability"]');
       if (!select) return;
       const id = select.dataset.id;
@@ -1444,8 +1779,11 @@
     });
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && mobileNavToggle?.getAttribute('aria-expanded') === 'true') {
-      closeMobileNav();
+    if (event.key === 'Escape') {
+      if (mobileNavToggle?.getAttribute('aria-expanded') === 'true') {
+        closeMobileNav();
+      }
+      closeBulkActionsMenu();
     }
   });
   window.matchMedia('(min-width: 1024px)').addEventListener('change', event => {
@@ -1458,6 +1796,10 @@
     const dropdownMenu = document.getElementById('add-part-dropdown-menu');
     if (dropdownBtn && dropdownMenu && !dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
       dropdownMenu.classList.add('hidden');
+    }
+    const bulkContainer = document.getElementById('bulk-actions-dropdown-container');
+    if (bulkContainer && !bulkContainer.contains(e.target)) {
+      closeBulkActionsMenu();
     }
   });
 </script>
