@@ -6,6 +6,14 @@ import { getOrderPage } from '../order-pagination.js';
 import { formatOrderDate } from '../order-date.js';
 import { getOrderNumber } from '../order-number.js';
 import { escapeHtml } from '../html-utils.js';
+import {
+  generateProductUuid,
+  isInventoryTrackingEnabled,
+  isListingAvailable,
+  getAvailableListingQuantity,
+  buildListingDocument,
+  mapListingRowToClient
+} from '../supabase-client.js';
 
 const html = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
 const identityFunction = html.match(/  async function loadSellerIdentity\(seller\) \{[\s\S]*?\n  \}/)?.[0];
@@ -65,20 +73,12 @@ test('profile errors are logged and surfaced without inventing a store name', as
   assert.equal(errors.length, 1);
 });
 
-test('generateProductUuid creates unique valid document IDs', async () => {
-  const clientJs = await readFile(new URL('../firebase-client.js', import.meta.url), 'utf8');
-  const fnMatch = clientJs.match(/export function generateProductUuid\(\) \{[\s\S]*?\n\}/)?.[0];
-  assert.ok(fnMatch, 'generateProductUuid function exists in firebase-client.js');
-
-  const generateProductUuid = runInNewContext(`(${fnMatch.replace('export function', 'function')})`, {
-    crypto: globalThis.crypto
-  });
-
+test('generateProductUuid creates unique valid PostgreSQL UUIDs', () => {
   const id1 = generateProductUuid();
   const id2 = generateProductUuid();
   assert.notEqual(id1, id2);
-  assert.match(id1, /^[a-zA-Z0-9_\-]+$/);
-  assert.ok(id1.length <= 128);
+  assert.match(id1, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.match(id2, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 });
 
 test('renderOrders renders responsive mobile cards and desktop table with full details and action buttons', () => {
@@ -166,65 +166,38 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
 });
 
 test('per-seller inventory tracking can be disabled (default) or enabled per seller', async () => {
-  const clientJs = await readFile(new URL('../firebase-client.js', import.meta.url), 'utf8');
-  const isTrackMatch = clientJs.match(/export function isInventoryTrackingEnabled\(entity\) \{[\s\S]*?\n\}/)?.[0];
-  const isAvailMatch = clientJs.match(/export function isListingAvailable\(listing\) \{[\s\S]*?\n\}/)?.[0];
-  const getQtyMatch = clientJs.match(/export function getAvailableListingQuantity\(listing\) \{[\s\S]*?\n\}/)?.[0];
-  const buildDocMatch = clientJs.match(/function buildListingDocument\([\s\S]*?\n\}/)?.[0];
+  const sellerUuid = generateProductUuid();
 
-  assert.ok(isTrackMatch && isAvailMatch && getQtyMatch && buildDocMatch, 'inventory helper functions exist');
-
-  const ctx = {};
-  runInNewContext(
-    [
-      isTrackMatch.replace('export function', 'function'),
-      isAvailMatch.replace('export function', 'function'),
-      getQtyMatch.replace('export function', 'function'),
-      buildDocMatch,
-      'this.isInventoryTrackingEnabled = isInventoryTrackingEnabled;',
-      'this.isListingAvailable = isListingAvailable;',
-      'this.getAvailableListingQuantity = getAvailableListingQuantity;',
-      'this.buildListingDocument = buildListingDocument;'
-    ].join('\n'),
-    ctx
+  // Seller with inventory disabled (default): product is available until manually marked isAvailable: false, even if quantity is 0
+  const untrackBuilt = buildListingDocument(
+    { partName: 'فتيس', price: 5000, quantity: 0, reservedQuantity: 0, isAvailable: true, trackInventory: false },
+    sellerUuid
   );
-
-  // Seller with inventory disabled (default): product is available until manually marked isAvailable: false, even if quantity is 0 or reserved
-  const untrackItem = ctx.buildListingDocument(
-    { partName: 'فتيس', price: 5000, quantity: 0, reservedQuantity: 0, isAvailable: true },
-    'seller-no-inv',
-    null,
-    'item-1',
-    '2026-11-08T10:00:00.000Z',
-    false
-  );
+  const untrackItem = mapListingRowToClient(untrackBuilt.row);
   assert.equal(untrackItem.trackInventory, false);
-  assert.equal(ctx.isInventoryTrackingEnabled(untrackItem), false);
-  assert.equal(ctx.isListingAvailable(untrackItem), true);
-  assert.ok(ctx.getAvailableListingQuantity(untrackItem) > 0);
+  assert.equal(isInventoryTrackingEnabled(untrackItem), false);
+  assert.equal(isListingAvailable(untrackItem), true);
+  assert.ok(getAvailableListingQuantity(untrackItem) > 0);
 
   // When manually marked unavailable, it becomes unavailable
   const manuallyUnavailable = { ...untrackItem, isAvailable: false };
-  assert.equal(ctx.isListingAvailable(manuallyUnavailable), false);
-  assert.equal(ctx.getAvailableListingQuantity(manuallyUnavailable), 0);
+  assert.equal(isListingAvailable(manuallyUnavailable), false);
+  assert.equal(getAvailableListingQuantity(manuallyUnavailable), 0);
 
   // Seller with inventory enabled: availability depends on quantity - reservedQuantity > 0
-  const trackedItem = ctx.buildListingDocument(
-    { partName: 'كمبروسر', price: 3000, quantity: 2, reservedQuantity: 2, isAvailable: true },
-    'seller-with-inv',
-    null,
-    'item-2',
-    '2026-11-08T10:00:00.000Z',
-    true
+  const trackedBuilt = buildListingDocument(
+    { partName: 'كمبروسر', price: 3000, quantity: 2, reservedQuantity: 2, isAvailable: true, trackInventory: true },
+    sellerUuid
   );
+  const trackedItem = mapListingRowToClient(trackedBuilt.row);
   assert.equal(trackedItem.trackInventory, true);
-  assert.equal(ctx.isInventoryTrackingEnabled(trackedItem), true);
-  assert.equal(ctx.isListingAvailable(trackedItem), false);
-  assert.equal(ctx.getAvailableListingQuantity(trackedItem), 0);
+  assert.equal(isInventoryTrackingEnabled(trackedItem), true);
+  assert.equal(isListingAvailable(trackedItem), false);
+  assert.equal(getAvailableListingQuantity(trackedItem), 0);
 
-  const trackedInStock = { ...trackedItem, reservedQuantity: 1 };
-  assert.equal(ctx.isListingAvailable(trackedInStock), true);
-  assert.equal(ctx.getAvailableListingQuantity(trackedInStock), 1);
+  const trackedInStock = { ...trackedItem, reservedQuantity: 1, isAvailable: true };
+  assert.equal(isListingAvailable(trackedInStock), true);
+  assert.equal(getAvailableListingQuantity(trackedInStock), 1);
 
   // Verify seller_account and seller_dashboard have the inventory tracking toggle controls
   const sellerAccountHtml = await readFile(new URL('../seller_account/code.html', import.meta.url), 'utf8');

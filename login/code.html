@@ -33,27 +33,26 @@
 <body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col font-body-md text-body-md selection:bg-secondary-fixed selection:text-on-secondary-fixed">
 <!-- Top App Bar (Tailored minimal authentic header for login portal) -->
 <header class="bg-surface-container-lowest sticky top-0 z-50 border-b border-outline-variant shadow-sm">
-<div class="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center h-16">
+<div class="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 flex justify-between items-center gap-2 h-16">
 <!-- Brand & Badge -->
-<div class="flex items-center gap-3">
-<a class="flex items-center gap-2 group" href="/">
-<div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-on-secondary-container bg-secondary-container shadow-sm group-hover:scale-95 transition-transform duration-100">
-<span class="material-symbols-outlined text-surface-container-lowest text-2xl" data-icon="car_repair">car_repair</span>
+<div class="flex min-w-0 items-center gap-2 sm:gap-3">
+<a class="flex shrink-0 items-center gap-1.5 sm:gap-2 min-h-[44px] group" href="/">
+<div class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-lg bg-primary-container flex items-center justify-center text-on-secondary-container bg-secondary-container shadow-sm group-hover:scale-95 transition-transform duration-100">
+<span class="material-symbols-outlined text-surface-container-lowest text-xl sm:text-2xl" data-icon="car_repair">car_repair</span>
 </div>
 <div class="flex flex-col">
-<span class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight leading-none"><span style="font-family: Cairo, sans-serif; font-size: 20px; letter-spacing: -0.5px;" class="">سوق الأصلي</span></span>
+<span class="font-extrabold text-on-surface tracking-tight leading-none whitespace-nowrap text-base sm:text-xl" style="font-family: Cairo, sans-serif; letter-spacing: -0.4px;">سوق الأصلي</span>
 
 </div>
 </a>
 
 </div>
 <!-- Action Navigation Links -->
-<div class="flex items-center gap-3">
-<a class="hidden md:flex items-center gap-1.5 text-on-surface-variant hover:text-secondary font-label-md text-label-md transition-colors duration-150 px-3 py-1.5 rounded-lg hover:bg-surface-container-low" href="tel:01029988770">
-</a>
-<a class="flex items-center gap-1.5 px-3.5 py-2 border border-outline-variant text-on-surface hover:bg-surface-container-low rounded-lg font-label-md text-label-md transition-all duration-150 active:scale-95" href="/listing_page">
+<div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
+<a class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 sm:px-3.5 py-2 border border-outline-variant text-on-surface hover:bg-surface-container-low rounded-lg font-label-md text-label-md transition-all duration-150 active:scale-95 whitespace-nowrap" href="/listing_page">
 <span class="material-symbols-outlined text-base" data-icon="storefront">storefront</span>
-<span class="">تصفح قطع الغيار كمشتري</span>
+<span class="hidden sm:inline">تصفح قطع الغيار كمشتري</span>
+<span class="sm:hidden">تصفح القطع</span>
 </a>
 </div>
 </div>
@@ -69,13 +68,13 @@
 <!-- Header Text -->
 <div class="mb-5">
 
-<h1 id="seller-auth-title" class="font-headline-lg text-headline-lg font-extrabold text-on-surface mb-2">تسجيل الدخول</h1>
+<h1 id="seller-auth-title" class="font-headline-lg text-headline-lg-mobile sm:text-headline-lg font-extrabold text-on-surface mb-2">تسجيل الدخول</h1>
 <p id="seller-auth-subtitle" class="font-body-md text-body-md text-on-surface-variant leading-relaxed">سجّل الدخول إلى لوحة التاجر لإدارة مخزونك وطلبات الشراء</p>
 </div>
 
 <div class="flex rounded-lg border border-outline-variant bg-surface-container-low p-1 mb-5">
-  <button id="seller-login-mode" type="button" class="flex-1 rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm" aria-pressed="true" onclick="setSellerAuthMode('login')">تسجيل الدخول</button>
-  <button id="seller-register-mode" type="button" class="flex-1 rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant" aria-pressed="false" onclick="setSellerAuthMode('register')">إنشاء حساب تاجر</button>
+  <button id="seller-login-mode" type="button" class="flex-1 min-h-[44px] rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm" aria-pressed="true" onclick="setSellerAuthMode('login')">تسجيل الدخول</button>
+  <button id="seller-register-mode" type="button" class="flex-1 min-h-[44px] rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant" aria-pressed="false" onclick="setSellerAuthMode('register')">إنشاء حساب تاجر</button>
 </div>
 
 <button id="google-signin-btn" type="button" class="w-full py-3 px-4 rounded-lg border border-outline-variant hover:bg-surface-container-low font-label-md text-label-md font-bold flex items-center justify-center gap-3 transition-colors mb-4 bg-surface-container-lowest cursor-pointer shadow-sm">
@@ -100,9 +99,9 @@
 <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
 <span class="material-symbols-outlined text-xl" data-icon="call">call</span>
 </div>
-<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-16 text-on-surface text-left font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" dir="ltr" id="identifier-input" type="tel" inputmode="tel" autocomplete="username" aria-describedby="seller-phone-help" maxlength="20" required>
-<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none border-r border-outline-variant pr-2 text-on-surface-variant font-label-md text-label-md">
-                    20+ 🇪🇬
+<input class="block w-full min-h-[48px] rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-20 text-on-surface text-left tabular-nums font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" dir="ltr" id="identifier-input" type="tel" inputmode="tel" autocomplete="username" aria-describedby="seller-phone-help" maxlength="20" required>
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center gap-1 pointer-events-none border-r border-outline-variant pr-2 text-on-surface-variant font-label-md text-label-md">
+                    <span dir="ltr">+20</span><span>🇪🇬</span>
                   </div>
 </div>
 <p id="seller-phone-help" class="mt-1 text-xs text-on-surface-variant">مثال: 01012345678</p>
@@ -113,8 +112,8 @@
 <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
 <span class="material-symbols-outlined text-xl" data-icon="lock">lock</span>
 </div>
-<input class="block w-full rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-11 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" type="password" autocomplete="current-password" aria-describedby="seller-password-help" required>
-<button class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-on-surface-variant hover:text-on-surface" type="button">
+<input class="block w-full min-h-[48px] rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-12 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" type="password" autocomplete="current-password" aria-describedby="seller-password-help" required>
+<button aria-label="إظهار أو إخفاء كلمة المرور" class="absolute inset-y-0 left-0 min-w-[44px] flex items-center justify-center text-on-surface-variant hover:text-on-surface" type="button">
 <span class="material-symbols-outlined text-lg" data-icon="visibility">visibility</span>
 </button>
 </div>
@@ -137,9 +136,9 @@
 </div>
 </div>
 <!-- Submit Button -->
-<button id="seller-auth-submit" class="w-full py-3.5 px-6 rounded-lg hover:bg-secondary text-on-secondary font-label-lg text-label-lg font-bold flex items-center justify-center gap-2 shadow-sm transition-all duration-150 active:scale-98 bg-primary" type="submit">
+<button id="seller-auth-submit" class="w-full min-h-[48px] py-3.5 px-6 rounded-lg hover:bg-secondary text-on-secondary font-label-lg text-label-lg font-bold flex items-center justify-center gap-2 shadow-sm transition-all duration-150 active:scale-98 bg-primary" type="submit">
 <span class="">تسجيل الدخول</span>
-<span class="material-symbols-outlined text-xl" data-icon="arrow_back">arrow_back</span>
+<span class="material-symbols-outlined text-xl ltr-mirror" data-icon="arrow_back">arrow_back</span>
 </button>
 </form>
 </div>
@@ -154,9 +153,9 @@
 <p class="font-body-sm text-body-sm text-on-surface-variant max-w-lg">
                   قدم طلب انضمام كتاجر.</p>
 </div>
-<a class="inline-flex items-center gap-1.5 px-5 py-2.5 hover:bg-surface-container border-1.5 border-on-surface rounded-lg font-label-md text-label-md font-bold whitespace-nowrap shadow-sm transition-all duration-150 active:scale-95 bg-primary text-on-primary" href="#merchant-login-form" onclick="setSellerAuthMode('register')">
+<a class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 py-2.5 hover:bg-surface-container border-1.5 border-on-surface rounded-lg font-label-md text-label-md font-bold whitespace-nowrap shadow-sm transition-all duration-150 active:scale-95 bg-primary text-on-primary" href="#merchant-login-form" onclick="setSellerAuthMode('register')">
 <span class="">طلب فتح حساب تاجر</span>
-<span class="material-symbols-outlined text-base" data-icon="launch">launch</span>
+<span class="material-symbols-outlined text-base rtl-mirror" data-icon="launch">launch</span>
 </a>
 </div>
 </div>
@@ -179,9 +178,9 @@
 <div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-lg">
 <div class="flex items-center justify-between text-secondary mb-1">
 <span class="material-symbols-outlined text-2xl" data-icon="store">store</span>
-<span class="font-label-sm text-label-sm text-on-tertiary-container font-bold">+18% نمو</span>
+<span class="font-label-sm text-label-sm text-on-tertiary-container font-bold"><span dir="ltr" class="inline-block tabular-nums">+18%</span> نمو</span>
 </div>
-<div class="font-headline-md text-headline-md font-extrabold text-on-surface">450+</div>
+<div dir="ltr" class="inline-block font-headline-md text-headline-md font-extrabold text-on-surface tabular-nums">450+</div>
 <div class="font-label-sm text-label-sm text-on-surface-variant">تاجر نشط في القاهرة والجيزة</div>
 </div>
 <div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-lg">
@@ -189,7 +188,7 @@
 <span class="material-symbols-outlined text-2xl" data-icon="price_change">price_change</span>
 <span class="font-label-sm text-label-sm text-secondary font-bold">يومياً</span>
 </div>
-<div class="font-headline-md text-headline-md font-extrabold text-on-surface">120+</div>
+<div dir="ltr" class="inline-block font-headline-md text-headline-md font-extrabold text-on-surface tabular-nums">120+</div>
 <div class="font-label-sm text-label-sm text-on-surface-variant">طلب تسعير فوري ومباشر لقطع نادرة</div>
 </div>
 </div>
@@ -288,11 +287,11 @@
       const authMsg = document.getElementById('seller-auth-message');
       if (authMsg) authMsg.classList.add('hidden');
       document.getElementById('seller-login-mode').className = registering
-        ? 'flex-1 rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant'
-        : 'flex-1 rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm';
+        ? 'flex-1 min-h-[44px] rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant'
+        : 'flex-1 min-h-[44px] rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm';
       document.getElementById('seller-register-mode').className = registering
-        ? 'flex-1 rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm'
-        : 'flex-1 rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant';
+        ? 'flex-1 min-h-[44px] rounded bg-white px-3 py-2.5 text-sm font-bold text-secondary shadow-sm'
+        : 'flex-1 min-h-[44px] rounded px-3 py-2.5 text-sm font-semibold text-on-surface-variant';
       document.getElementById('seller-login-mode').setAttribute('aria-pressed', String(!registering));
       document.getElementById('seller-register-mode').setAttribute('aria-pressed', String(registering));
       document.getElementById('seller-auth-mode').value = mode;
@@ -306,11 +305,22 @@
   </script>
 
 <script type="module">
-  import { auth, googleProvider, registerSellerAccount, signInSellerAccount, getSellerProfile, isSellerProfileComplete } from "/firebase-client.js";
-  import { signInWithPopup, signInWithRedirect, getRedirectResult, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import {
+    auth,
+    onAuthStateChanged,
+    isAuthenticatedSellerUser,
+    signInWithGoogle,
+    updateCurrentUserProfile,
+    registerSellerAccount,
+    signInSellerAccount,
+    getSellerProfile,
+    isSellerProfileComplete
+  } from "/supabase-client.js";
+  import { sanitizeSafeReturnTo } from "/html-utils.js";
 
   const authMessage = document.getElementById("seller-auth-message");
   const googleBtn = document.getElementById("google-signin-btn");
+  let handledOAuthSession = false;
 
   function showAuthMessage(message, isError = true) {
     if (!authMessage) return;
@@ -320,30 +330,29 @@
   }
 
   function formatAuthError(err) {
-    const code = err?.code || "";
-    if (code === "auth/unauthorized-domain") {
-      return `النطاق الحالي (${window.location.hostname}) غير معتمد في Firebase Authentication. يرجى إضافته من Firebase Console > Authentication > Settings > Authorized domains.`;
+    const msg = String(err?.message || "").toLowerCase();
+    if (msg.includes("provider is not enabled") || msg.includes("unsupported provider")) {
+      return "تسجيل الدخول عبر Google غير مفعّل في المشروع. يرجى تفعيله من Supabase Dashboard > Authentication > Providers > Google.";
     }
-    if (code === "auth/operation-not-allowed") {
-      return "تسجيل الدخول عبر Google غير مفعّل في المشروع. يرجى تفعيله من Firebase Console > Authentication > Sign-in method > Google.";
+    if (msg.includes("redirect") && msg.includes("not allowed")) {
+      return `النطاق الحالي (${window.location.origin}) غير مضاف في Redirect URLs. يرجى إضافته من Supabase Dashboard > Authentication > URL Configuration.`;
     }
-    if (code === "auth/popup-blocked") {
-      return "تم حظر النافذة المنبثقة من قِبل المتصفح. يرجى السماح بالنوافذ المنبثقة لـ Google أو استخدام إعادة التوجيه.";
+    if (msg.includes("rate limit") || err?.status === 429) {
+      return "تم تنفيذ محاولات دخول كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.";
     }
-    if (code === "auth/popup-closed-by-user") {
-      return "تم إغلاق نافذة الدخول قبل اكتمال العملية.";
-    }
-    if (code === "auth/network-request-failed") {
-      return "تعذر الاتصال بـ Firebase. تحقق من اتصال الإنترنت ثم أعد المحاولة.";
+    if (msg.includes("fetch") || msg.includes("network")) {
+      return "تعذر الاتصال بـ Supabase. تحقق من اتصال الإنترنت ثم أعد المحاولة.";
     }
     return err?.message || String(err);
   }
 
   async function sellerLandingPage(uid) {
     // New sellers land on the store details page to complete phone and address.
+    const requestedReturnTo = new URLSearchParams(window.location.search).get("returnTo");
+    const safeDestination = sanitizeSafeReturnTo(requestedReturnTo, "/seller_dashboard");
     try {
       const profile = await getSellerProfile(uid);
-      return isSellerProfileComplete(profile) ? "/seller_dashboard" : "/seller_account";
+      return isSellerProfileComplete(profile) ? safeDestination : "/seller_account";
     } catch (err) {
       console.warn("Could not check seller profile:", err);
       return "/seller_account";
@@ -351,13 +360,15 @@
   }
 
   async function handleGoogleAuthSuccess(user) {
+    if (handledOAuthSession) return;
+    handledOAuthSession = true;
     const isRegister = document.getElementById("seller-auth-mode")?.value === "register";
     const customSellerName = document.getElementById("seller-name-input")?.value?.trim();
     const displayName = customSellerName || user.displayName || "تاجر معتمد";
 
     if (customSellerName && user.displayName !== customSellerName) {
       try {
-        await updateProfile(user, { displayName: customSellerName });
+        await updateCurrentUserProfile({ displayName: customSellerName });
       } catch (e) {
         console.warn("Could not update display name on user profile:", e);
       }
@@ -375,16 +386,19 @@
     }
   }
 
-  // Handle Google redirect sign-in results (mobile browsers or fallback)
-  try {
-    const redirectResult = await getRedirectResult(auth);
-    if (redirectResult && redirectResult.user) {
-      await handleGoogleAuthSuccess(redirectResult.user);
-    }
-  } catch (err) {
-    console.error("Google redirect auth failed:", err);
-    showAuthMessage("تعذر إكمال الدخول عبر Google: " + formatAuthError(err));
+  // Handle OAuth callback errors in URL hash/query if returned from Google OAuth
+  const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+  const oauthErrorDesc = urlParams.get("error_description") || hashParams.get("error_description");
+  if (oauthErrorDesc) {
+    showAuthMessage("تعذر إكمال الدخول عبر Google: " + oauthErrorDesc);
   }
+
+  // Redirect already-authenticated sellers (including after Google OAuth redirect return)
+  onAuthStateChanged(auth, async (user) => {
+    if (isAuthenticatedSellerUser(user)) {
+      await handleGoogleAuthSuccess(user);
+    }
+  });
 
   if (googleBtn) {
     const originalGoogleButton = googleBtn.innerHTML;
@@ -393,24 +407,15 @@
       googleBtn.disabled = true;
       googleBtn.innerHTML = `<span class="material-symbols-outlined animate-spin text-lg">refresh</span> جاري التحقق من الحساب...`;
       try {
-        const result = await signInWithPopup(auth, googleProvider);
-        await handleGoogleAuthSuccess(result.user);
+        const mode = document.getElementById("seller-auth-mode")?.value || "login";
+        const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+        const callbackUrl = new URL("/login", window.location.origin);
+        if (mode === "register") callbackUrl.searchParams.set("mode", "register");
+        if (returnTo) callbackUrl.searchParams.set("returnTo", returnTo);
+        await signInWithGoogle({ redirectTo: callbackUrl.toString() });
       } catch (err) {
         console.error("Google sign-in failed:", err);
-        if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
-          showAuthMessage("تم حظر النافذة المنبثقة من قِبل المتصفح. جارٍ التحويل عبر صفحة الدخول...", false);
-          try {
-            await signInWithRedirect(auth, googleProvider);
-            return;
-          } catch (redirectErr) {
-            console.error("Google redirect failed:", redirectErr);
-            showAuthMessage("تعذر تسجيل الدخول عبر Google: " + formatAuthError(redirectErr));
-          }
-        } else if (err.code === "auth/popup-closed-by-user") {
-          showAuthMessage("تم إلغاء عملية الدخول عبر Google.");
-        } else {
-          showAuthMessage("تعذر الدخول أو التسجيل عبر Google: " + formatAuthError(err));
-        }
+        showAuthMessage("تعذر الدخول أو التسجيل عبر Google: " + formatAuthError(err));
         googleBtn.disabled = false;
         googleBtn.innerHTML = originalGoogleButton;
       }

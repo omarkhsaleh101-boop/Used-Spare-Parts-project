@@ -5,7 +5,7 @@
 <!-- Google Fonts: Cairo & Tajawal -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
 <!-- Tailwind CSS v3 -->
@@ -20,6 +20,15 @@
       display: inline-block;
       vertical-align: middle;
     }
+    .ltr-isolate {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+    }
+    #mobile-search-input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
     input[type=range]::-webkit-slider-thumb {
       background: #a73a00;
       height: 16px;
@@ -33,14 +42,14 @@
 <body class="bg-background text-on-surface antialiased font-sans min-h-screen flex flex-col selection:bg-secondary-fixed selection:text-on-secondary-fixed">
 <!-- TOP NAVIGATION BAR -->
 <header class="bg-surface border-b border-outline-variant sticky top-0 z-50 shadow-sm">
-<div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+<div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
 <!-- Brand & Primary Nav -->
-<div class="flex items-center gap-6">
-<a class="flex items-center gap-2.5 font-heading text-xl font-extrabold text-primary" href="/">
-<span class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-sm">
-<span class="material-symbols-outlined text-2xl" style="font-variation-settings: &quot;FILL&quot; 1;">car_repair</span>
+<div class="flex min-w-0 items-center gap-2 sm:gap-6">
+<a class="flex shrink-0 items-center gap-1.5 sm:gap-2.5 min-h-[44px] font-heading text-base sm:text-xl font-extrabold text-primary" href="/">
+<span class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-primary text-white flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-xl sm:text-2xl" style="font-variation-settings: &quot;FILL&quot; 1;">car_repair</span>
 </span>
-<span class="tracking-tight text-xl">سوق الأصلي</span>
+<span class="tracking-tight text-base sm:text-xl whitespace-nowrap">سوق الأصلي</span>
 </a>
 <nav class="hidden lg:flex items-center gap-6 font-heading text-sm font-semibold text-on-surface-variant">
 <a class="hover:text-primary transition-colors py-1" href="/">الرئيسية</a>
@@ -51,29 +60,30 @@
 <div class="hidden md:flex flex-1 max-w-md mx-4">
 <form id="header-search-form" class="relative w-full flex items-center" onsubmit="event.preventDefault();">
 <span class="absolute right-3 text-outline material-symbols-outlined text-lg">search</span>
-<input id="header-search-input" class="w-full bg-surface-container-low text-on-surface text-xs pr-9 pl-16 py-2 rounded-lg border border-outline-variant focus:outline-none focus:border-secondary transition-colors" type="text" placeholder="ابحث برقم القطعة، الموديل أو اسم القطعة...">
-<button id="header-search-btn" type="submit" class="absolute left-1 px-2.5 py-1 bg-primary text-white text-xs font-semibold rounded hover:bg-surface-dark transition-colors cursor-pointer">
+<input id="header-search-input" class="w-full min-h-[44px] bg-surface-container-low text-on-surface text-xs pr-9 pl-16 py-2 rounded-lg border border-outline-variant focus:outline-none focus:border-secondary transition-colors" type="text" placeholder="ابحث برقم القطعة، الموديل أو اسم القطعة...">
+<button id="header-search-btn" type="submit" class="absolute left-1 min-h-[36px] px-3 py-1 bg-primary text-white text-xs font-semibold rounded hover:bg-surface-dark transition-colors cursor-pointer">
   بحث
 </button>
 </form>
 </div>
 <!-- Action Buttons -->
-<div class="flex items-center gap-2.5">
-<button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors" title="التنبيهات">
+<div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+<button type="button" aria-label="التنبيهات" class="hidden sm:inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors" title="التنبيهات">
 <span class="material-symbols-outlined text-xl">notifications</span>
 </button>
-<a data-account-access-link class="inline-flex items-center gap-1.5 text-on-surface text-xs font-bold px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/account_access">
-<span class="material-symbols-outlined text-base">login</span>
-<span>تسجيل الدخول</span>
+<a data-account-access-link class="inline-flex items-center gap-1 sm:gap-1.5 min-h-[44px] text-on-surface text-xs font-bold px-2.5 sm:px-3 py-2 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
+<span class="material-symbols-outlined text-base rtl-mirror">login</span>
+<span class="hidden sm:inline">تسجيل الدخول</span>
+<span class="sm:hidden">دخول</span>
 </a>
-<a data-buyer-profile-link class="hidden inline-flex items-center justify-center text-on-surface text-xs font-bold p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
+<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-on-surface text-xs font-bold p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
 <span class="material-symbols-outlined text-base">person</span>
 </a>
-<a data-seller-profile-link class="hidden inline-flex items-center justify-center text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
+<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
 <span class="material-symbols-outlined text-base">person</span>
 </a>
-<a data-seller-dashboard-link class="hidden items-center gap-1 text-on-surface text-xs font-bold px-3 py-2 rounded-lg hover:bg-surface-container-low" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span>لوحة التاجر</span></a>
-<button data-buyer-signout class="hidden items-center gap-1.5 text-on-surface text-xs font-bold px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-base">logout</span>تسجيل الخروج</button>
+<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[44px] text-on-surface text-xs font-bold px-2 sm:px-3 py-2 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a>
+<button data-buyer-signout class="hidden items-center gap-1.5 min-h-[44px] text-on-surface text-xs font-bold px-2 sm:px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined text-base rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
 </div>
 </div>
 </header>
@@ -89,6 +99,21 @@
 <span class="text-primary font-bold" aria-current="page">قطع الغيار</span>
 </nav>
 </div>
+<!-- Mobile Full-Width Search Bar (visible below 768px where desktop header search is hidden) -->
+<div class="md:hidden border-t border-outline-variant/60 bg-surface-container-lowest/80 px-4 py-3">
+<form id="mobile-search-form" dir="rtl" role="search" aria-label="البحث عن قطع الغيار" class="relative w-full flex items-center" onsubmit="event.preventDefault();">
+<span class="absolute right-3.5 text-outline material-symbols-outlined text-lg pointer-events-none" aria-hidden="true">search</span>
+<input id="mobile-search-input" name="q" type="search" inputmode="search" autocomplete="off" aria-label="ابحث برقم القطعة (OEM)، الموديل أو اسم القطعة" class="w-full min-h-[44px] bg-surface-container-low text-on-surface text-sm pr-10 pl-28 py-2 rounded-xl border border-outline-variant focus:outline-none focus:border-secondary focus:bg-surface-container-lowest transition-colors" placeholder="ابحث برقم القطعة (OEM)، الموديل أو اسم القطعة...">
+<div class="absolute left-1.5 flex items-center gap-1">
+<button id="mobile-search-clear-btn" type="button" aria-label="مسح البحث" title="مسح البحث" class="hidden inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-outline hover:text-primary hover:bg-surface-container transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+</button>
+<button id="mobile-search-submit-btn" type="submit" class="min-h-[36px] px-3.5 py-1 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors cursor-pointer">
+  بحث
+</button>
+</div>
+</form>
+</div>
 </section>
 <!-- MAIN VIEWPORT -->
 <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
@@ -96,24 +121,118 @@
 <!-- ================= SIDEBAR: CLEAN FILTERS (3 Cols) ================= -->
 <aside class="lg:col-span-3 space-y-4">
 <form data-parts-search action="/listing_page" method="GET" class="bg-surface p-4 rounded-xl border border-outline-variant space-y-3 shadow-sm">
-<div class="flex items-center justify-between"><h2 class="font-bold">تصفية النتائج</h2><a href="/listing_page" class="text-xs hover:underline">مسح الكل</a></div>
-<label class="block text-xs font-bold">ماركة السيارة<select name="make" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل الماركات</option></select></label>
-<label class="block text-xs font-bold">الموديل<select name="model" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل الموديلات</option></select></label>
-<label class="block text-xs font-bold">سنة الصنع<select name="year" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل السنوات</option></select></label>
-<label class="block text-xs font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full rounded-lg border border-outline-variant"><option value="">كل التصنيفات</option></select></label>
-<label class="block text-xs font-bold">نوع القطعة<select name="part" class="mt-1 w-full rounded-lg border border-outline-variant" disabled><option value="">كل الأنواع</option></select></label>
+<div class="flex items-center justify-between"><h2 class="font-bold">تصفية النتائج</h2><a href="/listing_page" class="inline-flex items-center min-h-[40px] px-2 text-xs font-bold hover:underline">مسح الكل</a></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+<label class="block text-xs font-bold">ماركة السيارة<select name="make" data-loading-select aria-busy="true" class="mt-1 w-full min-h-[44px] rounded-lg border border-outline-variant bg-surface-container-low animate-pulse" disabled><option value="">كل الماركات</option></select></label>
+<label class="block text-xs font-bold">الموديل<select name="model" class="mt-1 w-full min-h-[44px] rounded-lg border border-outline-variant" disabled><option value="">كل الموديلات</option></select></label>
+<label class="block text-xs font-bold">سنة الصنع<select name="year" class="mt-1 w-full min-h-[44px] rounded-lg border border-outline-variant" disabled><option value="">كل السنوات</option></select></label>
+<label class="block text-xs font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full min-h-[44px] rounded-lg border border-outline-variant"><option value="">كل التصنيفات</option></select></label>
+<label class="block text-xs font-bold sm:col-span-2 lg:col-span-1">نوع القطعة<select name="part" class="mt-1 w-full min-h-[44px] rounded-lg border border-outline-variant" disabled><option value="">كل الأنواع</option></select></label>
+</div>
 <input type="hidden" name="q" value="">
 <p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
-<button type="submit" class="w-full rounded-lg bg-primary px-4 py-2 text-white font-bold">عرض النتائج</button>
+<button type="submit" class="w-full min-h-[44px] rounded-lg bg-primary px-4 py-2.5 text-white font-bold">عرض النتائج</button>
 </form>
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (9 Cols) ================= -->
 <section class="lg:col-span-9 space-y-5">
 <!-- ================= PRODUCT CARDS ================= -->
-<div id="listings-container" class="space-y-4 min-h-[400px]">
-  <div class="p-12 text-center text-on-surface-variant flex flex-col items-center justify-center gap-3 bg-surface rounded-xl border border-outline-variant">
-    <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-    <span class="font-bold text-sm">جاري جلب القطع المعتمدة والمتاحة من قاعدة بيانات Firebase...</span>
+<div id="listings-container" class="space-y-4 min-h-[400px]" aria-busy="true">
+  <div data-skeleton="listings" role="status" aria-live="polite" class="space-y-4">
+    <span class="sr-only">جاري تحميل قطع الغيار المتاحة...</span>
+    <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 animate-pulse" aria-hidden="true">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <div class="md:col-span-4 rounded-lg bg-surface-container-high aspect-[4/3] w-full"></div>
+        <div class="md:col-span-5 space-y-3">
+          <div class="h-3 w-36 rounded bg-surface-container-high"></div>
+          <div class="h-5 w-4/5 rounded bg-surface-container-high"></div>
+          <div class="h-3.5 w-2/3 rounded bg-surface-container"></div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <div class="h-6 w-32 rounded bg-surface-container"></div>
+            <div class="h-6 w-28 rounded bg-surface-container"></div>
+          </div>
+          <div class="pt-3 border-t border-outline-variant/60 flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-full bg-surface-container-high shrink-0"></div>
+            <div class="space-y-1.5 flex-1">
+              <div class="h-3 w-32 rounded bg-surface-container-high"></div>
+              <div class="h-2.5 w-24 rounded bg-surface-container"></div>
+            </div>
+          </div>
+        </div>
+        <div class="md:col-span-3 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-r border-outline-variant/60 pt-3 md:pt-0 md:pr-4 gap-4">
+          <div class="w-full space-y-2">
+            <div class="h-7 w-28 md:mr-auto rounded bg-surface-container-high"></div>
+            <div class="h-3 w-24 md:mr-auto rounded bg-surface-container"></div>
+          </div>
+          <div class="w-full space-y-2">
+            <div class="h-9 w-full rounded-lg bg-surface-container-high"></div>
+            <div class="h-9 w-full rounded-lg bg-surface-container"></div>
+          </div>
+        </div>
+      </div>
+    </article>
+    <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 animate-pulse" aria-hidden="true">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <div class="md:col-span-4 rounded-lg bg-surface-container-high aspect-[4/3] w-full"></div>
+        <div class="md:col-span-5 space-y-3">
+          <div class="h-3 w-32 rounded bg-surface-container-high"></div>
+          <div class="h-5 w-3/4 rounded bg-surface-container-high"></div>
+          <div class="h-3.5 w-1/2 rounded bg-surface-container"></div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <div class="h-6 w-32 rounded bg-surface-container"></div>
+            <div class="h-6 w-28 rounded bg-surface-container"></div>
+          </div>
+          <div class="pt-3 border-t border-outline-variant/60 flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-full bg-surface-container-high shrink-0"></div>
+            <div class="space-y-1.5 flex-1">
+              <div class="h-3 w-28 rounded bg-surface-container-high"></div>
+              <div class="h-2.5 w-20 rounded bg-surface-container"></div>
+            </div>
+          </div>
+        </div>
+        <div class="md:col-span-3 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-r border-outline-variant/60 pt-3 md:pt-0 md:pr-4 gap-4">
+          <div class="w-full space-y-2">
+            <div class="h-7 w-24 md:mr-auto rounded bg-surface-container-high"></div>
+            <div class="h-3 w-20 md:mr-auto rounded bg-surface-container"></div>
+          </div>
+          <div class="w-full space-y-2">
+            <div class="h-9 w-full rounded-lg bg-surface-container-high"></div>
+            <div class="h-9 w-full rounded-lg bg-surface-container"></div>
+          </div>
+        </div>
+      </div>
+    </article>
+    <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 animate-pulse" aria-hidden="true">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <div class="md:col-span-4 rounded-lg bg-surface-container-high aspect-[4/3] w-full"></div>
+        <div class="md:col-span-5 space-y-3">
+          <div class="h-3 w-40 rounded bg-surface-container-high"></div>
+          <div class="h-5 w-4/5 rounded bg-surface-container-high"></div>
+          <div class="h-3.5 w-3/5 rounded bg-surface-container"></div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <div class="h-6 w-32 rounded bg-surface-container"></div>
+            <div class="h-6 w-28 rounded bg-surface-container"></div>
+          </div>
+          <div class="pt-3 border-t border-outline-variant/60 flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-full bg-surface-container-high shrink-0"></div>
+            <div class="space-y-1.5 flex-1">
+              <div class="h-3 w-36 rounded bg-surface-container-high"></div>
+              <div class="h-2.5 w-24 rounded bg-surface-container"></div>
+            </div>
+          </div>
+        </div>
+        <div class="md:col-span-3 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-r border-outline-variant/60 pt-3 md:pt-0 md:pr-4 gap-4">
+          <div class="w-full space-y-2">
+            <div class="h-7 w-28 md:mr-auto rounded bg-surface-container-high"></div>
+            <div class="h-3 w-24 md:mr-auto rounded bg-surface-container"></div>
+          </div>
+          <div class="w-full space-y-2">
+            <div class="h-9 w-full rounded-lg bg-surface-container-high"></div>
+            <div class="h-9 w-full rounded-lg bg-surface-container"></div>
+          </div>
+        </div>
+      </div>
+    </article>
   </div>
 </div>
 </section>
@@ -131,12 +250,10 @@
 <span class="text-outline">| جميع الحقوق محفوظة © 2025</span>
 </div>
 <!-- Links -->
-<nav class="flex flex-wrap items-center gap-4 font-medium">
-<a class="hover:text-secondary transition-colors" href="#">ضمان التجربة 14 يوماً</a>
-<a class="hover:text-secondary transition-colors" href="#">دليل مناطق القاهرة الكبرى</a>
-<a class="hover:text-secondary transition-colors" href="#">انضم كتاجر معتمد</a>
-<a class="text-secondary font-bold flex items-center gap-1 hover:underline" href="#">
-</a>
+<nav class="flex flex-wrap items-center justify-center gap-4 font-medium">
+<a class="hover:text-secondary transition-colors" href="/#warranty-section">ضمان التجربة 14 يوماً</a>
+<a class="hover:text-secondary transition-colors" href="/#merchants-section">دليل مناطق القاهرة الكبرى</a>
+<a class="hover:text-secondary transition-colors" href="/login">انضم كتاجر معتمد</a>
 </nav>
 </div>
 </footer>
@@ -144,8 +261,8 @@
 
 
 <script type="module">
-  import { fetchApprovedListings, getAvailableListingQuantity } from "/firebase-client.js";
-  import { escapeHtml } from "/html-utils.js";
+  import { fetchApprovedListings, getAvailableListingQuantity } from "/supabase-client.js";
+  import { escapeHtml, sanitizeImageUrl } from "/html-utils.js";
   import { filterParts } from "/parts-search.js";
 
   let loadedListings = [];
@@ -165,10 +282,7 @@
 
   async function loadData() {
     const filters = getUrlParams();
-    const searchInput = document.getElementById("header-search-input");
-    if (searchInput && filters.queryText) {
-      searchInput.value = filters.queryText;
-    }
+    syncSearchInputs(filters.queryText || "");
 
     try {
       loadedListings = await fetchApprovedListings();
@@ -178,6 +292,7 @@
       console.error("Error loading approved listings:", err);
       const container = document.getElementById("listings-container");
       if (container) {
+        container.setAttribute("aria-busy", "false");
         container.innerHTML = `
           <div class="p-8 text-center text-error bg-surface rounded-xl border border-outline-variant">
             <p class="font-bold">تعذر تحميل القطع من قاعدة بيانات المتجر</p>
@@ -191,6 +306,7 @@
   function renderCards(listings) {
     const container = document.getElementById("listings-container");
     if (!container) return;
+    container.setAttribute("aria-busy", "false");
 
     if (!listings || listings.length === 0) {
       container.innerHTML = `
@@ -211,7 +327,7 @@
     const defaultImg = "https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg";
 
     container.innerHTML = listings.map(item => {
-      const photo = (item.photoUrls && item.photoUrls.length > 0) ? item.photoUrls[0] : defaultImg;
+      const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : "", defaultImg);
       const cleanContact = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullContact = cleanContact.startsWith("20") ? cleanContact : ("20" + cleanContact.replace(/^0+/, ""));
       const carDetails = [item.make, item.model, item.year].filter(Boolean).join(" ");
@@ -241,7 +357,7 @@
                   ${escapeHtml(item.partName || "قطع غيار سيارات استيراد")}
                 </h3>
                 <p class="font-mono text-xs text-outline mt-0.5">
-                  <span>رقم القطعة (OEM):</span> <span class="text-on-surface font-semibold" data-preserve-language>${escapeHtml(item.partNumber || "خلع فابريكا")}</span>
+                  <span>رقم القطعة (OEM):</span> <bdi dir="ltr" class="ltr-isolate text-on-surface font-semibold tabular-nums" data-preserve-language>${escapeHtml(item.partNumber || "خلع فابريكا")}</bdi>
                 </p>
                 ${item.fitmentEvidence ? `<p class="text-xs text-on-surface-variant mt-1 line-clamp-2">${escapeHtml(item.fitmentEvidence)}</p>` : ""}
               </div>
@@ -275,7 +391,7 @@
               <div class="w-full text-right">
                 <div class="flex items-baseline md:justify-end gap-1">
                   ${Number(item.price) > 0 ? `
-                  <span class="font-heading text-2xl font-extrabold text-primary font-mono">${Number(item.price).toLocaleString()}</span>
+                  <span dir="ltr" class="inline-block font-heading text-2xl font-extrabold text-primary font-mono tabular-nums">${Number(item.price).toLocaleString()}</span>
                   <span class="text-xs text-secondary font-bold">ج.م</span>
                   ` : `
                   <span class="font-heading text-sm font-extrabold text-amber-700">تواصل مع التاجر لمعرفة السعر</span>
@@ -285,10 +401,10 @@
               </div>
 
               <div class="w-full space-y-2 mt-4">
-                <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="w-full bg-primary hover:bg-surface-dark text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center block shadow-sm">
+                <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="w-full min-h-[44px] bg-primary hover:bg-surface-dark text-white py-2.5 px-3 rounded-lg text-xs font-bold transition-colors text-center flex items-center justify-center shadow-sm">
                   طلب شراء
                 </a>
-                <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center flex items-center justify-center gap-1.5 shadow-sm">
+                <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-3 rounded-lg text-xs font-bold transition-colors text-center flex items-center justify-center gap-1.5 shadow-sm">
                   <span class="material-symbols-outlined text-[16px]">chat</span>
                   تواصل عبر واتساب
                 </a>
@@ -300,32 +416,72 @@
     }).join("");
   }
 
-  // Hook search submission
+  // Hook search submission (desktop + mobile inputs + clear button kept in sync)
   const searchForm = document.getElementById("header-search-form");
   const searchInput = document.getElementById("header-search-input");
-  function filterLoadedListings() {
-    renderCards(filterParts(loadedListings, { ...getUrlParams(), queryText: searchInput?.value || '' }));
+  const mobileSearchForm = document.getElementById("mobile-search-form");
+  const mobileSearchInput = document.getElementById("mobile-search-input");
+  const mobileSearchClearBtn = document.getElementById("mobile-search-clear-btn");
+  const sidebarQueryInput = document.querySelector('form[data-parts-search] input[name="q"]');
+
+  function syncSearchInputs(value, sourceInput = null) {
+    const nextValue = String(value ?? "");
+    if (searchInput && searchInput !== sourceInput) searchInput.value = nextValue;
+    if (mobileSearchInput && mobileSearchInput !== sourceInput) mobileSearchInput.value = nextValue;
+    if (sidebarQueryInput) sidebarQueryInput.value = nextValue.trim();
+    if (mobileSearchClearBtn) {
+      mobileSearchClearBtn.classList.toggle("hidden", nextValue.length === 0);
+    }
   }
 
-  searchInput?.addEventListener("input", filterLoadedListings);
-  if (searchForm) {
-    searchForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const val = searchInput?.value || "";
-      const currentUrl = new URL(window.location.href);
-      if (val.trim()) {
-        currentUrl.searchParams.set("q", val.trim());
-      } else {
-        currentUrl.searchParams.delete("q");
-      }
-      window.history.pushState({}, "", currentUrl);
-      if (hasLoadedListings) {
-        filterLoadedListings();
-      } else {
-        loadData();
-      }
-    });
+  function getActiveSearchValue() {
+    return (mobileSearchInput?.value || searchInput?.value || "");
   }
+
+  function filterLoadedListings() {
+    renderCards(filterParts(loadedListings, { ...getUrlParams(), queryText: getActiveSearchValue() }));
+  }
+
+  function updateUrlQuery(val) {
+    const currentUrl = new URL(window.location.href);
+    if (val.trim()) {
+      currentUrl.searchParams.set("q", val.trim());
+    } else {
+      currentUrl.searchParams.delete("q");
+    }
+    window.history.pushState({}, "", currentUrl);
+  }
+
+  function handleSearchSubmit(e, sourceInput) {
+    e.preventDefault();
+    const val = sourceInput?.value || "";
+    syncSearchInputs(val, sourceInput);
+    updateUrlQuery(val);
+    if (hasLoadedListings) {
+      filterLoadedListings();
+    } else {
+      loadData();
+    }
+  }
+
+  searchInput?.addEventListener("input", () => {
+    syncSearchInputs(searchInput.value, searchInput);
+    filterLoadedListings();
+  });
+  mobileSearchInput?.addEventListener("input", () => {
+    syncSearchInputs(mobileSearchInput.value, mobileSearchInput);
+    filterLoadedListings();
+  });
+  mobileSearchClearBtn?.addEventListener("click", () => {
+    syncSearchInputs("");
+    updateUrlQuery("");
+    if (hasLoadedListings) {
+      filterLoadedListings();
+    }
+    mobileSearchInput?.focus();
+  });
+  searchForm?.addEventListener("submit", e => handleSearchSubmit(e, searchInput));
+  mobileSearchForm?.addEventListener("submit", e => handleSearchSubmit(e, mobileSearchInput));
 
   window.addEventListener("popstate", () => window.location.reload());
 
@@ -333,6 +489,6 @@
   loadData();
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
-<script type="module" src="/parts-search-ui.js"></script>
+<script type="module" src="/parts-search-ui.js?v=3"></script>
 <script src="/seller-locale.js"></script>
 </body></html>

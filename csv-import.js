@@ -1,4 +1,7 @@
+import { assertCsvTextSize, MAX_CSV_IMPORT_ROWS } from './limits-and-guards.js';
+
 export function parseCsv(text) {
+  assertCsvTextSize(text);
   const rows = [];
   let row = [];
   let field = '';
@@ -43,14 +46,18 @@ export function parseCsv(text) {
   return rows;
 }
 
-export function parseImportRows(text) {
+export function parseImportRows(text, { maxRows = MAX_CSV_IMPORT_ROWS } = {}) {
   const rows = parseCsv(text);
   if (rows.length < 2) throw new Error('الملف فارغ أو لا يحتوي على صفوف صالحة.');
+  const dataRows = rows.slice(1);
+  if (dataRows.length > maxRows) {
+    throw new Error(`عدد الصفوف في ملف CSV يتجاوز الحد الأقصى المسموح به (${maxRows} صف لكل عملية استيراد).`);
+  }
   const headers = rows[0].map(header => header.trim());
   if (headers.some(header => !header) || new Set(headers).size !== headers.length) {
     throw new Error('ملف CSV غير صالح: أسماء الأعمدة فارغة أو مكررة.');
   }
-  return rows.slice(1).map((values, index) => {
+  return dataRows.map((values, index) => {
     if (values.length > headers.length) {
       throw new Error(`ملف CSV غير صالح: يحتوي الصف ${index + 2} على أعمدة إضافية.`);
     }

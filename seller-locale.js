@@ -51,7 +51,7 @@ const translations = new Map(Object.entries({
   'يرجى اختيار ملف بصيغة CSV (.csv)': 'Please choose a CSV file (.csv).',
   'الملف فارغ أو لا يحتوي على صفوف صالحة.': 'The file is empty or contains no valid rows.',
   'هل أنت متأكد من حذف هذه القطعة نهائياً من مخزنك؟': 'Are you sure you want to permanently delete this part from your inventory?',
-  'تعذر تسجيل الدخول إلى Firebase:': 'Could not sign in to Firebase:',
+  'تعذر تسجيل الدخول إلى Supabase:': 'Could not sign in to Supabase:',
   'تعذر تحميل ملف العينة:': 'Could not load sample file:',
   'اسم القطعة مطلوب (partName)': 'Part name is required (partName)',
   'ماركة السيارة مطلوبة (make)': 'Vehicle make is required (make)',
@@ -100,7 +100,7 @@ const translations = new Map(Object.entries({
   'فوانيس وكبائن صاج': 'Headlights & Body Panels',
   'تجديد شهادة الضمان السنوية': 'Renew Annual Warranty Certificate',
   'تحميل ملصقات الباركود للقطع': 'Download Part Barcode Labels',
-  'تسجيل الدخول المجهول غير مفعّل في Firebase. فعّل Anonymous أو Google من Authentication > Sign-in method.': 'Anonymous sign-in is disabled in Firebase. Enable Anonymous or Google under Authentication > Sign-in method.',
+  'تسجيل الدخول عبر Google غير مفعّل في Supabase. فعّل Google من Authentication > Providers.': 'Google sign-in is disabled in Supabase. Enable Google under Authentication > Providers.',
   'إضافة قطعة للبيع': 'Add a Part for Sale',
   'إضافة قطعة فردية': 'Add a Single Part',
   'إضافة فردية': 'Add a Single Part',
@@ -191,7 +191,7 @@ const translations = new Map(Object.entries({
   'قيد المراجعة - يتطلب اعتمادك (': 'Pending Review (',
   'قطع قيد المراجعة (Pending)': 'Parts Pending Review',
   'تتطلب اعتمادك': 'Awaiting Your Approval',
-  'جاري تحميل قائمة المخزن والقطع من قاعدة بيانات Firebase...': 'Loading inventory from Firebase...',
+  'جاري تحميل قائمة المخزن والقطع من قاعدة بيانات Supabase...': 'Loading inventory from Supabase...',
   'جارٍ تحميل الطلبات...': 'Loading orders...',
   'طلبات الشراء': 'Purchase Orders',
   'قبول الطلب يحجز الكمية حتى لا تُباع مرة أخرى. بعد تسليم القطعة للمشتري، أكّد التسليم ليتم خصم الكمية من إجمالي المخزون.': 'Accepting an order reserves its quantity. Once the part is delivered, confirm delivery to deduct it from inventory.',
@@ -241,7 +241,7 @@ const translations = new Map(Object.entries({
   'تعذر حفظ بيانات المتجر:': 'Could not save store profile:',
   'تعذر تحديث حالة الطلب:': 'Could not update order status:',
   'تعذر تحميل الطلبات:': 'Could not load orders:',
-  'تعذر تحميل بيانات المخزن من Firebase': 'Could not load inventory from Firebase',
+  'تعذر تحميل بيانات المخزن من Supabase': 'Could not load inventory from Supabase',
   'إعادة المحاولة': 'Retry',
   'ابحث برقم القطعة أو الاسم الدارج أو الموديل...': 'Search by part number, common name, or model...',
   'الكل': 'All',
@@ -389,7 +389,7 @@ const translations = new Map(Object.entries({
   'انتهت جلسة الدخول. سجّل الدخول مرة أخرى.': 'Your session expired. Please sign in again.',
   'حفظ بيانات المتجر': 'Save Store Details',
   'التنقل السريع للتاجر': 'Seller Quick Navigation',
-  'تعذر تحميل بيانات المخزن من Firebase': 'Could not load inventory from Firebase',
+  'تعذر تحميل بيانات المخزن من Supabase': 'Could not load inventory from Supabase',
   'قيد المراجعة (Pending)': 'Pending Review',
   'بها أخطاء': 'Has errors',
   'إلغاء والعودة': 'Cancel & Go Back',
@@ -575,7 +575,7 @@ const translations = new Map(Object.entries({
   'تحميل قالب CSV معتمد': 'Download CSV Template',
   'تمت العملية بنجاح': 'Operation completed successfully',
   'لم يتم رفع أو اختيار أي ملف CSV بعد': 'No CSV file uploaded or selected yet',
-  'مربوط بقاعدة بيانات Firestore': 'Connected to Firestore',
+  'مربوط بقاعدة بيانات Supabase': 'Connected to Supabase',
   'يدعم UTF-8 واللغة العربية': 'Supports UTF-8 and Arabic',
   'مخزن التاجر': 'Seller Inventory',
   'حفظ كمسودة': 'Save as Draft',
@@ -687,8 +687,8 @@ const translations = new Map(Object.entries({
   'اضغط على "تجربة تحميل عينة فوري" بالأعلى لتجربة المنظومة فوراً أو اختر ملفك الخاص.': 'Click "Try a Sample Import" above, or choose your own file.',
   'ستبدأ كـ Pending Review': 'Imported parts start as pending review.',
   'تظهر فوراً في لوحة مخزن التاجر، ويمكنك اعتمادها لتظهر للمشترين في نتائج البحث.': 'Parts appear in your inventory immediately. Approve them to show in buyer search results.',
-  'دخول التاجر عبر Google (Firebase Auth)': 'Seller sign-in with Google (Firebase Auth)',
-  'إنشاء حساب تاجر عبر Google (Firebase Auth)': 'Seller sign-up with Google (Firebase Auth)',
+  'دخول التاجر عبر Google (Supabase Auth)': 'Seller sign-in with Google (Supabase Auth)',
+  'إنشاء حساب تاجر عبر Google (Supabase Auth)': 'Seller sign-up with Google (Supabase Auth)',
   'إنشاء حساب تاجر جديد': 'Create New Seller Account',
   'سجّل الدخول إلى لوحة التاجر لإدارة مخزونك وطلبات الشراء': 'Sign in to the seller dashboard to manage inventory and orders.',
   'انضم إلى تجار سوق الأصلي وابدأ في بيع قطع الغيار': 'Join Souq Al-Asli sellers and start selling spare parts.',
@@ -912,7 +912,7 @@ const translations = new Map(Object.entries({
   'الأعلى تقييماً وضماناً': 'Highest rating and warranty',
   'الأقل سعراً': 'Lowest price',
   'المقارنة السريعة': 'Quick comparison',
-  'جاري جلب القطع المعتمدة والمتاحة من قاعدة بيانات Firebase...': 'Loading approved, available parts from Firebase...',
+  'جاري جلب القطع المعتمدة والمتاحة من قاعدة بيانات Supabase...': 'Loading approved, available parts from Supabase...',
   'مقارنة سريعة بين أفضل 3 عروض': 'Compare the top 3 offers',
   'قارن السعر وفترة الضمان وموقع التاجر قبل طلب المعاينة': 'Compare price, warranty, and seller location before inspection.',
   'تحديث اليوم': 'Updated today',
@@ -1053,6 +1053,9 @@ const translations = new Map(Object.entries({
   'تأكد من كتابة اسم القطعة أو رقمها بشكل صحيح، أو تصفح بقية القطع المتوفرة بضمان 14 يوم في سوق الأصلي.': 'Check the part name or number, or browse other parts with a 14-day warranty.',
   'عرض كافة القطع المعتمدة': 'View all approved parts',
   'تعذر تحميل القطع من قاعدة بيانات المتجر': 'Could not load parts from the marketplace database',
+  'دخول': 'Sign in',
+  'القطع': 'Parts',
+  'كود القطعة:': 'Part Code:',
   'ضمان تجربة 14 يوماً بالفاتورة': '14-day trial warranty with receipt',
   'شحن ومعاينة قبل الدفع': 'Shipping and inspection before payment',
   'متاح فيديو + معاينة': 'Video and inspection available',
@@ -1100,7 +1103,12 @@ const translations = new Map(Object.entries({
   'كاملة بالبارات والكوتشات': 'Complete with tie rods and boots',
   'شحن سريع مع إمكانية الدفع بعد الفحص': 'Fast shipping with payment after inspection',
   'شبكة قطع الغيار المعتمدة': 'Verified parts network',
-  'فيشة بفيشة': 'Plug & Play'
+  'فيشة بفيشة': 'Plug & Play',
+  'إضافة': 'Add',
+  'تصفح القطع': 'Browse Parts',
+  'مربوط بقاعدة بيانات Supabase': 'Connected to Supabase',
+  'إظهار أو إخفاء كلمة المرور': 'Show or hide password',
+  'تم استلام طلبك بنجاح! سيقوم مندوبنا بالتواصل معك عبر واتساب خلال دقائق.': 'Your request has been received! Our agent will contact you on WhatsApp within minutes.'
 }).map(([arabic, english]) => [normalizeText(arabic), english]));
 
 const attributeNames = ['title', 'placeholder', 'aria-label', 'alt', 'content'];
@@ -1171,7 +1179,7 @@ function getTranslation(text) {
     ['تعذر تحميل بيانات القطعة:', 'Could not load part details:'],
     ['تعذر إرسال الطلب:', 'Could not submit order:'],
     ['تعذر تحديث حالة الطلب:', 'Could not update order status:'],
-    ['تعذر تحميل بيانات المخزن من Firebase:', 'Could not load inventory from Firebase:'],
+    ['تعذر تحميل بيانات المخزن من Supabase:', 'Could not load inventory from Supabase:'],
     ['حدث خطأ أثناء حفظ القطعة:', 'Error saving the part:'],
     ['خطأ أثناء الاستيراد:', 'Import error:'],
     ['خطأ أثناء تسجيل الدخول:', 'Sign-in error:'],
@@ -1246,7 +1254,7 @@ function createLanguageButton() {
   const button = document.createElement('button');
   button.id = 'seller-language-toggle';
   button.type = 'button';
-  button.className = 'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100';
+  button.className = 'inline-flex shrink-0 items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 px-2 sm:px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100';
   button.innerHTML = '<span class="material-symbols-outlined text-base" aria-hidden="true">translate</span><span id="seller-language-label">EN</span>';
   button.addEventListener('click', () => {
     language = language === 'ar' ? 'en' : 'ar';
@@ -1298,6 +1306,25 @@ function addDirectionalStyles() {
     html[dir="ltr"] .text-right { text-align: left !important; }
     html[dir="ltr"] .text-left { text-align: right !important; }
     html[dir="ltr"] #seller-language-toggle { direction: ltr; }
+    html[dir="rtl"] .rtl-mirror { transform: scaleX(-1); }
+    html[dir="ltr"] .ltr-mirror { transform: scaleX(-1); }
+    html[dir="ltr"] #seller-sidebar {
+      right: auto !important;
+      left: 0 !important;
+      border-left-width: 0 !important;
+      border-right-width: 1px !important;
+    }
+    html[dir="ltr"] #add-part-dropdown-menu {
+      left: auto !important;
+      right: 0 !important;
+    }
+    .font-currency-display,
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    html, body {
+      overflow-x: clip;
+    }
   `;
   document.head.append(style);
 }

@@ -1,10 +1,42 @@
-const CACHE_NAME = 'seller-app-shell-v1';
+const CACHE_NAME = 'seller-app-shell-v12';
 const OFFLINE_URL = '/seller-app-offline.html';
+const SW_NAVIGATE_TIMEOUT_MS = 8000;
+const SW_ASSET_TIMEOUT_MS = 6000;
+const STATIC_CACHE_PATHS = new Set([
+  '/seller-app-icon.png',
+  '/seller-app-icon.svg',
+  '/seller-app.webmanifest',
+  '/product-categories.js',
+  '/product-detail-helpers.js',
+  '/custom-requests.js',
+  '/parts-search.js',
+  '/client-cache.js',
+  '/limits-and-guards.js',
+  '/network-guards.js',
+  '/media-storage.js',
+  '/error-reporting-client.js',
+  '/skeleton-loaders.js',
+  '/order-date.js',
+  '/order-number.js',
+  '/order-pagination.js',
+  '/order-notifications.js'
+]);
+
+function fetchWithTimeout(request, timeoutMs) {
+  const controller = new AbortController();
+  const timerId = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timerId));
+}
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll([OFFLINE_URL, '/seller-app-icon.png', '/seller-app-icon.svg']))
+      .then(cache => cache.addAll([
+        OFFLINE_URL,
+        '/seller-app-icon.png',
+        '/seller-app-icon.svg',
+        '/product-categories.js'
+      ]))
       .then(() => self.skipWaiting())
   );
 });
@@ -18,13 +50,34 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || event.request.mode !== 'navigate') return;
-  event.respondWith(
-    fetch(event.request).catch(async () => {
-      const cache = await caches.open(CACHE_NAME);
-      return (await cache.match(OFFLINE_URL)) || Response.error();
-    })
-  );
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetchWithTimeout(event.request, SW_NAVIGATE_TIMEOUT_MS).catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match(OFFLINE_URL)) || Response.error();
+      })
+    );
+    return;
+  }
+
+  if (STATIC_CACHE_PATHS.has(url.pathname)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async cache => {
+        const cached = await cache.match(event.request);
+        const networkPromise = fetchWithTimeout(event.request, SW_ASSET_TIMEOUT_MS).then(response => {
+          if (response && response.ok && response.type === 'basic') {
+            cache.put(event.request, response.clone());
+          }
+          return response;
+        }).catch(() => cached);
+        return cached || networkPromise;
+      })
+    );
+  }
 });
 
 self.addEventListener('notificationclick', event => {

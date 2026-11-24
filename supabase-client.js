@@ -1,0 +1,1486 @@
+import { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET } from './src/lib/supabase.js';
+import { createTimedCache, dedupeInFlight, extractVehicleOptions } from './client-cache.js';
+import {
+  DEFAULT_RATE_LIMITS,
+  assertListingPayloadSize,
+  createClientRateLimiter,
+  validateImageFile
+} from './limits-and-guards.js';
+import {
+  DEFAULT_CONNECTION_LIMITS,
+  DEFAULT_TIMEOUTS,
+  createConcurrencyLimiter,
+  withTimeout
+} from './network-guards.js';
+import { uploadCompressedPhoto } from './media-storage.js';
+import { installClientErrorMonitoring } from './error-reporting-client.js';
+import { filterParts } from './parts-search.js';
+import { generateOrderNumber, getOrderNumber } from './order-number.js';
+import { buildCustomRequestPayload } from './custom-requests.js';
+
+export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
+
+// Install non-blocking client error monitoring automatically on every page
+installClientErrorMonitoring();
+
+const APPROVED_LISTINGS_TTL_MS = 3 * 60 * 1000;
+const VEHICLE_OPTIONS_TTL_MS = 15 * 60 * 1000;
+const clientCache = createTimedCache({
+  prefix: 'souq_alasli_v2_',
+  defaultTtlMs: APPROVED_LISTINGS_TTL_MS
+});
+
+const authActionLimiter = createClientRateLimiter({
+  windowMs: DEFAULT_RATE_LIMITS.authWindowMs,
+  maxAttempts: DEFAULT_RATE_LIMITS.authMax
+});
+const listingWriteActionLimiter = createClientRateLimiter({
+  windowMs: DEFAULT_RATE_LIMITS.listingWriteWindowMs,
+  maxAttempts: DEFAULT_RATE_LIMITS.listingWriteMax
+});
+
+// Client-side connection / concurrency pool to avoid flooding PostgREST requests
+const dbConcurrencyPool = createConcurrencyLimiter(DEFAULT_CONNECTION_LIMITS.maxConcurrentDbRequests);
+
+function runDbOperation(operation, { timeoutMs = DEFAULT_TIMEOUTS.dbReadMs, label = 'db' } = {}) {
+  return dbConcurrencyPool.run(() => withTimeout(operation, timeoutMs, label));
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function isUuid(value) {
+  return typeof value === 'string' && UUID_REGEX.test(value.trim());
+}
+
+const BUYER_LOGIN_DOMAIN = '@buyer-login.souqalasli.invalid';
+const SELLER_LOGIN_DOMAIN = '@phone-login.souqalasli.invalid';
+
+// Primary admin email granted moderation & approval permissions in PostgreSQL RLS
+export const PRIMARY_ADMIN_EMAIL = 'o.saleh.se@gmail.com';
+
+// ---------------------------------------------------------------------------
+// Auth Compatibility Facade (backed directly by supabase.auth)
+// ---------------------------------------------------------------------------
+
+export function normalizeAuthUser(sbUser) {
+  if (!sbUser) return null;
+  const meta = sbUser.user_metadata || {};
+  return {
+    ...sbUser,
+    uid: sbUser.id,
+    id: sbUser.id,
+    email: sbUser.email || null,
+    displayName: meta.display_name || meta.full_name || meta.name || '',
+    phoneNumber: meta.phone || sbUser.phone || '',
+    isAnonymous: Boolean(sbUser.is_anonymous),
+    emailVerified: Boolean(sbUser.email_confirmed_at || sbUser.confirmed_at)
+  };
+}
+
+let currentAuthUser = null;
+let initialSessionResolved = false;
+const authListeners = new Set();
+
+export const auth = {
+  get currentUser() {
+    return currentAuthUser;
+  },
+  set currentUser(user) {
+    currentAuthUser = user ? normalizeAuthUser(user) : null;
+  }
+};
+
+function notifyAuthListeners(user) {
+  currentAuthUser = user;
+  for (const listener of [...authListeners]) {
+    try {
+      listener.onNext(user);
+    } catch (err) {
+      console.error('Auth listener failed:', err);
+    }
+  }
+}
+
+const initialSessionPromise = (async () => {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (!error && data?.session?.user) {
+      currentAuthUser = normalizeAuthUser(data.session.user);
+    } else {
+      currentAuthUser = null;
+    }
+  } catch (err) {
+    console.warn('Could not read initial Supabase session:', err?.message || err);
+    currentAuthUser = null;
+  } finally {
+    initialSessionResolved = true;
+  }
+  return currentAuthUser;
+})();
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  initialSessionResolved = true;
+  const normalized = session?.user ? normalizeAuthUser(session.user) : null;
+  notifyAuthListeners(normalized);
+});
+
+export function onAuthStateChanged(_authObj, onNext, onError) {
+  const entry = { onNext, onError };
+  authListeners.add(entry);
+
+  if (initialSessionResolved) {
+    Promise.resolve().then(() => {
+      if (authListeners.has(entry)) {
+        try {
+          onNext(currentAuthUser);
+        } catch (err) {
+          onError?.(err);
+        }
+      }
+    });
+  } else {
+    initialSessionPromise
+      .then((user) => {
+        if (authListeners.has(entry)) {
+          onNext(user);
+        }
+      })
+      .catch((err) => {
+        if (authListeners.has(entry)) {
+          onError?.(err);
+        }
+      });
+  }
+
+  return () => {
+    authListeners.delete(entry);
+  };
+}
+
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تسجيل الخروج.');
+  }
+  notifyAuthListeners(null);
+}
+
+export async function signInWithGoogle({ redirectTo } = {}) {
+  const target = redirectTo || (typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined);
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: target ? { redirectTo: target } : undefined
+  });
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تسجيل الدخول عبر Google.');
+  }
+  return data;
+}
+
+export async function updateCurrentUserProfile({ displayName, phone } = {}) {
+  const data = {};
+  if (typeof displayName === 'string' && displayName.trim()) {
+    data.display_name = displayName.trim();
+    data.full_name = displayName.trim();
+  }
+  if (typeof phone === 'string' && phone.trim()) {
+    data.phone = phone.trim();
+  }
+  if (!Object.keys(data).length) return auth.currentUser;
+  const { data: updated, error } = await supabase.auth.updateUser({ data });
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحديث بيانات المستخدم.');
+  }
+  const normalized = normalizeAuthUser(updated?.user || auth.currentUser);
+  notifyAuthListeners(normalized);
+  return normalized;
+}
+
+async function getAccessToken() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || null;
+  } catch {
+    return null;
+  }
+}
+
+function mapSupabaseError(error, fallbackMessage = 'حدث خطأ أثناء الاتصال بقاعدة البيانات.') {
+  if (!error) return new Error(fallbackMessage);
+  const msg = String(error.message || '').trim();
+  const lower = msg.toLowerCase();
+  const out = new Error(msg || fallbackMessage);
+  out.code = error.code || error.status || '';
+  if (error.code === '42501' || lower.includes('row-level security') || lower.includes('permission denied')) {
+    out.code = 'permission-denied';
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Pure Relational Row Mappers (PostgreSQL snake_case <-> App camelCase)
+// ---------------------------------------------------------------------------
+
+export function mapBuyerProfileRowToClient(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    buyerName: row.buyer_name || '',
+    phone: row.phone || '',
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null
+  };
+}
+
+export function mapSellerProfileRowToClient(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    sellerName: row.seller_name || '',
+    storeName: row.store_name || '',
+    phone: row.phone || '',
+    governorate: row.governorate || '',
+    area: row.area || '',
+    addressDetails: row.address_details || '',
+    address: row.address || '',
+    trackInventory: Boolean(row.track_inventory),
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null
+  };
+}
+
+export function mapListingRowToClient(row) {
+  if (!row) return null;
+  const joinedSeller = Array.isArray(row.seller_profile)
+    ? row.seller_profile[0]
+    : (row.seller_profile || null);
+
+  const photoUrls = Array.isArray(row.photo_urls) ? row.photo_urls : [];
+  const sellerLocation = row.seller_location
+    || joinedSeller?.address
+    || [joinedSeller?.governorate, joinedSeller?.area].filter(Boolean).join('، ')
+    || '';
+
+  return {
+    id: row.id,
+    sellerId: row.seller_id,
+    sellerProfileId: row.seller_profile_id || null,
+    externalKey: row.external_key || null,
+    partName: row.part_name || '',
+    partNumber: row.part_number || '',
+    make: row.make || '',
+    model: row.model || '',
+    year: row.year || '',
+    category: row.category || '',
+    subcategory: row.subcategory || '',
+    source: row.source || '',
+    fitmentEvidence: row.fitment_evidence || '',
+    condition: row.condition || '',
+    price: Number(row.price ?? 0),
+    quantity: Number(row.quantity ?? 1),
+    reservedQuantity: Number(row.reserved_quantity ?? 0),
+    trackInventory: Boolean(row.track_inventory),
+    warrantyDays: Number(row.warranty_days ?? 14),
+    photoUrls,
+    deliveryTerms: row.delivery_terms || '',
+    returnTerms: row.return_terms || '',
+    sellerName: row.seller_name || joinedSeller?.store_name || joinedSeller?.seller_name || '',
+    sellerStoreName: joinedSeller?.store_name || row.seller_name || '',
+    sellerContact: row.seller_contact || joinedSeller?.phone || '',
+    sellerLocation,
+    status: row.status || 'pending',
+    isAvailable: row.is_available !== false,
+    lastVerifiedDate: row.last_verified_date || '',
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null
+  };
+}
+
+export function mapListingClientToRow(listingData = {}, sellerId = null) {
+  const quantity = Math.max(0, Number.isFinite(Number(listingData.quantity)) ? Math.floor(Number(listingData.quantity)) : 1);
+  const reservedQuantity = Math.max(0, Math.min(quantity, Number.isFinite(Number(listingData.reservedQuantity)) ? Math.floor(Number(listingData.reservedQuantity)) : 0));
+  const price = Math.max(0, Number.isFinite(Number(listingData.price)) ? Number(listingData.price) : 0);
+  const warrantyDays = Math.min(999, Math.max(0, Number.isFinite(Number(listingData.warrantyDays)) ? Math.floor(Number(listingData.warrantyDays)) : 14));
+  const trackInventory = Boolean(listingData.trackInventory);
+  const isAvailable = trackInventory ? (listingData.isAvailable !== false && quantity - reservedQuantity > 0) : listingData.isAvailable !== false;
+  const photoUrls = Array.isArray(listingData.photoUrls) ? listingData.photoUrls.slice(0, 5) : [];
+
+  const row = {
+    seller_id: sellerId || listingData.sellerId,
+    part_name: String(listingData.partName || '').trim(),
+    part_number: String(listingData.partNumber || '').trim(),
+    make: String(listingData.make || '').trim().toLowerCase(),
+    model: String(listingData.model || '').trim().toLowerCase(),
+    year: String(listingData.year || '').trim(),
+    category: String(listingData.category || '').trim(),
+    subcategory: String(listingData.subcategory || '').trim(),
+    source: String(listingData.source || '').trim(),
+    fitment_evidence: String(listingData.fitmentEvidence || '').trim(),
+    condition: String(listingData.condition || '').trim(),
+    price,
+    quantity,
+    reserved_quantity: reservedQuantity,
+    track_inventory: trackInventory,
+    warranty_days: warrantyDays,
+    photo_urls: photoUrls,
+    delivery_terms: String(listingData.deliveryTerms || '').trim(),
+    return_terms: String(listingData.returnTerms || '').trim(),
+    seller_name: String(listingData.sellerName || '').trim(),
+    seller_contact: String(listingData.sellerContact || '').trim(),
+    seller_location: String(listingData.sellerLocation || '').trim(),
+    status: 'pending',
+    is_available: isAvailable,
+    last_verified_date: listingData.lastVerifiedDate || new Date().toISOString().split('T')[0]
+  };
+
+  if (listingData.id && isUuid(listingData.id)) {
+    row.id = listingData.id.trim();
+  }
+  if (listingData.externalKey && String(listingData.externalKey).trim()) {
+    row.external_key = String(listingData.externalKey).trim().slice(0, 128);
+  }
+  return row;
+}
+
+export function mapOrderRowToClient(row) {
+  if (!row) return null;
+  const joinedListing = Array.isArray(row.listing) ? row.listing[0] : (row.listing || null);
+  return {
+    id: row.id,
+    orderNumber: row.order_number || '',
+    listingId: row.listing_id || '',
+    sellerId: row.seller_id || '',
+    buyerId: row.buyer_id || '',
+    partName: row.part_name || joinedListing?.part_name || '',
+    partNumber: row.part_number || joinedListing?.part_number || '',
+    listingMake: row.listing_make || joinedListing?.make || '',
+    listingModel: row.listing_model || joinedListing?.model || '',
+    listingYear: row.listing_year || joinedListing?.year || '',
+    listingPrice: Number(row.listing_price ?? joinedListing?.price ?? 0),
+    sellerName: row.seller_name || joinedListing?.seller_name || '',
+    sellerContact: joinedListing?.seller_contact || '',
+    quantity: Number(row.quantity ?? 1),
+    buyerName: row.buyer_name || '',
+    buyerContact: row.buyer_contact || '',
+    status: row.status || 'pending',
+    stockReserved: Boolean(row.stock_reserved),
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null
+  };
+}
+
+export function mapCustomRequestToRow(payload = {}) {
+  const row = {
+    car_details: String(payload.carDetails || '').trim(),
+    part_description: String(payload.partDescription || '').trim(),
+    whatsapp_phone: String(payload.whatsappPhone || '').trim(),
+    status: 'pending',
+    source: String(payload.source || 'home_page').trim()
+  };
+  if (payload.vin) row.vin = String(payload.vin).trim();
+  if (payload.requesterName) row.requester_name = String(payload.requesterName).trim();
+  if (payload.userId && isUuid(payload.userId)) row.user_id = payload.userId;
+  return row;
+}
+
+// ---------------------------------------------------------------------------
+// Auth Role & Account Helpers
+// ---------------------------------------------------------------------------
+
+export function isBuyerEmail(email) {
+  return typeof email === 'string' && email.trim().toLowerCase().endsWith(BUYER_LOGIN_DOMAIN);
+}
+
+export function isAuthenticatedSellerUser(user) {
+  return Boolean(user && !user.isAnonymous && !isBuyerEmail(user.email));
+}
+
+export async function checkIsAdmin(user = auth.currentUser) {
+  if (!user || user.isAnonymous) return false;
+  if (typeof user.email === 'string' && user.email.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL) {
+    return true;
+  }
+  try {
+    const { data, error } = await runDbOperation(
+      () => supabase.from('admins').select('user_id').eq('user_id', user.uid).maybeSingle(),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:check-admin' }
+    );
+    return !error && Boolean(data?.user_id);
+  } catch {
+    return false;
+  }
+}
+
+export function clearAuthLocalStorage() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('boop_merchant_') || key === 'souq_alasli_approved_listings_v2')) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage errors in private browsing contexts
+  }
+}
+
+function normalizeEgyptianPhoneForLogin(phone) {
+  const digits = String(phone || '')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/\D/g, '');
+  const local = digits.startsWith('20') && digits.length === 12
+    ? digits.slice(2)
+    : digits.startsWith('0') && digits.length === 11
+      ? digits.slice(1)
+      : digits;
+  if (!/^1[0125]\d{8}$/.test(local)) {
+    throw new Error('أدخل رقم هاتف مصريًا صحيحًا مثل 01012345678.');
+  }
+  return local;
+}
+
+function buyerAuthEmailFromPhone(phone) {
+  return `${normalizeEgyptianPhoneForLogin(phone)}${BUYER_LOGIN_DOMAIN}`;
+}
+
+function sellerAuthEmailFromPhone(phone) {
+  return `${normalizeEgyptianPhoneForLogin(phone)}${SELLER_LOGIN_DOMAIN}`;
+}
+
+function mapPhoneAuthError(error, role = 'seller') {
+  const msg = String(error?.message || '').toLowerCase();
+  if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('user_already_exists')) {
+    return new Error(role === 'buyer'
+      ? 'هذا الرقم مسجل بالفعل. اختر «تسجيل الدخول».'
+      : 'رقم الهاتف مسجل بالفعل كحساب تاجر. اختر «تسجيل الدخول».');
+  }
+  if (msg.includes('invalid login credentials') || msg.includes('invalid_credentials')) {
+    return new Error('رقم الهاتف أو كلمة المرور غير صحيحة.');
+  }
+  if (msg.includes('email not confirmed')) {
+    return new Error('يرجى تعطيل خيار تأكيد البريد الإلكتروني (Confirm Email) في إعدادات Supabase Authentication لتفعيل الدخول برقم الهاتف.');
+  }
+  if (msg.includes('rate limit') || error?.status === 429) {
+    return new Error('محاولات دخول كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');
+  }
+  if (msg.includes('password') && msg.includes('least')) {
+    return new Error('كلمة المرور ضعيفة جدًا. استخدم 8 أحرف على الأقل.');
+  }
+  return mapSupabaseError(error, 'تعذر إتمام عملية تسجيل الدخول.');
+}
+
+export async function registerBuyerAccount({ phone, password, buyerName }) {
+  const authRate = authActionLimiter.check('buyer-register');
+  if (!authRate.allowed) {
+    throw new Error('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+  }
+  const localPhone = normalizeEgyptianPhoneForLogin(phone);
+  const name = String(buyerName || '').trim();
+  if (name.length < 2 || name.length > 120) {
+    throw new Error('أدخل اسمًا صحيحًا من حرفين إلى 120 حرفًا.');
+  }
+  if (String(password || '').length < 8) {
+    throw new Error('استخدم كلمة مرور لا تقل عن 8 أحرف.');
+  }
+
+  const email = `${localPhone}${BUYER_LOGIN_DOMAIN}`;
+  const formattedPhone = `0${localPhone}`;
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: String(password),
+    options: {
+      data: {
+        display_name: name,
+        full_name: name,
+        phone: formattedPhone,
+        account_type: 'buyer'
+      }
+    }
+  });
+  if (error) {
+    throw mapPhoneAuthError(error, 'buyer');
+  }
+  if (!data?.user) {
+    throw new Error('تعذر إنشاء حساب المشتري.');
+  }
+  if (!data?.session) {
+    throw new Error('تم إنشاء الحساب ولكن يلزم تعطيل Confirm Email في Supabase Authentication للدخول الفوري برقم الهاتف.');
+  }
+
+  const normalizedUser = normalizeAuthUser(data.user);
+  notifyAuthListeners(normalizedUser);
+  await saveBuyerProfile({ buyerName: name, phone: formattedPhone }, normalizedUser);
+  return normalizedUser;
+}
+
+export async function signInBuyerAccount({ phone, password }) {
+  const authRate = authActionLimiter.check('buyer-signin');
+  if (!authRate.allowed) {
+    throw new Error('محاولات دخول كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+  }
+  const email = buyerAuthEmailFromPhone(phone);
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password: String(password || '')
+  });
+  if (error) {
+    throw mapPhoneAuthError(error, 'buyer');
+  }
+  const normalizedUser = normalizeAuthUser(data.user);
+  notifyAuthListeners(normalizedUser);
+  return normalizedUser;
+}
+
+export async function registerSellerAccount({ phone, password, sellerName }) {
+  const authRate = authActionLimiter.check('seller-register');
+  if (!authRate.allowed) {
+    throw new Error('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+  }
+  const localPhone = normalizeEgyptianPhoneForLogin(phone);
+  const name = String(sellerName || '').trim();
+  if (name.length < 2 || name.length > 120) {
+    throw new Error('أدخل اسمًا صحيحًا للتاجر أو المتجر من حرفين إلى 120 حرفًا.');
+  }
+  if (String(password || '').length < 8) {
+    throw new Error('استخدم كلمة مرور لا تقل عن 8 أحرف.');
+  }
+
+  const email = `${localPhone}${SELLER_LOGIN_DOMAIN}`;
+  const formattedPhone = `0${localPhone}`;
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: String(password),
+    options: {
+      data: {
+        display_name: name,
+        full_name: name,
+        phone: formattedPhone,
+        account_type: 'seller'
+      }
+    }
+  });
+  if (error) {
+    throw mapPhoneAuthError(error, 'seller');
+  }
+  if (!data?.user) {
+    throw new Error('تعذر إنشاء حساب التاجر.');
+  }
+  if (!data?.session) {
+    throw new Error('تم إنشاء الحساب ولكن يلزم تعطيل Confirm Email في Supabase Authentication للدخول الفوري برقم الهاتف.');
+  }
+
+  const normalizedUser = normalizeAuthUser(data.user);
+  notifyAuthListeners(normalizedUser);
+  return normalizedUser;
+}
+
+export async function signInSellerAccount({ phone, password }) {
+  const authRate = authActionLimiter.check('seller-signin');
+  if (!authRate.allowed) {
+    throw new Error('محاولات دخول كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+  }
+  const email = sellerAuthEmailFromPhone(phone);
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password: String(password || '')
+  });
+  if (error) {
+    throw mapPhoneAuthError(error, 'seller');
+  }
+  const normalizedUser = normalizeAuthUser(data.user);
+  notifyAuthListeners(normalizedUser);
+  return normalizedUser;
+}
+
+export async function ensureSellerAuth() {
+  await initialSessionPromise;
+  const current = auth.currentUser;
+  if (current) {
+    if (isBuyerEmail(current.email)) {
+      const err = new Error('هذه الجلسة تخص حساب مشتري. يرجى تسجيل الدخول بحساب تاجر.');
+      err.code = 'auth/buyer-not-allowed';
+      err.reason = 'buyer-not-allowed';
+      err.isBuyer = true;
+      throw err;
+    }
+    if (!current.isAnonymous) {
+      return current;
+    }
+  }
+  const err = new Error('يرجى تسجيل الدخول إلى حساب التاجر للمتابعة.');
+  err.code = 'auth/seller-required';
+  throw err;
+}
+
+// ---------------------------------------------------------------------------
+// Buyer & Seller Profiles
+// ---------------------------------------------------------------------------
+
+export async function getBuyerProfile(uid = auth.currentUser?.uid) {
+  if (!uid) return null;
+  const { data, error } = await runDbOperation(
+    () => supabase.from('buyer_profiles').select('*').eq('id', uid).maybeSingle(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:get-buyer-profile' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحميل ملف المشتري.');
+  }
+  return mapBuyerProfileRowToClient(data);
+}
+
+export async function saveBuyerProfile({ buyerName, phone }, explicitUser = null) {
+  const user = explicitUser || auth.currentUser;
+  if (!user || user.isAnonymous) {
+    throw new Error('سجّل الدخول إلى حساب المشتري لحفظ الملف الشخصي.');
+  }
+  const name = String(buyerName || '').trim();
+  const normalizedPhone = String(phone || '').trim();
+  if (name.length < 2 || name.length > 120) {
+    throw new Error('أدخل اسمًا صحيحًا من حرفين إلى 120 حرفًا.');
+  }
+  if (!/^\+?[\d\s()-]{7,20}$/.test(normalizedPhone)) {
+    throw new Error('أدخل رقم هاتف صحيحًا.');
+  }
+
+  const { data, error } = await runDbOperation(
+    () => supabase
+      .from('buyer_profiles')
+      .upsert(
+        { id: user.uid, buyer_name: name, phone: normalizedPhone },
+        { onConflict: 'id' }
+      )
+      .select()
+      .single(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-buyer-profile' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر حفظ ملف المشتري.');
+  }
+  return mapBuyerProfileRowToClient(data);
+}
+
+export const SELLER_GOVERNORATE_AREAS = Object.freeze({
+  'القاهرة': [
+    'مدينة نصر', 'مصر الجديدة', 'المعادي', 'الحرفيين', 'التجمع الخامس',
+    'التجمع الأول', 'الشروق', 'مدينتي', 'الرحاب', 'العبور',
+    'وسط البلد', 'التوفيقية', 'الزمالك', 'جاردن سيتي', 'شبرا',
+    'عين شمس', 'المطرية', 'الزيتون', 'الوايلي', 'العباسية',
+    'حدائق القبة', 'المرج', 'السلام', 'حلوان', 'المقطم',
+    'دار السلام', 'البساتين', 'السيدة زينب', 'مصر القديمة', 'بدر',
+    'العاصمة الإدارية'
+  ],
+  'الجيزة': [
+    'الدقي', 'المهندسين', 'العجوزة', 'الهرم', 'فيصل',
+    'حدائق الأهرام', '6 أكتوبر', 'الشيخ زايد', 'حدائق أكتوبر', 'إمبابة',
+    'الوراق', 'بولاق الدكرور', 'العمرانية', 'المنيب', 'الحوامدية',
+    'البدرشين', 'أبو رواش', 'كرداسة', 'أوسيم', 'الصف', 'أطفيح'
+  ]
+});
+
+export function isSellerProfileComplete(profile) {
+  if (!profile) return false;
+  const hasName = String(profile.sellerName || '').trim().length >= 2;
+  const hasStore = String(profile.storeName || '').trim().length >= 2;
+  const hasPhone = /^\+?[\d\s()-]{7,20}$/.test(String(profile.phone || '').trim());
+  const hasStructuredAddress = Boolean(
+    profile.governorate &&
+    SELLER_GOVERNORATE_AREAS[profile.governorate] &&
+    profile.area &&
+    SELLER_GOVERNORATE_AREAS[profile.governorate].includes(profile.area) &&
+    String(profile.addressDetails || '').trim().length >= 5
+  );
+  const hasLegacyAddress = String(profile.address || '').trim().length >= 5;
+  return hasName && hasStore && hasPhone && (hasStructuredAddress || hasLegacyAddress);
+}
+
+export function isInventoryTrackingEnabled(profile) {
+  return Boolean(profile?.trackInventory);
+}
+
+export async function getSellerProfile(uid = auth.currentUser?.uid) {
+  if (!uid) return null;
+  const { data, error } = await runDbOperation(
+    () => supabase.from('seller_profiles').select('*').eq('id', uid).maybeSingle(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:get-seller-profile' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحميل بيانات المتجر.');
+  }
+  return mapSellerProfileRowToClient(data);
+}
+
+/**
+ * Updates the seller's inventory tracking mode atomically in PostgreSQL via RPC
+ * (single set-based SQL update across seller_profiles + listings).
+ */
+export async function setSellerInventoryTracking(enabled) {
+  const user = auth.currentUser;
+  if (!isAuthenticatedSellerUser(user)) {
+    throw new Error('سجّل الدخول إلى حساب التاجر لتعديل إعدادات المخزون.');
+  }
+  const normalized = Boolean(enabled);
+
+  const { error } = await runDbOperation(
+    () => supabase.rpc('sync_seller_track_inventory', { p_track_inventory: normalized }),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:sync-track-inventory' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحديث إعدادات إدارة المخزون.');
+  }
+
+  invalidateApprovedListingsCache();
+  return normalized;
+}
+
+export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails, address, trackInventory }) {
+  const user = auth.currentUser;
+  if (!isAuthenticatedSellerUser(user)) {
+    throw new Error('سجّل الدخول إلى حساب التاجر لحفظ بيانات المتجر.');
+  }
+  const name = String(sellerName || '').trim();
+  const store = String(storeName || '').trim();
+  const normalizedPhone = String(phone || '').trim();
+  const gov = String(governorate || '').trim();
+  const selectedArea = String(area || '').trim();
+  const details = String(addressDetails || '').trim();
+
+  if (name.length < 2 || name.length > 120) {
+    throw new Error('أدخل اسمًا صحيحًا للتاجر من حرفين إلى 120 حرفًا.');
+  }
+  if (store.length < 2 || store.length > 120) {
+    throw new Error('أدخل اسم متجر من حرفين إلى 120 حرفًا.');
+  }
+  if (!/^\+?[\d\s()-]{7,20}$/.test(normalizedPhone)) {
+    throw new Error('أدخل رقم هاتف صحيحًا.');
+  }
+
+  let normalizedAddress = String(address || '').trim();
+  const profileRow = {
+    id: user.uid,
+    seller_name: name,
+    store_name: store,
+    phone: normalizedPhone
+  };
+
+  if (gov || selectedArea || details) {
+    if (!SELLER_GOVERNORATE_AREAS[gov]) {
+      throw new Error('اختر المحافظة: القاهرة أو الجيزة.');
+    }
+    if (!SELLER_GOVERNORATE_AREAS[gov].includes(selectedArea)) {
+      throw new Error('اختر المنطقة من القائمة.');
+    }
+    if (details.length < 5 || details.length > 200) {
+      throw new Error('اكتب تفاصيل العنوان (الشارع ورقم المحل) من 5 إلى 200 حرف.');
+    }
+    normalizedAddress = `${gov}، ${selectedArea} - ${details}`;
+    profileRow.governorate = gov;
+    profileRow.area = selectedArea;
+    profileRow.address_details = details;
+  } else if (normalizedAddress.length < 5 || normalizedAddress.length > 300) {
+    throw new Error('أدخل عنوان المتجر بالكامل (من 5 إلى 300 حرف).');
+  }
+
+  profileRow.address = normalizedAddress;
+  if (typeof trackInventory === 'boolean') {
+    profileRow.track_inventory = trackInventory;
+  }
+
+  const { data, error } = await runDbOperation(
+    () => supabase
+      .from('seller_profiles')
+      .upsert(profileRow, { onConflict: 'id' })
+      .select()
+      .single(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-seller-profile' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر حفظ بيانات المتجر.');
+  }
+
+  if (typeof trackInventory === 'boolean') {
+    supabase.rpc('sync_seller_track_inventory', { p_track_inventory: trackInventory }).catch(err => {
+      console.warn('Background listing trackInventory sync failed:', err?.message || err);
+    });
+  }
+
+  return mapSellerProfileRowToClient(data);
+}
+
+// ---------------------------------------------------------------------------
+// Listings Queries, Joins & Mutations
+// ---------------------------------------------------------------------------
+
+export const INITIAL_APPROVED_LISTINGS = [
+  {
+    id: 'demo_rack_01',
+    partName: 'اسكترا باور كهرباء كاملة أصلية استيراد (بالبارات الداخلية)',
+    partNumber: '45510-02200',
+    make: 'toyota',
+    model: 'corolla',
+    year: '2016',
+    fitmentEvidence: 'مطابقة تامة لكورولا 2014 - 2019 (الشكل الحادي عشر) بضمان التجربة على السيارة',
+    condition: 'مستعمل استيراد اليابان (فك حوض - حالة ممتازة جداً)',
+    price: 6850,
+    quantity: 2,
+    warrantyDays: 14,
+    photoUrls: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g'
+    ],
+    deliveryTerms: 'معاينة واستلام بمخزن الحرفيين أو توصيل في نفس اليوم للقاهرة الكبرى (80 ج.م)',
+    returnTerms: 'ضمان تجربة 14 يوماً واسترجاع فوري في حالة وجود بوش أو صوت',
+    sellerName: 'مركز الفرسان لاستيراد قطع الغيار',
+    sellerContact: '01029988770',
+    sellerLocation: 'مدينة الحرفيين - بلوك 14 - السلام',
+    status: 'approved',
+    isAvailable: true,
+    isDemoListing: true,
+    lastVerifiedDate: new Date().toISOString().split('T')[0]
+  },
+  {
+    id: 'demo_headlight_02',
+    partName: 'فانوس أمامي يمين أصلي (ليد نهاري + عدسة زنون)',
+    partNumber: '92102-3X000',
+    make: 'hyundai',
+    model: 'elantra',
+    year: '2015',
+    fitmentEvidence: 'مطابق لإلنترا MD 2012 - 2016 (فئة الفل أوبشن) بدون كسر في القواعد',
+    condition: 'استيراد كوريا - باغة أصلية بدون تلميع أو رش',
+    price: 4200,
+    quantity: 3,
+    warrantyDays: 14,
+    photoUrls: [],
+    deliveryTerms: 'شحن مؤمن داخل كرتونة مبطنة لجميع المحافظات أو استلام بمدينة نصر',
+    returnTerms: 'ضمان 14 يوماً ضد تسريب المياه أو عيوب الإضاءة',
+    sellerName: 'أولاد الحاج حسين لقطع الغيار الكوري',
+    sellerContact: '01145566778',
+    sellerLocation: 'مدينة نصر - الحي العاشر',
+    status: 'approved',
+    isAvailable: true,
+    isDemoListing: true,
+    lastVerifiedDate: new Date().toISOString().split('T')[0]
+  }
+];
+
+export function getCachedVehicleOptions() {
+  return clientCache.get('vehicle_options');
+}
+
+export function invalidateApprovedListingsCache() {
+  clientCache.remove('approved_listings');
+  clientCache.remove('vehicle_options');
+}
+
+export function isListingAvailable(listing) {
+  if (!listing || listing.isAvailable === false) return false;
+  if (!listing.trackInventory) return true;
+  return Number(listing.quantity ?? 1) - Number(listing.reservedQuantity || 0) > 0;
+}
+
+export function getAvailableListingQuantity(listing) {
+  if (!listing || listing.isAvailable === false) return 0;
+  if (!listing.trackInventory) return Math.max(1, Number(listing.quantity ?? 1) || 1);
+  return Math.max(0, Number(listing.quantity ?? 1) - Number(listing.reservedQuantity || 0));
+}
+
+const LISTING_WITH_SELLER_SELECT = `
+  *,
+  seller_profile:seller_profiles (
+    seller_name,
+    store_name,
+    phone,
+    address,
+    governorate,
+    area,
+    track_inventory
+  )
+`;
+
+async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
+  if (!forceRefresh) {
+    const cached = clientCache.get('approved_listings');
+    if (Array.isArray(cached)) {
+      return cached;
+    }
+  }
+
+  return dedupeInFlight('approved-listings', async () => {
+    const { data, error } = await runDbOperation(
+      () => supabase
+        .from('listings')
+        .select(LISTING_WITH_SELLER_SELECT)
+        .eq('status', 'approved')
+        .eq('is_available', true)
+        .order('created_at', { ascending: false })
+        .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-approved-listings' }
+    );
+
+    if (error) {
+      const code = String(error.code || '');
+      const msg = String(error.message || '').toLowerCase();
+      const isSchemaPending = code === 'PGRST205' || code === '42P01' || msg.includes('schema cache');
+      if (isSchemaPending) {
+        console.warn('Supabase schema 001_initial_schema.sql not yet applied; rendering demo listings fallback.');
+        return INITIAL_APPROVED_LISTINGS;
+      }
+      throw mapSupabaseError(error, 'تعذر تحميل القطع المعتمدة.');
+    }
+
+    const mapped = (data || []).map(mapListingRowToClient).filter(isListingAvailable);
+    const result = mapped.length === 0 ? INITIAL_APPROVED_LISTINGS : mapped;
+
+    clientCache.set('approved_listings', result, APPROVED_LISTINGS_TTL_MS);
+    clientCache.set('vehicle_options', extractVehicleOptions(result), VEHICLE_OPTIONS_TTL_MS);
+    return result;
+  });
+}
+
+export async function fetchApprovedListings(filters = {}) {
+  const listings = await fetchAllApprovedListingsCached({ forceRefresh: Boolean(filters.forceRefresh) });
+  return filterParts(listings, filters);
+}
+
+export async function fetchListingById(id) {
+  if (!id) return null;
+  const cachedApproved = clientCache.get('approved_listings');
+  if (Array.isArray(cachedApproved)) {
+    const cachedHit = cachedApproved.find(item => item.id === id);
+    if (cachedHit) return cachedHit;
+  }
+
+  if (!isUuid(id)) {
+    const demo = INITIAL_APPROVED_LISTINGS.find(item => item.id === id);
+    return demo || null;
+  }
+
+  const { data, error } = await runDbOperation(
+    () => supabase
+      .from('listings')
+      .select(LISTING_WITH_SELLER_SELECT)
+      .eq('id', id)
+      .maybeSingle(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-listing-by-id' }
+  );
+
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحميل تفاصيل القطعة.');
+  }
+  if (data) {
+    return mapListingRowToClient(data);
+  }
+  const demo = INITIAL_APPROVED_LISTINGS.find(item => item.id === id);
+  return demo || null;
+}
+
+export async function fetchSellerListings(sellerId, isAdmin = false) {
+  if (!sellerId && !isAdmin) return [];
+  const { data, error } = await runDbOperation(
+    () => {
+      let query = supabase
+        .from('listings')
+        .select(LISTING_WITH_SELLER_SELECT)
+        .order('created_at', { ascending: false })
+        .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit);
+      if (!isAdmin) {
+        query = query.eq('seller_id', sellerId);
+      }
+      return query;
+    },
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-seller-listings' }
+  );
+
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحميل مخزن القطع من Supabase.');
+  }
+  return (data || []).map(mapListingRowToClient);
+}
+
+export function generateProductUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+    const r = Math.floor(Math.random() * 16);
+    const v = ch === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+export function buildListingDocument(listingData, sellerId) {
+  const requestedId = String(listingData?.id ?? listingData?.productId ?? '').trim();
+  const explicitUuid = isUuid(requestedId) ? requestedId : null;
+  const externalKey = !explicitUuid && requestedId ? requestedId.slice(0, 128) : (listingData?.externalKey || null);
+  const id = explicitUuid || generateProductUuid();
+
+  const row = mapListingClientToRow({ ...listingData, id, externalKey }, sellerId);
+  assertListingPayloadSize(row);
+
+  return { id, externalKey, row };
+}
+
+export async function createListing(listingData) {
+  const rate = listingWriteActionLimiter.check('create-listing');
+  if (!rate.allowed) {
+    throw new Error('تم إضافة إعلانات كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+  }
+  const seller = await ensureSellerAuth();
+  const { row } = buildListingDocument(listingData, seller.uid);
+
+  const { data, error } = await runDbOperation(
+    () => supabase.from('listings').insert(row).select(LISTING_WITH_SELLER_SELECT).single(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-listing' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر حفظ القطعة.');
+  }
+
+  invalidateApprovedListingsCache();
+  return data.id;
+}
+
+export async function batchImportListings(listingsArray) {
+  const rate = listingWriteActionLimiter.check('batch-import');
+  if (!rate.allowed) {
+    throw new Error('تم تنفيذ عمليات استيراد كثيرة خلال وقت قصير. يرجى الانتظار قليلاً.');
+  }
+  const seller = await ensureSellerAuth();
+  const sellerId = seller.uid;
+
+  const CHUNK_SIZE = 500;
+  let successCount = 0;
+  const failedRows = [];
+
+  for (let i = 0; i < listingsArray.length; i += CHUNK_SIZE) {
+    const chunk = listingsArray.slice(i, i + CHUNK_SIZE);
+    const uuidRows = [];
+    const externalKeyRows = [];
+
+    for (let j = 0; j < chunk.length; j += 1) {
+      try {
+        const built = buildListingDocument(chunk[j], sellerId);
+        if (built.externalKey) {
+          // Upsert by (seller_id, external_key) so re-importing the same CSV ID updates cleanly
+          const { id: _generatedId, ...rowWithoutId } = built.row;
+          externalKeyRows.push({ item: chunk[j], row: rowWithoutId });
+        } else {
+          uuidRows.push({ item: chunk[j], row: built.row });
+        }
+      } catch (err) {
+        failedRows.push({ item: chunk[j], error: err?.message || 'بيانات الصف غير صالحة.' });
+      }
+    }
+
+    if (uuidRows.length > 0) {
+      const { error } = await runDbOperation(
+        () => supabase.from('listings').upsert(uuidRows.map(e => e.row), { onConflict: 'id' }),
+        { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:batch-upsert-uuid' }
+      );
+      if (!error) {
+        successCount += uuidRows.length;
+      } else {
+        for (const entry of uuidRows) {
+          const { error: rowErr } = await runDbOperation(
+            () => supabase.from('listings').upsert(entry.row, { onConflict: 'id' }),
+            { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-uuid' }
+          );
+          if (!rowErr) successCount += 1;
+          else failedRows.push({ item: entry.item, error: rowErr.message });
+        }
+      }
+    }
+
+    if (externalKeyRows.length > 0) {
+      const { error } = await runDbOperation(
+        () => supabase.from('listings').upsert(externalKeyRows.map(e => e.row), { onConflict: 'seller_id,external_key' }),
+        { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:batch-upsert-external' }
+      );
+      if (!error) {
+        successCount += externalKeyRows.length;
+      } else {
+        for (const entry of externalKeyRows) {
+          const { error: rowErr } = await runDbOperation(
+            () => supabase.from('listings').upsert(entry.row, { onConflict: 'seller_id,external_key' }),
+            { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-external' }
+          );
+          if (!rowErr) successCount += 1;
+          else failedRows.push({ item: entry.item, error: rowErr.message });
+        }
+      }
+    }
+  }
+
+  invalidateApprovedListingsCache();
+  return { successCount, failedCount: failedRows.length, failedRows };
+}
+
+export async function updateListing(id, updates = {}) {
+  const seller = await ensureSellerAuth();
+  const safeUpdates = {};
+
+  if (updates.status !== undefined) {
+    const isAdmin = await checkIsAdmin(seller);
+    if (!isAdmin) {
+      const err = new Error('اعتماد أو تغيير حالة مراجعة الإعلانات متاح للمسؤول الرئيسي فقط.');
+      err.code = 'auth/admin-required';
+      throw err;
+    }
+    safeUpdates.status = String(updates.status).trim().toLowerCase();
+  }
+  if (updates.price !== undefined) safeUpdates.price = Number(updates.price);
+  if (updates.quantity !== undefined) safeUpdates.quantity = Math.max(0, Math.floor(Number(updates.quantity)));
+  if (updates.reservedQuantity !== undefined) safeUpdates.reserved_quantity = Math.max(0, Math.floor(Number(updates.reservedQuantity)));
+  if (updates.trackInventory !== undefined) safeUpdates.track_inventory = Boolean(updates.trackInventory);
+  if (updates.isAvailable !== undefined) safeUpdates.is_available = Boolean(updates.isAvailable);
+  if (updates.partName !== undefined) safeUpdates.part_name = String(updates.partName).trim();
+  if (updates.partNumber !== undefined) safeUpdates.part_number = String(updates.partNumber).trim();
+  if (updates.warrantyDays !== undefined) safeUpdates.warranty_days = Math.min(999, Math.max(0, Math.floor(Number(updates.warrantyDays))));
+  if (updates.photoUrls !== undefined) safeUpdates.photo_urls = Array.isArray(updates.photoUrls) ? updates.photoUrls.slice(0, 5) : [];
+
+  safeUpdates.last_verified_date = new Date().toISOString().split('T')[0];
+
+  const { error } = await runDbOperation(
+    () => supabase.from('listings').update(safeUpdates).eq('id', id),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:update-listing' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحديث الإعلان.');
+  }
+
+  invalidateApprovedListingsCache();
+  return true;
+}
+
+export async function deleteListing(id) {
+  await ensureSellerAuth();
+  const { error } = await runDbOperation(
+    () => supabase.from('listings').delete().eq('id', id),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:delete-listing' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر حذف الإعلان.');
+  }
+
+  invalidateApprovedListingsCache();
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Orders Queries, Realtime Subscriptions & Atomic Transitions
+// ---------------------------------------------------------------------------
+
+const ORDER_WITH_LISTING_SELECT = `
+  *,
+  listing:listings (
+    part_name,
+    part_number,
+    make,
+    model,
+    year,
+    price,
+    photo_urls,
+    seller_name,
+    seller_contact
+  )
+`;
+
+export async function fetchSellerOrders(sellerId) {
+  if (!sellerId) return [];
+  const { data, error } = await runDbOperation(
+    () => supabase
+      .from('orders')
+      .select(ORDER_WITH_LISTING_SELECT)
+      .eq('seller_id', sellerId)
+      .order('created_at', { ascending: false })
+      .limit(DEFAULT_CONNECTION_LIMITS.maxOrdersQueryLimit),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-seller-orders' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحميل طلبات الشراء.');
+  }
+  return (data || []).map(mapOrderRowToClient);
+}
+
+async function fetchBuyerOrders(buyerId) {
+  if (!buyerId) return [];
+  const { data, error } = await runDbOperation(
+    () => supabase
+      .from('orders')
+      .select(ORDER_WITH_LISTING_SELECT)
+      .eq('buyer_id', buyerId)
+      .order('created_at', { ascending: false })
+      .limit(DEFAULT_CONNECTION_LIMITS.maxOrdersQueryLimit),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-buyer-orders' }
+  );
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحميل طلباتك.');
+  }
+  return (data || []).map(mapOrderRowToClient);
+}
+
+function subscribeOrdersChannel({ role, userId, fetcher, onUpdate, onError }) {
+  let active = true;
+
+  const refresh = async () => {
+    try {
+      const orders = await fetcher(userId);
+      if (active) onUpdate(orders);
+    } catch (err) {
+      if (active) onError?.(err);
+    }
+  };
+
+  refresh();
+
+  const column = role === 'seller' ? 'seller_id' : 'buyer_id';
+  const channelName = `orders_${role}_${userId}_${Math.random().toString(36).slice(2, 8)}`;
+  const channel = supabase
+    .channel(channelName)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'orders',
+        filter: `${column}=eq.${userId}`
+      },
+      () => {
+        if (active) refresh();
+      }
+    )
+    .subscribe();
+
+  return () => {
+    active = false;
+    try {
+      supabase.removeChannel(channel);
+    } catch {
+      // Ignore cleanup errors
+    }
+  };
+}
+
+export function subscribeBuyerOrders(buyerId, onUpdate, onError) {
+  return subscribeOrdersChannel({
+    role: 'buyer',
+    userId: buyerId,
+    fetcher: fetchBuyerOrders,
+    onUpdate,
+    onError
+  });
+}
+
+export function subscribeSellerOrders(sellerId, onUpdate, onError) {
+  return subscribeOrdersChannel({
+    role: 'seller',
+    userId: sellerId,
+    fetcher: fetchSellerOrders,
+    onUpdate,
+    onError
+  });
+}
+
+export async function createOrderRequest(listing, { buyerName, buyerContact, quantity }) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || !isBuyerEmail(user.email)) {
+    throw new Error('سجّل الدخول إلى حساب المشتري أولاً لإرسال طلب شراء.');
+  }
+
+  const normalizedName = String(buyerName || '').trim();
+  const normalizedContact = String(buyerContact || '').trim();
+  const qty = Number(quantity);
+
+  if (!listing?.id || !isUuid(listing.id)) {
+    throw new Error('لا يمكن إرسال طلب شراء لهذا الإعلان التجريبي.');
+  }
+  if (!listing?.sellerId || !isUuid(listing.sellerId)) {
+    throw new Error('تعذر تحديد بيانات التاجر لهذا الإعلان.');
+  }
+  if (!normalizedName || normalizedName.length > 120) {
+    throw new Error('أدخل اسمًا صحيحًا.');
+  }
+  if (!/^\+?[\d\s()-]{7,20}$/.test(normalizedContact)) {
+    throw new Error('أدخل رقم هاتف صحيحًا.');
+  }
+  if (!Number.isInteger(qty) || qty < 1 || qty > 10000) {
+    throw new Error('أدخل كمية صحيحة أكبر من صفر.');
+  }
+
+  const orderNumber = generateOrderNumber();
+  const orderRow = {
+    order_number: orderNumber,
+    listing_id: listing.id,
+    seller_id: listing.sellerId,
+    buyer_id: user.uid,
+    part_name: String(listing.partName || 'قطعة غيار').trim().slice(0, 200),
+    part_number: String(listing.partNumber || '').trim().slice(0, 100),
+    listing_make: String(listing.make || '').trim().slice(0, 100),
+    listing_model: String(listing.model || '').trim().slice(0, 100),
+    listing_year: String(listing.year || '').trim().slice(0, 40),
+    listing_price: Math.max(0, Number(listing.price || 0)),
+    seller_name: String(listing.sellerName || '').trim().slice(0, 200),
+    quantity: qty,
+    buyer_name: normalizedName,
+    buyer_contact: normalizedContact,
+    status: 'pending',
+    stock_reserved: false
+  };
+
+  const { data, error } = await runDbOperation(
+    () => supabase.from('orders').insert(orderRow).select(ORDER_WITH_LISTING_SELECT).single(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-order' }
+  );
+
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر إرسال طلب الشراء.');
+  }
+
+  const mapped = mapOrderRowToClient(data);
+  mapped.orderNumber = getOrderNumber(mapped);
+  return mapped;
+}
+
+export async function updateOrderStatus(orderId, status) {
+  await ensureSellerAuth();
+  const { data, error } = await runDbOperation(
+    () => supabase.rpc('transition_order_status', {
+      p_order_id: orderId,
+      p_new_status: String(status || '').trim().toLowerCase()
+    }),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:transition-order-status' }
+  );
+
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحديث حالة الطلب.');
+  }
+
+  invalidateApprovedListingsCache();
+  return {
+    remainingQuantity: data?.remainingQuantity ?? null,
+    remainingReserved: data?.remainingReserved ?? null,
+    remainingAvailable: data?.remainingAvailable ?? null,
+    stockTracked: Boolean(data?.stockTracked)
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Image Compression & Stateless Cloud Storage (S3/R2 -> Cloudinary -> Supabase Storage)
+// ---------------------------------------------------------------------------
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const maxDim = 960;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      let quality = 0.78;
+      let dataUrl = canvas.toDataURL('image/jpeg', quality);
+      while (dataUrl.length > 260000 && quality > 0.35) {
+        quality -= 0.1;
+        dataUrl = canvas.toDataURL('image/jpeg', quality);
+      }
+
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob(
+          blob => resolve({ blob, dataUrl, contentType: 'image/jpeg' }),
+          'image/jpeg',
+          quality
+        );
+      } else {
+        resolve({ blob: null, dataUrl, contentType: 'image/jpeg' });
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('تعذر قراءة الصورة. جرّب صورة أخرى.'));
+    };
+    img.src = objectUrl;
+  });
+}
+
+export async function uploadListingPhoto(file) {
+  validateImageFile(file);
+  const seller = await ensureSellerAuth();
+  const { blob, dataUrl, contentType } = await compressImageFile(file);
+
+  const result = await uploadCompressedPhoto({
+    blob,
+    dataUrl,
+    contentType,
+    sizeBytes: blob?.size || file.size,
+    getAccessToken,
+    uploadToSupabaseStorage: async (uploadBlob, mime) => {
+      const safeUid = String(seller.uid || 'seller').replace(/[^a-zA-Z0-9_-]/g, '');
+      const objectPath = `listings/${safeUid}/${generateProductUuid()}.jpg`;
+      const { error: uploadError } = await supabase.storage
+        .from(LISTING_PHOTOS_BUCKET)
+        .upload(objectPath, uploadBlob, {
+          contentType: mime || 'image/jpeg',
+          cacheControl: '31536000',
+          upsert: false
+        });
+      if (uploadError) {
+        throw mapSupabaseError(uploadError, 'تعذر رفع الصورة إلى Supabase Storage.');
+      }
+      const { data: urlData } = supabase.storage
+        .from(LISTING_PHOTOS_BUCKET)
+        .getPublicUrl(objectPath);
+      return urlData?.publicUrl || '';
+    }
+  });
+
+  return result.url;
+}
+
+// ---------------------------------------------------------------------------
+// Custom Spare-Part Requests
+// ---------------------------------------------------------------------------
+
+export async function submitCustomRequest(input) {
+  const rate = listingWriteActionLimiter.check('custom-request');
+  if (!rate.allowed) {
+    throw new Error('تم إرسال طلبات كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+  }
+
+  const payload = buildCustomRequestPayload(input, auth.currentUser);
+  const row = mapCustomRequestToRow(payload);
+  // Generate UUID client-side so anonymous users (who only have INSERT grant, not SELECT)
+  // don't need `.select()` after `.insert()` to get a reference code.
+  const requestId = generateProductUuid();
+  row.id = requestId;
+
+  const { error } = await runDbOperation(
+    () => supabase.from('custom_requests').insert(row),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-custom-request' }
+  );
+
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.');
+  }
+
+  return {
+    id: requestId,
+    referenceCode: requestId.replace(/-/g, '').slice(0, 8).toUpperCase(),
+    ...payload
+  };
+}

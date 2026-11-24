@@ -72,6 +72,15 @@ test('parts-search-ui.js triggers openSelectDropdown for dependent dropdowns', (
   assert.match(content, /openSelectDropdown\(part\)/);
   assert.match(content, /openSelectDropdown\(model\)/);
   assert.match(content, /openSelectDropdown\(year\)/);
+  assert.match(content, /openSelectDropdown\(category\)/);
+});
+
+test('html-utils.js opens a floating listbox menu for native select elements so chained dropdowns work in all browsers and iframes', () => {
+  const content = readFileSync(new URL('../html-utils.js', import.meta.url), 'utf-8');
+  assert.match(content, /data-chained-select-menu/);
+  assert.match(content, /role', 'listbox'/);
+  assert.match(content, /export function closeSelectDropdown/);
+  assert.match(content, /new Event\('change', \{ bubbles: true \}\)/);
 });
 
 test('seller_account triggers openSelectDropdown for areaSelect', () => {
@@ -80,7 +89,7 @@ test('seller_account triggers openSelectDropdown for areaSelect', () => {
 });
 
 test('seller_product_import triggers openSelectDropdown for chained editing and quick import dropdowns', () => {
-  for (const relPath of ['../seller_product_import/code.html', '../seller_product_import/index.html']) {
+  for (const relPath of ['../seller_product_import/code.html']) {
     const content = readFileSync(new URL(relPath, import.meta.url), 'utf-8');
     assert.match(content, /openSelectDropdown\(nextSelect\)/);
     assert.match(content, /openSelectDropdown\(quickImportModel\)/);

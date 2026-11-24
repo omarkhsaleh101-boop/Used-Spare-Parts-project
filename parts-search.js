@@ -139,15 +139,49 @@ const SUBCATEGORY_TERMS = {
   'طلمبة مياه': ['طلمبة مياه', 'طرمبة مياه', 'مضخة مياه', 'water pump']
 };
 
+const subcategoryTermsCache = new Map();
+const resolvedPartTermsCache = new Map();
+const resolvedCategoryTermsCache = new Map();
+
 export function getSubcategoryTerms(sub) {
   if (SUBCATEGORY_TERMS[sub]) return SUBCATEGORY_TERMS[sub];
+  if (subcategoryTermsCache.has(sub)) return subcategoryTermsCache.get(sub);
   const cleaned = String(sub || '').replace(/[()\/,-]/g, ' ').trim();
   const words = cleaned.split(/\s+/).filter(w => w.length > 2);
-  return [sub, ...words];
+  const terms = [sub, ...words];
+  subcategoryTermsCache.set(sub, terms);
+  return terms;
 }
 
 export function normalizeSearchValue(value) {
   return String(value ?? '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+}
+
+function getNormalizedPartTerms(category, part, resolvedPart) {
+  const cacheKey = `${category}::${part}::${resolvedPart}`;
+  if (resolvedPartTermsCache.has(cacheKey)) return resolvedPartTermsCache.get(cacheKey);
+  const legacyGroup = partCategories.find(c => c.id === category);
+  const legacyPart = legacyGroup?.parts.find(p => p.id === part);
+  const rawTerms = legacyPart?.terms ? legacyPart.terms : getSubcategoryTerms(resolvedPart);
+  const normalized = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
+  resolvedPartTermsCache.set(cacheKey, normalized);
+  return normalized;
+}
+
+function getNormalizedCategoryTerms(category, resolvedCategory) {
+  const cacheKey = `${category}::${resolvedCategory}`;
+  if (resolvedCategoryTermsCache.has(cacheKey)) return resolvedCategoryTermsCache.get(cacheKey);
+  const legacyGroup = partCategories.find(c => c.id === category);
+  let rawTerms;
+  if (legacyGroup) {
+    rawTerms = legacyGroup.parts.flatMap(p => p.terms);
+  } else {
+    const subs = getSubcategories(resolvedCategory);
+    rawTerms = [resolvedCategory, ...subs.flatMap(s => getSubcategoryTerms(s))];
+  }
+  const normalized = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
+  resolvedCategoryTermsCache.set(cacheKey, normalized);
+  return normalized;
 }
 
 export function filterParts(listings, filters = {}) {
@@ -171,27 +205,9 @@ export function filterParts(listings, filters = {}) {
     if (!isSubValid) return [];
   }
 
-  // Precompute normalized matching terms once before filtering
-  let partTerms = null;
-  if (hasPart) {
-    const legacyGroup = partCategories.find(c => c.id === category);
-    const legacyPart = legacyGroup?.parts.find(p => p.id === part);
-    const rawTerms = legacyPart?.terms ? legacyPart.terms : getSubcategoryTerms(resolvedPart);
-    partTerms = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
-  }
-
-  let categoryTerms = null;
-  if (hasCategory && !hasPart) {
-    const legacyGroup = partCategories.find(c => c.id === category);
-    let rawTerms;
-    if (legacyGroup) {
-      rawTerms = legacyGroup.parts.flatMap(p => p.terms);
-    } else {
-      const subs = getSubcategories(resolvedCategory);
-      rawTerms = [resolvedCategory, ...subs.flatMap(s => getSubcategoryTerms(s))];
-    }
-    categoryTerms = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
-  }
+  // Retrieve memoized normalized matching terms for static categories/subcategories
+  const partTerms = hasPart ? getNormalizedPartTerms(category, part, resolvedPart) : null;
+  const categoryTerms = (hasCategory && !hasPart) ? getNormalizedCategoryTerms(category, resolvedCategory) : null;
 
   const search = normalizeSearchValue(queryText);
   const normMake = normalizeSearchValue(make);

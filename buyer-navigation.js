@@ -1,5 +1,4 @@
-import { auth, clearAuthLocalStorage } from '/firebase-client.js';
-import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
+import { auth, clearAuthLocalStorage, onAuthStateChanged, signOut } from '/supabase-client.js';
 
 const accessLinks = document.querySelectorAll('[data-account-access-link]');
 const ordersLinks = document.querySelectorAll('[data-buyer-orders-link]');

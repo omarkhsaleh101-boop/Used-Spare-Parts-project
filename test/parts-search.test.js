@@ -89,19 +89,20 @@ test('invalid or inconsistent category and part IDs never silently return all re
   }
 });
 
-test('product listing and search services avoid N+1 query bottlenecks via batching and shared fetch caching', async () => {
-  const firebaseClientJs = await readFile(new URL('../firebase-client.js', import.meta.url), 'utf8');
+test('product listing and search services avoid N+1 query bottlenecks via batching, relational joins, and shared fetch caching', async () => {
+  const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
   const partsSearchUiJs = await readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8');
   const listingPageHtml = await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8');
 
-  // Verify batchImportListings uses writeBatch and single seller listing prefetch instead of N sequential createListing calls
-  assert.match(firebaseClientJs, /writeBatch\(db\)/, 'firebase-client.js uses Firestore writeBatch');
-  assert.match(firebaseClientJs, /export function invalidateApprovedListingsCache\(\)/, 'firebase-client.js exports cache invalidation');
-  assert.match(firebaseClientJs, /approvedListingsInFlightPromise/, 'firebase-client.js deduplicates concurrent approved listings queries');
+  // Verify batchImportListings uses bulk .upsert() and listings queries use PostgREST relational joins
+  assert.match(supabaseClientJs, /\.upsert\(/, 'supabase-client.js uses bulk PostgREST upsert');
+  assert.match(supabaseClientJs, /LISTING_WITH_SELLER_SELECT/, 'supabase-client.js uses relational join select for listings');
+  assert.match(supabaseClientJs, /export function invalidateApprovedListingsCache\(\)/, 'supabase-client.js exports cache invalidation');
+  assert.match(supabaseClientJs, /dedupeInFlight\('approved-listings'/, 'supabase-client.js deduplicates concurrent approved listings queries');
 
   // Verify parts-search-ui.js shares a single fetchApprovedListings promise across all search forms
   assert.match(partsSearchUiJs, /const sharedListingsPromise = forms\.length > 0 \? fetchApprovedListings\(\) : null;/);
 
-  // Verify listing_page filters already loaded listings on search submit instead of re-querying Firestore
+  // Verify listing_page filters already loaded listings on search submit instead of re-querying the database
   assert.match(listingPageHtml, /if \(hasLoadedListings\) \{\s*filterLoadedListings\(\);/);
 });

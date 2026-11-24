@@ -1,84 +1,343 @@
 import express from 'express';
+import compression from 'compression';
+import rateLimit from 'express-rate-limit';
 import path from 'path';
+import zlib from 'zlib';
 import { fileURLToPath } from 'url';
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  DEFAULT_RATE_LIMITS,
+  MAX_IMAGE_FILE_BYTES,
+  MAX_JSON_BODY_SIZE
+} from './limits-and-guards.js';
+import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from './network-guards.js';
+import {
+  buildPublicMediaConfig,
+  buildSafeObjectKey,
+  createS3PresignedPutUrl,
+  resolveMediaStorageConfig,
+  verifySupabaseAccessToken
+} from './stateless-media.js';
+import { resolvePublicSupabaseEnv } from './src/lib/supabase-server.js';
+import { createErrorMonitor } from './error-monitoring.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const app = express();
-const PORT = process.env.PORT || 3000;
-const HOST = '0.0.0.0';
+export const COMPRESSION_OPTIONS = Object.freeze({
+  threshold: 1024,
+  level: 6,
+  brotliQuality: 4
+});
 
-app.disable('x-powered-by');
+export function resolvePort(env = process.env) {
+  if (env.APP_PORT) {
+    return Number(env.APP_PORT);
+  }
+  if (env.PORT && env.NGINX_PORT && String(env.PORT) === String(env.NGINX_PORT)) {
+    return Number(env.DEFAULT_APP_PORT || 3000);
+  }
+  return Number(env.PORT || env.DEFAULT_APP_PORT || 3000);
+}
 
-app.use((req, res, next) => {
-  res.set({
-    'Cache-Control': 'no-cache',
+export function resolveCacheControl(reqPath = '/') {
+  const cleanPath = String(reqPath || '/').split('?')[0];
+  if (cleanPath === '/sw.js') {
+    return 'no-cache';
+  }
+  if (/\.(png|svg|jpe?g|webp|ico)$/i.test(cleanPath)) {
+    return 'public, max-age=604800, stale-while-revalidate=86400';
+  }
+  if (cleanPath === '/product-categories.js' || /\.(webmanifest|csv)$/i.test(cleanPath)) {
+    return 'public, max-age=3600, stale-while-revalidate=86400';
+  }
+  if (/\.(js|mjs)$/i.test(cleanPath)) {
+    return 'public, max-age=300, stale-while-revalidate=3600';
+  }
+  return 'public, max-age=0, must-revalidate';
+}
+
+export function buildSecurityHeaders(env = process.env, reqPath = '/') {
+  const configuredCsp = typeof env.CSP_HEADER_VALUE === 'string' ? env.CSP_HEADER_VALUE.trim() : '';
+  const hasFrameAncestors = /^frame-ancestors\s+/i.test(configuredCsp);
+  const headers = {
+    'Cache-Control': resolveCacheControl(reqPath),
     'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'self';"
+    'Content-Security-Policy': hasFrameAncestors
+      ? `${configuredCsp.replace(/;?\s*$/, ';')} object-src 'none'; base-uri 'self'; form-action 'self';`
+      : "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self';"
+  };
+  if (!hasFrameAncestors) {
+    headers['X-Frame-Options'] = 'DENY';
+  }
+  return headers;
+}
+
+export function createCompressionMiddleware(overrides = {}) {
+  const cfg = { ...COMPRESSION_OPTIONS, ...overrides };
+  return compression({
+    threshold: cfg.threshold,
+    level: cfg.level,
+    brotli: {
+      params: {
+        [zlib.constants.BROTLI_PARAM_QUALITY]: cfg.brotliQuality
+      }
+    },
+    filter: (req, res) => {
+      if (req.headers['x-no-compression']) {
+        return false;
+      }
+      return compression.filter(req, res);
+    }
   });
-  next();
-});
+}
 
-// Explicit clean routes for marketplace pages
-app.get(['/', '/index.html', '/home', '/home/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'home_page', 'code.html'));
-});
+export function asyncHandler(handler) {
+  return function wrappedAsyncHandler(req, res, next) {
+    Promise.resolve()
+      .then(() => handler(req, res, next))
+      .catch(next);
+  };
+}
 
-app.get(['/listing', '/listing/', '/listing_page', '/listing_page/', '/parts', '/parts/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'listing_page', 'code.html'));
-});
+export function createGlobalErrorHandler({ logger = console, errorMonitor = null } = {}) {
+  return function globalErrorHandler(err, req, res, next) {
+    if (!err) {
+      next();
+      return;
+    }
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
 
-app.get(['/product', '/product/', '/product_info_page', '/product_info_page/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'product_info_page', 'code.html'));
-});
+    const isObj = typeof err === 'object' && err !== null;
+    if (isObj && (err.type === 'entity.too.large' || err.status === 413 || err.statusCode === 413)) {
+      res.status(413).json({ error: 'حجم الطلب يتجاوز الحد الأقصى المسموح به (1 ميجابايت).' });
+      return;
+    }
+    if (isObj && err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400) && 'body' in err) {
+      res.status(400).json({ error: 'تنسيق بيانات JSON غير صالح.' });
+      return;
+    }
+    if (isObj && err instanceof URIError) {
+      res.status(400).json({ error: 'عنوان الطلب غير صالح.' });
+      return;
+    }
+    if (isObj && err.code === 'ENOENT') {
+      res.status(404).json({ error: 'المورد المطلوب غير موجود.' });
+      return;
+    }
 
-app.get(['/login', '/login/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'login', 'code.html'));
-});
+    const rawStatus = isObj ? Number(err.status || err.statusCode) : NaN;
+    const status = Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 500;
 
-app.get(['/account_access', '/account_access/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'account_access', 'code.html'));
-});
+    if (status >= 500) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'http_unhandled_error',
+        method: req?.method || 'UNKNOWN',
+        path: req?.originalUrl || req?.path || '/',
+        status,
+        message: isObj && typeof err.message === 'string' ? err.message : String(err)
+      }));
+      // Dispatch to error monitoring asynchronously so response latency is unaffected
+      errorMonitor?.captureException?.(err, {
+        source: 'server',
+        event: 'http_unhandled_error',
+        method: req?.method || 'UNKNOWN',
+        path: req?.originalUrl || req?.path || '/',
+        status
+      });
+    }
 
-app.get(['/buyer_account', '/buyer_account/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'buyer_account', 'code.html'));
-});
+    const safeMessage = status === 400
+      ? 'الطلب غير صالح.'
+      : status === 404
+        ? 'المورد المطلوب غير موجود.'
+        : 'حدث خطأ غير متوقع في الخادم.';
 
-app.get(['/seller_account', '/seller_account/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'seller_account', 'code.html'));
-});
+    res.status(status).json({ error: safeMessage });
+  };
+}
 
-app.get(['/seller', '/seller/', '/seller_dashboard', '/seller_dashboard/', '/seller_orders', '/seller_orders/', '/seller_products', '/seller_products/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'seller_dashboard', 'code.html'));
-});
+export function registerProcessErrorHandlers({
+  processObj = process,
+  server = null,
+  logger = console,
+  errorMonitor = null,
+  shutdownTimeoutMs = 10_000
+} = {}) {
+  let shuttingDown = false;
 
-app.get(['/seller_product_creation', '/seller_product_creation/', '/seller/create'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'seller_product_creation', 'code.html'));
-});
+  const onUnhandledRejection = (reason) => {
+    logger?.error?.(JSON.stringify({
+      level: 'error',
+      event: 'unhandledRejection',
+      message: reason instanceof Error ? reason.message : String(reason)
+    }));
+    errorMonitor?.captureException?.(reason, { source: 'process', event: 'unhandledRejection' });
+  };
 
-app.get(['/seller_product_import', '/seller_product_import/', '/seller/import'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'seller_product_import', 'code.html'));
-});
+  const onUncaughtException = (error) => {
+    logger?.error?.(JSON.stringify({
+      level: 'error',
+      event: 'uncaughtException',
+      message: error instanceof Error ? error.message : String(error)
+    }));
+    errorMonitor?.captureException?.(error, { source: 'process', event: 'uncaughtException' });
+  };
 
-app.get(['/firebase-client.js', '/login/firebase-client.js'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'firebase-client.js'));
-});
+  const gracefulShutdown = (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger?.warn?.(JSON.stringify({ level: 'warn', event: 'graceful_shutdown', signal }));
+    if (server && typeof server.close === 'function') {
+      const forceTimer = setTimeout(() => {
+        processObj?.exit?.(1);
+      }, shutdownTimeoutMs);
+      forceTimer.unref?.();
+      server.close(() => {
+        clearTimeout(forceTimer);
+        processObj?.exit?.(0);
+      });
+    } else {
+      processObj?.exit?.(0);
+    }
+  };
 
-app.get(['/seller-locale.js', '/login/seller-locale.js'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'seller-locale.js'));
-});
+  const onSigTerm = () => gracefulShutdown('SIGTERM');
+  const onSigInt = () => gracefulShutdown('SIGINT');
+
+  processObj.on('unhandledRejection', onUnhandledRejection);
+  processObj.on('uncaughtException', onUncaughtException);
+  processObj.on('SIGTERM', onSigTerm);
+  processObj.on('SIGINT', onSigInt);
+
+  return function unregisterProcessErrorHandlers() {
+    processObj.off?.('unhandledRejection', onUnhandledRejection);
+    processObj.off?.('uncaughtException', onUncaughtException);
+    processObj.off?.('SIGTERM', onSigTerm);
+    processObj.off?.('SIGINT', onSigInt);
+  };
+}
+
+export function configureServerTimeouts(server, overrides = {}) {
+  const keepAliveTimeout = Number(overrides.keepAliveTimeout ?? DEFAULT_TIMEOUTS.serverKeepAliveMs);
+  const requestedHeadersTimeout = Number(overrides.headersTimeout ?? DEFAULT_TIMEOUTS.serverHeadersMs);
+  const headersTimeout = Math.max(requestedHeadersTimeout, keepAliveTimeout + 1_000);
+  const requestTimeout = Number(overrides.requestTimeout ?? DEFAULT_TIMEOUTS.serverRequestMs);
+  const maxConnections = Number(overrides.maxConnections ?? DEFAULT_CONNECTION_LIMITS.serverMaxConnections);
+
+  server.keepAliveTimeout = keepAliveTimeout;
+  server.headersTimeout = headersTimeout;
+  server.requestTimeout = requestTimeout;
+  server.maxConnections = maxConnections;
+  return server;
+}
+
+export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serverRequestMs) {
+  const effectiveMs = Number(timeoutMs);
+  return function requestTimeoutMiddleware(req, res, next) {
+    if (!Number.isFinite(effectiveMs) || effectiveMs <= 0) {
+      next();
+      return;
+    }
+
+    let finished = false;
+    const timer = setTimeout(() => {
+      if (finished || res.headersSent || res.writableEnded) return;
+      finished = true;
+      res.status(504).json({ error: 'انتهت مهلة معالجة الطلب. يرجى المحاولة مرة أخرى.' });
+    }, effectiveMs);
+    timer.unref?.();
+
+    const cleanup = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+    };
+
+    res.once('finish', cleanup);
+    res.once('close', cleanup);
+    next();
+  };
+}
+
+export function createRateLimiters(overrides = {}) {
+  const cfg = { ...DEFAULT_RATE_LIMITS, ...overrides };
+  const resolveStore = (name) => {
+    if (typeof overrides.createStore === 'function') {
+      return overrides.createStore(name);
+    }
+    return overrides.stores?.[name] || undefined;
+  };
+  const shared = {
+    standardHeaders: 'draft-7',
+    legacyHeaders: false
+  };
+
+  const withOptionalStore = (name, options) => {
+    const store = resolveStore(name);
+    return store ? { ...options, store } : options;
+  };
+
+  return {
+    authLimiter: rateLimit(withOptionalStore('auth', {
+      ...shared,
+      windowMs: cfg.authWindowMs,
+      limit: cfg.authMax,
+      message: { error: 'تم تجاوز الحد المسموح لمحاولات الدخول. يرجى المحاولة بعد قليل.' }
+    })),
+    searchLimiter: rateLimit(withOptionalStore('search', {
+      ...shared,
+      windowMs: cfg.searchWindowMs,
+      limit: cfg.searchMax,
+      message: { error: 'تم إرسال طلبات بحث كثيرة خلال وقت قصير. يرجى الانتظار قليلاً.' }
+    })),
+    listingWriteLimiter: rateLimit(withOptionalStore('listingWrite', {
+      ...shared,
+      windowMs: cfg.listingWriteWindowMs,
+      limit: cfg.listingWriteMax,
+      message: { error: 'تم تجاوز الحد المسموح لطلبات إضافة الإعلانات. يرجى المحاولة لاحقاً.' }
+    })),
+    generalLimiter: rateLimit(withOptionalStore('general', {
+      ...shared,
+      windowMs: cfg.generalWindowMs,
+      limit: cfg.generalMax,
+      message: { error: 'تم تجاوز الحد المسموح للطلبات. يرجى المحاولة بعد قليل.' }
+    }))
+  };
+}
+
+const CLIENT_ABORT_ERROR_CODES = new Set(['ECONNABORTED', 'EPIPE', 'ECANCELED', 'ECONNRESET']);
+
+function sendStaticFile(res, filePath, next) {
+  res.sendFile(filePath, (err) => {
+    if (!err) return;
+    if (CLIENT_ABORT_ERROR_CODES.has(err.code) || res.headersSent) return;
+    next(err);
+  });
+}
 
 // Explicitly allowlisted public assets (do not expose repository root or internal backend files)
 const PUBLIC_ROOT_FILES = [
-  'firebase-client.js',
+  'client-cache.js',
+  'limits-and-guards.js',
+  'network-guards.js',
+  'media-storage.js',
+  'error-reporting-client.js',
+  'skeleton-loaders.js',
+  'supabase-client.js',
+  'seller-auth-guard.js',
   'seller-locale.js',
   'html-utils.js',
   'parts-search.js',
   'parts-search-ui.js',
   'product-categories.js',
+  'product-detail-helpers.js',
+  'custom-requests.js',
   'csv-import.js',
   'buyer-navigation.js',
   'order-number.js',
@@ -94,12 +353,6 @@ const PUBLIC_ROOT_FILES = [
   'sample_spare_parts_import.csv'
 ];
 
-for (const fileName of PUBLIC_ROOT_FILES) {
-  app.get(`/${fileName}`, (req, res) => {
-    res.sendFile(path.join(__dirname, fileName));
-  });
-}
-
 const PUBLIC_PAGE_DIRS = [
   'home_page',
   'listing_page',
@@ -113,39 +366,305 @@ const PUBLIC_PAGE_DIRS = [
   'seller_product_import'
 ];
 
-for (const dirName of PUBLIC_PAGE_DIRS) {
-  for (const asset of ['code.html', 'index.html', 'screen.png']) {
-    app.get(`/${dirName}/${asset}`, (req, res) => {
-      res.sendFile(path.join(__dirname, dirName, asset));
+export function createApp({
+  rateLimitOverrides = {},
+  jsonBodyLimit = MAX_JSON_BODY_SIZE,
+  requestTimeoutMs = DEFAULT_TIMEOUTS.serverRequestMs,
+  compressionOverrides = {},
+  logger = console,
+  env = process.env,
+  verifyIdToken = verifySupabaseAccessToken,
+  errorMonitor = createErrorMonitor({ env, logger })
+} = {}) {
+  const instance = express();
+  const { authLimiter, searchLimiter, listingWriteLimiter, generalLimiter } = createRateLimiters(rateLimitOverrides);
+
+  instance.disable('x-powered-by');
+  instance.set('trust proxy', 1);
+
+  instance.use(createRequestTimeoutMiddleware(requestTimeoutMs));
+  instance.use(createCompressionMiddleware(compressionOverrides));
+
+  instance.use((req, res, next) => {
+    res.set(buildSecurityHeaders(env, req.path));
+    next();
+  });
+
+  // Cap incoming JSON and form payloads to prevent memory exhaustion
+  instance.use(express.json({ limit: jsonBodyLimit }));
+  instance.use(express.urlencoded({ extended: false, limit: jsonBodyLimit }));
+
+  // Lightweight, non-blocking health checks for uptime monitors (/health) and load balancers (/healthz)
+  instance.get(['/health', '/healthz'], (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json({
+      status: 'ok',
+      stateless: true,
+      uptimeSeconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+      mediaProvider: resolveMediaStorageConfig(env).provider,
+      errorMonitoring: {
+        enabled: Boolean(errorMonitor?.isEnabled?.()),
+        provider: errorMonitor?.getProvider?.() || 'console-only'
+      }
+    });
+  });
+
+  // Tiered rate limiting: general ceiling plus stricter limits for auth, search, and listing creation
+  instance.use(generalLimiter);
+  instance.use(
+    ['/login', '/login/*', '/account_access', '/account_access/*', '/buyer_account', '/buyer_account/*', '/seller_account', '/seller_account/*', '/api/auth', '/api/auth/*'],
+    authLimiter
+  );
+  instance.use(
+    ['/listing', '/listing/*', '/listing_page', '/listing_page/*', '/parts', '/parts/*', '/product', '/product/*', '/product_info_page', '/product_info_page/*', '/api/search', '/api/search/*'],
+    searchLimiter
+  );
+  instance.use(
+    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller/create', '/seller/import', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*', '/api/monitoring', '/api/monitoring/*'],
+    listingWriteLimiter
+  );
+
+  // Non-blocking client error ingestion endpoint (immediately acknowledges 202 and dispatches asynchronously)
+  instance.post('/api/monitoring/client-error', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 500) : '';
+    if (!message) {
+      res.status(400).json({ error: 'بيانات الخطأ غير صالحة.' });
+      return;
+    }
+    const page = typeof req.body?.page === 'string' ? req.body.page.slice(0, 200) : '/';
+    const source = typeof req.body?.source === 'string' ? req.body.source.slice(0, 300) : '';
+    const stack = typeof req.body?.stack === 'string' ? req.body.stack.slice(0, 2000) : '';
+    const lineno = Number.isFinite(Number(req.body?.lineno)) ? Number(req.body.lineno) : null;
+    const colno = Number.isFinite(Number(req.body?.colno)) ? Number(req.body.colno) : null;
+
+    logger?.error?.(JSON.stringify({
+      level: 'error',
+      event: 'client_runtime_error',
+      page,
+      source,
+      lineno,
+      colno,
+      message
+    }));
+    errorMonitor?.captureException?.(new Error(message), {
+      source: 'client',
+      event: 'client_runtime_error',
+      page,
+      path: page,
+      stack,
+      extra: { source, lineno, colno }
+    });
+
+    res.status(202).json({ accepted: true });
+  });
+
+  // Public non-secret Supabase client config (URL + publishable key only; NEVER secret key)
+  instance.get('/api/config/public', (req, res) => {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(resolvePublicSupabaseEnv(env));
+  });
+
+  // Public non-secret cloud media configuration (never exposes storage credentials)
+  instance.get('/api/media/config', (req, res) => {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(buildPublicMediaConfig(env));
+  });
+
+  // Stateless SigV4 presigned PUT endpoint for direct browser -> Cloudflare R2 / AWS S3 uploads
+  instance.post('/api/media/presign', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const cfg = resolveMediaStorageConfig(env);
+    if (cfg.provider !== 's3' || !cfg.s3) {
+      res.status(503).json({ error: 'تخزين الكائنات السحابي (S3/R2) غير مفعّل حاليًا.' });
+      return;
+    }
+
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (!authHeader.toLowerCase().startsWith('bearer ')) {
+      res.status(401).json({ error: 'مطلوب تسجيل الدخول قبل رفع صور القطع.' });
+      return;
+    }
+    const token = authHeader.slice(7).trim();
+    let verified;
+    try {
+      verified = await verifyIdToken(token, { env });
+    } catch (authErr) {
+      res.status(authErr?.status || 401).json({ error: authErr?.message || 'رمز المصادقة غير صالح.' });
+      return;
+    }
+
+    if (
+      verified?.isAnonymous ||
+      verified?.provider === 'anonymous' ||
+      verified?.accountType === 'buyer' ||
+      /@buyer-login\.souqalasli\.invalid$/i.test(String(verified?.email || ''))
+    ) {
+      res.status(403).json({ error: 'رفع صور الإعلانات متاح لحسابات التجار المسجلين فقط.' });
+      return;
+    }
+
+    const contentType = String(req.body?.contentType || '').trim().toLowerCase();
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(contentType)) {
+      res.status(400).json({ error: 'صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP.' });
+      return;
+    }
+
+    const sizeBytes = Number(req.body?.sizeBytes);
+    if (!Number.isInteger(sizeBytes) || sizeBytes <= 0) {
+      res.status(400).json({ error: 'حجم الصورة غير صالح.' });
+      return;
+    }
+    if (sizeBytes > MAX_IMAGE_FILE_BYTES) {
+      res.status(413).json({ error: 'حجم الصورة يتجاوز الحد الأقصى المسموح به (5 ميجابايت).' });
+      return;
+    }
+
+    const objectKey = buildSafeObjectKey({ uid: verified.uid, contentType });
+    const signed = createS3PresignedPutUrl({
+      endpoint: cfg.s3.endpoint,
+      region: cfg.s3.region,
+      bucket: cfg.s3.bucket,
+      accessKeyId: cfg.s3.accessKeyId,
+      secretAccessKey: cfg.s3.secretAccessKey,
+      publicBaseUrl: cfg.s3.publicBaseUrl,
+      objectKey,
+      contentType
+    });
+
+    res.status(200).json(signed);
+  }));
+
+  // Explicit clean routes for marketplace pages
+  instance.get(['/', '/index.html', '/home', '/home/'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'home_page', 'code.html'), next);
+  });
+
+  instance.get(['/listing', '/listing/', '/listing_page', '/listing_page/', '/parts', '/parts/'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'listing_page', 'code.html'), next);
+  });
+
+  instance.get(['/product', '/product/', '/product_info_page', '/product_info_page/'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'product_info_page', 'code.html'), next);
+  });
+
+  instance.get(['/login', '/login/'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'login', 'code.html'), next);
+  });
+
+  instance.get(['/account_access', '/account_access/'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'account_access', 'code.html'), next);
+  });
+
+  instance.get(['/buyer_account', '/buyer_account/'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'buyer_account', 'code.html'), next);
+  });
+
+  instance.get(['/seller_account', '/seller_account/'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'seller_account', 'code.html'), next);
+  });
+
+  instance.get(['/seller', '/seller/', '/seller_dashboard', '/seller_dashboard/', '/seller_orders', '/seller_orders/', '/seller_products', '/seller_products/'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'seller_dashboard', 'code.html'), next);
+  });
+
+  instance.get(['/seller_product_creation', '/seller_product_creation/', '/seller/create'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'seller_product_creation', 'code.html'), next);
+  });
+
+  instance.get(['/seller_product_import', '/seller_product_import/', '/seller/import'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'seller_product_import', 'code.html'), next);
+  });
+
+  instance.get(['/supabase-client.js', '/login/supabase-client.js'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'supabase-client.js'), next);
+  });
+
+  instance.get('/src/lib/supabase.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'supabase.js'), next);
+  });
+
+  instance.get('/vendor/supabase.js', (req, res, next) => {
+    res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    sendStaticFile(res, path.join(__dirname, 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js'), next);
+  });
+
+  instance.get(['/seller-locale.js', '/login/seller-locale.js'], (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'seller-locale.js'), next);
+  });
+
+  for (const fileName of PUBLIC_ROOT_FILES) {
+    instance.get(`/${fileName}`, (req, res, next) => {
+      sendStaticFile(res, path.join(__dirname, fileName), next);
     });
   }
+
+  for (const dirName of PUBLIC_PAGE_DIRS) {
+    // Serve canonical hardened code.html for both /<dir>/code.html and legacy /<dir>/index.html paths
+    instance.get([`/${dirName}/code.html`, `/${dirName}/index.html`], (req, res, next) => {
+      sendStaticFile(res, path.join(__dirname, dirName, 'code.html'), next);
+    });
+    instance.get(`/${dirName}/screen.png`, (req, res, next) => {
+      sendStaticFile(res, path.join(__dirname, dirName, 'screen.png'), next);
+    });
+  }
+
+  // Block direct access to internal backend, configuration, migration SQL, and test files
+  instance.use((req, res, next) => {
+    const reqPath = req.path || '';
+    if (
+      reqPath === '/server.js' ||
+      reqPath === '/stateless-media.js' ||
+      reqPath === '/error-monitoring.js' ||
+      reqPath === '/src/lib/supabase-server.js' ||
+      reqPath.startsWith('/supabase/') ||
+      reqPath.startsWith('/test/') ||
+      reqPath.startsWith('/node_modules/') ||
+      reqPath.startsWith('/.') ||
+      /\.(json|rules|sql|log|lock|md)$/i.test(reqPath)
+    ) {
+      res.status(404).end();
+      return;
+    }
+    next();
+  });
+
+  // Unknown API or non-GET routes return clean JSON 404 instead of Express default HTML
+  instance.use('/api', (req, res) => {
+    res.status(404).json({ error: 'المسار المطلوب غير موجود.' });
+  });
+
+  // Catch-all GET route to home page
+  instance.get('*', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'home_page', 'code.html'), next);
+  });
+
+  instance.use((req, res) => {
+    res.status(404).json({ error: 'المسار المطلوب غير موجود.' });
+  });
+
+  // Global error-handling middleware: catches sync/async errors without leaking stack traces
+  instance.use(createGlobalErrorHandler({ logger, errorMonitor }));
+
+  return instance;
 }
 
-// Block direct access to internal backend, configuration, and test files
-app.use((req, res, next) => {
-  const reqPath = req.path || '';
-  if (
-    reqPath === '/server.js' ||
-    reqPath === '/firestore.rules' ||
-    reqPath.startsWith('/test/') ||
-    reqPath.startsWith('/node_modules/') ||
-    reqPath.startsWith('/.') ||
-    /\.(json|rules|log|lock|md)$/i.test(reqPath)
-  ) {
-    res.status(404).end();
-    return;
-  }
-  next();
-});
-
-// Catch-all route to home page
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'home_page', 'code.html'));
-});
+const defaultErrorMonitor = createErrorMonitor({ env: process.env, logger: console });
+export const app = createApp({ errorMonitor: defaultErrorMonitor });
+const PORT = resolvePort(process.env);
+const HOST = '0.0.0.0';
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`Server running at http://${HOST}:${PORT}`);
+  });
+  configureServerTimeouts(server);
+  registerProcessErrorHandlers({
+    processObj: process,
+    server,
+    logger: console,
+    errorMonitor: defaultErrorMonitor
   });
 }
 

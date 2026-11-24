@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="سوق الأصلي">
 <script>
+  document.documentElement.dataset.sellerAuthState = 'checking';
   if (location.hash === '#seller-inventory') {
     location.replace('/seller_dashboard?view=products');
   }
@@ -47,6 +48,13 @@
     .inventory-inline-control-cell {
       vertical-align: top;
     }
+    html[data-seller-auth-state="checking"] body > *:not(#seller-auth-gate),
+    html[data-seller-auth-state="unauthorized"] body > *:not(#seller-auth-gate) {
+      display: none !important;
+    }
+    html[data-seller-auth-state="authorized"] #seller-auth-gate {
+      display: none !important;
+    }
     html[data-seller-page="orders"] .seller-products-section,
     html[data-seller-page="products"] #seller-orders {
       display: none;
@@ -63,6 +71,10 @@
   </style>
 </head>
 <body class="bg-surface text-on-surface antialiased font-body-md text-body-md min-h-screen flex flex-row" data-mode="connect">
+<div id="seller-auth-gate" role="status" aria-live="polite" aria-busy="true" class="fixed inset-0 z-[100] flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-surface p-6 text-center text-on-surface">
+  <span class="h-9 w-9 animate-spin rounded-full border-2 border-outline-variant border-t-primary" aria-hidden="true"></span>
+  <p class="text-sm font-bold text-on-surface-variant">جارٍ التحقق من حساب التاجر...</p>
+</div>
 <!-- ======================================================== -->
 <!-- SIDE NAVIGATION BAR (SHARED COMPONENT: SideNavBar)       -->
 <!-- ======================================================== -->
@@ -95,12 +107,12 @@
 </div>
 <!-- SideNav Footer Utilities -->
 <div class="p-4 border-t border-outline-variant flex flex-col gap-1 bg-surface-container-lowest">
-<a class="flex items-center gap-3 px-4 py-2.5 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150" href="tel:01029988770">
+<a class="flex items-center gap-3 min-h-[44px] px-4 py-2.5 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150" href="tel:01029988770">
 <span class="material-symbols-outlined text-[20px]">support_agent</span>
 <span class="font-label-md text-label-md">مركز المساعدة والدعم</span>
 </a>
-<button id="seller-sign-out" type="button" class="flex items-center gap-3 px-4 py-2.5 text-error hover:bg-error-container hover:text-on-error-container rounded-lg transition-colors duration-150">
-<span class="material-symbols-outlined text-[20px]">logout</span>
+<button id="seller-sign-out" type="button" class="flex items-center gap-3 min-h-[44px] px-4 py-2.5 text-error hover:bg-error-container hover:text-on-error-container rounded-lg transition-colors duration-150">
+<span class="material-symbols-outlined text-[20px] rtl-mirror">logout</span>
 <span class="font-label-md text-label-md font-bold">تسجيل الخروج</span>
 </button>
 </div>
@@ -112,40 +124,41 @@
 <div class="flex-1 flex flex-col min-w-0 bg-surface">
 <!-- TOP HEADER BAR -->
 <header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-30 shadow-sm">
-<div class="w-full px-4 md:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+<div class="w-full px-3 sm:px-4 md:px-8 py-2.5 sm:py-3.5 flex flex-nowrap items-center justify-between gap-2 sm:gap-4">
 <!-- Mobile Drawer Toggle & Welcome Heading -->
-<div class="flex items-center gap-3 min-w-0">
-<button id="mobile-nav-toggle" type="button" aria-label="فتح القائمة" aria-controls="seller-sidebar" aria-expanded="false" class="lg:hidden p-2 rounded-lg text-on-surface hover:bg-surface-container-low">
+<div class="flex items-center gap-2 sm:gap-3 min-w-0">
+<button id="mobile-nav-toggle" type="button" aria-label="فتح القائمة" aria-controls="seller-sidebar" aria-expanded="false" class="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] shrink-0 p-2 rounded-lg text-on-surface hover:bg-surface-container-low">
 <span class="material-symbols-outlined">menu</span>
 </button>
 <div class="min-w-0">
-<div class="flex flex-wrap items-center gap-2">
-<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface">
+<div class="flex items-center gap-2 min-w-0">
+<h1 class="font-headline-sm text-base sm:text-headline-sm font-bold text-on-surface truncate">
 <span>مرحباً بك</span><span id="seller-welcome-name" data-preserve-language></span>
               </h1>
 </div>
-<p class="font-body-sm text-body-sm text-on-surface-variant hidden sm:block">سوق الأصلي - سوق قطع الغيار المستوردة والاستيراد الأول في مصر</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant hidden sm:block truncate">سوق الأصلي - سوق قطع الغيار المستوردة والاستيراد الأول في مصر</p>
 </div>
 </div>
 <!-- Global Header Actions -->
-<div class="flex flex-wrap items-center justify-end gap-2.5 mr-auto">
+<div class="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2.5 mr-auto">
 <!-- Store Link -->
-<a class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="/">
+<a class="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="/">
 <span class="material-symbols-outlined text-[20px]">storefront</span>
 <span class="">المتجر</span>
 </a>
-<a id="seller-profile-link" class="hidden inline-flex items-center justify-center p-2 rounded-lg text-on-surface hover:bg-surface-container-low" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
+<a id="seller-profile-link" class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 rounded-lg text-on-surface hover:bg-surface-container-low" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
 <span class="material-symbols-outlined">account_circle</span>
 </a>
 
 <!-- Primary Add Part Action with Dropdown -->
 <div class="relative inline-block text-right" id="add-part-dropdown-container">
-<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95 cursor-pointer">
+<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] px-2.5 sm:px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95 cursor-pointer whitespace-nowrap">
 <span class="material-symbols-outlined text-[20px]">add_circle</span>
-<span class="">إضافة قطعة للبيع</span>
+<span class="hidden sm:inline">إضافة قطعة للبيع</span>
+<span class="sm:hidden">إضافة</span>
 <span class="material-symbols-outlined text-[18px] transition-transform">expand_more</span>
 </button>
-<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-72 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
+<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
 <a href="/seller_product_creation" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
 <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
 <span class="material-symbols-outlined text-[20px]">add_box</span>
@@ -168,13 +181,13 @@
 </div>
 
 <!-- Notification Bell -->
-<button id="seller-order-notifications" aria-label="تفعيل إشعارات الطلبات" title="تفعيل إشعارات الطلبات" type="button" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low">
+<button id="seller-order-notifications" aria-label="تفعيل إشعارات الطلبات" title="تفعيل إشعارات الطلبات" type="button" class="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low">
 <span class="material-symbols-outlined">notifications</span>
 <span id="seller-notifications-badge" class="hidden absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-[10px] font-bold text-white flex items-center justify-center">0</span>
 </button>
-<button id="install-seller-app" type="button" class="hidden items-center gap-1.5 px-3 py-2 rounded-lg bg-primary-container text-white font-bold text-xs hover:bg-surface-dark" aria-label="تثبيت تطبيق التاجر">
+<button id="install-seller-app" type="button" class="hidden items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg bg-primary-container text-white font-bold text-xs hover:bg-surface-dark" aria-label="تثبيت تطبيق التاجر">
 <span class="material-symbols-outlined text-[18px]">install_mobile</span>
-<span>تثبيت التطبيق</span>
+<span class="hidden sm:inline">تثبيت التطبيق</span>
 </button>
 </div>
 </div>
@@ -189,8 +202,30 @@
     </div>
     <span id="orders-total-count" class="px-3 py-1 rounded-full bg-surface-container text-xs font-bold text-on-surface-variant">0 طلب</span>
   </div>
-  <div id="seller-orders-list">
-    <p class="p-8 text-center text-sm text-on-surface-variant">جارٍ تحميل الطلبات...</p>
+  <div id="seller-orders-list" aria-busy="true">
+    <div data-skeleton="orders-seller" role="status" aria-live="polite">
+      <span class="sr-only">جارٍ تحميل الطلبات...</span>
+      <div class="block md:hidden divide-y divide-outline-variant/60">
+        <div class="p-4 space-y-3 animate-pulse" aria-hidden="true">
+          <div class="flex items-center justify-between gap-2"><div class="h-5 w-24 rounded bg-surface-container-high"></div><div class="h-5 w-20 rounded-full bg-surface-container"></div></div>
+          <div class="space-y-2"><div class="h-4 w-3/4 rounded bg-surface-container-high"></div><div class="h-3 w-1/2 rounded bg-surface-container"></div></div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-outline-variant/60"><div class="h-8 w-full rounded-lg bg-surface-container-high"></div><div class="h-8 w-full rounded-lg bg-surface-container"></div></div>
+        </div>
+        <div class="p-4 space-y-3 animate-pulse" aria-hidden="true">
+          <div class="flex items-center justify-between gap-2"><div class="h-5 w-24 rounded bg-surface-container-high"></div><div class="h-5 w-20 rounded-full bg-surface-container"></div></div>
+          <div class="space-y-2"><div class="h-4 w-2/3 rounded bg-surface-container-high"></div><div class="h-3 w-1/2 rounded bg-surface-container"></div></div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-outline-variant/60"><div class="h-8 w-full rounded-lg bg-surface-container-high"></div><div class="h-8 w-full rounded-lg bg-surface-container"></div></div>
+        </div>
+      </div>
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full min-w-[760px] text-sm">
+          <tbody class="divide-y divide-outline-variant/60">
+            <tr class="animate-pulse" aria-hidden="true"><td class="px-4 py-4"><div class="h-5 w-24 rounded bg-surface-container-high"></div></td><td class="px-4 py-4 space-y-2"><div class="h-4 w-48 rounded bg-surface-container-high"></div><div class="h-3 w-32 rounded bg-surface-container"></div></td><td class="px-4 py-4"><div class="h-4 w-10 rounded bg-surface-container"></div></td><td class="px-4 py-4"><div class="h-4 w-20 rounded bg-surface-container-high"></div></td><td class="px-4 py-4"><div class="h-4 w-24 rounded bg-surface-container"></div></td><td class="px-4 py-4"><div class="h-6 w-20 rounded-full bg-surface-container-high"></div></td><td class="px-4 py-4"><div class="h-8 w-28 rounded-lg bg-surface-container-high"></div></td></tr>
+            <tr class="animate-pulse" aria-hidden="true"><td class="px-4 py-4"><div class="h-5 w-24 rounded bg-surface-container-high"></div></td><td class="px-4 py-4 space-y-2"><div class="h-4 w-44 rounded bg-surface-container-high"></div><div class="h-3 w-28 rounded bg-surface-container"></div></td><td class="px-4 py-4"><div class="h-4 w-10 rounded bg-surface-container"></div></td><td class="px-4 py-4"><div class="h-4 w-20 rounded bg-surface-container-high"></div></td><td class="px-4 py-4"><div class="h-4 w-24 rounded bg-surface-container"></div></td><td class="px-4 py-4"><div class="h-6 w-20 rounded-full bg-surface-container-high"></div></td><td class="px-4 py-4"><div class="h-8 w-28 rounded-lg bg-surface-container-high"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
   <div id="orders-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant p-4 text-sm">
     <span id="orders-page-summary" aria-live="polite"></span>
@@ -200,13 +235,13 @@
     </div>
   </div>
 </section>
-<dialog id="seller-order-confirmation" class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="seller-order-confirmation-title">
-  <form method="dialog" class="space-y-4 p-6">
+<dialog id="seller-order-confirmation" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="seller-order-confirmation-title">
+  <form method="dialog" class="space-y-4 p-5 sm:p-6">
     <h3 id="seller-order-confirmation-title" class="text-lg font-bold">تأكيد تحديث الطلب</h3>
     <p id="seller-order-confirmation-message" class="text-sm text-on-surface-variant"></p>
     <div class="flex justify-end gap-2">
-      <button id="seller-order-cancel" type="button" class="rounded-lg border border-outline-variant px-4 py-2 text-sm font-bold hover:bg-surface-container">رجوع</button>
-      <button id="seller-order-confirm" type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"></button>
+      <button id="seller-order-cancel" type="button" class="min-h-[44px] rounded-lg border border-outline-variant px-4 py-2 text-sm font-bold hover:bg-surface-container">رجوع</button>
+      <button id="seller-order-confirm" type="submit" class="min-h-[44px] rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"></button>
     </div>
   </form>
 </dialog>
@@ -235,18 +270,18 @@
 <div class="space-y-3 pt-2">
   <!-- Status Filter Tabs -->
   <div class="flex flex-wrap items-center gap-2 border-b border-outline-variant pb-2">
-    <button type="button" data-status-filter="all" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white transition-colors cursor-pointer">
+    <button type="button" data-status-filter="all" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-primary text-white transition-colors cursor-pointer">
       جميع القطع (<span id="tab-count-all">0</span>)
     </button>
-    <button type="button" data-status-filter="pending" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
+    <button type="button" data-status-filter="pending" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
       <span class="material-symbols-outlined text-[15px]">pending</span>
       قيد المراجعة - يتطلب اعتمادك (<span id="tab-count-pending">0</span>)
     </button>
-    <button type="button" data-status-filter="approved" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer">
+    <button type="button" data-status-filter="approved" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer">
       <span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
       معتمد للبيع في السوق (<span id="tab-count-approved">0</span>)
     </button>
-    <button type="button" data-status-filter="unavailable" class="status-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
+    <button type="button" data-status-filter="unavailable" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
       غير متوفر / محجوز (<span id="tab-count-unavailable">0</span>)
     </button>
   </div>
@@ -280,8 +315,9 @@
     </div>
     <!-- Quick Actions -->
     <div class="flex items-center gap-2 sm:col-span-2 2xl:col-span-1">
-      <button id="export-csv-btn" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors cursor-pointer" title="تصدير القطع المحددة إلى ملف CSV">
+      <button id="export-csv-btn" class="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant transition-colors cursor-pointer" title="تصدير القطع المحددة إلى ملف CSV" aria-label="تصدير القطع المحددة إلى ملف CSV">
         <span class="material-symbols-outlined text-[18px]">file_download</span>
+        <span class="sm:hidden">تصدير CSV</span>
       </button>
     </div>
   </div>
@@ -306,14 +342,42 @@
 <th class="p-3.5 text-center">معاينة وإجراءات</th>
 </tr>
 </thead>
-<tbody id="inventory-table-body" class="divide-y divide-outline-variant text-sm">
-  <tr>
-    <td colspan="7" class="p-8 text-center text-on-surface-variant">
-      <div class="flex flex-col items-center justify-center gap-3">
-        <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <span class="font-bold text-sm">جاري تحميل قائمة المخزن والقطع من قاعدة بياناتك </span>
-      </div>
-    </td>
+<tbody id="inventory-table-body" class="divide-y divide-outline-variant text-sm" aria-busy="true">
+  <tr data-skeleton="inventory-row" class="animate-pulse" role="status" aria-live="polite">
+    <td class="p-3.5 text-center"><span class="sr-only">جاري تحميل قائمة المخزن والقطع...</span><div class="w-4 h-4 mx-auto rounded bg-surface-container-high" aria-hidden="true"></div></td>
+    <td class="p-3.5" aria-hidden="true"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-lg bg-surface-container-high shrink-0"></div><div class="space-y-2 flex-1"><div class="h-4 w-40 rounded bg-surface-container-high"></div><div class="h-3 w-28 rounded bg-surface-container"></div></div></div></td>
+    <td class="p-3.5 space-y-2" aria-hidden="true"><div class="h-3.5 w-24 rounded bg-surface-container-high"></div><div class="h-3 w-20 rounded bg-surface-container"></div></td>
+    <td class="p-3.5" aria-hidden="true"><div class="h-9 w-28 rounded-lg bg-surface-container-high"></div></td>
+    <td class="p-3.5" aria-hidden="true"><div class="h-6 w-24 rounded-full bg-surface-container"></div></td>
+    <td class="p-3.5" aria-hidden="true"><div class="h-6 w-20 rounded-full bg-surface-container-high"></div></td>
+    <td class="p-3.5" aria-hidden="true"><div class="flex items-center justify-center gap-2"><div class="w-8 h-8 rounded-lg bg-surface-container"></div><div class="w-8 h-8 rounded-lg bg-surface-container"></div></div></td>
+  </tr>
+  <tr data-skeleton="inventory-row" class="animate-pulse" aria-hidden="true">
+    <td class="p-3.5 text-center"><div class="w-4 h-4 mx-auto rounded bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-lg bg-surface-container-high shrink-0"></div><div class="space-y-2 flex-1"><div class="h-4 w-36 rounded bg-surface-container-high"></div><div class="h-3 w-24 rounded bg-surface-container"></div></div></div></td>
+    <td class="p-3.5 space-y-2"><div class="h-3.5 w-24 rounded bg-surface-container-high"></div><div class="h-3 w-16 rounded bg-surface-container"></div></td>
+    <td class="p-3.5"><div class="h-9 w-28 rounded-lg bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="h-6 w-24 rounded-full bg-surface-container"></div></td>
+    <td class="p-3.5"><div class="h-6 w-20 rounded-full bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="flex items-center justify-center gap-2"><div class="w-8 h-8 rounded-lg bg-surface-container"></div><div class="w-8 h-8 rounded-lg bg-surface-container"></div></div></td>
+  </tr>
+  <tr data-skeleton="inventory-row" class="animate-pulse" aria-hidden="true">
+    <td class="p-3.5 text-center"><div class="w-4 h-4 mx-auto rounded bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-lg bg-surface-container-high shrink-0"></div><div class="space-y-2 flex-1"><div class="h-4 w-44 rounded bg-surface-container-high"></div><div class="h-3 w-28 rounded bg-surface-container"></div></div></div></td>
+    <td class="p-3.5 space-y-2"><div class="h-3.5 w-20 rounded bg-surface-container-high"></div><div class="h-3 w-20 rounded bg-surface-container"></div></td>
+    <td class="p-3.5"><div class="h-9 w-28 rounded-lg bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="h-6 w-24 rounded-full bg-surface-container"></div></td>
+    <td class="p-3.5"><div class="h-6 w-20 rounded-full bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="flex items-center justify-center gap-2"><div class="w-8 h-8 rounded-lg bg-surface-container"></div><div class="w-8 h-8 rounded-lg bg-surface-container"></div></div></td>
+  </tr>
+  <tr data-skeleton="inventory-row" class="animate-pulse" aria-hidden="true">
+    <td class="p-3.5 text-center"><div class="w-4 h-4 mx-auto rounded bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-lg bg-surface-container-high shrink-0"></div><div class="space-y-2 flex-1"><div class="h-4 w-32 rounded bg-surface-container-high"></div><div class="h-3 w-24 rounded bg-surface-container"></div></div></div></td>
+    <td class="p-3.5 space-y-2"><div class="h-3.5 w-24 rounded bg-surface-container-high"></div><div class="h-3 w-16 rounded bg-surface-container"></div></td>
+    <td class="p-3.5"><div class="h-9 w-28 rounded-lg bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="h-6 w-24 rounded-full bg-surface-container"></div></td>
+    <td class="p-3.5"><div class="h-6 w-20 rounded-full bg-surface-container-high"></div></td>
+    <td class="p-3.5"><div class="flex items-center justify-center gap-2"><div class="w-8 h-8 rounded-lg bg-surface-container"></div><div class="w-8 h-8 rounded-lg bg-surface-container"></div></div></td>
   </tr>
 </tbody>
 </table>
@@ -354,7 +418,7 @@
 </footer>
 </div>
 <!-- Notification Toast Container -->
-<div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+<div id="toast-container" class="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:right-auto sm:left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
 <nav aria-label="التنقل السريع للتاجر" class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-outline-variant bg-white/95 px-2 pt-2 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom))">
 <a data-seller-nav="orders" href="/seller_dashboard" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-bold text-on-surface-variant active:bg-surface-container">
@@ -366,15 +430,15 @@
 <span>المنتجات</span>
 </a>
 </nav>
-<!-- Micro-interactions & Firebase Data Wiring Script -->
+<!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, ensureSellerAuth, firebaseConfig, clearAuthLocalStorage } from '/firebase-client.js';
-  import { escapeHtml } from '/html-utils.js';
+  import { fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, updateListing, updateOrderStatus, deleteListing, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage } from '/supabase-client.js';
+  import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
   import { exportListingsToCsv } from '/csv-import.js';
   import { getOrderPage } from '/order-pagination.js';
-  import { signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
+  import { guardSellerPage } from '/seller-auth-guard.js';
 
   let allListings = [];
   let sellerOrders = [];
@@ -383,6 +447,7 @@
   let unsubscribeSellerOrders = null;
   let currentStatusFilter = 'all';
   let sellerTrackInventory = false;
+  let isCurrentUserAdmin = false;
 
   function isItemAvailable(item) {
     if (item?.isAvailable === false) return false;
@@ -440,18 +505,30 @@
     }
   }
 
-  async function loadInventory() {
-    let seller;
-    try {
-      seller = await ensureSellerAuth();
-    } catch (err) {
-      console.error('Failed to authenticate seller:', err);
-      const message = `تعذر تسجيل الدخول إلى Firebase: ${err.message || ''}`;
-      document.getElementById('seller-orders-list').innerHTML = `<p class="p-6 text-center text-sm text-error">${escapeHtml(message)}</p>`;
-      document.getElementById('inventory-table-body').innerHTML = `<tr><td colspan="7" class="p-8 text-center text-error">${escapeHtml(message)}</td></tr>`;
-      showToast(message, 'error');
-      return;
+  async function loadInventory(verifiedSeller = null) {
+    let seller = verifiedSeller;
+    if (!seller) {
+      try {
+        seller = await ensureSellerAuth();
+      } catch (err) {
+        if (err?.isBuyer) {
+          window.location.replace('/buyer_account');
+          return;
+        }
+        if (err?.code === 'auth/seller-required') {
+          const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+          window.location.replace(`/login?returnTo=${encodeURIComponent(returnTo)}`);
+          return;
+        }
+        console.error('Failed to authenticate seller:', err);
+        const message = `تعذر تسجيل الدخول إلى Supabase: ${err.message || ''}`;
+        document.getElementById('seller-orders-list').innerHTML = `<p class="p-6 text-center text-sm text-error">${escapeHtml(message)}</p>`;
+        document.getElementById('inventory-table-body').innerHTML = `<tr><td colspan="7" class="p-8 text-center text-error">${escapeHtml(message)}</td></tr>`;
+        showToast(message, 'error');
+        return;
+      }
     }
+    isCurrentUserAdmin = await checkIsAdmin(seller);
     document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
     loadOrders(seller.uid);
     loadSellerIdentity(seller);
@@ -466,13 +543,15 @@
       applyInventoryTrackingMode(false);
     }
     try {
-      allListings = await fetchSellerListings(seller.uid, false);
+      allListings = await fetchSellerListings(seller.uid, isCurrentUserAdmin);
+      document.getElementById('inventory-table-body')?.setAttribute('aria-busy', 'false');
       updateKPIs();
       renderTable();
     } catch (err) {
       console.error('Failed to load listings:', err);
       const tbody = document.getElementById('inventory-table-body');
       if (tbody) {
+        tbody.setAttribute('aria-busy', 'false');
         tbody.innerHTML = `
           <tr>
             <td colspan="7" class="p-8 text-center text-error">
@@ -518,7 +597,7 @@
       document.getElementById('orders-pagination').classList.add('hidden');
       const container = document.getElementById('seller-orders-list');
       const errorText = err.code === 'permission-denied'
-        ? `رفضت قواعد قراءة الطلبات. "${firebaseConfig.firestoreDatabaseId}" في المشروع ${firebaseConfig.projectId}.`
+        ? 'رفضت سياسات الأمان (RLS) قراءة الطلبات في Supabase. تحقق من تشغيل ملف الترحيل 001_initial_schema.sql.'
         : (err.message || 'خطأ غير معروف');
       if (container) container.innerHTML = `<p class="p-6 text-center text-sm text-error">تعذر تحميل الطلبات: ${escapeHtml(errorText)}</p>`;
     };
@@ -594,6 +673,7 @@
   function renderOrders() {
     const container = document.getElementById('seller-orders-list');
     if (!container) return;
+    container.setAttribute?.('aria-busy', 'false');
     const pendingCount = sellerOrders.filter(order => order.status === 'pending').length;
     document.getElementById('orders-pending-count').textContent = pendingCount;
     const mobilePendingCount = document.getElementById('mobile-orders-pending-count');
@@ -827,7 +907,7 @@
       const quantity = Math.max(0, Number(item.quantity ?? 1));
       const isAvailable = isItemAvailable(item);
       const defaultImg = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
-      const photo = (item.photoUrls && item.photoUrls.length > 0) ? item.photoUrls[0] : defaultImg;
+      const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : '', defaultImg);
 
       return `
         <tr class="hover:bg-surface transition-colors duration-150 ${isPending ? 'bg-amber-50/40' : ''}" data-id="${escapeHtml(item.id)}">
@@ -840,7 +920,7 @@
               <div class="flex flex-col min-w-0">
                 <span data-preserve-language class="font-bold text-on-surface text-base leading-tight">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-2 mt-1">
-                  <span class="font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-bold">${escapeHtml(item.partNumber || 'N/A')}</span>
+                  <span dir="ltr" class="inline-block font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-bold">${escapeHtml(item.partNumber || 'N/A')}</span>
                   <span class="text-xs text-on-surface-variant">${escapeHtml(item.make || '')} ${escapeHtml(item.model || '')} ${escapeHtml(item.year || '')}</span>
                 </div>
               </div>
@@ -857,13 +937,13 @@
           <td class="p-3.5 inventory-inline-control-cell">
             <div class="flex items-center gap-1.5">
               <div class="relative w-28">
-                <input id="price-input-${escapeHtml(item.id)}" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-left rounded transition-colors" type="number" value="${escapeHtml(item.price || 0)}" disabled>
+                <input id="price-input-${escapeHtml(item.id)}" dir="ltr" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface tabular-nums bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-left rounded transition-colors" type="number" value="${escapeHtml(item.price || 0)}" disabled>
                 <span class="absolute left-2 top-2 text-[10px] font-bold text-on-surface-variant">ج.م</span>
               </div>
-              <button data-action="edit-price" data-id="${escapeHtml(item.id)}" class="p-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors cursor-pointer" title="تعديل السعر">
+              <button data-action="edit-price" data-id="${escapeHtml(item.id)}" class="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors cursor-pointer" title="تعديل السعر">
                 <span class="material-symbols-outlined text-[18px]">edit</span>
               </button>
-              <button data-action="save-price" data-id="${escapeHtml(item.id)}" class="hidden p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
+              <button data-action="save-price" data-id="${escapeHtml(item.id)}" class="hidden min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded bg-primary text-white hover:bg-surface-dark transition-colors cursor-pointer" title="حفظ السعر الجديد">
                 <span class="material-symbols-outlined text-[18px]">done</span>
               </button>
             </div>
@@ -871,11 +951,11 @@
           <td class="p-3.5 inventory-inline-control-cell ${sellerTrackInventory ? '' : 'hidden'}">
             <div class="flex flex-col items-center gap-1.5">
               <div class="flex items-center gap-1.5">
-                <input id="quantity-input-${escapeHtml(item.id)}" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-center rounded transition-colors" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون" disabled>
-                <button data-action="edit-quantity" data-id="${escapeHtml(item.id)}" class="inline-flex items-center justify-center rounded bg-surface-container p-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer aspect-square" title="تعديل الكمية">
+                <input id="quantity-input-${escapeHtml(item.id)}" dir="ltr" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface tabular-nums bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-center rounded transition-colors" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون" disabled>
+                <button data-action="edit-quantity" data-id="${escapeHtml(item.id)}" class="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded bg-surface-container p-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer aspect-square" title="تعديل الكمية">
                   <span class="material-symbols-outlined text-[18px]">edit</span>
                 </button>
-                <button data-action="save-quantity" data-id="${escapeHtml(item.id)}" class="hidden inline-flex items-center justify-center rounded bg-emerald-700 p-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer aspect-square" title="حفظ الكمية الجديدة">
+                <button data-action="save-quantity" data-id="${escapeHtml(item.id)}" class="hidden min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded bg-emerald-700 p-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition-colors cursor-pointer aspect-square" title="حفظ الكمية الجديدة">
                   <span class="material-symbols-outlined text-[18px]">save</span>
                 </button>
               </div>
@@ -889,10 +969,12 @@
                   <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
                   قيد المراجعة
                 </span>
+                ${isCurrentUserAdmin ? `
                 <button data-action="approve" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-bold flex items-center gap-1 shadow-sm transition-transform active:scale-95 cursor-pointer" title="اعتماد ونشر في سوق الزبائن">
                   <span class="material-symbols-outlined text-[14px]">task_alt</span>
                   اعتماد
                 </button>
+                ` : ''}
               </div>
             ` : `
               <div class="flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full w-fit">
@@ -912,10 +994,10 @@
           </td>
           <td class="p-3.5 text-center">
             <div class="flex items-center justify-center gap-1.5">
-              <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
+              <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
                 <span class="material-symbols-outlined text-[18px]">visibility</span>
               </a>
-              <button data-action="delete" data-id="${escapeHtml(item.id)}" class="p-1.5 rounded hover:bg-red-50 text-red-600 transition-colors cursor-pointer" title="حذف القطعة من المخزن">
+              <button data-action="delete" data-id="${escapeHtml(item.id)}" class="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded hover:bg-red-50 text-red-600 transition-colors cursor-pointer" title="حذف القطعة من المخزن">
                 <span class="material-symbols-outlined text-[18px]">delete</span>
               </button>
             </div>
@@ -935,8 +1017,12 @@
       const id = btn.dataset.id;
       if (!id) return;
 
-      // 1. Approve Pending Listing
+      // 1. Approve Pending Listing (Admin-only)
       if (action === 'approve') {
+        if (!isCurrentUserAdmin) {
+          showToast('اعتماد الإعلانات متاح للمسؤول الرئيسي فقط.', 'error');
+          return;
+        }
         btn.disabled = true;
         btn.innerHTML = `<span class="material-symbols-outlined text-[14px] animate-spin">refresh</span> جاري النشر...`;
         try {
@@ -1308,8 +1394,18 @@
     });
   });
 
-  // Load on start
-  loadInventory();
+  // Enforce seller-only access before revealing UI or loading inventory/orders
+  guardSellerPage({
+    auth,
+    onAuthStateChanged,
+    buyerRedirect: '/buyer_account',
+    guestRedirect: '/login',
+    onAuthorized: (seller) => loadInventory(seller),
+    onUnauthorized: () => {
+      unsubscribeSellerOrders?.();
+      unsubscribeSellerOrders = null;
+    }
+  });
 
   const mobileNavToggle = document.getElementById('mobile-nav-toggle');
   const mobileNav = document.getElementById('seller-sidebar');

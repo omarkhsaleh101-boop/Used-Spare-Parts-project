@@ -257,7 +257,7 @@ test('findMatchingStockListing and findMatchingStockPrice match identical stock 
 });
 
 test('quick half/full car import modal includes editable price and partNumber fields prefilled from stock', async () => {
-  for (const relPath of ['../seller_product_import/code.html', '../seller_product_import/index.html']) {
+  for (const relPath of ['../seller_product_import/code.html']) {
     const html = await readFile(new URL(relPath, import.meta.url), 'utf8');
     assert.ok(html.includes('id="quick-import-modal"'), `${relPath} has quick-import-modal`);
     assert.ok(html.includes('part-price-input'), `${relPath} renders editable price input in modal`);

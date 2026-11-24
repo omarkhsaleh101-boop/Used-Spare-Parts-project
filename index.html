@@ -88,7 +88,7 @@
 <span class="font-headline-sm text-headline-sm font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
 </div>
 <form id="home-parts-search" data-parts-search class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" action="/listing_page" method="GET">
-<label class="text-sm font-bold">ماركة السيارة<select name="make" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الماركات</option></select></label>
+<label class="text-sm font-bold">ماركة السيارة<select name="make" data-loading-select aria-busy="true" class="mt-1 w-full h-12 border border-outline-variant rounded-lg bg-surface-container-low animate-pulse" disabled><option value="">كل الماركات</option></select></label>
 <label class="text-sm font-bold">الموديل<select name="model" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الموديلات</option></select></label>
 <label class="text-sm font-bold">سنة الصنع<select name="year" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل السنوات</option></select></label>
 <label class="text-sm font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full h-12 border border-outline-variant rounded-lg"><option value="">كل التصنيفات</option></select></label>
@@ -369,7 +369,7 @@
 <div class="border-2 border-dashed border-outline-variant rounded-lg p-4 text-center bg-surface-container-lowest hover:border-secondary cursor-pointer transition-colors">
 <span class="material-symbols-outlined text-outline text-3xl" data-icon="add_photo_alternate">add_photo_alternate</span>
 <span class="block font-label-md text-label-md text-on-surface mt-1">اضغط لرفع صورة القطعة القديمة</span>
-<span class="block text-xs text-outline">يدعم JPG, PNG (حد أقصى 10 ميجابايت)</span>
+<span class="block text-xs text-outline">يدعم JPG, PNG, WebP (حد أقصى 5 ميجابايت)</span>
 </div>
 </div>
 <div class="mb-5">
@@ -484,6 +484,6 @@
 
 
 <script type="module" src="/buyer-navigation.js"></script>
-<script type="module" src="/parts-search-ui.js"></script>
+<script type="module" src="/parts-search-ui.js?v=3"></script>
 <script src="/seller-locale.js"></script>
 </body></html>

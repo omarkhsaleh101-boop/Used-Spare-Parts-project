@@ -9,6 +9,30 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self';" }
       ]
+    },
+    {
+      "source": "/(.*)\\.(png|svg|jpg|jpeg|webp|ico)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300, stale-while-revalidate=3600" }
+      ]
+    },
+    {
+      "source": "/(product-categories\\.js|seller-app\\.webmanifest|sample_spare_parts_import\\.csv)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
     }
   ],
   "rewrites": [
@@ -47,7 +71,7 @@
     { "source": "/seller_product_import", "destination": "/seller_product_import/code.html" },
     { "source": "/seller_product_import/", "destination": "/seller_product_import/code.html" },
     { "source": "/seller/import", "destination": "/seller_product_import/code.html" },
-    { "source": "/login/firebase-client.js", "destination": "/firebase-client.js" },
+    { "source": "/login/supabase-client.js", "destination": "/supabase-client.js" },
     { "source": "/login/seller-locale.js", "destination": "/seller-locale.js" }
   ]
 }

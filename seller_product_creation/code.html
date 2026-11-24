@@ -1,6 +1,16 @@
 <!DOCTYPE html><html dir="rtl" lang="ar" style=""><head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
+<script>document.documentElement.dataset.sellerAuthState = 'checking';</script>
+<style>
+  html[data-seller-auth-state="checking"] body > *:not(#seller-auth-gate),
+  html[data-seller-auth-state="unauthorized"] body > *:not(#seller-auth-gate) {
+    display: none !important;
+  }
+  html[data-seller-auth-state="authorized"] #seller-auth-gate {
+    display: none !important;
+  }
+</style>
 <title>سوق الأصلي - لوحة التاجر وإضافة قطعة جديدة</title>
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
@@ -16,16 +26,20 @@
   </script>
 </head>
 <body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-secondary selection:text-on-secondary">
+<div id="seller-auth-gate" role="status" aria-live="polite" aria-busy="true" class="fixed inset-0 z-[100] flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-surface p-6 text-center text-on-surface">
+  <span class="h-9 w-9 animate-spin rounded-full border-2 border-outline-variant border-t-primary" aria-hidden="true"></span>
+  <p class="text-sm font-bold text-on-surface-variant">جارٍ التحقق من حساب التاجر...</p>
+</div>
 <!-- Main Top Bar for Platform Identity -->
 <header class="bg-surface-container-lowest border-b border-outline-variant w-full sticky top-0 z-50 shadow-sm">
-<div class="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center h-16">
+<div class="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 flex justify-between items-center gap-2 h-16">
 <!-- Search & Brand Logo -->
 <div class="flex min-w-0 items-center gap-2 sm:gap-6">
-<a class="shrink-0 font-headline-md text-headline-md font-extrabold text-on-surface flex items-center gap-2" href="/">
-<span class="p-2 bg-primary text-on-primary rounded-lg flex items-center justify-center">
+<a class="shrink-0 min-h-[44px] font-headline-md text-headline-md font-extrabold text-on-surface flex items-center gap-2" href="/">
+<span class="p-2 bg-primary text-on-primary rounded-lg flex items-center justify-center shrink-0">
 <span class="material-symbols-outlined text-secondary-container" data-icon="car_repair">car_repair</span>
 </span>
-<span class=""><span style="font-family: Cairo, sans-serif; font-size: 20px; letter-spacing: -0.5px;" class="">سوق الأصلي</span></span>
+<span class="whitespace-nowrap"><span style="font-family: Cairo, sans-serif; font-size: 20px; letter-spacing: -0.5px;" class="">سوق الأصلي</span></span>
 </a>
 <div class="hidden md:flex items-center bg-surface-container-low px-3 py-1.5 rounded-lg border border-outline-variant">
 <span class="material-symbols-outlined text-on-surface-variant ml-2 text-xl" data-icon="search">search</span>
@@ -39,21 +53,22 @@
 <a class="border-b-2 border-secondary text-secondary font-bold pb-1 text-label-lg font-label-lg" href="/seller_dashboard">لوحة التاجر</a>
 </nav>
 <!-- Trailing Actions -->
-<div class="flex shrink-0 items-center gap-1 sm:gap-3">
+<div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
 <div class="hidden sm:flex items-center gap-1 text-on-surface-variant">
-<button class="p-2 hover:bg-surface-container-low rounded-lg relative transition-colors" title="إشعارات السوق">
+<button type="button" aria-label="إشعارات السوق" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 hover:bg-surface-container-low rounded-lg relative transition-colors" title="إشعارات السوق">
 <span class="material-symbols-outlined" data-icon="notifications">notifications</span>
 <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-secondary-container rounded-full ring-2 ring-surface-container-lowest"></span>
 </button>
 </div>
 <div class="hidden sm:block h-6 w-px bg-outline-variant mx-1"></div>
 <div class="relative inline-block text-right" id="add-part-dropdown-container">
-<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95 cursor-pointer">
+<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] px-2.5 sm:px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95 cursor-pointer whitespace-nowrap">
 <span class="material-symbols-outlined text-[20px]">add_circle</span>
-<span class="">إضافة قطعة للبيع</span>
+<span class="hidden sm:inline">إضافة قطعة للبيع</span>
+<span class="sm:hidden">إضافة</span>
 <span class="material-symbols-outlined text-[18px] transition-transform">expand_more</span>
 </button>
-<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-72 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
+<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
 <a href="/seller_product_creation" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
 <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
 <span class="material-symbols-outlined text-[20px]">add_box</span>
@@ -113,7 +128,7 @@
             نشر مباشر في سوق الأصلي
           </span>
 </div>
-<form id="create-product-form" class="p-6 space-y-8">
+<form id="create-product-form" class="p-4 sm:p-6 space-y-6 sm:space-y-8">
 <!-- الخطوة 1: بيانات السيارة -->
 <div class="space-y-3">
 <div class="flex items-center gap-2 border-b border-surface-container pb-2">
@@ -167,9 +182,9 @@
 </div>
 <!-- الخطوة 2: اسم ونوع وتصنيف القطعة -->
 <div class="space-y-3">
-<div class="flex items-center justify-between border-b border-surface-container pb-2">
+<div class="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container pb-2">
 <div class="flex items-center gap-2">
-<span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">2</span>
+<span class="w-6 h-6 shrink-0 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">2</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">اسم ونوع وتصنيف القطعة</h3>
 </div>
 <span class="text-label-sm font-label-sm text-on-surface-variant">اختر تصنيف ونوع القطعة لتسهيل الفلترة والبحث</span>
@@ -195,7 +210,7 @@
 </div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-1">الرقم التعريفي (اختياري)</label>
-<input id="create-part-number" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface font-mono" placeholder="مثال: Denso A000830..." type="text">
+<input id="create-part-number" dir="ltr" class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md text-left focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface font-mono" placeholder="مثال: Denso A000830..." type="text">
 </div>
 </div>
 </div>
@@ -220,7 +235,7 @@
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-1">السعر المعروض للزبون (شامل فحص المخزن)</label>
 <div class="relative max-w-[220px]">
-<input id="create-price" dir="ltr" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-14 text-currency-display font-currency-display focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="0">
+<input id="create-price" dir="ltr" class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-14 text-currency-display font-currency-display tabular-nums focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="0">
 <span class="absolute left-3 top-1/2 -translate-y-1/2 font-headline-sm text-headline-sm text-on-surface-variant">ج.م</span>
 </div>
 <p class="text-label-sm font-label-sm text-on-surface-variant mt-1">اختياري: اتركه فارغاً وسيتواصل المشتري معك لمعرفة السعر.</p>
@@ -236,9 +251,9 @@
 </div>
 <!-- الخطوة 5: صور وفيديو القطعة (رفع الصور والإرشادات) -->
 <div class="space-y-3">
-<div class="flex items-center justify-between border-b border-surface-container pb-2">
+<div class="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container pb-2">
 <div class="flex items-center gap-2">
-<span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">5</span>
+<span class="w-6 h-6 shrink-0 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">5</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">صور وفيديو القطعة من المخزن</h3>
 </div>
 <span class="text-label-sm font-label-sm text-secondary font-bold flex items-center gap-1">
@@ -251,19 +266,20 @@
 <!-- Upload Dropzone -->
 <input type="file" id="create-photos-input" accept="image/*" multiple class="hidden">
 <input type="file" id="create-camera-input" accept="image/*" capture="environment" class="hidden">
-<div id="create-photos-dropzone" class="lg:col-span-2 border-2 border-dashed border-outline-variant hover:border-secondary rounded-xl p-6 bg-surface-container-lowest flex flex-col items-center justify-center text-center group cursor-pointer transition-colors">
+<div id="create-photos-dropzone" class="lg:col-span-2 border-2 border-dashed border-outline-variant hover:border-secondary rounded-xl p-5 sm:p-6 bg-surface-container-lowest flex flex-col items-center justify-center text-center group cursor-pointer transition-colors">
 <div class="w-14 h-14 rounded-full bg-surface-container flex items-center justify-center text-secondary group-hover:scale-105 transition-transform mb-3">
 <span class="material-symbols-outlined text-3xl" data-icon="cloud_upload">cloud_upload</span>
 </div>
 <h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">اسحب صور القطعة هنا أو اضغط لرفعها من الموبايل / الكمبيوتر</h4>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">ارفع صورة واحدة أو أكثر (JPG, PNG) وسيتم ضغطها تلقائياً</p>
-<div class="mt-4 flex flex-wrap gap-2 justify-center">
-<button type="button" id="create-camera-btn" class="px-3 py-1 bg-surface-container hover:bg-surface-container-high text-on-surface text-label-sm font-label-sm rounded-lg flex items-center gap-1 transition-colors cursor-pointer" title="فتح كاميرا الموبايل">
-<span class="material-symbols-outlined text-sm" data-icon="photo_camera">photo_camera</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">ارفع حتى 5 صور (JPG, PNG, WebP — حد أقصى 5 ميجابايت للصورة) وسيتم ضغطها تلقائياً</p>
+<p id="create-photos-feedback" role="alert" class="hidden mt-2 text-xs font-bold text-error"></p>
+<div class="mt-4 flex flex-wrap gap-2.5 justify-center">
+<button type="button" id="create-camera-btn" class="min-h-[44px] px-4 py-2.5 bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer" title="فتح كاميرا الموبايل">
+<span class="material-symbols-outlined text-base" data-icon="photo_camera">photo_camera</span>
                     فتح كاميرا الموبايل
                   </button>
-<button type="button" id="create-gallery-btn" class="px-3 py-1 bg-surface-container hover:bg-surface-container-high text-on-surface text-label-sm font-label-sm rounded-lg flex items-center gap-1 transition-colors cursor-pointer" title="اختيار أكثر من صورة">
-<span class="material-symbols-outlined text-sm" data-icon="photo_library">photo_library</span>
+<button type="button" id="create-gallery-btn" class="min-h-[44px] px-4 py-2.5 bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer" title="اختيار أكثر من صورة">
+<span class="material-symbols-outlined text-base" data-icon="photo_library">photo_library</span>
                     اختيار أكثر من صورة
                   </button>
 </div>
@@ -314,7 +330,7 @@
 <div class="space-y-2">
 <label for="create-warranty-days" class="block font-label-md text-label-md text-on-surface">مدة ضمان التجربة والاسترجاع (بالأيام):</label>
 <div class="relative max-w-[180px]">
-<input id="create-warranty-days" dir="ltr" type="number" min="1" max="999" step="1" value="14" required class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-14 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
+<input id="create-warranty-days" dir="ltr" type="number" min="1" max="999" step="1" value="14" required class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-14 text-body-md tabular-nums focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-label-sm font-label-sm text-on-surface-variant">يوم</span>
 </div>
 <p class="text-label-sm font-label-sm text-on-surface-variant mt-1">من 1 إلى 999 يوماً. الموصى به 14 يوماً. الضمان يبدأ من تاريخ استلام الزبون للقطعة أو استلام الفاتورة بالمخزن.</p>
@@ -341,21 +357,21 @@
 </div>
 <div id="create-quantity-wrap" class="max-w-xs hidden">
 <label for="create-quantity" class="block font-label-md text-label-md text-on-surface mb-1">عدد القطع المتاحة بالمخزون</label>
-<input id="create-quantity" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="1" step="1" value="1">
+<input id="create-quantity" dir="ltr" class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md tabular-nums focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="1" step="1" value="1">
 </div>
 </div>
 </div>
 <!-- Bottom Action Buttons: Clear Call To Action -->
 <div class="pt-6 border-t border-surface-container flex flex-col sm:flex-row items-center justify-between gap-4">
 <div class="flex items-center gap-2 text-on-surface-variant text-label-sm font-label-sm">
-<span class="material-symbols-outlined text-base text-tertiary-fixed-dim" data-icon="lock" data-weight="fill">lock</span>
+<span class="material-symbols-outlined text-base text-tertiary-fixed-dim shrink-0" data-icon="lock" data-weight="fill">lock</span>
               سيتم حفظ القطعة بحالة "قيد المراجعة" ولن تظهر للمشترين إلا بعد اعتمادها
             </div>
-<div class="flex items-center gap-3 w-full sm:w-auto">
-<button id="create-save-draft" class="w-full sm:w-auto px-5 py-3 border border-outline rounded-lg text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+<div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+<button id="create-save-draft" class="w-full sm:w-auto min-h-[44px] px-5 py-3 border border-outline rounded-lg text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-colors" type="button">
                 حفظ كمسودة
               </button>
-<button class="w-full sm:w-auto px-8 py-3.5 bg-primary hover:bg-primary/80 text-on-primary rounded-lg text-label-lg font-label-lg font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95" type="submit"><span class="material-symbols-outlined text-xl" data-icon="rocket_launch">rocket_launch</span><span class="">حفظ القطعة للمراجعة</span></button>
+<button class="w-full sm:w-auto min-h-[48px] px-8 py-3.5 bg-primary hover:bg-primary/80 text-on-primary rounded-lg text-label-lg font-label-lg font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95" type="submit"><span class="material-symbols-outlined text-xl" data-icon="rocket_launch">rocket_launch</span><span class="">حفظ القطعة للمراجعة</span></button>
 </div>
 </div>
 </form>
@@ -396,10 +412,12 @@
 
 
 <script type="module">
-  import { createListing, ensureSellerAuth, getSellerProfile, compressListingImage, auth } from "/firebase-client.js";
+  import { createListing, ensureSellerAuth, getSellerProfile, uploadListingPhoto, auth, onAuthStateChanged } from "/supabase-client.js";
+  import { guardSellerPage } from "/seller-auth-guard.js";
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from "/product-categories.js";
   import { parseYearField } from "/csv-import.js";
-  import { openSelectDropdown, escapeHtml } from "/html-utils.js";
+  import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js?v=4";
+  import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
 
   // Make -> models hierarchy (values match the lowercase stored data)
   const vehicleCatalog = {
@@ -683,24 +701,30 @@
 
   let sellerTrackInventory = false;
 
-  // Greeting with the seller's real name and store
-  ensureSellerAuth().then(async seller => {
-    const nameEl = document.getElementById('creation-seller-name');
-    const storeEl = document.getElementById('creation-store-line');
-    let profile = null;
-    try { profile = await getSellerProfile(seller.uid); } catch { /* optional */ }
-    sellerTrackInventory = Boolean(profile?.trackInventory);
-    const quantityWrap = document.getElementById('create-quantity-wrap');
-    const quantityInput = document.getElementById('create-quantity');
-    if (quantityWrap) quantityWrap.classList.toggle('hidden', !sellerTrackInventory);
-    if (quantityInput) quantityInput.required = sellerTrackInventory;
-    const name = profile?.sellerName?.trim() || seller.displayName || localStorage.getItem('boop_merchant_name') || '';
-    if (name && nameEl) nameEl.textContent = ` يا ${name}`;
-    if (profile?.storeName?.trim() && storeEl) {
-      storeEl.setAttribute('data-preserve-language', '');
-      storeEl.textContent = `${profile.storeName.trim()} | إدارة المخزن وعمليات البيع اليومية`;
+  // Require authenticated non-anonymous seller session before revealing UI or greetings
+  guardSellerPage({
+    auth,
+    onAuthStateChanged,
+    buyerRedirect: '/buyer_account',
+    guestRedirect: '/login',
+    onAuthorized: async (seller) => {
+      const nameEl = document.getElementById('creation-seller-name');
+      const storeEl = document.getElementById('creation-store-line');
+      let profile = null;
+      try { profile = await getSellerProfile(seller.uid); } catch { /* optional */ }
+      sellerTrackInventory = Boolean(profile?.trackInventory);
+      const quantityWrap = document.getElementById('create-quantity-wrap');
+      const quantityInput = document.getElementById('create-quantity');
+      if (quantityWrap) quantityWrap.classList.toggle('hidden', !sellerTrackInventory);
+      if (quantityInput) quantityInput.required = sellerTrackInventory;
+      const name = profile?.sellerName?.trim() || seller.displayName || localStorage.getItem('boop_merchant_name') || '';
+      if (name && nameEl) nameEl.textContent = ` يا ${name}`;
+      if (profile?.storeName?.trim() && storeEl) {
+        storeEl.setAttribute('data-preserve-language', '');
+        storeEl.textContent = `${profile.storeName.trim()} | إدارة المخزن وعمليات البيع اليومية`;
+      }
     }
-  }).catch(err => console.error('Could not load seller identity:', err));
+  });
 
   // Multi-photo upload with compression and preview gallery
   const photosInput = document.getElementById('create-photos-input');
@@ -715,13 +739,15 @@
     photosGallery.innerHTML = '';
     photosGallery.classList.toggle('hidden', uploadedPhotos.length === 0);
     uploadedPhotos.forEach((dataUrl, index) => {
+      const safeSrc = sanitizeImageUrl(dataUrl);
+      if (!safeSrc) return;
       const tile = document.createElement('div');
       tile.className = 'relative rounded-lg border border-outline-variant overflow-hidden group aspect-video bg-surface-container';
       tile.innerHTML = `
-        <img src="${escapeHtml(dataUrl)}" class="w-full h-full object-cover" alt="صورة القطعة ${index + 1}">
+        <img src="${escapeHtml(safeSrc)}" class="w-full h-full object-cover" alt="صورة القطعة ${index + 1}">
         ${index === 0 ? '<span class="absolute bottom-1 right-1 px-1.5 py-0.5 bg-primary/80 text-on-primary text-label-sm font-label-sm rounded">الواجهة الرئيسية</span>' : ''}
-        <button data-index="${index}" class="remove-photo-btn absolute top-1 left-1 bg-error text-on-error p-1 rounded-full opacity-80 hover:opacity-100 transition-opacity" title="حذف" type="button">
-          <span class="material-symbols-outlined text-xs" data-icon="close">close</span>
+        <button data-index="${index}" class="remove-photo-btn absolute top-1.5 left-1.5 w-9 h-9 bg-error text-on-error rounded-full flex items-center justify-center shadow opacity-90 hover:opacity-100 transition-opacity" aria-label="حذف الصورة" title="حذف" type="button">
+          <span class="material-symbols-outlined text-base" data-icon="close">close</span>
         </button>
       `;
       photosGallery.appendChild(tile);
@@ -734,16 +760,54 @@
     });
   }
 
+  const photosFeedback = document.getElementById('create-photos-feedback');
+
+  function showPhotoFeedback(message) {
+    if (!photosFeedback) return;
+    const translated = window.sellerTranslate?.(message) || message;
+    photosFeedback.textContent = translated;
+    photosFeedback.classList.toggle('hidden', !translated);
+  }
+
   async function addPhotos(files) {
-    for (const file of files) {
+    showPhotoFeedback('');
+    const remainingSlots = Math.max(0, MAX_PHOTOS_PER_LISTING - uploadedPhotos.length);
+    const incoming = [...files];
+    if (incoming.length > remainingSlots) {
+      showPhotoFeedback(`يمكنك رفع حتى ${MAX_PHOTOS_PER_LISTING} صور كحد أقصى لكل قطعة.`);
+    }
+    const candidates = incoming.slice(0, remainingSlots);
+    const validFiles = [];
+    for (const file of candidates) {
       try {
-        uploadedPhotos.push(await compressListingImage(file));
+        validateImageFile(file);
+        validFiles.push(file);
       } catch (err) {
-        console.error('Could not process photo:', err);
-        alert(window.sellerTranslate?.(err.message) || err.message);
+        console.error('Could not validate photo:', err);
+        showPhotoFeedback(err.message);
       }
     }
-    renderGallery();
+
+    // Compress and upload up to 3 photos concurrently so sellers aren't blocked waiting serially
+    const CONCURRENCY = 3;
+    for (let i = 0; i < validFiles.length; i += CONCURRENCY) {
+      const batch = validFiles.slice(i, i + CONCURRENCY);
+      const results = await Promise.allSettled(batch.map(file => uploadListingPhoto(file)));
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          try {
+            validateListingPhotos([...uploadedPhotos, result.value]);
+            uploadedPhotos.push(result.value);
+          } catch (err) {
+            showPhotoFeedback(err.message);
+          }
+        } else {
+          console.error('Could not process photo:', result.reason);
+          showPhotoFeedback(result.reason?.message || 'تعذر رفع الصورة.');
+        }
+      }
+      renderGallery();
+    }
   }
 
   photosDropzone.addEventListener('click', () => photosInput.click());
@@ -784,6 +848,23 @@
   const form = document.getElementById('create-product-form');
   const draftBtn = document.getElementById('create-save-draft');
 
+  function showCreationToast(message, isError = false) {
+    let toast = document.getElementById('creation-status-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'creation-status-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toast);
+    }
+    toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md px-5 py-3 rounded-xl shadow-xl border text-sm font-bold text-center ${
+      isError ? 'bg-red-900 text-white border-red-700' : 'bg-emerald-900 text-white border-emerald-700'
+    }`;
+    toast.textContent = window.sellerTranslate?.(message) || message;
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => toast.remove(), 4500);
+  }
+
   async function saveListing(sourceButton) {
     if (!form.reportValidity()) return;
     const submitBtn = form.querySelector('button[type=submit]');
@@ -814,14 +895,14 @@
     };
 
     if (sellerTrackInventory && (!Number.isInteger(quantity) || quantity < 1)) {
-      alert(window.sellerTranslate?.('يرجى إدخال كمية صحيحة أكبر من صفر.') || 'يرجى إدخال كمية صحيحة أكبر من صفر.');
+      showCreationToast('يرجى إدخال كمية صحيحة أكبر من صفر.', true);
       restoreButtons();
       return;
     }
 
     const yearParsed = parseYearField(year);
     if (!yearParsed.isValid) {
-      alert(window.sellerTranslate?.(yearParsed.error) || yearParsed.error);
+      showCreationToast(yearParsed.error, true);
       openSelectDropdown(yearInput);
       restoreButtons();
       return;
@@ -833,7 +914,7 @@
       : [defaultPhoto];
 
     try {
-      const seller = await ensureSellerAuth({ interactive: true });
+      const seller = await ensureSellerAuth();
       let profile = null;
       try { profile = await getSellerProfile(seller.uid); } catch { /* optional */ }
 
@@ -855,7 +936,7 @@
         sellerName: profile?.sellerName || seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار',
         sellerContact: profile?.phone || localStorage.getItem('boop_merchant_phone') || '',
         sellerLocation: profile?.address || 'القاهرة الكبرى',
-        status: 'pending', // Always pending until reviewed and approved
+        status: 'pending', // Always pending until reviewed and approved by admin
         isAvailable: true
       };
       if (category) newListing.category = category;
@@ -863,14 +944,22 @@
       if (source) newListing.source = source;
 
       await createListing(newListing);
-      const successMessage = 'تم حفظ القطعة بنجاح بحالة: قيد المراجعة (Pending). ستظهر للزبائن بعد اعتمادها من لوحة التاجر.';
-      alert(window.sellerTranslate?.(successMessage) || successMessage);
-      // Redirect to seller dashboard products listing view to verify and approve
-      window.location.href = '/seller_dashboard?view=products';
+      showCreationToast('تم حفظ القطعة بنجاح بحالة: قيد المراجعة. ستظهر للزبائن بعد اعتماد الإدارة.');
+      setTimeout(() => {
+        window.location.href = '/seller_dashboard?view=products';
+      }, 900);
     } catch (err) {
+      if (err?.isBuyer) {
+        window.location.replace('/buyer_account');
+        return;
+      }
+      if (err?.code === 'auth/seller-required') {
+        const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        window.location.replace(`/login?returnTo=${encodeURIComponent(returnTo)}`);
+        return;
+      }
       console.error('Failed to create listing:', err);
-      const errorMessage = 'حدث خطأ أثناء حفظ القطعة: ' + err.message;
-      alert(window.sellerTranslate?.(errorMessage) || errorMessage);
+      showCreationToast('حدث خطأ أثناء حفظ القطعة: ' + err.message, true);
       restoreButtons();
     }
   }
