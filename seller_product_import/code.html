@@ -391,7 +391,7 @@
   import { validateCsvFile } from '/limits-and-guards.js';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
-  import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js';
+  import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261124-batchfix';
   import { guardSellerPage } from '/seller-auth-guard.js';
 
   let parsedRows = [];
@@ -1297,7 +1297,7 @@
   confirmBtn.addEventListener('click', async () => {
     const validRows = parsedRows.filter(r => r.validation.isValid);
     if (validRows.length === 0) {
-      alert(window.sellerTranslate?.('لا توجد صفوف صالحة للإضافة.') || 'لا توجد صفوف صالحة للإضافة.');
+      showToast(window.sellerTranslate?.('لا توجد صفوف صالحة للإضافة.') || 'لا توجد صفوف صالحة للإضافة.', true);
       return;
     }
 
@@ -1349,24 +1349,31 @@
         return listing;
       });
 
-      const { imported, errors } = await batchImportListings(listingsToImport);
+      const importResult = await batchImportListings(listingsToImport);
+      const imported = Array.isArray(importResult?.imported) ? importResult.imported : [];
+      const errors = Array.isArray(importResult?.errors)
+        ? importResult.errors
+        : (Array.isArray(importResult?.failedRows) ? importResult.failedRows : []);
+      const importedCount = imported.length || Number(importResult?.successCount || 0);
+
       if (imported.length > 0) {
         sellerStockListings = [...imported, ...sellerStockListings];
       }
 
       if (errors.length > 0) {
-        console.error('Some listings could not be imported:', errors);
+        console.warn('Some listings could not be imported:', errors);
         const failedRows = new Set(errors.map(({ item }) => rowByListing.get(item)).filter(Boolean));
         parsedRows = parsedRows.filter(row => !validRows.includes(row) || failedRows.has(row));
+        confirmBtn.disabled = false;
         confirmBtn.innerHTML = `
           <span>تأكيد وإضافة القطع إلى المخزن</span>
           <span class="material-symbols-outlined text-base">arrow_back</span>
         `;
         renderTable();
-        const firstError = errors[0].error || 'خطأ غير معروف';
-        showToast(`تم إضافة ${imported.length} وتعذر إضافة ${errors.length}. ${firstError}`, true);
+        const firstError = errors[0]?.error || 'خطأ غير معروف';
+        showToast(`تم إضافة ${importedCount} وتعذر إضافة ${errors.length}. ${firstError}`, true);
       } else {
-        showToast(`تم إضافة ${imported.length} قطعة بنجاح! جاري التحويل للمخزن...`);
+        showToast(`تم إضافة ${importedCount} قطعة بنجاح! جاري التحويل للمخزن...`);
         setTimeout(() => {
           // Redirect to seller dashboard products listing view to verify and approve
           window.location.href = '/seller_dashboard?view=products';

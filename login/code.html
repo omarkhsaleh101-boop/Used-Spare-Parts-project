@@ -315,7 +315,7 @@
     signInSellerAccount,
     getSellerProfile,
     isSellerProfileComplete
-  } from "/supabase-client.js?v=20261124-auth";
+  } from "/supabase-client.js?v=20261124-batchfix";
   import { sanitizeSafeReturnTo } from "/html-utils.js";
 
   const authMessage = document.getElementById("seller-auth-message");
@@ -439,7 +439,11 @@
       try {
         if (mode === "register") {
           const passwordConfirm = document.getElementById("seller-password-confirm").value;
-          if (password !== passwordConfirm) throw new Error("كلمتا المرور غير متطابقتين.");
+          if (password !== passwordConfirm) {
+            const mismatchErr = new Error("كلمتا المرور غير متطابقتين.");
+            mismatchErr.isUserAuthError = true;
+            throw mismatchErr;
+          }
           const user = await registerSellerAccount({
             phone,
             password,
@@ -460,8 +464,17 @@
         localStorage.setItem("boop_merchant_logged_in", "true");
         window.location.href = await sellerLandingPage(user.uid);
       } catch (err) {
-        console.error("Seller sign-in failed:", err);
-        showAuthMessage(`تعذر ${mode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${err.message}`);
+        if (mode === "register" && err?.code === "auth/phone-already-in-use") {
+          setSellerAuthMode("login");
+          showAuthMessage("رقم الهاتف مسجل بالفعل كحساب تاجر. تم التبديل إلى «تسجيل الدخول» — اضغط تسجيل الدخول للمتابعة.");
+        } else {
+          if (err?.isUserAuthError) {
+            console.warn("Seller auth validation:", err.message);
+          } else {
+            console.error("Seller sign-in failed:", err);
+          }
+          showAuthMessage(`تعذر ${mode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${err.message}`);
+        }
       } finally {
         isPhoneAuthSubmitting = false;
         submitButton.disabled = false;

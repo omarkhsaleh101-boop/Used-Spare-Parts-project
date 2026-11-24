@@ -428,6 +428,13 @@ export function clearAuthLocalStorage() {
   }
 }
 
+function createUserAuthError(message, code = 'auth/validation-error') {
+  const err = new Error(message);
+  err.code = code;
+  err.isUserAuthError = true;
+  return err;
+}
+
 export function normalizeEgyptianPhoneForLogin(phone) {
   const digits = String(phone || '')
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
@@ -438,7 +445,7 @@ export function normalizeEgyptianPhoneForLogin(phone) {
       ? digits.slice(1)
       : digits;
   if (!/^1[0125]\d{8}$/.test(local)) {
-    throw new Error('أدخل رقم هاتف مصريًا صحيحًا مثل 01012345678.');
+    throw createUserAuthError('أدخل رقم هاتف مصريًا صحيحًا مثل 01012345678.', 'auth/invalid-phone');
   }
   return local;
 }
@@ -455,12 +462,15 @@ export function mapPhoneAuthError(error, role = 'seller') {
   const msg = String(error?.message || '').toLowerCase();
   const code = String(error?.code || '').toLowerCase();
   if (msg.includes('already registered') || msg.includes('already exists') || code === 'user_already_exists') {
-    return new Error(role === 'buyer'
-      ? 'هذا الرقم مسجل بالفعل. اختر «تسجيل الدخول».'
-      : 'رقم الهاتف مسجل بالفعل كحساب تاجر. اختر «تسجيل الدخول».');
+    return createUserAuthError(
+      role === 'buyer'
+        ? 'هذا الرقم مسجل بالفعل. اختر «تسجيل الدخول».'
+        : 'رقم الهاتف مسجل بالفعل كحساب تاجر. اختر «تسجيل الدخول».',
+      'auth/phone-already-in-use'
+    );
   }
   if (msg.includes('invalid login credentials') || code === 'invalid_credentials') {
-    return new Error('رقم الهاتف أو كلمة المرور غير صحيحة.');
+    return createUserAuthError('رقم الهاتف أو كلمة المرور غير صحيحة.', 'auth/invalid-credentials');
   }
   if (msg.includes('email not confirmed') || code === 'email_not_confirmed') {
     return new Error('يرجى تعطيل خيار تأكيد البريد الإلكتروني (Confirm email) في Supabase Dashboard > Authentication > Providers > Email لتفعيل الدخول الفوري برقم الهاتف.');
@@ -476,10 +486,10 @@ export function mapPhoneAuthError(error, role = 'seller') {
     return new Error('رفض Supabase صيغة البريد الإلكتروني للحساب. حدّث الصفحة (Ctrl+Shift+R) ثم أعد المحاولة.');
   }
   if (msg.includes('rate limit') || code === 'over_request_rate_limit' || error?.status === 429) {
-    return new Error('محاولات دخول كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');
+    return createUserAuthError('محاولات دخول كثيرة. انتظر قليلاً ثم حاول مرة أخرى.', 'auth/rate-limit');
   }
   if (msg.includes('password') && msg.includes('least')) {
-    return new Error('كلمة المرور ضعيفة جدًا. استخدم 8 أحرف على الأقل.');
+    return createUserAuthError('كلمة المرور ضعيفة جدًا. استخدم 8 أحرف على الأقل.', 'auth/weak-password');
   }
   return mapSupabaseError(error, 'تعذر إتمام عملية تسجيل الدخول.');
 }
@@ -488,14 +498,14 @@ export async function registerBuyerAccount({ phone, password, buyerName }) {
   const localPhone = normalizeEgyptianPhoneForLogin(phone);
   const name = String(buyerName || '').trim();
   if (name.length < 2 || name.length > 120) {
-    throw new Error('أدخل اسمًا صحيحًا من حرفين إلى 120 حرفًا.');
+    throw createUserAuthError('أدخل اسمًا صحيحًا من حرفين إلى 120 حرفًا.', 'auth/invalid-name');
   }
   if (String(password || '').length < 8) {
-    throw new Error('استخدم كلمة مرور لا تقل عن 8 أحرف.');
+    throw createUserAuthError('استخدم كلمة مرور لا تقل عن 8 أحرف.', 'auth/weak-password');
   }
   const authRate = authActionLimiter.check('buyer-register');
   if (!authRate.allowed) {
-    throw new Error('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+    throw createUserAuthError('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.', 'auth/rate-limit');
   }
 
   const email = `${localPhone}${BUYER_LOGIN_DOMAIN}`;
@@ -550,14 +560,14 @@ export async function registerSellerAccount({ phone, password, sellerName }) {
   const localPhone = normalizeEgyptianPhoneForLogin(phone);
   const name = String(sellerName || '').trim();
   if (name.length < 2 || name.length > 120) {
-    throw new Error('أدخل اسمًا صحيحًا للتاجر أو المتجر من حرفين إلى 120 حرفًا.');
+    throw createUserAuthError('أدخل اسمًا صحيحًا للتاجر أو المتجر من حرفين إلى 120 حرفًا.', 'auth/invalid-name');
   }
   if (String(password || '').length < 8) {
-    throw new Error('استخدم كلمة مرور لا تقل عن 8 أحرف.');
+    throw createUserAuthError('استخدم كلمة مرور لا تقل عن 8 أحرف.', 'auth/weak-password');
   }
   const authRate = authActionLimiter.check('seller-register');
   if (!authRate.allowed) {
-    throw new Error('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+    throw createUserAuthError('محاولات تسجيل كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.', 'auth/rate-limit');
   }
 
   const email = `${localPhone}${SELLER_LOGIN_DOMAIN}`;
@@ -813,9 +823,16 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
   }
 
   if (typeof trackInventory === 'boolean') {
-    supabase.rpc('sync_seller_track_inventory', { p_track_inventory: trackInventory }).catch(err => {
-      console.warn('Background listing trackInventory sync failed:', err?.message || err);
-    });
+    Promise.resolve()
+      .then(() => supabase.rpc('sync_seller_track_inventory', { p_track_inventory: trackInventory }))
+      .then(({ error: syncErr } = {}) => {
+        if (syncErr) {
+          console.warn('Background listing trackInventory sync failed:', syncErr?.message || syncErr);
+        }
+      })
+      .catch(err => {
+        console.warn('Background listing trackInventory sync failed:', err?.message || err);
+      });
   }
 
   return mapSellerProfileRowToClient(data);
@@ -1062,7 +1079,7 @@ export async function batchImportListings(listingsArray) {
   const sellerId = seller.uid;
 
   const CHUNK_SIZE = 500;
-  let successCount = 0;
+  const imported = [];
   const failedRows = [];
 
   for (let i = 0; i < listingsArray.length; i += CHUNK_SIZE) {
@@ -1076,9 +1093,9 @@ export async function batchImportListings(listingsArray) {
         if (built.externalKey) {
           // Upsert by (seller_id, external_key) so re-importing the same CSV ID updates cleanly
           const { id: _generatedId, ...rowWithoutId } = built.row;
-          externalKeyRows.push({ item: chunk[j], row: rowWithoutId });
+          externalKeyRows.push({ id: built.id, item: chunk[j], row: rowWithoutId });
         } else {
-          uuidRows.push({ item: chunk[j], row: built.row });
+          uuidRows.push({ id: built.id, item: chunk[j], row: built.row });
         }
       } catch (err) {
         failedRows.push({ item: chunk[j], error: err?.message || 'بيانات الصف غير صالحة.' });
@@ -1091,14 +1108,16 @@ export async function batchImportListings(listingsArray) {
         { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:batch-upsert-uuid' }
       );
       if (!error) {
-        successCount += uuidRows.length;
+        for (const entry of uuidRows) {
+          imported.push(mapListingRowToClient(entry.row));
+        }
       } else {
         for (const entry of uuidRows) {
           const { error: rowErr } = await runDbOperation(
             () => supabase.from('listings').upsert(entry.row, { onConflict: 'id' }),
             { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-uuid' }
           );
-          if (!rowErr) successCount += 1;
+          if (!rowErr) imported.push(mapListingRowToClient(entry.row));
           else failedRows.push({ item: entry.item, error: rowErr.message });
         }
       }
@@ -1110,14 +1129,16 @@ export async function batchImportListings(listingsArray) {
         { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:batch-upsert-external' }
       );
       if (!error) {
-        successCount += externalKeyRows.length;
+        for (const entry of externalKeyRows) {
+          imported.push(mapListingRowToClient({ ...entry.row, id: entry.id }));
+        }
       } else {
         for (const entry of externalKeyRows) {
           const { error: rowErr } = await runDbOperation(
             () => supabase.from('listings').upsert(entry.row, { onConflict: 'seller_id,external_key' }),
             { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-external' }
           );
-          if (!rowErr) successCount += 1;
+          if (!rowErr) imported.push(mapListingRowToClient({ ...entry.row, id: entry.id }));
           else failedRows.push({ item: entry.item, error: rowErr.message });
         }
       }
@@ -1125,7 +1146,13 @@ export async function batchImportListings(listingsArray) {
   }
 
   invalidateApprovedListingsCache();
-  return { successCount, failedCount: failedRows.length, failedRows };
+  return {
+    imported,
+    errors: failedRows,
+    successCount: imported.length,
+    failedCount: failedRows.length,
+    failedRows
+  };
 }
 
 async function buildSafeListingUpdatePayload(updates = {}, seller = null) {

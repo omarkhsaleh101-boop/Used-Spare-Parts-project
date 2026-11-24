@@ -277,3 +277,25 @@ test('pure relational row mappers convert PostgreSQL snake_case rows and joined 
   assert.equal(reqRow.user_id, buyerId);
   assert.equal(reqRow.status, 'pending');
 });
+
+test('supabase-client.js never chains .catch() or .finally() directly on PostgrestFilterBuilder Thenables', async () => {
+  const clientSrc = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(
+    clientSrc,
+    /supabase\.(rpc|from)\([^;]*?\)\s*\.(catch|finally)\s*\(/s,
+    'supabase.rpc() and supabase.from() return PostgrestFilterBuilder Thenables without .catch()/.finally(); wrap in Promise.resolve().then(...) or await'
+  );
+});
+
+test('batchImportListings returns imported/errors arrays matching seller_product_import consumer contract', async () => {
+  const clientSrc = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const batchFn = clientSrc.match(/export async function batchImportListings[\s\S]*?\n\}/)?.[0] || '';
+  assert.match(batchFn, /return\s*\{[\s\S]*\bimported\b[\s\S]*\berrors\s*:\s*failedRows\b[\s\S]*\bsuccessCount\b[\s\S]*\bfailedCount\b/);
+
+  const importHtml = await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8');
+  assert.match(importHtml, /Array\.isArray\(importResult\?\.imported\)/);
+  assert.match(importHtml, /Array\.isArray\(importResult\?\.errors\)/);
+  assert.doesNotMatch(importHtml, /\balert\s*\(/);
+});
+
+

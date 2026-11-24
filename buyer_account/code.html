@@ -135,7 +135,7 @@
   </main>
 
   <script type="module">
-    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/supabase-client.js?v=20261124-auth";
+    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/supabase-client.js?v=20261124-batchfix";
     import { formatOrderDate } from "/order-date.js";
     import { getOrderNumber } from "/order-number.js";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
@@ -253,8 +253,17 @@
         }
         showAuthMessage("تم تسجيل الدخول بنجاح.", false);
       } catch (error) {
-        console.error("Buyer authentication failed:", error);
-        showAuthMessage(`تعذر ${authMode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${error.message}`);
+        if (authMode === "register" && error?.code === "auth/phone-already-in-use") {
+          setAuthMode("login");
+          showAuthMessage("هذا الرقم مسجل بالفعل. تم التبديل إلى «تسجيل الدخول» — اضغط تسجيل الدخول للمتابعة.");
+        } else {
+          if (error?.isUserAuthError) {
+            console.warn("Buyer auth validation:", error.message);
+          } else {
+            console.error("Buyer authentication failed:", error);
+          }
+          showAuthMessage(`تعذر ${authMode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${error.message}`);
+        }
       } finally {
         submit.disabled = false;
         submit.textContent = authMode === "register" ? "إنشاء حساب المشتري" : "تسجيل الدخول";
