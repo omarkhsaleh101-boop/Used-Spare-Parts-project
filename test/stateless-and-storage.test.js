@@ -125,7 +125,7 @@ test('verifySupabaseAccessToken validates JWT format and verifies user claims vi
       assert.equal(opts.headers.Authorization, `Bearer ${sampleJwt}`);
       return new Response(JSON.stringify({
         id: '11111111-1111-4111-8111-111111111111',
-        email: '01012345678@phone-login.souqalasli.invalid',
+        email: '01012345678@phone-login.souqalasli.com',
         is_anonymous: false,
         app_metadata: { provider: 'email' },
         user_metadata: { account_type: 'seller' }

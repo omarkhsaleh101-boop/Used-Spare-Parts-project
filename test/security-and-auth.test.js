@@ -103,7 +103,7 @@ test('POST /api/media/presign rejects anonymous and buyer tokens with 403 while 
         return { uid: 'anon_uid_1', provider: 'anonymous', email: '' };
       }
       if (token === 'buyer-jwt') {
-        return { uid: 'buyer_uid_1', provider: 'password', email: '01012345678@buyer-login.souqalasli.invalid' };
+        return { uid: 'buyer_uid_1', provider: 'password', email: '01012345678@buyer-login.souqalasli.com' };
       }
       if (token === 'seller-jwt') {
         return { uid: 'seller_uid_1', provider: 'google.com', email: 'seller@souqalasli.eg' };

@@ -500,7 +500,7 @@ export function createApp({
       verified?.isAnonymous ||
       verified?.provider === 'anonymous' ||
       verified?.accountType === 'buyer' ||
-      /@buyer-login\.souqalasli\.invalid$/i.test(String(verified?.email || ''))
+      /@buyer-login\.souqalasli\.com$/i.test(String(verified?.email || ''))
     ) {
       res.status(403).json({ error: 'رفع صور الإعلانات متاح لحسابات التجار المسجلين فقط.' });
       return;

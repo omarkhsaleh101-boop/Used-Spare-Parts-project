@@ -286,14 +286,14 @@
     </button>
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+  <div class="flex flex-wrap items-center gap-3">
     <!-- Text Search Input -->
-    <div class="lg:col-span-4 relative">
+    <div class="relative flex-1 min-w-[220px]">
       <span class="material-symbols-outlined absolute right-3 top-3 text-outline text-[20px]">search</span>
       <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو الموديل..." type="text">
     </div>
     <!-- Car Make Filter -->
-    <div class="lg:col-span-2">
+    <div class="w-full sm:w-auto sm:min-w-[180px] sm:flex-1 lg:flex-none lg:w-48">
       <select id="inventory-make-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
         <option value="">جميع الشركات (تويوتا، مرسيدس، هيونداي...)</option>
         <option value="toyota">تويوتا - Toyota</option>
@@ -304,7 +304,7 @@
       </select>
     </div>
     <!-- Category Filter -->
-    <div class="lg:col-span-3">
+    <div class="w-full sm:w-auto sm:min-w-[180px] sm:flex-1 lg:flex-none lg:w-52">
       <select id="inventory-category-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
         <option value="">كل التصنيفات (ميكانيكا، عفشة، إلكترونيات...)</option>
         <option value="engine">مواتير وكباسات تكييف</option>
@@ -314,9 +314,9 @@
       </select>
     </div>
     <!-- Centralized Bulk Actions + Export CSV -->
-    <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-3">
-      <div class="relative flex-1 min-w-0" id="bulk-actions-dropdown-container">
-        <button id="bulk-actions-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bulk-actions-menu" class="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-xs font-bold text-on-surface border border-border-strong shadow-sm transition-colors cursor-pointer whitespace-nowrap">
+    <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+      <div class="relative flex-1 sm:flex-none" id="bulk-actions-dropdown-container">
+        <button id="bulk-actions-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bulk-actions-menu" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-xs font-bold text-on-surface border border-border-strong shadow-sm transition-colors cursor-pointer whitespace-nowrap">
           <span class="material-symbols-outlined text-[18px]">checklist</span>
           <span>إجراءات جماعية</span>
           <span id="bulk-selected-count" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-primary text-[11px] font-extrabold tabular-nums">0</span>

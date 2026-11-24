@@ -1,4 +1,4 @@
-export const BUYER_EMAIL_DOMAIN = '@buyer-login.souqalasli.invalid';
+export const BUYER_EMAIL_DOMAIN = '@buyer-login.souqalasli.com';
 
 export function isBuyerEmail(email) {
   return typeof email === 'string' && email.trim().toLowerCase().endsWith(BUYER_EMAIL_DOMAIN);

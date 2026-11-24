@@ -207,7 +207,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT auth.uid() IS NOT NULL AND (
-    lower(coalesce(auth.jwt() ->> 'email', '')) LIKE '%@buyer-login.souqalasli.invalid'
+    lower(coalesce(auth.jwt() ->> 'email', '')) LIKE '%@buyer-login.souqalasli.com'
     OR lower(coalesce(auth.jwt() -> 'user_metadata' ->> 'account_type', '')) = 'buyer'
   );
 $$;
@@ -358,7 +358,7 @@ BEGIN
     ON CONFLICT (user_id) DO NOTHING;
   END IF;
 
-  IF lower(coalesce(NEW.email, '')) LIKE '%@buyer-login.souqalasli.invalid'
+  IF lower(coalesce(NEW.email, '')) LIKE '%@buyer-login.souqalasli.com'
      OR lower(coalesce(NEW.raw_user_meta_data ->> 'account_type', '')) = 'buyer' THEN
     v_name := btrim(coalesce(NEW.raw_user_meta_data ->> 'display_name', NEW.raw_user_meta_data ->> 'full_name', ''));
     v_phone := btrim(coalesce(NEW.raw_user_meta_data ->> 'phone', ''));

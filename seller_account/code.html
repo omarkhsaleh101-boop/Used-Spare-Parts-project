@@ -173,7 +173,7 @@
         } catch (error) {
           console.warn("Could not load seller profile (new seller or uninitialized):", error);
         }
-        const phoneFromEmail = user.email?.match(/^(\d{10})@phone-login\.souqalasli\.invalid$/)?.[1];
+        const phoneFromEmail = user.email?.match(/^(\d{10})@phone-login\.souqalasli\.com$/)?.[1];
         const savedName = localStorage.getItem("boop_merchant_name") || "";
         const savedPhone = localStorage.getItem("boop_merchant_phone") || "";
         document.getElementById("seller-profile-name").value = profile?.sellerName || savedName || user.displayName || "";

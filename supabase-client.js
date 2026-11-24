@@ -51,8 +51,8 @@ function isUuid(value) {
   return typeof value === 'string' && UUID_REGEX.test(value.trim());
 }
 
-const BUYER_LOGIN_DOMAIN = '@buyer-login.souqalasli.invalid';
-const SELLER_LOGIN_DOMAIN = '@phone-login.souqalasli.invalid';
+const BUYER_LOGIN_DOMAIN = '@buyer-login.souqalasli.com';
+const SELLER_LOGIN_DOMAIN = '@phone-login.souqalasli.com';
 
 // Primary admin email granted moderation & approval permissions in PostgreSQL RLS
 export const PRIMARY_ADMIN_EMAIL = 'o.saleh.se@gmail.com';

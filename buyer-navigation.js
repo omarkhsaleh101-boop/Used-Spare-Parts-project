@@ -11,7 +11,7 @@ onAuthStateChanged(auth, user => {
   const isBuyer = Boolean(
     user &&
     !user.isAnonymous &&
-    user.email?.endsWith('@buyer-login.souqalasli.invalid')
+    user.email?.endsWith('@buyer-login.souqalasli.com')
   );
   const isSeller = Boolean(user && !user.isAnonymous && !isBuyer);
   accessLinks.forEach(link => {

@@ -10,8 +10,8 @@ test('seller dashboard link is visible only to signed-in sellers', async () => {
   for (const [user, visible] of [
     [null, false],
     [{ isAnonymous: true }, false],
-    [{ isAnonymous: false, email: '123@buyer-login.souqalasli.invalid' }, false],
-    [{ isAnonymous: false, email: '123@phone-login.souqalasli.invalid' }, true]
+    [{ isAnonymous: false, email: '123@buyer-login.souqalasli.com' }, false],
+    [{ isAnonymous: false, email: '123@phone-login.souqalasli.com' }, true]
   ]) {
     const classes = new Set(['hidden']);
     const link = {

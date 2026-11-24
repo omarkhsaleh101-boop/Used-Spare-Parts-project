@@ -401,7 +401,7 @@
       renderingUserId = user.uid;
       try {
         currentProfile = await getBuyerProfile(user.uid);
-        const loginPhone = user.email?.match(/^(\d{10})@buyer-login\.souqalasli\.invalid$/)?.[1];
+        const loginPhone = user.email?.match(/^(\d{10})@buyer-login\.souqalasli\.com$/)?.[1];
         document.getElementById("buyer-profile-name").value = currentProfile?.buyerName || user.displayName || "";
         document.getElementById("buyer-profile-phone").value = currentProfile?.phone || (loginPhone ? `0${loginPhone}` : "");
         document.getElementById("buyer-account-heading").textContent = currentProfile
@@ -435,7 +435,7 @@
     }
 
     onAuthStateChanged(auth, user => {
-      if (user && !user.isAnonymous && user.email?.endsWith("@buyer-login.souqalasli.invalid")) {
+      if (user && !user.isAnonymous && user.email?.endsWith("@buyer-login.souqalasli.com")) {
         showAccount(user);
       } else {
         unsubscribeOrders?.();

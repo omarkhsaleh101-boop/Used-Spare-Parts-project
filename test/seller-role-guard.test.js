@@ -68,16 +68,16 @@ function createMockStorage(initial = {}) {
 }
 
 test('buyer and seller role classifiers handle all account types consistently', () => {
-  assert.equal(BUYER_EMAIL_DOMAIN, '@buyer-login.souqalasli.invalid');
-  assert.equal(isBuyerEmail('1099887766@buyer-login.souqalasli.invalid'), true);
-  assert.equal(isBuyerEmail('  BUYER.TEST@BUYER-LOGIN.SOUQALASLI.INVALID  '), true);
-  assert.equal(isBuyerEmail('1099887766@phone-login.souqalasli.invalid'), false);
+  assert.equal(BUYER_EMAIL_DOMAIN, '@buyer-login.souqalasli.com');
+  assert.equal(isBuyerEmail('1099887766@buyer-login.souqalasli.com'), true);
+  assert.equal(isBuyerEmail('  BUYER.TEST@BUYER-LOGIN.SOUQALASLI.COM  '), true);
+  assert.equal(isBuyerEmail('1099887766@phone-login.souqalasli.com'), false);
   assert.equal(isBuyerEmail('seller@example.com'), false);
   assert.equal(isBuyerEmail(null), false);
   assert.equal(isBuyerEmail(''), false);
 
-  const buyer = { uid: 'buyer-1', isAnonymous: false, email: '1012345678@buyer-login.souqalasli.invalid' };
-  const sellerPhone = { uid: 'seller-1', isAnonymous: false, email: '1012345678@phone-login.souqalasli.invalid' };
+  const buyer = { uid: 'buyer-1', isAnonymous: false, email: '1012345678@buyer-login.souqalasli.com' };
+  const sellerPhone = { uid: 'seller-1', isAnonymous: false, email: '1012345678@phone-login.souqalasli.com' };
   const sellerGoogle = { uid: 'seller-2', isAnonymous: false, email: 'merchant@gmail.com' };
   const anon = { uid: 'anon-1', isAnonymous: true, email: null };
 
@@ -120,7 +120,7 @@ test('buildGuestRedirectUrl encodes safe relative paths and blocks open redirect
 
 test('resolveSellerPageAccess separates buyer, guest, anonymous, and seller access', () => {
   const buyerResult = resolveSellerPageAccess(
-    { uid: 'b1', isAnonymous: false, email: '1000000001@buyer-login.souqalasli.invalid' },
+    { uid: 'b1', isAnonymous: false, email: '1000000001@buyer-login.souqalasli.com' },
     { currentPath: '/seller_product_creation', buyerRedirect: '/buyer_account', guestRedirect: '/login' }
   );
   assert.deepEqual(buyerResult, {
@@ -208,7 +208,7 @@ test('guardSellerPage blocks signed-in buyers before revealing UI, clears stale 
   authCallback({
     uid: 'buyer-uid-1',
     isAnonymous: false,
-    email: '1099887766@buyer-login.souqalasli.invalid'
+    email: '1099887766@buyer-login.souqalasli.com'
   });
 
   assert.equal(doc.documentElement.dataset.sellerAuthState, 'unauthorized');
@@ -259,7 +259,7 @@ test('guardSellerPage reveals UI once per seller UID and immediately revokes on 
   });
 
   // Seller signs in (and fires twice with same UID)
-  const seller = { uid: 'seller-99', isAnonymous: false, email: '1011223344@phone-login.souqalasli.invalid' };
+  const seller = { uid: 'seller-99', isAnonymous: false, email: '1011223344@phone-login.souqalasli.com' };
   authCallback(seller);
   authCallback(seller);
 
@@ -270,7 +270,7 @@ test('guardSellerPage reveals UI once per seller UID and immediately revokes on 
   assert.deepEqual(redirects, []);
 
   // Mid-session switch to buyer immediately revokes UI and redirects
-  authCallback({ uid: 'buyer-2', isAnonymous: false, email: '1022334455@buyer-login.souqalasli.invalid' });
+  authCallback({ uid: 'buyer-2', isAnonymous: false, email: '1022334455@buyer-login.souqalasli.com' });
   assert.equal(doc.documentElement.dataset.sellerAuthState, 'unauthorized');
   assert.equal(doc.gate.classList.contains('hidden'), false);
   assert.deepEqual(unauthorizedReasons, ['buyer-not-allowed']);
@@ -326,7 +326,7 @@ test('all seller-only pages enforce pre-paint auth hiding and guardSellerPage', 
 
 test('supabase-client.js unifies buyer email check and rejects buyers without interactive popup', async () => {
   const source = await fs.readFile(path.resolve('supabase-client.js'), 'utf8');
-  assert.match(source, /BUYER_LOGIN_DOMAIN\s*=\s*['"]@buyer-login\.souqalasli\.invalid['"]/);
+  assert.match(source, /BUYER_LOGIN_DOMAIN\s*=\s*['"]@buyer-login\.souqalasli\.com['"]/);
   assert.match(source, /reason\s*=\s*['"]buyer-not-allowed['"]/);
   assert.match(source, /isBuyer\s*=\s*true/);
 });
