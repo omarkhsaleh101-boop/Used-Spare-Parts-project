@@ -139,9 +139,21 @@ const SUBCATEGORY_TERMS = {
   'طلمبة مياه': ['طلمبة مياه', 'طرمبة مياه', 'مضخة مياه', 'water pump']
 };
 
+const MAX_SEARCH_CACHE_ENTRIES = 500;
 const subcategoryTermsCache = new Map();
 const resolvedPartTermsCache = new Map();
 const resolvedCategoryTermsCache = new Map();
+const normalizedListingCache = new WeakMap();
+
+function setBoundedMap(map, key, value) {
+  if (map.has(key)) {
+    map.delete(key);
+  } else if (map.size >= MAX_SEARCH_CACHE_ENTRIES) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, value);
+}
 
 export function getSubcategoryTerms(sub) {
   if (SUBCATEGORY_TERMS[sub]) return SUBCATEGORY_TERMS[sub];
@@ -149,12 +161,69 @@ export function getSubcategoryTerms(sub) {
   const cleaned = String(sub || '').replace(/[()\/,-]/g, ' ').trim();
   const words = cleaned.split(/\s+/).filter(w => w.length > 2);
   const terms = [sub, ...words];
-  subcategoryTermsCache.set(sub, terms);
+  setBoundedMap(subcategoryTermsCache, sub, terms);
   return terms;
 }
 
 export function normalizeSearchValue(value) {
   return String(value ?? '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+}
+
+function getNormalizedListing(item) {
+  if (!item || typeof item !== 'object') {
+    return {
+      make: '',
+      model: '',
+      year: '',
+      partName: '',
+      category: '',
+      subcategory: '',
+      searchFields: []
+    };
+  }
+  const cached = normalizedListingCache.get(item);
+  if (
+    cached &&
+    cached.rawMake === item.make &&
+    cached.rawModel === item.model &&
+    cached.rawYear === item.year &&
+    cached.rawPartName === item.partName &&
+    cached.rawPartNumber === item.partNumber &&
+    cached.rawCategory === item.category &&
+    cached.rawSubcategory === item.subcategory &&
+    cached.rawFitmentEvidence === item.fitmentEvidence
+  ) {
+    return cached;
+  }
+
+  const make = normalizeSearchValue(item.make);
+  const model = normalizeSearchValue(item.model);
+  const year = normalizeSearchValue(item.year);
+  const partName = normalizeSearchValue(item.partName);
+  const partNumber = normalizeSearchValue(item.partNumber);
+  const fitmentEvidence = normalizeSearchValue(item.fitmentEvidence);
+  const category = normalizeSearchValue(item.category);
+  const subcategory = normalizeSearchValue(item.subcategory);
+
+  const entry = {
+    rawMake: item.make,
+    rawModel: item.model,
+    rawYear: item.year,
+    rawPartName: item.partName,
+    rawPartNumber: item.partNumber,
+    rawCategory: item.category,
+    rawSubcategory: item.subcategory,
+    rawFitmentEvidence: item.fitmentEvidence,
+    make,
+    model,
+    year,
+    partName,
+    category,
+    subcategory,
+    searchFields: [partName, partNumber, make, model, year, fitmentEvidence, category, subcategory]
+  };
+  normalizedListingCache.set(item, entry);
+  return entry;
 }
 
 function getNormalizedPartTerms(category, part, resolvedPart) {
@@ -164,7 +233,7 @@ function getNormalizedPartTerms(category, part, resolvedPart) {
   const legacyPart = legacyGroup?.parts.find(p => p.id === part);
   const rawTerms = legacyPart?.terms ? legacyPart.terms : getSubcategoryTerms(resolvedPart);
   const normalized = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
-  resolvedPartTermsCache.set(cacheKey, normalized);
+  setBoundedMap(resolvedPartTermsCache, cacheKey, normalized);
   return normalized;
 }
 
@@ -180,7 +249,7 @@ function getNormalizedCategoryTerms(category, resolvedCategory) {
     rawTerms = [resolvedCategory, ...subs.flatMap(s => getSubcategoryTerms(s))];
   }
   const normalized = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
-  resolvedCategoryTermsCache.set(cacheKey, normalized);
+  setBoundedMap(resolvedCategoryTermsCache, cacheKey, normalized);
   return normalized;
 }
 
@@ -220,36 +289,29 @@ export function filterParts(listings, filters = {}) {
   const hasYear = Boolean(normYear && normYear !== 'all');
 
   return listings.filter(item => {
-    if (hasMake && normalizeSearchValue(item.make) !== normMake) return false;
-    if (hasModel && normalizeSearchValue(item.model) !== normModel) return false;
+    const norm = getNormalizedListing(item);
+    if (hasMake && norm.make !== normMake) return false;
+    if (hasModel && norm.model !== normModel) return false;
     if (hasYear) {
-      if (normalizeSearchValue(item.year) !== normYear && !matchesYear(item.year, year)) {
+      if (norm.year !== normYear && !matchesYear(item.year, year)) {
         return false;
       }
     }
 
-    let normPartName = null;
-    const getNormPartName = () => (normPartName ??= normalizeSearchValue(item.partName));
-
     if (hasPart) {
-      const subcategoryMatch = item.subcategory && (
-        normalizeSearchValue(item.subcategory) === normResolvedPart
-      );
-      const nameMatch = partTerms && partTerms.some(term =>
-        getNormPartName().includes(term)
-      );
+      const subcategoryMatch = Boolean(norm.subcategory && norm.subcategory === normResolvedPart);
+      const nameMatch = partTerms && partTerms.some(term => norm.partName.includes(term));
       if (!subcategoryMatch && !nameMatch) return false;
     } else if (hasCategory) {
-      const categoryMatch = item.category && (
-        normalizeSearchValue(item.category) === normResolvedCategory
-      );
-      const nameMatch = categoryTerms && categoryTerms.some(term =>
-        getNormPartName().includes(term)
-      );
+      const categoryMatch = Boolean(norm.category && norm.category === normResolvedCategory);
+      const nameMatch = categoryTerms && categoryTerms.some(term => norm.partName.includes(term));
       if (!categoryMatch && !nameMatch) return false;
     }
 
-    return !search || getNormPartName().includes(search) || [item.partNumber, item.make, item.model, item.year, item.fitmentEvidence, item.category, item.subcategory]
-      .some(value => normalizeSearchValue(value).includes(search));
+    if (!search) return true;
+    for (let i = 0; i < norm.searchFields.length; i += 1) {
+      if (norm.searchFields[i].includes(search)) return true;
+    }
+    return false;
   });
 }

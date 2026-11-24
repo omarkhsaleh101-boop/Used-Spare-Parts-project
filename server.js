@@ -20,6 +20,7 @@ import {
 } from './stateless-media.js';
 import { resolvePublicSupabaseEnv } from './src/lib/supabase-server.js';
 import { createErrorMonitor } from './error-monitoring.js';
+import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from './rate-limit-store.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,7 +49,12 @@ export function resolveCacheControl(reqPath = '/') {
   if (/\.(png|svg|jpe?g|webp|ico)$/i.test(cleanPath)) {
     return 'public, max-age=604800, stale-while-revalidate=86400';
   }
-  if (cleanPath === '/product-categories.js' || /\.(webmanifest|csv)$/i.test(cleanPath)) {
+  if (
+    cleanPath === '/product-categories.js' ||
+    cleanPath === '/app.css' ||
+    cleanPath === '/locales/en.json' ||
+    /\.(webmanifest|csv|css)$/i.test(cleanPath)
+  ) {
     return 'public, max-age=3600, stale-while-revalidate=86400';
   }
   if (/\.(js|mjs)$/i.test(cleanPath)) {
@@ -64,6 +70,9 @@ export function buildSecurityHeaders(env = process.env, reqPath = '/') {
     'Cache-Control': resolveCacheControl(reqPath),
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+    'X-Permitted-Cross-Domain-Policies': 'none',
     'Content-Security-Policy': hasFrameAncestors
       ? `${configuredCsp.replace(/;?\s*$/, ';')} object-src 'none'; base-uri 'self'; form-action 'self';`
       : "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self';"
@@ -167,9 +176,28 @@ export function registerProcessErrorHandlers({
   server = null,
   logger = console,
   errorMonitor = null,
-  shutdownTimeoutMs = 10_000
+  shutdownTimeoutMs = 10_000,
+  exitOnUncaughtException = true
 } = {}) {
   let shuttingDown = false;
+
+  const gracefulShutdown = (signal, exitCode = 0) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger?.warn?.(JSON.stringify({ level: 'warn', event: 'graceful_shutdown', signal, exitCode }));
+    if (server && typeof server.close === 'function') {
+      const forceTimer = setTimeout(() => {
+        processObj?.exit?.(1);
+      }, shutdownTimeoutMs);
+      forceTimer.unref?.();
+      server.close(() => {
+        clearTimeout(forceTimer);
+        processObj?.exit?.(exitCode);
+      });
+    } else {
+      processObj?.exit?.(exitCode);
+    }
+  };
 
   const onUnhandledRejection = (reason) => {
     logger?.error?.(JSON.stringify({
@@ -187,28 +215,13 @@ export function registerProcessErrorHandlers({
       message: error instanceof Error ? error.message : String(error)
     }));
     errorMonitor?.captureException?.(error, { source: 'process', event: 'uncaughtException' });
-  };
-
-  const gracefulShutdown = (signal) => {
-    if (shuttingDown) return;
-    shuttingDown = true;
-    logger?.warn?.(JSON.stringify({ level: 'warn', event: 'graceful_shutdown', signal }));
-    if (server && typeof server.close === 'function') {
-      const forceTimer = setTimeout(() => {
-        processObj?.exit?.(1);
-      }, shutdownTimeoutMs);
-      forceTimer.unref?.();
-      server.close(() => {
-        clearTimeout(forceTimer);
-        processObj?.exit?.(0);
-      });
-    } else {
-      processObj?.exit?.(0);
+    if (exitOnUncaughtException) {
+      gracefulShutdown('uncaughtException', 1);
     }
   };
 
-  const onSigTerm = () => gracefulShutdown('SIGTERM');
-  const onSigInt = () => gracefulShutdown('SIGINT');
+  const onSigTerm = () => gracefulShutdown('SIGTERM', 0);
+  const onSigInt = () => gracefulShutdown('SIGINT', 0);
 
   processObj.on('unhandledRejection', onUnhandledRejection);
   processObj.on('uncaughtException', onUncaughtException);
@@ -240,7 +253,16 @@ export function configureServerTimeouts(server, overrides = {}) {
 export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serverRequestMs) {
   const effectiveMs = Number(timeoutMs);
   return function requestTimeoutMiddleware(req, res, next) {
+    const controller = new AbortController();
+    req.abortSignal = controller.signal;
+    req.timedOut = false;
+
     if (!Number.isFinite(effectiveMs) || effectiveMs <= 0) {
+      res.once('close', () => {
+        if (!res.writableEnded && !controller.signal.aborted) {
+          controller.abort(new Error('Client disconnected'));
+        }
+      });
       next();
       return;
     }
@@ -249,6 +271,10 @@ export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serv
     const timer = setTimeout(() => {
       if (finished || res.headersSent || res.writableEnded) return;
       finished = true;
+      req.timedOut = true;
+      if (!controller.signal.aborted) {
+        controller.abort(new Error('Request timed out'));
+      }
       res.status(504).json({ error: 'انتهت مهلة معالجة الطلب. يرجى المحاولة مرة أخرى.' });
     }, effectiveMs);
     timer.unref?.();
@@ -260,7 +286,12 @@ export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serv
     };
 
     res.once('finish', cleanup);
-    res.once('close', cleanup);
+    res.once('close', () => {
+      if (!res.writableEnded && !controller.signal.aborted) {
+        controller.abort(new Error('Client disconnected'));
+      }
+      cleanup();
+    });
     next();
   };
 }
@@ -323,6 +354,7 @@ function sendStaticFile(res, filePath, next) {
 
 // Explicitly allowlisted public assets (do not expose repository root or internal backend files)
 const PUBLIC_ROOT_FILES = [
+  'app.css',
   'client-cache.js',
   'limits-and-guards.js',
   'network-guards.js',
@@ -378,7 +410,21 @@ export function createApp({
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
   const instance = express();
-  const { authLimiter, searchLimiter, listingWriteLimiter, generalLimiter } = createRateLimiters(rateLimitOverrides);
+  const upstashRateLimitConfig =
+    !rateLimitOverrides.createStore && !rateLimitOverrides.stores
+      ? resolveUpstashRateLimitConfig(env)
+      : null;
+  const effectiveRateLimitOverrides = upstashRateLimitConfig
+    ? {
+        ...rateLimitOverrides,
+        createStore: (name) => createUpstashRateLimitStore({
+          ...upstashRateLimitConfig,
+          prefix: `souq:rl:${name}:`,
+          logger
+        })
+      }
+    : rateLimitOverrides;
+  const { authLimiter, searchLimiter, listingWriteLimiter, generalLimiter } = createRateLimiters(effectiveRateLimitOverrides);
 
   instance.disable('x-powered-by');
   instance.set('trust proxy', 1);
@@ -386,8 +432,15 @@ export function createApp({
   instance.use(createRequestTimeoutMiddleware(requestTimeoutMs));
   instance.use(createCompressionMiddleware(compressionOverrides));
 
+  // Hoist immutable startup configuration to avoid recomputing headers/env parsing on every request
+  const { 'Cache-Control': _ignoredCacheControl, ...staticSecurityHeaders } = buildSecurityHeaders(env, '/');
+  const mediaStorageConfig = resolveMediaStorageConfig(env);
+  const publicMediaConfig = buildPublicMediaConfig(env);
+  const publicSupabaseConfig = resolvePublicSupabaseEnv(env);
+
   instance.use((req, res, next) => {
-    res.set(buildSecurityHeaders(env, req.path));
+    res.set(staticSecurityHeaders);
+    res.set('Cache-Control', resolveCacheControl(req.path));
     next();
   });
 
@@ -403,7 +456,8 @@ export function createApp({
       stateless: true,
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
-      mediaProvider: resolveMediaStorageConfig(env).provider,
+      mediaProvider: mediaStorageConfig.provider,
+      rateLimitStore: upstashRateLimitConfig ? 'upstash-redis' : 'memory',
       errorMonitoring: {
         enabled: Boolean(errorMonitor?.isEnabled?.()),
         provider: errorMonitor?.getProvider?.() || 'console-only'
@@ -429,6 +483,20 @@ export function createApp({
   // Non-blocking client error ingestion endpoint (immediately acknowledges 202 and dispatches asynchronously)
   instance.post('/api/monitoring/client-error', (req, res) => {
     res.set('Cache-Control', 'no-store');
+    const originHeader = String(req.headers.origin || '').trim();
+    if (originHeader) {
+      const forwardedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+      let originHost = '';
+      try {
+        originHost = new URL(originHeader).host.toLowerCase();
+      } catch {
+        originHost = '';
+      }
+      if (!originHost || (forwardedHost && originHost !== forwardedHost)) {
+        res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+        return;
+      }
+    }
     const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 500) : '';
     if (!message) {
       res.status(400).json({ error: 'بيانات الخطأ غير صالحة.' });
@@ -464,19 +532,19 @@ export function createApp({
   // Public non-secret Supabase client config (URL + publishable key only; NEVER secret key)
   instance.get('/api/config/public', (req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
-    res.json(resolvePublicSupabaseEnv(env));
+    res.json(publicSupabaseConfig);
   });
 
   // Public non-secret cloud media configuration (never exposes storage credentials)
   instance.get('/api/media/config', (req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
-    res.json(buildPublicMediaConfig(env));
+    res.json(publicMediaConfig);
   });
 
   // Stateless SigV4 presigned PUT endpoint for direct browser -> Cloudflare R2 / AWS S3 uploads
   instance.post('/api/media/presign', asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const cfg = resolveMediaStorageConfig(env);
+    const cfg = mediaStorageConfig;
     if (cfg.provider !== 's3' || !cfg.s3) {
       res.status(503).json({ error: 'تخزين الكائنات السحابي (S3/R2) غير مفعّل حاليًا.' });
       return;
@@ -490,15 +558,18 @@ export function createApp({
     const token = authHeader.slice(7).trim();
     let verified;
     try {
-      verified = await verifyIdToken(token, { env });
+      verified = await verifyIdToken(token, { env, signal: req.abortSignal });
     } catch (authErr) {
+      if (req.timedOut || res.headersSent) return;
       res.status(authErr?.status || 401).json({ error: authErr?.message || 'رمز المصادقة غير صالح.' });
       return;
     }
+    if (req.timedOut || res.headersSent) return;
 
     if (
       verified?.isAnonymous ||
       verified?.provider === 'anonymous' ||
+      verified?.appAccountType === 'buyer' ||
       verified?.accountType === 'buyer' ||
       /@buyer-login\.souqalasli\.com$/i.test(String(verified?.email || ''))
     ) {
@@ -595,6 +666,10 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'seller-locale.js'), next);
   });
 
+  instance.get('/locales/en.json', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'locales', 'en.json'), next);
+  });
+
   for (const fileName of PUBLIC_ROOT_FILES) {
     instance.get(`/${fileName}`, (req, res, next) => {
       sendStaticFile(res, path.join(__dirname, fileName), next);
@@ -618,6 +693,7 @@ export function createApp({
       reqPath === '/server.js' ||
       reqPath === '/stateless-media.js' ||
       reqPath === '/error-monitoring.js' ||
+      reqPath === '/rate-limit-store.js' ||
       reqPath === '/src/lib/supabase-server.js' ||
       reqPath.startsWith('/supabase/') ||
       reqPath.startsWith('/test/') ||

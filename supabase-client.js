@@ -927,6 +927,52 @@ const LISTING_WITH_SELLER_SELECT = `
   )
 `;
 
+const LISTING_CARD_SELECT = `
+  id,
+  seller_id,
+  seller_profile_id,
+  part_name,
+  part_number,
+  make,
+  model,
+  year,
+  category,
+  subcategory,
+  fitment_evidence,
+  condition,
+  price,
+  quantity,
+  reserved_quantity,
+  track_inventory,
+  warranty_days,
+  photo_urls,
+  seller_name,
+  seller_contact,
+  seller_location,
+  status,
+  is_available,
+  last_verified_date,
+  created_at,
+  seller_profile:seller_profiles (
+    seller_name,
+    store_name,
+    phone,
+    address,
+    governorate,
+    area,
+    track_inventory
+  )
+`;
+
+const ASCII_FILTER_TOKEN_RE = /^[a-z0-9][a-z0-9\s._-]{0,63}$/i;
+
+function isSchemaPendingError(error) {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const msg = String(error.message || '').toLowerCase();
+  return code === 'PGRST205' || code === '42P01' || code === 'PGRST202' || code === '42883' || msg.includes('schema cache');
+}
+
 async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
   if (!forceRefresh) {
     const cached = clientCache.get('approved_listings');
@@ -939,7 +985,7 @@ async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
     const { data, error } = await runDbOperation(
       () => supabase
         .from('listings')
-        .select(LISTING_WITH_SELLER_SELECT)
+        .select(LISTING_CARD_SELECT)
         .eq('status', 'approved')
         .eq('is_available', true)
         .order('created_at', { ascending: false })
@@ -948,10 +994,7 @@ async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
     );
 
     if (error) {
-      const code = String(error.code || '');
-      const msg = String(error.message || '').toLowerCase();
-      const isSchemaPending = code === 'PGRST205' || code === '42P01' || msg.includes('schema cache');
-      if (isSchemaPending) {
+      if (isSchemaPendingError(error)) {
         console.warn('Supabase schema 001_initial_schema.sql not yet applied; rendering demo listings fallback.');
         return INITIAL_APPROVED_LISTINGS;
       }
@@ -967,8 +1010,97 @@ async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
   });
 }
 
+export async function fetchAvailableVehicleOptions({ forceRefresh = false } = {}) {
+  if (!forceRefresh) {
+    const cached = clientCache.get('vehicle_options');
+    if (Array.isArray(cached) && cached.length > 0) {
+      return cached;
+    }
+  }
+
+  return dedupeInFlight('vehicle-options', async () => {
+    try {
+      const { data, error } = await runDbOperation(
+        () => supabase.rpc('get_available_vehicle_options'),
+        { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-vehicle-options' }
+      );
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const options = extractVehicleOptions(data);
+        if (options.length > 0) {
+          clientCache.set('vehicle_options', options, VEHICLE_OPTIONS_TTL_MS);
+          return options;
+        }
+      }
+    } catch (rpcErr) {
+      console.warn('get_available_vehicle_options RPC unavailable; falling back to listings query:', rpcErr?.message || rpcErr);
+    }
+
+    const listings = await fetchAllApprovedListingsCached({ forceRefresh });
+    const options = extractVehicleOptions(listings);
+    clientCache.set('vehicle_options', options, VEHICLE_OPTIONS_TTL_MS);
+    return options;
+  });
+}
+
 export async function fetchApprovedListings(filters = {}) {
-  const listings = await fetchAllApprovedListingsCached({ forceRefresh: Boolean(filters.forceRefresh) });
+  const forceRefresh = Boolean(filters?.forceRefresh);
+  if (!forceRefresh) {
+    const cached = clientCache.get('approved_listings');
+    if (Array.isArray(cached)) {
+      return filterParts(cached, filters);
+    }
+  }
+
+  const rawMake = typeof filters?.make === 'string' ? filters.make.trim() : '';
+  const rawModel = typeof filters?.model === 'string' ? filters.model.trim() : '';
+  const canPushDownMake = Boolean(rawMake) && ASCII_FILTER_TOKEN_RE.test(rawMake);
+  const canPushDownModel = Boolean(rawModel) && ASCII_FILTER_TOKEN_RE.test(rawModel);
+
+  if (canPushDownMake) {
+    const cacheKey = `approved-listings-sql:${rawMake.toLowerCase()}:${canPushDownModel ? rawModel.toLowerCase() : '*'}`;
+    const narrowed = await dedupeInFlight(cacheKey, async () => {
+      const { data, error } = await runDbOperation(
+        () => {
+          let query = supabase
+            .from('listings')
+            .select(LISTING_CARD_SELECT)
+            .eq('status', 'approved')
+            .eq('is_available', true)
+            .ilike('make', rawMake);
+          if (canPushDownModel) {
+            query = query.ilike('model', rawModel);
+          }
+          return query
+            .order('created_at', { ascending: false })
+            .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit);
+        },
+        { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-filtered-approved-listings' }
+      );
+
+      if (error) {
+        if (isSchemaPendingError(error)) {
+          return INITIAL_APPROVED_LISTINGS;
+        }
+        throw mapSupabaseError(error, 'تعذر تحميل القطع المعتمدة.');
+      }
+
+      const mapped = (data || []).map(mapListingRowToClient).filter(isListingAvailable);
+      if (mapped.length > 0) {
+        return mapped;
+      }
+      // If targeted query returned 0 rows, verify against demo listings only when the live catalog is empty
+      const demoMatches = filterParts(INITIAL_APPROVED_LISTINGS, filters);
+      if (demoMatches.length > 0) {
+        const all = await fetchAllApprovedListingsCached({ forceRefresh });
+        return all;
+      }
+      return [];
+    });
+
+    return filterParts(narrowed, filters);
+  }
+
+  const listings = await fetchAllApprovedListingsCached({ forceRefresh });
   return filterParts(listings, filters);
 }
 
@@ -1112,13 +1244,22 @@ export async function batchImportListings(listingsArray) {
           imported.push(mapListingRowToClient(entry.row));
         }
       } else {
-        for (const entry of uuidRows) {
-          const { error: rowErr } = await runDbOperation(
-            () => supabase.from('listings').upsert(entry.row, { onConflict: 'id' }),
-            { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-uuid' }
-          );
+        const results = await Promise.all(
+          uuidRows.map(async entry => {
+            try {
+              const { error: rowErr } = await runDbOperation(
+                () => supabase.from('listings').upsert(entry.row, { onConflict: 'id' }),
+                { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-uuid' }
+              );
+              return { entry, rowErr };
+            } catch (rowErr) {
+              return { entry, rowErr };
+            }
+          })
+        );
+        for (const { entry, rowErr } of results) {
           if (!rowErr) imported.push(mapListingRowToClient(entry.row));
-          else failedRows.push({ item: entry.item, error: rowErr.message });
+          else failedRows.push({ item: entry.item, error: rowErr.message || 'تعذر حفظ الصف.' });
         }
       }
     }
@@ -1133,13 +1274,22 @@ export async function batchImportListings(listingsArray) {
           imported.push(mapListingRowToClient({ ...entry.row, id: entry.id }));
         }
       } else {
-        for (const entry of externalKeyRows) {
-          const { error: rowErr } = await runDbOperation(
-            () => supabase.from('listings').upsert(entry.row, { onConflict: 'seller_id,external_key' }),
-            { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-external' }
-          );
+        const results = await Promise.all(
+          externalKeyRows.map(async entry => {
+            try {
+              const { error: rowErr } = await runDbOperation(
+                () => supabase.from('listings').upsert(entry.row, { onConflict: 'seller_id,external_key' }),
+                { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-external' }
+              );
+              return { entry, rowErr };
+            } catch (rowErr) {
+              return { entry, rowErr };
+            }
+          })
+        );
+        for (const { entry, rowErr } of results) {
           if (!rowErr) imported.push(mapListingRowToClient({ ...entry.row, id: entry.id }));
-          else failedRows.push({ item: entry.item, error: rowErr.message });
+          else failedRows.push({ item: entry.item, error: rowErr.message || 'تعذر حفظ الصف.' });
         }
       }
     }
@@ -1292,20 +1442,29 @@ export async function bulkDeleteListings(ids = []) {
       continue;
     }
 
-    // If a listing in the chunk is referenced by existing orders (FK 23503), delete the remaining items individually
+    // If a listing in the chunk is referenced by existing orders (FK 23503), delete the remaining items concurrently (bounded by dbConcurrencyPool)
     if (error.code === '23503') {
       hasOrderLinkedFailures = true;
-      for (const id of chunk) {
-        const { error: singleErr } = await runDbOperation(
-          () => {
-            let query = supabase.from('listings').delete().eq('id', id);
-            if (!isAdmin) {
-              query = query.eq('seller_id', seller.uid);
-            }
-            return query;
-          },
-          { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:bulk-delete-single' }
-        );
+      const singleResults = await Promise.all(
+        chunk.map(async id => {
+          try {
+            const { error: singleErr } = await runDbOperation(
+              () => {
+                let query = supabase.from('listings').delete().eq('id', id);
+                if (!isAdmin) {
+                  query = query.eq('seller_id', seller.uid);
+                }
+                return query;
+              },
+              { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:bulk-delete-single' }
+            );
+            return { id, singleErr };
+          } catch (singleErr) {
+            return { id, singleErr };
+          }
+        })
+      );
+      for (const { id, singleErr } of singleResults) {
         if (!singleErr) {
           deletedIds.push(id);
         } else {
@@ -1381,16 +1540,28 @@ async function fetchBuyerOrders(buyerId) {
   return (data || []).map(mapOrderRowToClient);
 }
 
-function subscribeOrdersChannel({ role, userId, fetcher, onUpdate, onError }) {
+function subscribeOrdersChannel({ role, userId, fetcher, onUpdate, onError, debounceMs = 150 }) {
   let active = true;
+  let requestSeq = 0;
+  let debounceTimer = null;
 
   const refresh = async () => {
+    const seq = ++requestSeq;
     try {
       const orders = await fetcher(userId);
-      if (active) onUpdate(orders);
+      if (active && seq === requestSeq) onUpdate(orders);
     } catch (err) {
-      if (active) onError?.(err);
+      if (active && seq === requestSeq) onError?.(err);
     }
+  };
+
+  const scheduleRefresh = () => {
+    if (!active) return;
+    if (debounceTimer !== null) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      debounceTimer = null;
+      if (active) refresh();
+    }, debounceMs);
   };
 
   refresh();
@@ -1407,16 +1578,18 @@ function subscribeOrdersChannel({ role, userId, fetcher, onUpdate, onError }) {
         table: 'orders',
         filter: `${column}=eq.${userId}`
       },
-      () => {
-        if (active) refresh();
-      }
+      scheduleRefresh
     )
     .subscribe();
 
   return () => {
     active = false;
+    if (debounceTimer !== null) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+    }
     try {
-      supabase.removeChannel(channel);
+      Promise.resolve(supabase.removeChannel(channel)).catch(() => {});
     } catch {
       // Ignore cleanup errors
     }
@@ -1530,11 +1703,17 @@ export async function updateOrderStatus(orderId, status) {
 // Image Compression & Stateless Cloud Storage (S3/R2 -> Cloudinary -> Supabase Storage)
 // ---------------------------------------------------------------------------
 
+function canvasToBlobAsync(canvas, mimeType, quality) {
+  return new Promise(resolve => {
+    canvas.toBlob(blob => resolve(blob || null), mimeType, quality);
+  });
+}
+
 function compressImageFile(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
-    img.onload = () => {
+    img.onload = async () => {
       URL.revokeObjectURL(objectUrl);
       const maxDim = 960;
       let { width, height } = img;
@@ -1548,26 +1727,36 @@ function compressImageFile(file) {
         }
       }
       const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
+      try {
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
 
-      let quality = 0.78;
-      let dataUrl = canvas.toDataURL('image/jpeg', quality);
-      while (dataUrl.length > 260000 && quality > 0.35) {
-        quality -= 0.1;
-        dataUrl = canvas.toDataURL('image/jpeg', quality);
-      }
-
-      if (typeof canvas.toBlob === 'function') {
-        canvas.toBlob(
-          blob => resolve({ blob, dataUrl, contentType: 'image/jpeg' }),
-          'image/jpeg',
-          quality
-        );
-      } else {
-        resolve({ blob: null, dataUrl, contentType: 'image/jpeg' });
+        const targetMaxBlobBytes = 195_000;
+        let quality = 0.78;
+        if (typeof canvas.toBlob === 'function') {
+          let blob = await canvasToBlobAsync(canvas, 'image/jpeg', quality);
+          while (blob && blob.size > targetMaxBlobBytes && quality > 0.35) {
+            quality = Math.max(0.35, Number((quality - 0.14).toFixed(2)));
+            blob = await canvasToBlobAsync(canvas, 'image/jpeg', quality);
+          }
+          // Skip synchronous base64 dataUrl encoding when Blob succeeded; media-storage converts lazily only on fallback
+          resolve({ blob, dataUrl: blob ? null : canvas.toDataURL('image/jpeg', quality), contentType: 'image/jpeg' });
+        } else {
+          let dataUrl = canvas.toDataURL('image/jpeg', quality);
+          while (dataUrl.length > 260000 && quality > 0.35) {
+            quality = Math.max(0.35, Number((quality - 0.14).toFixed(2)));
+            dataUrl = canvas.toDataURL('image/jpeg', quality);
+          }
+          resolve({ blob: null, dataUrl, contentType: 'image/jpeg' });
+        }
+      } catch (err) {
+        reject(err);
+      } finally {
+        // Release GPU/RAM backing store immediately (critical on mobile Safari)
+        canvas.width = 0;
+        canvas.height = 0;
       }
     };
     img.onerror = () => {

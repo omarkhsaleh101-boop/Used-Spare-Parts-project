@@ -32,6 +32,7 @@ export function createTimedCache({
   prefix = 'souq_cache_',
   defaultTtlMs = 60_000,
   maxStorageBytes = DEFAULT_MAX_STORAGE_BYTES,
+  maxMemoryEntries = 200,
   storage = undefined,
   now = () => Date.now()
 } = {}) {
@@ -42,11 +43,29 @@ export function createTimedCache({
     return `${prefix}${key}`;
   }
 
+  function setMemoryBounded(key, entry, currentTime) {
+    if (memory.has(key)) {
+      memory.delete(key);
+    } else if (memory.size >= maxMemoryEntries) {
+      for (const [k, existing] of memory) {
+        if (currentTime >= existing.expiresAt) memory.delete(k);
+      }
+      while (memory.size >= maxMemoryEntries) {
+        const oldestKey = memory.keys().next().value;
+        if (oldestKey === undefined) break;
+        memory.delete(oldestKey);
+      }
+    }
+    memory.set(key, entry);
+  }
+
   function get(key) {
     const currentTime = now();
     const memEntry = memory.get(key);
     if (memEntry) {
       if (currentTime < memEntry.expiresAt) {
+        memory.delete(key);
+        memory.set(key, memEntry);
         return memEntry.value;
       }
       memory.delete(key);
@@ -62,7 +81,7 @@ export function createTimedCache({
         store.removeItem(fullKey(key));
         return null;
       }
-      memory.set(key, { value: parsed.value, expiresAt: parsed.expiresAt });
+      setMemoryBounded(key, { value: parsed.value, expiresAt: parsed.expiresAt }, currentTime);
       return parsed.value;
     } catch {
       return null;
@@ -75,8 +94,9 @@ export function createTimedCache({
       remove(key);
       return value;
     }
-    const expiresAt = now() + ttl;
-    memory.set(key, { value, expiresAt });
+    const currentTime = now();
+    const expiresAt = currentTime + ttl;
+    setMemoryBounded(key, { value, expiresAt }, currentTime);
 
     const store = resolveStorage();
     if (store) {

@@ -1,4 +1,4 @@
-import { fetchApprovedListings, getCachedVehicleOptions } from '/supabase-client.js';
+import { fetchAvailableVehicleOptions, getCachedVehicleOptions } from '/supabase-client.js';
 import { normalizeSearchValue, LEGACY_CATEGORY_MAP, LEGACY_PART_MAP } from '/parts-search.js';
 import { getCategories, getSubcategories } from '/product-categories.js';
 import { parseYearField } from '/csv-import.js';
@@ -7,7 +7,7 @@ import { openSelectDropdown } from '/html-utils.js?v=3';
 const forms = document.querySelectorAll('[data-parts-search]');
 const params = new URLSearchParams(location.search);
 const cachedVehicleOptions = forms.length > 0 ? getCachedVehicleOptions() : null;
-const sharedListingsPromise = forms.length > 0 ? fetchApprovedListings() : null;
+const sharedListingsPromise = forms.length > 0 ? fetchAvailableVehicleOptions() : null;
 
 function setOptions(select, entries, selected) {
   const first = select.options[0];

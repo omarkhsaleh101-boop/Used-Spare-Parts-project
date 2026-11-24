@@ -100,8 +100,8 @@ test('product listing and search services avoid N+1 query bottlenecks via batchi
   assert.match(supabaseClientJs, /export function invalidateApprovedListingsCache\(\)/, 'supabase-client.js exports cache invalidation');
   assert.match(supabaseClientJs, /dedupeInFlight\('approved-listings'/, 'supabase-client.js deduplicates concurrent approved listings queries');
 
-  // Verify parts-search-ui.js shares a single fetchApprovedListings promise across all search forms
-  assert.match(partsSearchUiJs, /const sharedListingsPromise = forms\.length > 0 \? fetchApprovedListings\(\) : null;/);
+  // Verify parts-search-ui.js shares a single lightweight fetchAvailableVehicleOptions promise across all search forms
+  assert.match(partsSearchUiJs, /const sharedListingsPromise = forms\.length > 0 \? fetchAvailableVehicleOptions\(\) : null;/);
 
   // Verify listing_page filters already loaded listings on search submit instead of re-querying the database
   assert.match(listingPageHtml, /if \(hasLoadedListings\) \{\s*filterLoadedListings\(\);/);

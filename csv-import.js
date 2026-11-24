@@ -71,7 +71,18 @@ export function isValidYearValue(yearNum) {
   return Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= 2099;
 }
 
+const MAX_YEAR_CACHE_ENTRIES = 500;
 const yearParseCache = new Map();
+
+function setYearCache(key, value) {
+  if (yearParseCache.has(key)) {
+    yearParseCache.delete(key);
+  } else if (yearParseCache.size >= MAX_YEAR_CACHE_ENTRIES) {
+    const oldestKey = yearParseCache.keys().next().value;
+    if (oldestKey !== undefined) yearParseCache.delete(oldestKey);
+  }
+  yearParseCache.set(key, value);
+}
 
 export function parseYearField(yearStr) {
   const raw = String(yearStr ?? '').trim();
@@ -97,7 +108,7 @@ export function parseYearField(yearStr) {
       }
       result = { isValid: true, years, isRange: true, startYear, endYear, formatted: `${startYear}-${endYear}` };
     }
-    yearParseCache.set(raw, result);
+    setYearCache(raw, result);
     return result;
   }
 
@@ -108,25 +119,25 @@ export function parseYearField(yearStr) {
     for (const part of parts) {
       if (!/^\d{4}$/.test(part) || !isValidYearValue(parseInt(part, 10))) {
         result = { isValid: false, years: [], error: 'سنوات الصنع يجب أن تتكون من 4 أرقام لكل عام (year)' };
-        yearParseCache.set(raw, result);
+        setYearCache(raw, result);
         return result;
       }
       years.push(part);
     }
     result = { isValid: true, years: [...new Set(years)], formatted: parts.join(', ') };
-    yearParseCache.set(raw, result);
+    setYearCache(raw, result);
     return result;
   }
 
   // Check single 4-digit year
   if (/^\d{4}$/.test(raw) && isValidYearValue(parseInt(raw, 10))) {
     result = { isValid: true, years: [raw], formatted: raw };
-    yearParseCache.set(raw, result);
+    setYearCache(raw, result);
     return result;
   }
 
   result = { isValid: false, years: [], error: 'سنة الصنع غير صالحة. استخدم عامًا (مثل 2016) أو نطاقًا (مثل 2014-2019) أو قائمة سنوات (year)' };
-  yearParseCache.set(raw, result);
+  setYearCache(raw, result);
   return result;
 }
 
@@ -141,22 +152,18 @@ export function matchesYear(listingYear, searchYear) {
   return String(listingYear ?? '').trim() === normSearch;
 }
 
-export function findMatchingStockListing(stockListings, targetPart) {
-  if (!Array.isArray(stockListings) || !targetPart) return null;
+const STOCK_INDEX_TAG = Symbol('stockMatchIndex');
+const stockArrayIndexCache = new WeakMap();
 
-  const norm = val => String(val ?? '').trim().toLowerCase();
-  const tMake = norm(targetPart.make);
-  const tModel = norm(targetPart.model);
-  const tYearRaw = norm(targetPart.year);
-  const tPartName = norm(targetPart.partName);
-  const tCategory = norm(targetPart.category);
-  const tSubcategory = norm(targetPart.subcategory);
+function normalizeMatchField(val) {
+  return String(val ?? '').trim().toLowerCase();
+}
 
-  if (!tMake || !tModel || (!tPartName && !tSubcategory)) return null;
-
-  const tYearParsed = parseYearField(targetPart.year);
-
-  const candidates = [];
+export function createStockMatchIndex(stockListings = []) {
+  const byMakeModel = new Map();
+  if (!Array.isArray(stockListings)) {
+    return { [STOCK_INDEX_TAG]: true, byMakeModel, size: 0 };
+  }
 
   for (const item of stockListings) {
     if (!item) continue;
@@ -164,14 +171,82 @@ export function findMatchingStockListing(stockListings, targetPart) {
     const hasPrice = Number.isFinite(numPrice) && numPrice > 0;
     const partNumber = String(item.partNumber ?? '').trim();
     const hasPartNumber = partNumber !== '';
-
     if (!hasPrice && !hasPartNumber) continue;
 
-    if (norm(item.make) !== tMake || norm(item.model) !== tModel) continue;
+    const make = normalizeMatchField(item.make);
+    const model = normalizeMatchField(item.model);
+    if (!make || !model) continue;
 
-    const iYearRaw = norm(item.year);
-    const iYearParsed = parseYearField(item.year);
-    const exactYearMatch = (tYearRaw && iYearRaw === tYearRaw) || (
+    const yearParsed = parseYearField(item.year);
+    const entry = {
+      item,
+      yearRaw: normalizeMatchField(item.year),
+      yearParsed,
+      yearsSet: yearParsed.isValid ? new Set(yearParsed.years) : null,
+      partName: normalizeMatchField(item.partName),
+      category: normalizeMatchField(item.category),
+      subcategory: normalizeMatchField(item.subcategory),
+      hasPrice,
+      price: hasPrice ? numPrice : null,
+      hasPartNumber,
+      partNumber: hasPartNumber ? partNumber : '',
+      timestamp: String(item.updatedAt || item.createdAt || '')
+    };
+
+    const key = `${make}|${model}`;
+    const bucket = byMakeModel.get(key);
+    if (bucket) bucket.push(entry);
+    else byMakeModel.set(key, [entry]);
+  }
+
+  return { [STOCK_INDEX_TAG]: true, byMakeModel, size: stockListings.length };
+}
+
+function isBetterCandidate(next, current) {
+  if (!current) return true;
+  if (next.score !== current.score) return next.score > current.score;
+  return next.timestamp.localeCompare(current.timestamp) > 0;
+}
+
+export function findMatchingStockListing(stockListingsOrIndex, targetPart) {
+  if (!stockListingsOrIndex || !targetPart) return null;
+
+  let index;
+  if (stockListingsOrIndex[STOCK_INDEX_TAG]) {
+    index = stockListingsOrIndex;
+  } else if (Array.isArray(stockListingsOrIndex)) {
+    const cached = stockArrayIndexCache.get(stockListingsOrIndex);
+    if (cached && cached.size === stockListingsOrIndex.length) {
+      index = cached;
+    } else {
+      index = createStockMatchIndex(stockListingsOrIndex);
+      stockArrayIndexCache.set(stockListingsOrIndex, index);
+    }
+  } else {
+    return null;
+  }
+
+  const tMake = normalizeMatchField(targetPart.make);
+  const tModel = normalizeMatchField(targetPart.model);
+  const tYearRaw = normalizeMatchField(targetPart.year);
+  const tPartName = normalizeMatchField(targetPart.partName);
+  const tCategory = normalizeMatchField(targetPart.category);
+  const tSubcategory = normalizeMatchField(targetPart.subcategory);
+
+  if (!tMake || !tModel || (!tPartName && !tSubcategory)) return null;
+
+  const bucket = index.byMakeModel.get(`${tMake}|${tModel}`);
+  if (!bucket || bucket.length === 0) return null;
+
+  const tYearParsed = parseYearField(targetPart.year);
+
+  let best = null;
+  let bestWithPrice = null;
+  let bestWithPartNumber = null;
+
+  for (const entry of bucket) {
+    const iYearParsed = entry.yearParsed;
+    const exactYearMatch = (tYearRaw && entry.yearRaw === tYearRaw) || (
       tYearParsed.isValid &&
       iYearParsed.isValid &&
       tYearParsed.years.length === iYearParsed.years.length &&
@@ -179,60 +254,46 @@ export function findMatchingStockListing(stockListings, targetPart) {
     );
     const overlappingYearMatch = !exactYearMatch && (
       tYearParsed.isValid &&
-      iYearParsed.isValid &&
-      tYearParsed.years.some(y => iYearParsed.years.includes(y))
+      entry.yearsSet !== null &&
+      tYearParsed.years.some(y => entry.yearsSet.has(y))
     );
 
     if (!exactYearMatch && !overlappingYearMatch) continue;
 
-    const iPartName = norm(item.partName);
-    const iCategory = norm(item.category);
-    const iSubcategory = norm(item.subcategory);
-
     const exactNameMatch = Boolean(
       tPartName &&
-      iPartName === tPartName &&
-      (!tCategory || !iCategory || iCategory === tCategory) &&
-      (!tSubcategory || !iSubcategory || iSubcategory === tSubcategory)
+      entry.partName === tPartName &&
+      (!tCategory || !entry.category || entry.category === tCategory) &&
+      (!tSubcategory || !entry.subcategory || entry.subcategory === tSubcategory)
     );
     const exactSubcategoryMatch = Boolean(
       tSubcategory &&
-      iSubcategory === tSubcategory &&
-      (!tCategory || !iCategory || iCategory === tCategory)
+      entry.subcategory === tSubcategory &&
+      (!tCategory || !entry.category || entry.category === tCategory)
     );
 
     if (!exactNameMatch && !exactSubcategoryMatch) continue;
 
     const baseScore = (exactYearMatch ? 20 : 10) + (exactNameMatch && exactSubcategoryMatch ? 8 : exactNameMatch ? 6 : 4);
-    const score = baseScore + (hasPrice ? 2 : 0) + (hasPartNumber ? 1 : 0);
-    const timestamp = String(item.updatedAt || item.createdAt || '');
+    const score = baseScore + (entry.hasPrice ? 2 : 0) + (entry.hasPartNumber ? 1 : 0);
 
-    candidates.push({
-      item,
+    const candidate = {
+      item: entry.item,
       score,
-      baseScore,
-      timestamp,
-      price: hasPrice ? numPrice : null,
-      partNumber: hasPartNumber ? partNumber : ''
-    });
+      timestamp: entry.timestamp,
+      price: entry.price,
+      partNumber: entry.partNumber
+    };
+
+    if (isBetterCandidate(candidate, best)) best = candidate;
+    if (entry.hasPrice && isBetterCandidate(candidate, bestWithPrice)) bestWithPrice = candidate;
+    if (entry.hasPartNumber && isBetterCandidate(candidate, bestWithPartNumber)) bestWithPartNumber = candidate;
   }
 
-  if (candidates.length === 0) return null;
+  if (!best) return null;
 
-  candidates.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    return b.timestamp.localeCompare(a.timestamp);
-  });
-
-  const best = candidates[0];
-  let resolvedPrice = best.price;
-  let resolvedPartNumber = best.partNumber;
-
-  for (const cand of candidates) {
-    if ( resolvedPrice === null && cand.price !== null) resolvedPrice = cand.price;
-    if (!resolvedPartNumber && cand.partNumber) resolvedPartNumber = cand.partNumber;
-    if (resolvedPrice !== null && resolvedPartNumber) break;
-  }
+  const resolvedPrice = best.price !== null ? best.price : (bestWithPrice ? bestWithPrice.price : null);
+  const resolvedPartNumber = best.partNumber || (bestWithPartNumber ? bestWithPartNumber.partNumber : '');
 
   return {
     ...best.item,

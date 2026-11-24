@@ -26,10 +26,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS with Forms and Container Queries -->
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<script id="tailwind-config">
-    tailwind.config = {darkMode: "class", theme: {extend: {colors: {"surface-container-lowest": "#ffffff", surface: "#f9f9f9", "on-tertiary-container": "#848484", outline: "#7e7576", "surface-tint": "#5e5e5e", "primary-fixed": "#e2e2e2", "secondary-container": "#dfe0e0", "on-secondary-container": "#616363", "on-secondary": "#ffffff", "on-tertiary-fixed-variant": "#474747", "on-primary-container": "#848484", "on-background": "#1b1b1b", "on-tertiary": "#ffffff", "tertiary-fixed": "#e2e2e2", "secondary-fixed": "#e2e2e2", "on-error-container": "#93000a", tertiary: "#000000", "surface-bright": "#f9f9f9", "surface-container-low": "#f3f3f3", "primary-fixed-dim": "#c6c6c6", "on-surface-variant": "#4c4546", "tertiary-container": "#1b1b1b", "tertiary-fixed-dim": "#c6c6c6", "error-container": "#ffdad6", primary: "#000000", "inverse-on-surface": "#f1f1f1", "on-primary-fixed": "#1b1b1b", "surface-variant": "#e2e2e2", "surface-container-highest": "#e2e2e2", "on-secondary-fixed-variant": "#454747", error: "#ba1a1a", "secondary-fixed-dim": "#c6c6c7", "on-primary": "#ffffff", "on-primary-fixed-variant": "#474747", "on-tertiary-fixed": "#1b1b1b", "surface-dim": "#dadada", "inverse-primary": "#c6c6c6", background: "#f9f9f9", "primary-container": "#1b1b1b", "outline-variant": "#cfc4c5", "on-secondary-fixed": "#1a1c1c", "on-surface": "#1b1b1b", "inverse-surface": "#303030", "on-error": "#ffffff", "surface-container-high": "#e8e8e8", "surface-container": "#eeeeee", secondary: "#5d5f5f", "border-strong": "#9ca3af", "surface-subtle": "#f3f4f6", "text-primary": "#000000", "text-disabled": "#9ca3af", "text-muted": "#4b5563", "text-secondary": "#374151", "border-subtle": "#e5e7eb", "surface-muted": "#e5e7eb", "surface-canvas": "#ffffff", "border-dark": "#111827", "surface-dark": "#0A0A0A", "surface-light": "#F4F4F4", "border-sharp": "#E0E0E0"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, spacing: {"gutter-desktop": "1.5rem", margin: "2rem", gutter: "1.5rem", "space-sm": "0.5rem", "space-md": "1rem", "space-xs": "0.25rem", "margin-desktop": "2.5rem", "margin-tablet": "1.5rem", "space-lg": "2rem", "space-xl": "4rem"}, fontFamily: {"currency-display": ["Cairo"], "label-md": ["Space Grotesk"], "label-lg": ["Tajawal"], "label-sm": ["Tajawal"], "body-sm": ["Inter"], "headline-xl": ["Space Grotesk"], "headline-lg-mobile": ["Space Grotesk"], "headline-lg": ["Space Grotesk"], "headline-md": ["Space Grotesk"], "headline-sm": ["Space Grotesk"], "body-lg": ["Inter"], "body-md": ["Inter"], "headline-xl-mobile": ["Space Grotesk"], "code-technical": ["JetBrains Mono"], headline: ["Space Grotesk"], display: ["Space Grotesk"], body: ["Inter"], label: ["Space Grotesk"]}, fontSize: {"currency-display": ["22px", {lineHeight: "28px", fontWeight: "800"}], "label-md": ["12px", {lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "700"}], "label-lg": ["14px", {lineHeight: "20px", fontWeight: "700"}], "label-sm": ["11px", {lineHeight: "14px", fontWeight: "500"}], "body-sm": ["12px", {lineHeight: "16px", fontWeight: "400"}], "headline-xl": ["56px", {lineHeight: "60px", letterSpacing: "-0.03em", fontWeight: "700"}], "headline-lg-mobile": ["28px", {lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700"}], "headline-lg": ["40px", {lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "700"}], "headline-md": ["24px", {lineHeight: "28px", fontWeight: "600"}], "headline-sm": ["18px", {lineHeight: "24px", fontWeight: "600"}], "body-lg": ["16px", {lineHeight: "24px", fontWeight: "400"}], "body-md": ["14px", {lineHeight: "20px", fontWeight: "400"}], "headline-xl-mobile": ["36px", {lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700"}], "code-technical": ["13px", {lineHeight: "18px", letterSpacing: "0.05em", fontWeight: "500"}]}}}}
-  </script>
+<link rel="stylesheet" href="/app.css"/>
 <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -470,8 +467,17 @@
 </div>
 <!-- Table Pagination and Bulk Export -->
 <div class="p-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3 bg-surface-container-low text-xs text-on-surface-variant rounded-b-xl">
-<span>إجمالي <strong id="inventory-summary-count">0</strong> صنفًا</span>
-<span id="inventory-summary-units-wrap" class="hidden">إجمالي الكمية المتبقية: <strong id="inventory-summary-units">0</strong> وحدة</span>
+  <div class="flex flex-wrap items-center gap-4">
+    <span>إجمالي <strong id="inventory-summary-count">0</strong> صنفًا</span>
+    <span id="inventory-summary-units-wrap" class="hidden">إجمالي الكمية المتبقية: <strong id="inventory-summary-units">0</strong> وحدة</span>
+  </div>
+  <div id="inventory-pagination" class="hidden flex flex-wrap items-center gap-2">
+    <span id="inventory-page-summary" class="font-medium text-on-surface-variant"></span>
+    <div class="flex items-center gap-1.5">
+      <button id="inventory-previous" type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs font-bold text-on-surface hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">السابق</button>
+      <button id="inventory-next" type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-xs font-bold text-on-surface hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">التالي</button>
+    </div>
+  </div>
 </div>
 </section>
 <dialog id="seller-bulk-confirmation" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="seller-bulk-confirmation-title">
@@ -537,12 +543,14 @@
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js?v=20261124-bulk';
 
+  const INVENTORY_PAGE_SIZE = 25;
   let allListings = [];
   let selectedListingIds = new Set();
   let isBulkActionRunning = false;
   let sellerOrders = [];
   let sellerOrdersLoaded = false;
   let ordersPage = 1;
+  let inventoryPage = 1;
   let unsubscribeSellerOrders = null;
   let currentStatusFilter = 'all';
   let sellerTrackInventory = false;
@@ -588,7 +596,7 @@
     const welcomeName = document.getElementById('seller-welcome-name');
     const storeName = document.getElementById('seller-store-name');
     welcomeName.textContent = seller.displayName ? ` ${seller.displayName}` : '';
-    if (seller.isAnonymous) return;
+    if (seller.isAnonymous) return null;
     try {
       const profile = await getSellerProfile(seller.uid);
       const name = profile?.sellerName?.trim() || seller.displayName || '';
@@ -598,9 +606,11 @@
         storeName.textContent = profile.storeName.trim();
       }
       document.getElementById('seller-store-address').textContent = profile?.address?.trim() || '';
+      return profile || null;
     } catch (err) {
       console.error('Failed to load seller profile:', err);
       document.getElementById('seller-profile-error').classList.remove('hidden');
+      return null;
     }
   }
 
@@ -630,19 +640,12 @@
     isCurrentUserAdmin = await checkIsAdmin(seller);
     document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
     loadOrders(seller.uid);
-    loadSellerIdentity(seller);
-    if (!seller.isAnonymous) {
-      try {
-        const profile = await getSellerProfile(seller.uid);
-        applyInventoryTrackingMode(Boolean(profile?.trackInventory));
-      } catch {
-        applyInventoryTrackingMode(false);
-      }
-    } else {
-      applyInventoryTrackingMode(false);
-    }
+    const profilePromise = loadSellerIdentity(seller);
+    const listingsPromise = fetchSellerListings(seller.uid, isCurrentUserAdmin);
+    const profile = await profilePromise;
+    applyInventoryTrackingMode(Boolean(!seller.isAnonymous && profile?.trackInventory));
     try {
-      allListings = await fetchSellerListings(seller.uid, isCurrentUserAdmin);
+      allListings = await listingsPromise;
       document.getElementById('inventory-table-body')?.setAttribute('aria-busy', 'false');
       updateKPIs();
       renderTable();
@@ -666,10 +669,20 @@
 
   function updateKPIs() {
     const totalCount = allListings.length;
-    const totalUnits = allListings.reduce((sum, item) => sum + Math.max(0, Number(item.quantity ?? 1)), 0);
-    const pendingCount = allListings.filter(i => (i.status || '').toLowerCase() === 'pending').length;
-    const approvedCount = allListings.filter(i => (i.status || '').toLowerCase() === 'approved' && isItemAvailable(i)).length;
-    const unavailableCount = allListings.filter(i => !isItemAvailable(i)).length;
+    let totalUnits = 0;
+    let pendingCount = 0;
+    let approvedCount = 0;
+    let unavailableCount = 0;
+
+    for (let i = 0; i < totalCount; i += 1) {
+      const item = allListings[i];
+      totalUnits += Math.max(0, Number(item.quantity ?? 1));
+      const status = (item.status || '').toLowerCase();
+      const available = isItemAvailable(item);
+      if (status === 'pending') pendingCount += 1;
+      if (status === 'approved' && available) approvedCount += 1;
+      if (!available) unavailableCount += 1;
+    }
 
     const tabAll = document.getElementById('tab-count-all');
     const tabPending = document.getElementById('tab-count-pending');
@@ -687,7 +700,10 @@
     if (sidebarInventoryCount) sidebarInventoryCount.textContent = totalCount;
   }
 
+  let activeOrdersSellerId = null;
+
   function loadOrders(sellerId) {
+    activeOrdersSellerId = sellerId;
     unsubscribeSellerOrders?.();
     let hasReceivedInitialOrders = false;
     const handleOrdersError = err => {
@@ -740,9 +756,18 @@
     }
   }
 
-  window.addEventListener('pagehide', () => unsubscribeSellerOrders?.(), { once: true });
+  window.addEventListener('pagehide', () => {
+    unsubscribeSellerOrders?.();
+    unsubscribeSellerOrders = null;
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && activeOrdersSellerId && !unsubscribeSellerOrders) {
+      loadOrders(activeOrdersSellerId);
+    }
+  });
   window.addEventListener('seller-language-changed', () => {
     if (sellerOrdersLoaded) renderOrders();
+    if (allListings.length > 0) renderTable();
   });
 
   document.getElementById('seller-sign-out')?.addEventListener('click', async event => {
@@ -767,6 +792,14 @@
   document.getElementById('orders-next').addEventListener('click', () => {
     ordersPage += 1;
     renderOrders();
+  });
+  document.getElementById('inventory-previous')?.addEventListener('click', () => {
+    inventoryPage = Math.max(1, inventoryPage - 1);
+    renderTable();
+  });
+  document.getElementById('inventory-next')?.addEventListener('click', () => {
+    inventoryPage += 1;
+    renderTable();
   });
 
   function renderOrders() {
@@ -991,6 +1024,7 @@
     }
 
     if (filtered.length === 0) {
+      document.getElementById('inventory-pagination')?.classList.add('hidden');
       tbody.innerHTML = `
         <tr>
           <td colspan="8" class="p-10 text-center text-on-surface-variant">
@@ -1006,7 +1040,25 @@
       return;
     }
 
-    tbody.innerHTML = filtered.map(item => {
+    const page = getOrderPage(filtered.length, inventoryPage, INVENTORY_PAGE_SIZE);
+    inventoryPage = page.page;
+    const paginationEl = document.getElementById('inventory-pagination');
+    if (paginationEl) {
+      paginationEl.classList.toggle('hidden', page.pageCount <= 1);
+      const prevBtn = document.getElementById('inventory-previous');
+      const nextBtn = document.getElementById('inventory-next');
+      const summaryEl = document.getElementById('inventory-page-summary');
+      if (prevBtn) prevBtn.disabled = page.page === 1;
+      if (nextBtn) nextBtn.disabled = page.page === page.pageCount;
+      if (summaryEl) {
+        summaryEl.textContent = document.documentElement.lang === 'en'
+          ? `Page ${page.page} of ${page.pageCount} · Parts ${page.start + 1}–${page.end} of ${filtered.length}`
+          : `الصفحة ${page.page} من ${page.pageCount} · القطع ${page.start + 1}–${page.end} من ${filtered.length}`;
+      }
+    }
+
+    const visibleRows = filtered.slice(page.start, page.end);
+    tbody.innerHTML = visibleRows.map(item => {
       const isPending = (item.status || 'pending').toLowerCase() === 'pending';
       const isSelected = selectedListingIds.has(item.id);
       const quantity = Math.max(0, Number(item.quantity ?? 1));
@@ -1021,7 +1073,7 @@
           </td>
           <td class="p-3.5">
             <div class="flex items-center gap-3">
-              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}">
+              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}" loading="lazy" decoding="async">
               <div class="flex flex-col min-w-0">
                 <span data-preserve-language class="font-bold text-on-surface text-base leading-tight">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-2 mt-1">
@@ -1756,9 +1808,20 @@
     orderConfirmationButton.textContent = nextStatus === 'cancelled' ? 'نعم، ألغِ الطلب' : 'نعم، تم التسليم';
   });
 
-  // Filter Event Listeners
-  document.getElementById('inventory-search-input')?.addEventListener('input', () => renderTable());
-  document.getElementById('inventory-make-select')?.addEventListener('change', () => renderTable());
+  // Filter Event Listeners (debounced search prevents per-keystroke table DOM rebuilds)
+  let inventorySearchTimer = null;
+  document.getElementById('inventory-search-input')?.addEventListener('input', () => {
+    if (inventorySearchTimer !== null) clearTimeout(inventorySearchTimer);
+    inventorySearchTimer = setTimeout(() => {
+      inventorySearchTimer = null;
+      inventoryPage = 1;
+      renderTable();
+    }, 150);
+  });
+  document.getElementById('inventory-make-select')?.addEventListener('change', () => {
+    inventoryPage = 1;
+    renderTable();
+  });
 
   // Status Filter Tabs
   document.querySelectorAll('.status-tab-btn').forEach(btn => {
@@ -1771,6 +1834,7 @@
       btn.classList.add('bg-primary', 'text-white');
 
       currentStatusFilter = btn.dataset.statusFilter;
+      inventoryPage = 1;
       renderTable();
     });
   });

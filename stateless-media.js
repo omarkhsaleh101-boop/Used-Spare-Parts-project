@@ -135,6 +135,10 @@ export function createS3PresignedPutUrl({
     throw new Error('Missing required S3/R2 configuration for presigned upload.');
   }
   const parsedEndpoint = new URL(endpoint);
+  const isLoopback = parsedEndpoint.hostname === 'localhost' || parsedEndpoint.hostname === '127.0.0.1';
+  if (parsedEndpoint.protocol !== 'https:' && !(parsedEndpoint.protocol === 'http:' && isLoopback)) {
+    throw new Error('S3/R2 endpoint must use https:// for presigned uploads.');
+  }
   const host = parsedEndpoint.host;
   const normalizedKey = String(objectKey).replace(/^\/+/, '');
   const encodedKeyPath = normalizedKey.split('/').map(encodeRfc3986).join('/');

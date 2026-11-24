@@ -160,7 +160,7 @@ test('unknown /api/* and non-GET routes return clean JSON 404 without crashing',
   assert.match(postBody.error, /غير موجود/);
 });
 
-test('registerProcessErrorHandlers captures unhandledRejection, uncaughtException, and performs graceful SIGTERM shutdown', () => {
+test('registerProcessErrorHandlers captures unhandledRejection, exits cleanly on uncaughtException, and performs graceful SIGTERM shutdown', () => {
   const fakeProcess = new EventEmitter();
   let exitCode = null;
   fakeProcess.exit = (code) => { exitCode = code; };
@@ -186,20 +186,40 @@ test('registerProcessErrorHandlers captures unhandledRejection, uncaughtExceptio
   });
 
   fakeProcess.emit('unhandledRejection', new Error('detached-promise-err'));
-  fakeProcess.emit('uncaughtException', new Error('unexpected-throw'));
-  assert.equal(exitCode, null, 'Process should stay alive for logged unhandled errors');
+  assert.equal(exitCode, null, 'Process should stay alive for logged unhandledRejection');
   assert.equal(logs[0].event, 'unhandledRejection');
   assert.equal(logs[0].message, 'detached-promise-err');
-  assert.equal(logs[1].event, 'uncaughtException');
-  assert.equal(logs[1].message, 'unexpected-throw');
 
   fakeProcess.emit('SIGTERM');
   assert.equal(serverClosed, true);
   assert.equal(exitCode, 0);
-  assert.equal(logs[2].event, 'graceful_shutdown');
-  assert.equal(logs[2].signal, 'SIGTERM');
+  assert.equal(logs[1].event, 'graceful_shutdown');
+  assert.equal(logs[1].signal, 'SIGTERM');
 
   unregister();
   assert.equal(fakeProcess.listenerCount('unhandledRejection'), 0);
   assert.equal(fakeProcess.listenerCount('uncaughtException'), 0);
+
+  // Separate instance to verify uncaughtException triggers graceful shutdown with exit code 1
+  const fatalProc = new EventEmitter();
+  let fatalExitCode = null;
+  fatalProc.exit = (code) => { fatalExitCode = code; };
+  let fatalServerClosed = false;
+  const fatalLogs = [];
+  const unregisterFatal = registerProcessErrorHandlers({
+    processObj: fatalProc,
+    server: { close(cb) { fatalServerClosed = true; cb(); } },
+    logger: {
+      error: msg => fatalLogs.push(JSON.parse(msg)),
+      warn: msg => fatalLogs.push(JSON.parse(msg))
+    }
+  });
+  fatalProc.emit('uncaughtException', new Error('unexpected-throw'));
+  assert.equal(fatalLogs[0].event, 'uncaughtException');
+  assert.equal(fatalLogs[0].message, 'unexpected-throw');
+  assert.equal(fatalLogs[1].event, 'graceful_shutdown');
+  assert.equal(fatalLogs[1].signal, 'uncaughtException');
+  assert.equal(fatalServerClosed, true);
+  assert.equal(fatalExitCode, 1);
+  unregisterFatal();
 });

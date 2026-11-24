@@ -150,9 +150,24 @@ export function assertCsvTextSize(text, { maxBytes = MAX_CSV_FILE_BYTES } = {}) 
 export function createClientRateLimiter({
   maxAttempts = 5,
   windowMs = 60_000,
+  maxKeys = 500,
   now = () => Date.now()
 } = {}) {
   const buckets = new Map();
+
+  function sweepExpired(currentTime) {
+    const cutoff = currentTime - windowMs;
+    for (const [k, entries] of buckets) {
+      const fresh = entries.filter(timestamp => timestamp > cutoff);
+      if (fresh.length === 0) buckets.delete(k);
+      else buckets.set(k, fresh);
+    }
+    while (buckets.size >= maxKeys) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      buckets.delete(oldestKey);
+    }
+  }
 
   function prune(key, currentTime) {
     const entries = buckets.get(key) || [];
@@ -168,6 +183,9 @@ export function createClientRateLimiter({
 
   function check(key = 'default') {
     const currentTime = now();
+    if (!buckets.has(key) && buckets.size >= maxKeys) {
+      sweepExpired(currentTime);
+    }
     const active = prune(key, currentTime);
     if (active.length >= maxAttempts) {
       const oldest = active[0];
@@ -175,6 +193,7 @@ export function createClientRateLimiter({
       return { allowed: false, remaining: 0, retryAfterMs };
     }
     active.push(currentTime);
+    buckets.delete(key);
     buckets.set(key, active);
     return {
       allowed: true,

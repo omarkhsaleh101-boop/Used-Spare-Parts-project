@@ -1,8 +1,10 @@
-const CACHE_NAME = 'seller-app-shell-v18';
+const CACHE_NAME = 'seller-app-shell-v20';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
 const STATIC_CACHE_PATHS = new Set([
+  '/app.css',
+  '/locales/en.json',
   '/seller-app-icon.png',
   '/seller-app-icon.svg',
   '/seller-app.webmanifest',
@@ -34,6 +36,7 @@ self.addEventListener('install', event => {
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll([
         OFFLINE_URL,
+        '/app.css',
         '/seller-app-icon.png',
         '/seller-app-icon.svg',
         '/product-categories.js'

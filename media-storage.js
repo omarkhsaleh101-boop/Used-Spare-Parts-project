@@ -141,6 +141,17 @@ export async function uploadCompressedPhoto({
   if (dataUrl) {
     return { url: dataUrl, storage: 'inline-fallback' };
   }
+  if (blob && typeof FileReader !== 'undefined') {
+    const fallbackDataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('تعذر تجهيز الصورة للرفع.'));
+      reader.readAsDataURL(blob);
+    });
+    if (fallbackDataUrl) {
+      return { url: fallbackDataUrl, storage: 'inline-fallback' };
+    }
+  }
 
   throw new Error('تعذر رفع صورة القطعة. يرجى المحاولة مرة أخرى.');
 }
