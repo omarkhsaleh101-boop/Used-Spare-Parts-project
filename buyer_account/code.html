@@ -23,6 +23,22 @@
       color: transparent !important;
       user-select: none;
     }
+    .password-field-group {
+      display: flex;
+      align-items: center;
+    }
+    .password-field-group input {
+      border: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      min-width: 0;
+      flex: 1 1 0%;
+    }
+    .password-field-group input::-ms-reveal,
+    .password-field-group input::-ms-clear {
+      display: none;
+    }
   </style>
   <script>
     (function () {
@@ -107,12 +123,22 @@
         </div>
         <div>
           <label class="mb-1 block text-sm font-bold" for="buyer-auth-password">كلمة المرور</label>
-          <input id="buyer-auth-password" class="w-full min-h-[44px] rounded-lg border-slate-300" type="password" autocomplete="current-password" aria-describedby="buyer-password-help" minlength="8" required>
+          <div class="password-field-group flex items-center w-full min-h-[44px] rounded-lg border border-slate-300 bg-white focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900 transition-colors overflow-hidden">
+            <input id="buyer-auth-password" class="flex-1 min-w-0 w-full min-h-[42px] bg-transparent border-0 px-3 py-2 text-base text-slate-900 focus:ring-0 focus:outline-none" type="password" autocomplete="current-password" aria-describedby="buyer-password-help" minlength="8" required>
+            <button id="buyer-password-toggle" data-password-toggle="buyer-auth-password" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false" class="flex items-center justify-center w-11 min-h-[42px] shrink-0 text-slate-500 hover:text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:bg-slate-100 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-lg" data-icon="visibility" aria-hidden="true">visibility</span>
+            </button>
+          </div>
           <p id="buyer-password-help" class="mt-1 text-xs text-slate-500">8 أحرف على الأقل</p>
         </div>
         <div id="buyer-register-confirm-wrap" class="hidden">
           <label class="mb-1 block text-sm font-bold" for="buyer-auth-confirm">تأكيد كلمة المرور</label>
-          <input id="buyer-auth-confirm" class="w-full min-h-[44px] rounded-lg border-slate-300" type="password" autocomplete="new-password" minlength="8">
+          <div class="password-field-group flex items-center w-full min-h-[44px] rounded-lg border border-slate-300 bg-white focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900 transition-colors overflow-hidden">
+            <input id="buyer-auth-confirm" class="flex-1 min-w-0 w-full min-h-[42px] bg-transparent border-0 px-3 py-2 text-base text-slate-900 focus:ring-0 focus:outline-none" type="password" autocomplete="new-password" minlength="8">
+            <button id="buyer-confirm-toggle" data-password-toggle="buyer-auth-confirm" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false" class="flex items-center justify-center w-11 min-h-[42px] shrink-0 text-slate-500 hover:text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:bg-slate-100 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-lg" data-icon="visibility" aria-hidden="true">visibility</span>
+            </button>
+          </div>
         </div>
         <button id="buyer-auth-submit" class="w-full min-h-[48px] rounded-lg bg-black px-4 py-3 font-bold text-white hover:bg-slate-800" type="submit">تسجيل الدخول</button>
         <p id="buyer-auth-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
@@ -275,6 +301,26 @@
       document.getElementById("buyer-register-mode").className = `min-h-[44px] rounded-md px-3 py-2 text-sm font-bold ${registering ? "bg-white shadow-sm" : "text-slate-600"}`;
       authMessage.classList.add("hidden");
     }
+
+    function togglePasswordVisibility(toggleBtn) {
+      const targetId = toggleBtn.getAttribute("data-password-toggle");
+      const targetInput = targetId ? document.getElementById(targetId) : null;
+      if (!targetInput) return;
+      const show = targetInput.type === "password";
+      targetInput.type = show ? "text" : "password";
+      toggleBtn.setAttribute("aria-pressed", String(show));
+      const isEn = document.documentElement.lang === "en";
+      toggleBtn.setAttribute("aria-label", show ? (isEn ? "Hide password" : "إخفاء كلمة المرور") : (isEn ? "Show password" : "إظهار كلمة المرور"));
+      const icon = toggleBtn.querySelector(".material-symbols-outlined");
+      if (icon) {
+        icon.textContent = show ? "visibility_off" : "visibility";
+        icon.setAttribute("data-icon", show ? "visibility_off" : "visibility");
+      }
+    }
+
+    document.querySelectorAll("[data-password-toggle]").forEach(btn => {
+      btn.addEventListener("click", () => togglePasswordVisibility(btn));
+    });
 
     document.getElementById("buyer-login-mode").addEventListener("click", () => setAuthMode("login"));
     document.getElementById("buyer-register-mode").addEventListener("click", () => setAuthMode("register"));

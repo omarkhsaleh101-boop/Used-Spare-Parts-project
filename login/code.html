@@ -26,6 +26,22 @@
       color: transparent !important;
       user-select: none;
     }
+    .password-field-group {
+      display: flex;
+      align-items: center;
+    }
+    .password-field-group input {
+      border: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      min-width: 0;
+      flex: 1 1 0%;
+    }
+    .password-field-group input::-ms-reveal,
+    .password-field-group input::-ms-clear {
+      display: none;
+    }
     .custom-scroll::-webkit-scrollbar {
       width: 4px;
     }
@@ -151,19 +167,24 @@
 </div>
 <div class="space-y-2">
 <label class="block font-label-md text-label-md text-on-surface" for="password-input">كلمة المرور</label>
-<div class="relative rounded-lg shadow-sm">
-<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-on-surface-variant">
-<span class="material-symbols-outlined text-xl" data-icon="lock">lock</span>
-</div>
-<input class="block w-full min-h-[48px] rounded-lg border-1.5 border-[#cbd5e1] py-3 pr-11 pl-12 text-on-surface font-body-md focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/20 transition-all text-base" id="password-input" type="password" autocomplete="current-password" aria-describedby="seller-password-help" required>
-<button aria-label="إظهار أو إخفاء كلمة المرور" class="absolute inset-y-0 left-0 min-w-[44px] flex items-center justify-center text-on-surface-variant hover:text-on-surface" type="button">
-<span class="material-symbols-outlined text-lg" data-icon="visibility">visibility</span>
+<div class="password-field-group flex items-center w-full min-h-[48px] rounded-lg border border-[#cbd5e1] bg-surface-container-lowest shadow-sm focus-within:border-secondary-container focus-within:ring-2 focus-within:ring-secondary-container/20 transition-all overflow-hidden">
+<span class="flex items-center justify-center w-11 shrink-0 text-on-surface-variant pointer-events-none">
+<span class="material-symbols-outlined text-xl" data-icon="lock" aria-hidden="true">lock</span>
+</span>
+<input class="flex-1 min-w-0 w-full min-h-[46px] bg-transparent border-0 py-3 px-1 text-on-surface font-body-md focus:ring-0 focus:outline-none text-base" id="password-input" type="password" autocomplete="current-password" aria-describedby="seller-password-help" required>
+<button id="seller-password-toggle" data-password-toggle="password-input" aria-label="إظهار كلمة المرور" aria-pressed="false" class="flex items-center justify-center w-11 min-h-[46px] shrink-0 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:bg-surface-container transition-colors cursor-pointer" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="visibility" aria-hidden="true">visibility</span>
 </button>
 </div>
 <p id="seller-password-help" class="text-xs text-on-surface-variant">8 أحرف على الأقل</p>
 <div id="seller-password-confirm-field" class="hidden space-y-2">
   <label class="block font-label-md text-label-md text-on-surface" for="seller-password-confirm">تأكيد كلمة المرور</label>
-  <input id="seller-password-confirm" type="password" autocomplete="new-password" minlength="8" class="block w-full rounded-lg border border-outline-variant px-3 py-3 text-base">
+  <div class="password-field-group flex items-center w-full min-h-[48px] rounded-lg border border-outline-variant bg-surface-container-lowest shadow-sm focus-within:border-secondary-container focus-within:ring-2 focus-within:ring-secondary-container/20 transition-all overflow-hidden">
+    <input id="seller-password-confirm" type="password" autocomplete="new-password" minlength="8" class="flex-1 min-w-0 w-full min-h-[46px] bg-transparent border-0 px-3 py-3 text-on-surface focus:ring-0 focus:outline-none text-base">
+    <button id="seller-password-confirm-toggle" data-password-toggle="seller-password-confirm" aria-label="إظهار كلمة المرور" aria-pressed="false" class="flex items-center justify-center w-11 min-h-[46px] shrink-0 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:bg-surface-container transition-colors cursor-pointer" type="button">
+      <span class="material-symbols-outlined text-lg" data-icon="visibility" aria-hidden="true">visibility</span>
+    </button>
+  </div>
 </div>
 <p id="seller-auth-help" class="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-xs leading-5 text-on-surface-variant">رقم الهاتف هو اسم الدخول. استخدم كلمة مرور قوية لا تقل عن 8 أحرف. لا يتم إرسال رمز SMS في هذا المسار.</p>
 </div>
@@ -340,6 +361,26 @@
       document.getElementById('seller-auth-mode').value = mode;
     }
     window.setSellerAuthMode = setSellerAuthMode;
+
+    function togglePasswordVisibility(toggleBtn) {
+      const targetId = toggleBtn.getAttribute('data-password-toggle');
+      const targetInput = targetId ? document.getElementById(targetId) : null;
+      if (!targetInput) return;
+      const show = targetInput.type === 'password';
+      targetInput.type = show ? 'text' : 'password';
+      toggleBtn.setAttribute('aria-pressed', String(show));
+      const isEn = document.documentElement.lang === 'en';
+      toggleBtn.setAttribute('aria-label', show ? (isEn ? 'Hide password' : 'إخفاء كلمة المرور') : (isEn ? 'Show password' : 'إظهار كلمة المرور'));
+      const icon = toggleBtn.querySelector('.material-symbols-outlined');
+      if (icon) {
+        icon.textContent = show ? 'visibility_off' : 'visibility';
+        icon.setAttribute('data-icon', show ? 'visibility_off' : 'visibility');
+      }
+    }
+
+    document.querySelectorAll('[data-password-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => togglePasswordVisibility(btn));
+    });
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('mode') === 'register' || window.location.hash === '#register' || window.location.hash === '#merchant-login-form') {

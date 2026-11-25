@@ -109,3 +109,53 @@ test('login page guards phone submission against OAuth listener races and valida
   assert.match(html, /\/supabase-client\.js\?v=/, 'login/code.html must cache-bust /supabase-client.js');
 });
 
+test('seller and buyer login/signup pages wire working show/hide password toggles', async () => {
+  const buyerHtml = await readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8');
+
+  // Verify markup wires data-password-toggle for all password & confirm-password inputs inside overlap-free flex containers
+  assert.match(html, /class="password-field-group flex items-center/, 'seller password inputs should use flex password-field-group container');
+  assert.match(buyerHtml, /class="password-field-group flex items-center/, 'buyer password inputs should use flex password-field-group container');
+  assert.match(html, /data-password-toggle="password-input"/, 'seller password input should have visibility toggle');
+  assert.match(html, /data-password-toggle="seller-password-confirm"/, 'seller confirm password input should have visibility toggle');
+  assert.match(buyerHtml, /data-password-toggle="buyer-auth-password"/, 'buyer password input should have visibility toggle');
+  assert.match(buyerHtml, /data-password-toggle="buyer-auth-confirm"/, 'buyer confirm password input should have visibility toggle');
+  assert.doesNotMatch(html, /data-password-toggle="[^"]+"[^>]*class="[^"]*\babsolute\b/, 'seller password toggle should not use absolute positioning');
+  assert.doesNotMatch(buyerHtml, /data-password-toggle="[^"]+"[^>]*class="[^"]*\babsolute\b/, 'buyer password toggle should not use absolute positioning');
+
+  // Execute the togglePasswordVisibility function from both pages to verify live behavior
+  for (const [label, source] of [['seller', html], ['buyer', buyerHtml]]) {
+    const fnMatch = source.match(/function togglePasswordVisibility\(toggleBtn\) \{[\s\S]*?\n    \}/);
+    assert.ok(fnMatch, `${label} page defines togglePasswordVisibility`);
+
+    const inputEl = { type: 'password' };
+    const iconEl = {
+      textContent: 'visibility',
+      attrs: {},
+      setAttribute(k, v) { this.attrs[k] = v; }
+    };
+    const btnEl = {
+      attrs: { 'data-password-toggle': 'pw-field', 'aria-pressed': 'false' },
+      getAttribute(k) { return this.attrs[k]; },
+      setAttribute(k, v) { this.attrs[k] = v; },
+      querySelector(sel) { return sel === '.material-symbols-outlined' ? iconEl : null; }
+    };
+    const toggleFn = runInNewContext(`(${fnMatch[0]})`, {
+      document: {
+        documentElement: { lang: 'ar' },
+        getElementById: id => (id === 'pw-field' ? inputEl : null)
+      }
+    });
+
+    toggleFn(btnEl);
+    assert.equal(inputEl.type, 'text', `${label} first click reveals password`);
+    assert.equal(iconEl.textContent, 'visibility_off', `${label} first click switches icon to visibility_off`);
+    assert.equal(btnEl.attrs['aria-pressed'], 'true', `${label} first click sets aria-pressed=true`);
+
+    toggleFn(btnEl);
+    assert.equal(inputEl.type, 'password', `${label} second click hides password`);
+    assert.equal(iconEl.textContent, 'visibility', `${label} second click switches icon back to visibility`);
+    assert.equal(btnEl.attrs['aria-pressed'], 'false', `${label} second click sets aria-pressed=false`);
+  }
+});
+
+
