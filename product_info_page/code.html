@@ -1,15 +1,53 @@
 <!DOCTYPE html><html dir="rtl" lang="ar"><head>
 <meta charset="utf-8">
-<meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title>سوق الأصلي | اسكترا دركسيون كهرباء تويوتا كورولا 2015-2019</title>
-<!-- Material Symbols Outlined -->
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
-<!-- Arabic Fonts: Cairo & Tajawal -->
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
+<title>تفاصيل قطعة الغيار الأصلية | سوق الأصلي</title>
+<meta name="description" content="تفاصيل قطعة غيار السيارات الاستيراد الأصلية مع السعر وكود OEM ومعلومات التاجر المعتمد وضمان تجربة 14 يوماً من سوق الأصلي.">
+<link rel="canonical" href="/product_info_page">
+<meta property="og:type" content="product">
+<meta property="og:site_name" content="سوق الأصلي">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="تفاصيل قطعة الغيار الأصلية | سوق الأصلي">
+<meta property="og:description" content="تفاصيل قطعة غيار السيارات الاستيراد الأصلية مع السعر وكود OEM وضمان تجربة 14 يوماً.">
+<meta property="og:image" content="/seller-app-icon.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="تفاصيل قطعة الغيار الأصلية | سوق الأصلي">
+<meta name="twitter:description" content="تفاصيل قطعة غيار السيارات الاستيراد الأصلية مع السعر وكود OEM وضمان تجربة 14 يوماً.">
+<meta name="twitter:image" content="/seller-app-icon.png">
+<script id="product-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Product",
+      "name": "قطعة غيار سيارات أصلية مستوردة",
+      "description": "قطعة غيار سيارات استيراد أصلية مفحوصة بضمان تجربة 14 يوماً من تجار سوق الأصلي المعتمدين.",
+      "brand": { "@type": "Brand", "name": "سوق الأصلي" },
+      "offers": {
+        "@type": "Offer",
+        "priceCurrency": "EGP",
+        "availability": "https://schema.org/InStock",
+        "itemCondition": "https://schema.org/UsedCondition"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "/" },
+        { "@type": "ListItem", "position": 2, "name": "قطع الغيار", "item": "/listing_page" },
+        { "@type": "ListItem", "position": 3, "name": "تفاصيل القطعة", "item": "/product_info_page" }
+      ]
+    }
+  ]
+}
+</script>
+<!-- Fonts Preconnect (must precede all Google Fonts requests) -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-<!-- Tailwind CSS CDN with Plugins -->
+<!-- Tailwind CSS -->
 <link rel="stylesheet" href="/app.css"/>
 <!-- Verbatim Tailwind Configuration -->
 <style>
@@ -139,25 +177,40 @@
 <input name="q" aria-label="ابحث برقم القطعة، الموديل أو اسم القطعة" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface placeholder:text-outline text-xs focus:ring-0 focus:outline-none" placeholder="ابحث برقم القطعة، الموديل أو اسم القطعة..." type="search">
 </div>
 </form>
-<button type="button" aria-label="التنبيهات" class="hidden sm:inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors relative" title="التنبيهات">
-<span class="material-symbols-outlined">notifications</span>
-<span class="w-2 h-2 bg-secondary rounded-full absolute top-2 left-2"></span>
+<button id="product-mobile-search-btn" type="button" aria-label="البحث عن قطع الغيار" aria-expanded="false" aria-controls="product-mobile-search-bar" class="lg:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors cursor-pointer">
+<span class="material-symbols-outlined" aria-hidden="true">search</span>
 </button>
-<div class="h-6 w-px bg-outline-variant mx-0.5 hidden sm:block"></div>
-<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
+<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
           <span class="material-symbols-outlined">person</span>
         </a>
-<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
+<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
           <span class="material-symbols-outlined">person</span>
         </a>
-<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[40px] text-on-surface text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a>
-<a data-account-access-link class="inline-flex items-center min-h-[40px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-1.5 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
+<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[48px] text-on-surface text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a>
+<a data-account-access-link class="inline-flex items-center min-h-[44px] sm:min-h-[40px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-1.5 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
           <span class="hidden sm:inline">تسجيل الدخول</span>
           <span class="sm:hidden">دخول</span>
         </a>
-<button data-buyer-signout class="hidden items-center gap-1 min-h-[40px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
+<button data-buyer-signout class="hidden items-center gap-1 min-h-[44px] sm:min-h-[40px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
+<button id="product-mobile-menu-btn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="product-mobile-menu" class="md:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg cursor-pointer">
+<span class="material-symbols-outlined" aria-hidden="true">menu</span>
+</button>
 </div>
 </div>
+<!-- Mobile Quick Search Drawer -->
+<div id="product-mobile-search-bar" class="hidden lg:hidden border-t border-outline-variant bg-surface-container-lowest px-4 py-3">
+  <form action="/listing_page" method="GET" role="search" class="flex items-center w-full min-h-[48px] px-2.5 gap-2 bg-surface-container-low border border-outline-variant rounded-xl focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
+    <span class="material-symbols-outlined text-outline text-lg shrink-0 pointer-events-none" aria-hidden="true">search</span>
+    <input id="product-mobile-search-input" name="q" type="search" inputmode="search" enterkeyhint="search" aria-label="ابحث برقم القطعة، الموديل أو اسم القطعة" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface placeholder:text-outline text-base md:text-sm focus:ring-0 focus:outline-none" placeholder="ابحث باسم القطعة، رقم OEM، أو الموديل...">
+    <button type="submit" class="min-h-[44px] px-4 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors shrink-0 cursor-pointer">بحث</button>
+  </form>
+</div>
+<!-- Mobile Navigation Drawer -->
+<nav id="product-mobile-menu" aria-label="قائمة التنقل السريع" class="hidden md:hidden border-t border-outline-variant bg-surface-container-lowest px-4 py-3 space-y-1.5 shadow-md">
+  <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/">الرئيسية</a>
+  <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg bg-surface-container-low text-secondary font-bold font-label-lg text-label-lg" href="/listing_page">قطع الغيار</a>
+  <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/#custom-request-section">طلب قطعة مخصصة</a>
+</nav>
 </header>
 <!-- ================= BREADCRUMBS & VERIFICATION TICKER ================= -->
 <div class="bg-surface-container-lowest border-b border-outline-variant py-2.5">
@@ -254,9 +307,9 @@
 </div>
 <!-- Main High-Res Image -->
 <div class="w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden relative flex items-center justify-center border border-outline-variant">
-<img id="detail-main-img" alt="اسكترا دركسيون كهرباء كاملة تويوتا كورولا 2015-2019 خلع اليابان" class="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-300" data-alt="A studio-lit macro photograph of an authentic original Toyota Corolla electronic power steering rack with its angle sensor and servo motor, isolated on an industrial steel workbench in an authentic workshop, sharp mechanical details, metal gears visible, high clarity, clean lighting with slate and industrial orange accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJTkFcjtkW9Dj4ax_stVrignFMpvbrxNeZzYV0TnrnBsn1SC5JPSLmXY_LqiTNbnqtsTRU3P6sIPZWpt0YHKQE9_LJpUcgOK4Yg3cjyEzHZ8Noul0EnbgUS2N-s4z3SpP4uHu0t5QYJkxRHnczUSO39l5EegxEstp7xKusxxmLOuYq5oGfm-7hlQBZvDfHJllaniPaDqEDH1yAiUds8yRecXh5XAwgabwl-cSzjFk" data-preserve-language>
+<img id="detail-main-img" width="800" height="600" loading="eager" fetchpriority="high" decoding="sync" alt="اسكترا دركسيون كهرباء كاملة تويوتا كورولا 2015-2019 خلع اليابان" class="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-300" data-alt="A studio-lit macro photograph of an authentic original Toyota Corolla electronic power steering rack with its angle sensor and servo motor, isolated on an industrial steel workbench in an authentic workshop, sharp mechanical details, metal gears visible, high clarity, clean lighting with slate and industrial orange accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJTkFcjtkW9Dj4ax_stVrignFMpvbrxNeZzYV0TnrnBsn1SC5JPSLmXY_LqiTNbnqtsTRU3P6sIPZWpt0YHKQE9_LJpUcgOK4Yg3cjyEzHZ8Noul0EnbgUS2N-s4z3SpP4uHu0t5QYJkxRHnczUSO39l5EegxEstp7xKusxxmLOuYq5oGfm-7hlQBZvDfHJllaniPaDqEDH1yAiUds8yRecXh5XAwgabwl-cSzjFk" data-preserve-language>
 <!-- Video Test Overlay CTA -->
-<button type="button" class="absolute inset-x-3 sm:inset-x-auto sm:left-4 bottom-3 sm:bottom-4 min-h-[44px] bg-primary/80 hover:bg-primary text-on-primary px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-label-md font-label-md backdrop-blur-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95">
+<button type="button" class="absolute inset-x-3 sm:inset-x-auto sm:left-4 bottom-3 sm:bottom-4 min-h-[48px] bg-primary/80 hover:bg-primary text-on-primary px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-label-md font-label-md backdrop-blur-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95">
 <span class="material-symbols-outlined text-secondary-container shrink-0" style="font-variation-settings: &quot;FILL&quot; 1;">play_circle</span>
 <span class="truncate">تشغيل فيديو فحص التروس والفيشة (0:48 دقيقة)</span>
 </button>
@@ -266,16 +319,16 @@
 <!-- Thumbnails Row -->
 <div class="grid grid-cols-5 gap-3 mt-3">
 <div class="border-2 border-secondary rounded-lg p-1 bg-surface-container-lowest cursor-pointer">
-<img alt="فيشة حساس الزوايا" class="aspect-square object-cover rounded" data-alt="Close-up detail shot of the electronic torque and angle sensor connector on the Toyota Corolla steering rack, pristine plastic pins, zero rust, clean industrial lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHFJZTFihJjOdYgchgS8DXGoPfitcnI16m8PselefJpy7oXWuVbV2oTHl_aomx87pXt_2yKpgecbbR1A3o65J9tGYH74vzydVezZ-R4o-sSTkEGe3CK_QXmy9EKQJzasHzZOCn-XQsLFxfDXLtLPvbKU1Hlnhh7I5zJmK6fHlfCzmTD6R-6v7U2oGKQIbU_0dknkaS4fTsX64FsccBvLdWSzd8bGpC8e9ukv-aSO8">
+<img alt="فيشة حساس الزوايا" width="120" height="120" loading="lazy" decoding="async" class="aspect-square object-cover rounded" data-alt="Close-up detail shot of the electronic torque and angle sensor connector on the Toyota Corolla steering rack, pristine plastic pins, zero rust, clean industrial lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHFJZTFihJjOdYgchgS8DXGoPfitcnI16m8PselefJpy7oXWuVbV2oTHl_aomx87pXt_2yKpgecbbR1A3o65J9tGYH74vzydVezZ-R4o-sSTkEGe3CK_QXmy9EKQJzasHzZOCn-XQsLFxfDXLtLPvbKU1Hlnhh7I5zJmK6fHlfCzmTD6R-6v7U2oGKQIbU_0dknkaS4fTsX64FsccBvLdWSzd8bGpC8e9ukv-aSO8">
 </div>
 <div class="border border-outline-variant hover:border-secondary rounded-lg p-1 bg-surface-container-lowest cursor-pointer transition-colors">
-<img alt="سنون الجريدة المسننة" class="aspect-square object-cover rounded" data-alt="Detailed view of the steering rack teeth and polished steel shaft with factory grease, free from play or mechanical wear, crisp workshop illumination" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCs6IkwW4aqH6Gzv9droAAVnoSn5HxVRxtBlGmI_SCsyc82iMaTK_gMlhpjt46whoFeS_dYQkJBSbLq6fckVW3jhbXp64oISEAqWhNI23FuwDqOPqZZqtYMlUIr2xRDwJtPmk12-eBENDnqDM0quycJCmyO3Ox4y98eLknsbxuVBHIbS5mteARq7w6KN3Ea9qLR1uGUHVfmrZmtplJc9z5PnnkDJcSnuZkzFxX0Io">
+<img alt="سنون الجريدة المسننة" width="120" height="120" loading="lazy" decoding="async" class="aspect-square object-cover rounded" data-alt="Detailed view of the steering rack teeth and polished steel shaft with factory grease, free from play or mechanical wear, crisp workshop illumination" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCs6IkwW4aqH6Gzv9droAAVnoSn5HxVRxtBlGmI_SCsyc82iMaTK_gMlhpjt46whoFeS_dYQkJBSbLq6fckVW3jhbXp64oISEAqWhNI23FuwDqOPqZZqtYMlUIr2xRDwJtPmk12-eBENDnqDM0quycJCmyO3Ox4y98eLknsbxuVBHIbS5mteARq7w6KN3Ea9qLR1uGUHVfmrZmtplJc9z5PnnkDJcSnuZkzFxX0Io">
 </div>
 <div class="border border-outline-variant hover:border-secondary rounded-lg p-1 bg-surface-container-lowest cursor-pointer transition-colors">
-<img alt="موتور الاسكترا الأصلي" class="aspect-square object-cover rounded" data-alt="Original Denso electronic power steering assist motor mounted on the rack casing, showing original factory serial sticker, bright clean light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA0MJKuXRjI_277Qqv5xmyQkNL4U0cKCcRHMDc5oOJanRaMXYN1zRlDLG-IPz9WKUIxCEG1xC3Jv49BhgAMhPslt9fJrJyrZmfZgLSl-tlo_q-EIVU88V8JMqXdPnrvlY6GiivIg9FybNi4a8u3v7oZIE_-phnTKuE2p0esF9dToJBHI5WjPxjCya2GHFrQAfvje-bW69TIkWAiHGKRDDkxsC9r-2nYeSxwTkDvEVE">
+<img alt="موتور الاسكترا الأصلي" width="120" height="120" loading="lazy" decoding="async" class="aspect-square object-cover rounded" data-alt="Original Denso electronic power steering assist motor mounted on the rack casing, showing original factory serial sticker, bright clean light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA0MJKuXRjI_277Qqv5xmyQkNL4U0cKCcRHMDc5oOJanRaMXYN1zRlDLG-IPz9WKUIxCEG1xC3Jv49BhgAMhPslt9fJrJyrZmfZgLSl-tlo_q-EIVU88V8JMqXdPnrvlY6GiivIg9FybNi4a8u3v7oZIE_-phnTKuE2p0esF9dToJBHI5WjPxjCya2GHFrQAfvje-bW69TIkWAiHGKRDDkxsC9r-2nYeSxwTkDvEVE">
 </div>
 <div class="border border-outline-variant hover:border-secondary rounded-lg p-1 bg-surface-container-lowest cursor-pointer transition-colors">
-<img alt="الاسكترا كاملة مع البارات" class="aspect-square object-cover rounded" data-alt="Full panoramic side angle shot of the steering rack with tierod arms attached, showing authentic imported Japanese condition without any Egyptian local repairs" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBeuL7SQuipRAlZOTJC0GzLO1jWh46HeQeKToGoVBsEUKFJ5AIaSYjT6KrjxK0T-ZGpdcmPkUW9dLfOaBeZVrhnYyvsu6W-myDSnsmUlTKN_DfgnyjCdpojvZzia5MsoJcp2FAon7pAlO_7P2II0V-HoV3QogRm0Wfnqjzz6zUfl_3ErFoBtc2fxPq_8TBE_C1XSI1LaE3Nd7FJy43fTbiLaKVI94vA6GYehU3dG5I">
+<img alt="الاسكترا كاملة مع البارات" width="120" height="120" loading="lazy" decoding="async" class="aspect-square object-cover rounded" data-alt="Full panoramic side angle shot of the steering rack with tierod arms attached, showing authentic imported Japanese condition without any Egyptian local repairs" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBeuL7SQuipRAlZOTJC0GzLO1jWh46HeQeKToGoVBsEUKFJ5AIaSYjT6KrjxK0T-ZGpdcmPkUW9dLfOaBeZVrhnYyvsu6W-myDSnsmUlTKN_DfgnyjCdpojvZzia5MsoJcp2FAon7pAlO_7P2II0V-HoV3QogRm0Wfnqjzz6zUfl_3ErFoBtc2fxPq_8TBE_C1XSI1LaE3Nd7FJy43fTbiLaKVI94vA6GYehU3dG5I">
 </div>
 <div class="border border-outline-variant hover:border-secondary rounded-lg p-1 bg-surface-container-low cursor-pointer flex flex-col items-center justify-center text-center text-outline hover:text-secondary transition-colors">
 <span class="material-symbols-outlined text-2xl">photo_library</span>
@@ -358,22 +411,22 @@
     <div id="buyer-order-listing-wrap" class="hidden">
       <label class="mb-1 block text-sm font-bold" for="buyer-order-listing">اختر إعلان البائع المطابق للقطعة</label>
       <p id="buyer-order-listing-help" class="mb-2 text-xs text-on-surface-variant">تحقق من اسم القطعة والموديل والسعر قبل الاختيار؛ لن يُرسل الطلب إلا للإعلان المحدد.</p>
-      <select id="buyer-order-listing" aria-describedby="buyer-order-listing-help" class="w-full min-h-[44px] rounded-lg border border-outline-variant bg-white p-3 text-sm">
+      <select id="buyer-order-listing" aria-describedby="buyer-order-listing-help" class="w-full min-h-[48px] rounded-lg border border-outline-variant bg-white p-3 text-base md:text-sm">
         <option value="" disabled selected>اختر إعلانًا معتمدًا ومتاحًا</option>
       </select>
     </div>
     <div>
       <label class="mb-1 block text-sm font-bold" for="buyer-order-quantity">الكمية المطلوبة</label>
-      <input id="buyer-order-quantity" dir="ltr" class="w-full min-h-[44px] rounded-lg border border-outline-variant p-3 text-sm tabular-nums" type="number" min="1" step="1" value="1" required>
+      <input id="buyer-order-quantity" dir="ltr" class="w-full min-h-[48px] rounded-lg border border-outline-variant p-3 text-base md:text-sm tabular-nums" type="number" min="1" step="1" value="1" required>
       <p class="mt-1 text-xs text-on-surface-variant">يمكنك طلب الكمية التي تحتاجها؛ الطلب يظل بانتظار تأكيد التاجر وتوفر الكمية.</p>
     </div>
     <div>
       <label class="mb-1 block text-sm font-bold" for="buyer-order-name">الاسم</label>
-      <input id="buyer-order-name" class="w-full min-h-[44px] rounded-lg border border-outline-variant p-3 text-sm" autocomplete="name" maxlength="120" required>
+      <input id="buyer-order-name" class="w-full min-h-[48px] rounded-lg border border-outline-variant p-3 text-base md:text-sm" autocomplete="name" maxlength="120" required>
     </div>
     <div>
       <label class="mb-1 block text-sm font-bold" for="buyer-order-contact">رقم الهاتف</label>
-      <input id="buyer-order-contact" dir="ltr" class="w-full min-h-[44px] rounded-lg border border-outline-variant p-3 text-sm text-left tabular-nums" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required>
+      <input id="buyer-order-contact" dir="ltr" class="w-full min-h-[48px] rounded-lg border border-outline-variant p-3 text-base md:text-sm text-left tabular-nums" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required>
     </div>
     <button id="buyer-order-submit" class="w-full min-h-[48px] rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800" type="submit">إرسال طلب الشراء</button>
     <p id="buyer-order-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
@@ -419,7 +472,7 @@
 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
 <div class="flex items-center gap-3 min-w-0">
 <div class="w-14 h-14 shrink-0 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-secondary font-headline-md font-bold overflow-hidden">
-<img alt="الأسطى محمد نجم - مركز النجم" class="w-full h-full object-cover" data-alt="Authentic portrait photo of an Egyptian automotive spare parts master merchant with friendly demeanor in front of organized shelves of imported Japanese car parts, wearing clean work clothes" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwkFEe1tYimW3PA1Hr8mY98-6GfuCefG4H0pz9YBiAu6wriKfsQOlMdoi6t2Mn0bZ0Won0lr5LnTDCGYDlNqa-oQUL7oIsN_qXQaieZOb1w2KRaUKHyRTvU5lNv3fj_92p30eJ0uzx3w335QmongZG1_JT6lZuK4vJBZD_cCYbu-g_MAwPOKlHUVnTDsOdCBFQ9N_n0PKamaleNsH8V_mNlydbqkRp8hF0gBJCMvM">
+<img alt="الأسطى محمد نجم - مركز النجم" width="56" height="56" loading="lazy" decoding="async" class="w-full h-full object-cover" data-alt="Authentic portrait photo of an Egyptian automotive spare parts master merchant with friendly demeanor in front of organized shelves of imported Japanese car parts, wearing clean work clothes" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwkFEe1tYimW3PA1Hr8mY98-6GfuCefG4H0pz9YBiAu6wriKfsQOlMdoi6t2Mn0bZ0Won0lr5LnTDCGYDlNqa-oQUL7oIsN_qXQaieZOb1w2KRaUKHyRTvU5lNv3fj_92p30eJ0uzx3w335QmongZG1_JT6lZuK4vJBZD_cCYbu-g_MAwPOKlHUVnTDsOdCBFQ9N_n0PKamaleNsH8V_mNlydbqkRp8hF0gBJCMvM">
 </div>
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-1.5"><h3 id="detail-seller-name" class="font-headline-sm text-headline-sm font-bold text-on-surface">الأسطى محمد نجم</h3><span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-xs font-bold"><span class="material-symbols-outlined text-xs" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span>تاجر موثق ومفحوص</span></div>
@@ -503,7 +556,29 @@
 </a>
 </div>
 </div>
+<div class="pb-16 md:pb-0"></div>
 </footer>
+<!-- Thumb-Zone Mobile Bottom Navigation -->
+<nav aria-label="التنقل السفلي" class="md:hidden fixed bottom-0 inset-x-0 z-40 mobile-bottom-nav safe-bottom bg-surface-container-lowest/95 backdrop-blur border-t border-outline-variant shadow-lg">
+  <div class="grid grid-cols-4 gap-1 px-2 py-1">
+    <a href="/" class="flex flex-col items-center justify-center min-h-[48px] rounded-lg text-on-surface-variant hover:text-primary font-semibold text-[11px] gap-0.5">
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+      <span>الرئيسية</span>
+    </a>
+    <a href="/listing_page" class="flex flex-col items-center justify-center min-h-[48px] rounded-lg text-secondary font-bold text-[11px] gap-0.5">
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">car_repair</span>
+      <span>قطع الغيار</span>
+    </a>
+    <button type="button" id="product-bottom-search-btn" class="flex flex-col items-center justify-center min-h-[48px] rounded-lg text-on-surface-variant hover:text-primary font-semibold text-[11px] gap-0.5 cursor-pointer">
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">search</span>
+      <span>بحث</span>
+    </button>
+    <a href="/account_access" class="flex flex-col items-center justify-center min-h-[48px] rounded-lg text-on-surface-variant hover:text-primary font-semibold text-[11px] gap-0.5">
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+      <span>حسابي</span>
+    </a>
+  </div>
+</nav>
 
 
 
@@ -836,6 +911,59 @@
         const safeTel = sanitizeTelHref(item.sellerContact || "01029988770", "tel:01029988770");
         telBtn.href = safeTel;
       }
+
+      // Dynamically sync SEO meta tags, canonical URL, and Product Schema.org JSON-LD
+      const partTitle = item.partName || "قطعة غيار أصلية";
+      const vehicleLabel = [item.make, item.model, item.year].filter(Boolean).join(" ");
+      const fullSeoTitle = `${partTitle}${vehicleLabel ? " - " + vehicleLabel : ""} | سوق الأصلي`;
+      const fullSeoDesc = `${partTitle}${vehicleLabel ? " متوافق مع " + vehicleLabel : ""} — ${item.fitmentEvidence || "قطعة غيار استيراد أصلية بضمان تجربة 14 يوماً من تجار سوق الأصلي المعتمدين."}`.slice(0, 160);
+      const canonicalHref = `${window.location.origin}/product_info_page?id=${encodeURIComponent(item.id)}`;
+      const canonicalEl = document.querySelector('link[rel="canonical"]');
+      if (canonicalEl) canonicalEl.setAttribute("href", canonicalHref);
+      const descMeta = document.querySelector('meta[name="description"]');
+      if (descMeta) descMeta.setAttribute("content", fullSeoDesc);
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute("content", fullSeoTitle);
+      const ogDesc = document.querySelector('meta[property="og:description"]');
+      if (ogDesc) ogDesc.setAttribute("content", fullSeoDesc);
+      const ogImage = document.querySelector('meta[property="og:image"]');
+      const primaryPhoto = item.photoUrls?.[0] ? sanitizeImageUrl(item.photoUrls[0], "") : "";
+      if (ogImage && primaryPhoto) ogImage.setAttribute("content", primaryPhoto);
+      const jsonLdEl = document.getElementById("product-jsonld");
+      if (jsonLdEl) {
+        const offerObj = {
+          "@type": "Offer",
+          url: canonicalHref,
+          priceCurrency: "EGP",
+          availability: canOrder ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          itemCondition: "https://schema.org/UsedCondition",
+          seller: { "@type": "Organization", name: item.sellerName || "سوق الأصلي" }
+        };
+        if (Number(item.price) > 0) offerObj.price = String(Number(item.price));
+        jsonLdEl.textContent = JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Product",
+              name: partTitle,
+              sku: item.partNumber || item.id,
+              description: fullSeoDesc,
+              image: primaryPhoto ? [primaryPhoto] : undefined,
+              brand: { "@type": "Brand", name: item.make || "سوق الأصلي" },
+              offers: offerObj
+            },
+            {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${window.location.origin}/` },
+                { "@type": "ListItem", position: 2, name: "قطع الغيار", item: `${window.location.origin}/listing_page` },
+                { "@type": "ListItem", position: 3, name: partTitle, item: canonicalHref }
+              ]
+            }
+          ]
+        });
+      }
+
       return item;
 
     } catch (err) {
@@ -888,7 +1016,7 @@
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-12 h-12 shrink-0 rounded-lg bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center">
-                <img alt="${escapeHtml(card.partName)}" class="w-full h-full object-cover" src="${escapeHtml(safePhoto)}" data-preserve-language>
+                <img alt="${escapeHtml(card.partName)}" width="48" height="48" loading="lazy" decoding="async" class="w-full h-full object-cover" src="${escapeHtml(safePhoto)}" data-preserve-language>
               </div>
               <div class="min-w-0">
                 <h4 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug" data-preserve-language>${escapeHtml(card.sellerName)}</h4>
@@ -959,7 +1087,45 @@
       await openOrderModal();
     }
   });
+  // Mobile header menu & search toggle on product page
+  const productMenuBtn = document.getElementById("product-mobile-menu-btn");
+  const productMobileMenu = document.getElementById("product-mobile-menu");
+  const productSearchBtn = document.getElementById("product-mobile-search-btn");
+  const productSearchBar = document.getElementById("product-mobile-search-bar");
+  const productSearchInput = document.getElementById("product-mobile-search-input");
+
+  const toggleProductMenu = open => {
+    if (!productMobileMenu || !productMenuBtn) return;
+    productMobileMenu.classList.toggle("hidden", !open);
+    productMenuBtn.setAttribute("aria-expanded", String(open));
+    if (open && productSearchBar) {
+      productSearchBar.classList.add("hidden");
+      productSearchBtn?.setAttribute("aria-expanded", "false");
+    }
+  };
+  const toggleProductSearch = open => {
+    if (!productSearchBar || !productSearchBtn) return;
+    productSearchBar.classList.toggle("hidden", !open);
+    productSearchBtn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      toggleProductMenu(false);
+      productSearchInput?.focus();
+    }
+  };
+
+  productMenuBtn?.addEventListener("click", () => toggleProductMenu(productMobileMenu?.classList.contains("hidden")));
+  productSearchBtn?.addEventListener("click", () => toggleProductSearch(productSearchBar?.classList.contains("hidden")));
+  document.getElementById("product-bottom-search-btn")?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    toggleProductSearch(true);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      toggleProductMenu(false);
+      toggleProductSearch(false);
+    }
+  });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
-<script src="/seller-locale.js?v=20261125-3"></script>
+<script src="/seller-locale.js?v=20261125-4"></script>
 </body></html>

@@ -83,21 +83,21 @@ export async function openCameraCaptureModal({ onCapture, onFallback, onError } 
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
   modal.setAttribute('aria-label', en ? 'Take photo with camera' : 'التقاط صورة بالكاميرا');
-  modal.className = 'fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4';
+  modal.className = 'fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain safe-bottom';
   modal.innerHTML = `
-    <div class="w-full max-w-lg rounded-2xl bg-surface-container-lowest border border-outline-variant shadow-2xl overflow-hidden flex flex-col">
+    <div class="w-full max-w-lg max-h-[92dvh] rounded-2xl bg-surface-container-lowest border border-outline-variant shadow-2xl overflow-hidden flex flex-col">
       <div class="px-4 py-3 border-b border-outline-variant flex items-center justify-between gap-2 bg-surface-container-low">
         <div class="flex items-center gap-2 min-w-0">
           <span class="material-symbols-outlined text-primary text-xl shrink-0" aria-hidden="true">photo_camera</span>
           <h3 class="text-sm font-bold text-on-surface truncate">${en ? 'Camera Access' : 'صلاحية الكاميرا'}</h3>
         </div>
-        <button type="button" data-camera-close aria-label="${en ? 'Close camera' : 'إغلاق الكاميرا'}" class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer">
+        <button type="button" data-camera-close aria-label="${en ? 'Close camera' : 'إغلاق الكاميرا'}" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer">
           <span class="material-symbols-outlined text-xl" aria-hidden="true">close</span>
         </button>
       </div>
       <div class="relative w-full aspect-[4/3] bg-black flex items-center justify-center overflow-hidden">
         <video data-camera-video autoplay playsinline muted class="w-full h-full object-cover"></video>
-        <div data-camera-loading class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/75 text-white text-xs font-bold px-4 text-center">
+        <div data-camera-loading class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/75 text-white text-sm font-bold px-4 text-center">
           <span class="material-symbols-outlined text-2xl animate-spin" aria-hidden="true">progress_activity</span>
           <span>${en ? 'Requesting camera permission...' : 'جارٍ طلب صلاحية الكاميرا...'}</span>
         </div>
@@ -105,13 +105,13 @@ export async function openCameraCaptureModal({ onCapture, onFallback, onError } 
           <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container text-primary">
             <span class="material-symbols-outlined text-2xl" aria-hidden="true">photo_camera</span>
           </span>
-          <p data-camera-error-text class="text-xs font-bold text-on-surface leading-relaxed max-w-sm"></p>
+          <p data-camera-error-text class="text-sm font-bold text-on-surface leading-relaxed max-w-sm"></p>
           <div class="flex flex-wrap items-center justify-center gap-2">
-            <button type="button" data-camera-retry class="min-h-[42px] px-4 py-2 rounded-lg bg-primary hover:bg-inverse-surface text-on-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <button type="button" data-camera-retry class="min-h-[48px] px-4 py-2 rounded-lg bg-primary hover:bg-inverse-surface text-on-primary text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
               <span class="material-symbols-outlined text-base" aria-hidden="true">photo_camera</span>
               <span>${en ? 'Enable Camera' : 'تفعيل الكاميرا'}</span>
             </button>
-            <button type="button" data-camera-fallback-inline class="min-h-[42px] px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <button type="button" data-camera-fallback-inline class="min-h-[48px] px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
               <span class="material-symbols-outlined text-base" aria-hidden="true">photo_library</span>
               <span>${en ? 'Choose from device' : 'اختيار من الجهاز'}</span>
             </button>
@@ -119,15 +119,15 @@ export async function openCameraCaptureModal({ onCapture, onFallback, onError } 
         </div>
       </div>
       <div class="p-4 bg-surface-container-lowest border-t border-outline-variant flex flex-wrap items-center justify-between gap-2">
-        <button type="button" data-camera-fallback class="min-h-[44px] px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+        <button type="button" data-camera-fallback class="min-h-[48px] px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
           <span class="material-symbols-outlined text-base" aria-hidden="true">photo_library</span>
           <span>${en ? 'Choose from device' : 'اختيار من الجهاز'}</span>
         </button>
         <div class="flex items-center gap-2">
-          <button type="button" data-camera-cancel class="min-h-[44px] px-4 py-2 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container text-xs font-bold transition-colors cursor-pointer">
+          <button type="button" data-camera-cancel class="min-h-[48px] px-4 py-2 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container text-sm font-bold transition-colors cursor-pointer">
             ${en ? 'Cancel' : 'إلغاء'}
           </button>
-          <button type="button" data-camera-snap disabled class="min-h-[44px] px-5 py-2 rounded-lg bg-primary hover:bg-inverse-surface disabled:opacity-50 disabled:cursor-not-allowed text-on-primary text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer">
+          <button type="button" data-camera-snap disabled class="min-h-[48px] px-5 py-2 rounded-lg bg-primary hover:bg-inverse-surface disabled:opacity-50 disabled:cursor-not-allowed text-on-primary text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer">
             <span class="material-symbols-outlined text-base" aria-hidden="true">photo_camera</span>
             <span>${en ? 'Capture photo' : 'التقاط الصورة'}</span>
           </button>

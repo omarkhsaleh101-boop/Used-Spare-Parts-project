@@ -96,4 +96,39 @@ test('application routes serve the canonical pages and shared assets', async t =
     const response = await fetch(base + blockedRoute);
     assert.equal(response.status, 404, `expected 404 for ${blockedRoute}`);
   }
+
+  // Verify SEO crawlability endpoints: /robots.txt, /sitemap.xml, canonical Link headers, X-Robots-Tag, and real 404
+  const robotsRes = await fetch(base + '/robots.txt');
+  assert.equal(robotsRes.status, 200);
+  assert.match(robotsRes.headers.get('content-type') || '', /text\/plain/i);
+  const robotsBody = await robotsRes.text();
+  assert.match(robotsBody, /User-agent:\s*\*/i);
+  assert.match(robotsBody, /Disallow:\s*\/api\//i);
+  assert.match(robotsBody, /Disallow:\s*\/seller_dashboard/i);
+  assert.match(robotsBody, /Sitemap:\s*https?:\/\/.+\/sitemap\.xml/i);
+
+  const sitemapRes = await fetch(base + '/sitemap.xml');
+  assert.equal(sitemapRes.status, 200);
+  assert.match(sitemapRes.headers.get('content-type') || '', /application\/xml/i);
+  const sitemapBody = await sitemapRes.text();
+  assert.match(sitemapBody, /<urlset\s+xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.match(sitemapBody, /<loc>https?:\/\/.+\/<\/loc>/);
+  assert.match(sitemapBody, /<loc>https?:\/\/.+\/listing_page<\/loc>/);
+  assert.match(sitemapBody, /<loc>https?:\/\/.+\/product_info_page<\/loc>/);
+
+  const aliasRes = await fetch(base + '/parts');
+  assert.equal(aliasRes.status, 200);
+  assert.match(aliasRes.headers.get('link') || '', /\/listing_page>;\s*rel="canonical"/i);
+
+  for (const privateRoute of ['/login', '/account_access', '/buyer_account', '/seller_dashboard', '/seller_product_creation']) {
+    const privRes = await fetch(base + privateRoute);
+    assert.equal(privRes.status, 200, privateRoute);
+    assert.equal(privRes.headers.get('x-robots-tag'), 'noindex, nofollow', privateRoute);
+  }
+
+  const missingRes = await fetch(base + '/this-route-does-not-exist-404');
+  assert.equal(missingRes.status, 404, 'unknown GET route must return HTTP 404 instead of soft-404 200');
+  assert.equal(missingRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+  const missingBody = await missingRes.text();
+  assert.match(missingBody, /404/);
 });

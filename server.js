@@ -60,7 +60,60 @@ export function resolveCacheControl(reqPath = '/') {
   if (/\.(js|mjs)$/i.test(cleanPath)) {
     return 'public, max-age=300, stale-while-revalidate=3600';
   }
+  if (cleanPath === '/robots.txt' || cleanPath === '/sitemap.xml') {
+    return 'public, max-age=3600';
+  }
   return 'public, max-age=0, must-revalidate';
+}
+
+export function resolveSiteOrigin(req, env = process.env) {
+  const configured = typeof env?.APP_URL === 'string' ? env.APP_URL.trim().replace(/\/+$/, '') : '';
+  if (/^https?:\/\/[^/\s]+$/i.test(configured)) {
+    return configured;
+  }
+  const host = (req && typeof req.get === 'function' ? req.get('host') : '') || 'localhost:3000';
+  const proto = (req && req.protocol) || 'https';
+  return `${proto}://${host}`;
+}
+
+const PRIVATE_PAGE_DIRS = new Set([
+  'login',
+  'account_access',
+  'buyer_account',
+  'seller_account',
+  'seller_dashboard',
+  'seller_product_creation',
+  'seller_product_import'
+]);
+
+const CANONICAL_DIR_ROUTES = Object.freeze({
+  home_page: '/',
+  listing_page: '/listing_page',
+  product_info_page: '/product_info_page'
+});
+
+function renderNotFoundHtml() {
+  return `<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>الصفحة غير موجودة (404) | سوق الأصلي</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex items-center justify-center p-6">
+  <main class="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 sm:p-8 text-center shadow-sm space-y-4">
+    <p class="text-5xl font-black text-secondary font-mono tabular-nums" dir="ltr">404</p>
+    <h1 class="text-xl font-extrabold text-on-surface">الصفحة المطلوبة غير موجودة</h1>
+    <p class="text-sm text-on-surface-variant leading-relaxed">تعذر العثور على الرابط الذي تبحث عنه. يمكنك العودة إلى الصفحة الرئيسية أو تصفح قطع الغيار الأصلية المتاحة الآن.</p>
+    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+      <a href="/" class="flex-1 inline-flex items-center justify-center min-h-[48px] px-4 py-3 rounded-lg bg-primary text-white text-sm font-bold hover:bg-inverse-surface transition-colors">العودة للرئيسية</a>
+      <a href="/listing_page" class="flex-1 inline-flex items-center justify-center min-h-[48px] px-4 py-3 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface text-sm font-bold hover:bg-surface-container-high transition-colors">تصفح قطع الغيار</a>
+    </div>
+  </main>
+</body>
+</html>`;
 }
 
 export function buildSecurityHeaders(env = process.env, reqPath = '/') {
@@ -610,44 +663,97 @@ export function createApp({
     res.status(200).json(signed);
   }));
 
+  // SEO crawl directives and XML sitemap
+  instance.get('/robots.txt', (req, res) => {
+    const origin = resolveSiteOrigin(req, env);
+    res.set('Cache-Control', resolveCacheControl('/robots.txt'));
+    res.status(200).type('text/plain; charset=utf-8').send([
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /api/',
+      'Disallow: /login',
+      'Disallow: /account_access',
+      'Disallow: /buyer_account',
+      'Disallow: /seller_account',
+      'Disallow: /seller_dashboard',
+      'Disallow: /seller_orders',
+      'Disallow: /seller_products',
+      'Disallow: /seller_product_creation',
+      'Disallow: /seller_product_import',
+      '',
+      `Sitemap: ${origin}/sitemap.xml`,
+      ''
+    ].join('\n'));
+  });
+
+  instance.get('/sitemap.xml', (req, res) => {
+    const origin = resolveSiteOrigin(req, env);
+    const urls = [
+      { path: '/', changefreq: 'daily', priority: '1.0' },
+      { path: '/listing_page', changefreq: 'hourly', priority: '0.9' },
+      { path: '/product_info_page', changefreq: 'daily', priority: '0.8' }
+    ];
+    const xmlEntries = urls.map(entry =>
+      `  <url>\n    <loc>${origin}${entry.path}</loc>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
+    ).join('\n');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${xmlEntries}\n</urlset>\n`;
+    res.set('Cache-Control', resolveCacheControl('/sitemap.xml'));
+    res.status(200).type('application/xml; charset=utf-8').send(xml);
+  });
+
+  const setCanonicalLink = (req, res, canonicalPath) => {
+    const origin = resolveSiteOrigin(req, env);
+    res.set('Link', `<${origin}${canonicalPath}>; rel="canonical"`);
+  };
+
   // Explicit clean routes for marketplace pages
   instance.get(['/', '/index.html', '/home', '/home/'], (req, res, next) => {
+    setCanonicalLink(req, res, '/');
     sendStaticFile(res, path.join(__dirname, 'home_page', 'code.html'), next);
   });
 
   instance.get(['/listing', '/listing/', '/listing_page', '/listing_page/', '/parts', '/parts/'], (req, res, next) => {
+    setCanonicalLink(req, res, '/listing_page');
     sendStaticFile(res, path.join(__dirname, 'listing_page', 'code.html'), next);
   });
 
   instance.get(['/product', '/product/', '/product_info_page', '/product_info_page/'], (req, res, next) => {
+    setCanonicalLink(req, res, '/product_info_page');
     sendStaticFile(res, path.join(__dirname, 'product_info_page', 'code.html'), next);
   });
 
   instance.get(['/login', '/login/'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'login', 'code.html'), next);
   });
 
   instance.get(['/account_access', '/account_access/'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'account_access', 'code.html'), next);
   });
 
   instance.get(['/buyer_account', '/buyer_account/'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'buyer_account', 'code.html'), next);
   });
 
   instance.get(['/seller_account', '/seller_account/'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'seller_account', 'code.html'), next);
   });
 
   instance.get(['/seller', '/seller/', '/seller_dashboard', '/seller_dashboard/', '/seller_orders', '/seller_orders/', '/seller_products', '/seller_products/'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'seller_dashboard', 'code.html'), next);
   });
 
   instance.get(['/seller_product_creation', '/seller_product_creation/', '/seller/create'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'seller_product_creation', 'code.html'), next);
   });
 
   instance.get(['/seller_product_import', '/seller_product_import/', '/seller/import'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'seller_product_import', 'code.html'), next);
   });
 
@@ -681,6 +787,11 @@ export function createApp({
   for (const dirName of PUBLIC_PAGE_DIRS) {
     // Serve canonical hardened code.html for both /<dir>/code.html and legacy /<dir>/index.html paths
     instance.get([`/${dirName}/code.html`, `/${dirName}/index.html`], (req, res, next) => {
+      if (PRIVATE_PAGE_DIRS.has(dirName)) {
+        res.set('X-Robots-Tag', 'noindex, nofollow');
+      } else if (CANONICAL_DIR_ROUTES[dirName]) {
+        setCanonicalLink(req, res, CANONICAL_DIR_ROUTES[dirName]);
+      }
       sendStaticFile(res, path.join(__dirname, dirName, 'code.html'), next);
     });
     instance.get(`/${dirName}/screen.png`, (req, res, next) => {
@@ -714,9 +825,11 @@ export function createApp({
     res.status(404).json({ error: 'المسار المطلوب غير موجود.' });
   });
 
-  // Catch-all GET route to home page
-  instance.get('*', (req, res, next) => {
-    sendStaticFile(res, path.join(__dirname, 'home_page', 'code.html'), next);
+  // Return proper HTTP 404 HTML page for unknown GET routes (avoids soft-404 indexing penalties)
+  instance.get('*', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    res.status(404).type('html; charset=utf-8').send(renderNotFoundHtml());
   });
 
   instance.use((req, res) => {

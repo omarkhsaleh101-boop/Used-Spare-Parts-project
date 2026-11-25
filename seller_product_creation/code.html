@@ -1,6 +1,7 @@
 <!DOCTYPE html><html dir="rtl" lang="ar" style=""><head>
 <meta charset="utf-8">
-<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
+<meta name="robots" content="noindex, nofollow">
 <script>document.documentElement.dataset.sellerAuthState = 'checking';</script>
 <style>
   html[data-seller-auth-state="checking"] body > *:not(#seller-auth-gate),
@@ -12,12 +13,10 @@
   }
 </style>
 <title>سوق الأصلي - لوحة التاجر وإضافة قطعة جديدة</title>
-<!-- Material Symbols Outlined -->
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
-<!-- Arabic Fonts: Cairo & Tajawal -->
+<!-- Fonts Preconnect (must precede all Google Fonts requests) -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
 <link rel="stylesheet" href="/app.css"/>
@@ -468,7 +467,7 @@
   import { parseYearField } from "/csv-import.js";
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js?v=4";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
-  import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js?v=20261125-cam2";
+  import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js?v=20261125-cam3";
 
   // Make -> models hierarchy (values match the lowercase stored data)
   const vehicleCatalog = {

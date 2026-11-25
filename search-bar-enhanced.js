@@ -855,30 +855,30 @@ export function attachEnhancedSearchBar({
     mobileOverlay.setAttribute('role', 'dialog');
     mobileOverlay.setAttribute('aria-modal', 'true');
     mobileOverlay.setAttribute('aria-label', en ? 'Search spare parts' : 'البحث عن قطع الغيار');
-    mobileOverlay.className = 'hidden fixed inset-0 z-[70] bg-surface flex flex-col';
+    mobileOverlay.className = 'hidden fixed inset-0 z-[70] h-[100dvh] bg-surface flex flex-col overscroll-contain safe-bottom';
     mobileOverlay.innerHTML = `
       <div class="sticky top-0 bg-surface-container-lowest border-b border-outline-variant p-3 shadow-sm">
         <form data-mobile-overlay-form class="flex items-center gap-2">
-          <button type="button" data-mobile-overlay-close aria-label="${en ? 'Back' : 'رجوع'}" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl text-on-surface hover:bg-surface-container transition-colors shrink-0 cursor-pointer">
+          <button type="button" data-mobile-overlay-close aria-label="${en ? 'Back' : 'رجوع'}" class="inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-on-surface hover:bg-surface-container transition-colors shrink-0 cursor-pointer">
             <span class="material-symbols-outlined text-xl rtl-mirror" aria-hidden="true">arrow_forward</span>
           </button>
-          <div class="flex-1 min-w-0 flex items-center gap-1 min-h-[44px] px-2.5 bg-surface-container-low rounded-xl border border-outline-variant focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
+          <div class="flex-1 min-w-0 flex items-center gap-1 min-h-[48px] px-2.5 bg-surface-container-low rounded-xl border border-outline-variant focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
             <span class="material-symbols-outlined text-outline text-[18px] shrink-0 pointer-events-none" aria-hidden="true">search</span>
-            <input data-mobile-overlay-input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${MAX_SEARCH_QUERY_LENGTH}" placeholder="${escapeHtml(input.placeholder || (en ? 'Search part name, OEM, or model...' : 'ابحث باسم القطعة، رقم OEM، أو الموديل...'))}" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-sm placeholder:text-outline focus:ring-0 focus:outline-none">
-            <button type="button" data-mobile-overlay-clear aria-label="${en ? 'Clear search' : 'مسح البحث'}" class="hidden inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-outline hover:text-primary shrink-0 cursor-pointer">
+            <input data-mobile-overlay-input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${MAX_SEARCH_QUERY_LENGTH}" placeholder="${escapeHtml(input.placeholder || (en ? 'Search part name, OEM, or model...' : 'ابحث باسم القطعة، رقم OEM، أو الموديل...'))}" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-base placeholder:text-outline focus:ring-0 focus:outline-none">
+            <button type="button" data-mobile-overlay-clear aria-label="${en ? 'Clear search' : 'مسح البحث'}" class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-outline hover:text-primary shrink-0 cursor-pointer">
               <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
             </button>
-            <button type="button" data-mobile-overlay-voice aria-label="${en ? 'Voice search' : 'البحث بالصوت'}" aria-pressed="false" class="hidden inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-outline hover:text-secondary shrink-0 cursor-pointer">
+            <button type="button" data-mobile-overlay-voice aria-label="${en ? 'Voice search' : 'البحث بالصوت'}" aria-pressed="false" class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-outline hover:text-secondary shrink-0 cursor-pointer">
               <span class="material-symbols-outlined text-lg" aria-hidden="true">mic</span>
             </button>
           </div>
-          <button type="submit" class="min-h-[44px] px-3.5 rounded-xl bg-primary text-white text-xs font-bold shrink-0 cursor-pointer">
+          <button type="submit" class="min-h-[48px] px-4 rounded-xl bg-primary text-white text-sm font-bold shrink-0 cursor-pointer">
             ${en ? 'Search' : 'بحث'}
           </button>
         </form>
         <p data-mobile-overlay-status role="status" aria-live="polite" class="hidden"></p>
       </div>
-      <div data-mobile-overlay-list class="flex-1 overflow-y-auto divide-y divide-outline-variant/50 pb-8"></div>
+      <div data-mobile-overlay-list class="flex-1 overflow-y-auto overscroll-contain divide-y divide-outline-variant/50 pb-8"></div>
     `;
     document.body.appendChild(mobileOverlay);
 

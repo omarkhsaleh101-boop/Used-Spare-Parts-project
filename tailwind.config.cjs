@@ -122,20 +122,20 @@ module.exports = {
         mono: ['ui-monospace', 'monospace']
       },
       fontSize: {
-        'headline-xl': ['56px', { lineHeight: '60px', letterSpacing: '-0.03em', fontWeight: '700' }],
-        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
-        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
-        'currency-display': ['22px', { lineHeight: '28px', fontWeight: '800' }],
-        'headline-sm': ['18px', { lineHeight: '24px', fontWeight: '600' }],
-        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
-        'headline-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '700' }],
-        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
-        'headline-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.02em', fontWeight: '700' }],
-        'headline-xl-mobile': ['36px', { lineHeight: '40px', letterSpacing: '-0.02em', fontWeight: '700' }],
-        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.05em', fontWeight: '700' }],
-        'headline-md': ['24px', { lineHeight: '28px', fontWeight: '600' }],
-        'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
-        'code-technical': ['13px', { lineHeight: '18px', letterSpacing: '0.05em', fontWeight: '500' }]
+        'headline-xl': ['3.5rem', { lineHeight: '3.75rem', letterSpacing: '-0.03em', fontWeight: '700' }],
+        'label-lg': ['0.875rem', { lineHeight: '1.25rem', fontWeight: '700' }],
+        'body-md': ['0.875rem', { lineHeight: '1.5rem', fontWeight: '400' }],
+        'currency-display': ['1.375rem', { lineHeight: '1.75rem', fontWeight: '800' }],
+        'headline-sm': ['1.125rem', { lineHeight: '1.5rem', fontWeight: '600' }],
+        'label-sm': ['0.6875rem', { lineHeight: '1rem', fontWeight: '500' }],
+        'headline-lg-mobile': ['1.75rem', { lineHeight: '2.125rem', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'body-lg': ['1rem', { lineHeight: '1.625rem', fontWeight: '400' }],
+        'headline-lg': ['2.5rem', { lineHeight: '2.75rem', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-xl-mobile': ['2.25rem', { lineHeight: '2.625rem', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'label-md': ['0.75rem', { lineHeight: '1.125rem', letterSpacing: '0.05em', fontWeight: '700' }],
+        'headline-md': ['1.5rem', { lineHeight: '1.875rem', fontWeight: '600' }],
+        'body-sm': ['0.8125rem', { lineHeight: '1.25rem', fontWeight: '400' }],
+        'code-technical': ['0.8125rem', { lineHeight: '1.125rem', letterSpacing: '0.05em', fontWeight: '500' }]
       }
     }
   },

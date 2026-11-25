@@ -134,3 +134,67 @@ test('all pages prevent Material Symbols ligature text flash (FOUT) using displa
   }
 });
 
+test('SEO metadata, JSON-LD, preconnect order, viewport-fit=cover, and noindex directives are properly configured', async () => {
+  const publicPages = ['home_page/code.html', 'index.html', 'listing_page/code.html', 'product_info_page/code.html'];
+  const privatePages = [
+    'login/code.html',
+    'account_access/code.html',
+    'buyer_account/code.html',
+    'seller_account/code.html',
+    'seller_dashboard/code.html',
+    'seller_product_creation/code.html',
+    'seller_product_import/code.html',
+  ];
+
+  for (const page of [...ALL_PAGES, 'index.html']) {
+    const html = await readText(page);
+    assert.match(html, /viewport-fit=cover/i, `${page} must include viewport-fit=cover`);
+    const preconnectIdx = html.indexOf('rel="preconnect"');
+    const firstGoogleFontCssIdx = html.indexOf('https://fonts.googleapis.com/css2?');
+    assert.ok(preconnectIdx !== -1 && firstGoogleFontCssIdx !== -1, `${page} must have preconnect and Google Fonts`);
+    assert.ok(preconnectIdx < firstGoogleFontCssIdx, `${page} must place preconnect before Google Fonts stylesheets`);
+  }
+
+  for (const page of publicPages) {
+    const html = await readText(page);
+    assert.match(html, /<meta\s+name="description"\s+content="[^"]{40,}"/i, `${page} must have a descriptive meta description`);
+    assert.match(html, /<link\s+rel="canonical"\s+href="\/[^"]*"/i, `${page} must declare a canonical link`);
+    assert.match(html, /property="og:title"/i, `${page} must include og:title`);
+    assert.match(html, /property="og:description"/i, `${page} must include og:description`);
+    assert.match(html, /property="og:image"/i, `${page} must include og:image`);
+    assert.match(html, /name="twitter:card"/i, `${page} must include twitter:card`);
+    assert.match(html, /type="application\/ld\+json"/i, `${page} must include Schema.org JSON-LD`);
+  }
+
+  for (const page of privatePages) {
+    const html = await readText(page);
+    assert.match(html, /<meta\s+name="robots"\s+content="noindex,\s*nofollow"/i, `${page} must declare noindex, nofollow`);
+  }
+});
+
+test('mobile UX audit improvements: collapsible filter drawer, LCP eager loading, rem typography, 16px mobile inputs, and thumb-zone nav', async () => {
+  const twConfig = await readText('tailwind.config.cjs');
+  assert.doesNotMatch(twConfig, /['"]headline-xl['"]:\s*\['\d+px'/, 'tailwind.config.cjs must use rem units instead of fixed px font sizes');
+  assert.match(twConfig, /['"]headline-xl['"]:\s*\['[\d.]+rem'/, 'tailwind.config.cjs must define headline-xl in rem');
+
+  const listing = await readText('listing_page/code.html');
+  assert.match(listing, /id="mobile-filter-open-btn"/, 'listing_page must provide collapsible mobile filter drawer trigger');
+  assert.match(listing, /id="listing-filters-aside"[^>]*class="[^"]*hidden\s+lg:block/, 'listing_page filter sidebar must collapse on mobile so products appear above the fold');
+  assert.match(listing, /id="listing-mobile-menu-btn"/, 'listing_page must include mobile navigation menu button');
+  assert.match(listing, /loading="eager"\s+fetchpriority="high"/, 'listing_page must load above-the-fold LCP cards eagerly with high priority');
+  assert.match(listing, /id="mobile-search-input"[^>]*text-base/, 'listing_page mobile search input must use text-base (16px) to prevent iOS auto-zoom');
+  assert.match(listing, /mobile-bottom-nav/, 'listing_page must include thumb-zone mobile bottom navigation');
+
+  const product = await readText('product_info_page/code.html');
+  assert.match(product, /id="detail-main-img"[^>]*loading="eager"\s+fetchpriority="high"/, 'product_info_page main image must load eagerly with high priority');
+  assert.match(product, /id="product-mobile-menu-btn"/, 'product_info_page must include mobile navigation menu button');
+  assert.match(product, /id="product-mobile-search-btn"/, 'product_info_page must include mobile search toggle');
+  assert.match(product, /mobile-bottom-nav/, 'product_info_page must include thumb-zone mobile bottom navigation');
+  assert.match(product, /id="product-jsonld"/, 'product_info_page must include dynamic Product JSON-LD script');
+
+  const home = await readText('home_page/code.html');
+  assert.match(home, /كبار المستوردين والتجار/, 'home_page must fix Arabic typo in merchants heading');
+  assert.match(home, /mobile-bottom-nav/, 'home_page must include thumb-zone mobile bottom navigation');
+  assert.match(home, /id="custom-request-car"[^>]*text-base/, 'home_page custom request inputs must use text-base on mobile');
+});
+

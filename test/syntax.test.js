@@ -26,8 +26,16 @@ test('JavaScript files and inline HTML scripts parse successfully', async () => 
       ? [{ source: contents, module: true }]
       : [...contents.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
         .filter(([, attributes, source]) => !/\bsrc\s*=/.test(attributes) && source.trim())
-        .map(([, attributes, source]) => ({ source, module: /\btype\s*=\s*["']module["']/i.test(attributes) }));
-    for (const { source, module } of scripts) {
+        .map(([, attributes, source]) => ({
+          source,
+          module: /\btype\s*=\s*["']module["']/i.test(attributes),
+          isJson: /\btype\s*=\s*["']application\/(ld\+)?json["']/i.test(attributes)
+        }));
+    for (const { source, module, isJson } of scripts) {
+      if (isJson) {
+        assert.doesNotThrow(() => JSON.parse(source), `${path.relative(root, file)}: invalid JSON-LD script`);
+        continue;
+      }
       const result = spawnSync(process.execPath, module ? ['--input-type=module', '--check'] : ['--check'], {
         input: source, encoding: 'utf8'
       });
