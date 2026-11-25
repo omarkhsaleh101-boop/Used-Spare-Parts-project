@@ -126,6 +126,16 @@ test('application routes serve the canonical pages and shared assets', async t =
     assert.equal(privRes.headers.get('x-robots-tag'), 'noindex, nofollow', privateRoute);
   }
 
+  for (const callbackRoute of ['/auth/callback', '/auth/callback/']) {
+    const cbRes = await fetch(base + callbackRoute);
+    assert.equal(cbRes.status, 200, `${callbackRoute} must return 200 instead of 404`);
+    assert.equal(cbRes.headers.get('cache-control'), 'no-store');
+    assert.equal(cbRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+    const cbBody = await cbRes.text();
+    assert.match(cbBody, /SUPABASE_OAUTH_CALLBACK/);
+    assert.match(cbBody, /window\.location\.origin/);
+  }
+
   const missingRes = await fetch(base + '/this-route-does-not-exist-404');
   assert.equal(missingRes.status, 404, 'unknown GET route must return HTTP 404 instead of soft-404 200');
   assert.equal(missingRes.headers.get('x-robots-tag'), 'noindex, nofollow');

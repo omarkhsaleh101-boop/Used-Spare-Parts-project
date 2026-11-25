@@ -198,3 +198,71 @@ test('mobile UX audit improvements: collapsible filter drawer, LCP eager loading
   assert.match(home, /id="custom-request-car"[^>]*text-base/, 'home_page custom request inputs must use text-base on mobile');
 });
 
+test('mobile headers show icon-only login/logout buttons so the language selector stays visible, and seller sidebar keeps logout pinned inside 100dvh', async () => {
+  const pagesWithAuthNav = [
+    'buyer_account/code.html',
+    'home_page/code.html',
+    'listing_page/code.html',
+    'product_info_page/code.html',
+    'index.html',
+  ];
+
+  for (const page of pagesWithAuthNav) {
+    const html = await readText(page);
+    const loginMatch = html.match(/<a[^>]*data-account-access-link[^>]*>[\s\S]*?<\/a>/i);
+    assert.ok(loginMatch, `${page} must include data-account-access-link`);
+    assert.match(loginMatch[0], />login</, `${page} login button must render the login icon`);
+    assert.match(loginMatch[0], /<span class="hidden sm:inline">تسجيل الدخول<\/span>/, `${page} login label must hide on mobile (< sm)`);
+    assert.doesNotMatch(loginMatch[0], /<span class="sm:hidden">دخول<\/span>/, `${page} login button must not render text on mobile`);
+
+    const logoutMatch = html.match(/<button[^>]*data-buyer-signout[^>]*>[\s\S]*?<\/button>/i);
+    assert.ok(logoutMatch, `${page} must include data-buyer-signout`);
+    assert.match(logoutMatch[0], />logout</, `${page} logout button must render the logout icon`);
+    assert.match(logoutMatch[0], /<span class="hidden sm:inline">تسجيل الخروج<\/span>/, `${page} logout label must hide on mobile (< sm)`);
+  }
+
+  const dashboard = await readText('seller_dashboard/code.html');
+  assert.match(
+    dashboard,
+    /<aside id="seller-sidebar"[^>]*h-\[100dvh\][^>]*lg:h-screen/i,
+    'seller_dashboard sidebar must use h-[100dvh] on mobile instead of h-screen so the bottom logout action stays inside the visible viewport'
+  );
+  assert.match(
+    dashboard,
+    /id="seller-sidebar"[\s\S]*?flex flex-1 min-h-0 flex-col[\s\S]*?overflow-y-auto/i,
+    'seller_dashboard sidebar upper content must be a flex-1 min-h-0 scrollable region'
+  );
+  assert.match(
+    dashboard,
+    /shrink-0[^>]*pb-\[max\(1\.25rem,env\(safe-area-inset-bottom\)\)\][\s\S]*?id="seller-sign-out"/i,
+    'seller_dashboard sidebar must pin #seller-sign-out inside a shrink-0 safe-area footer'
+  );
+  assert.match(dashboard, /id="mobile-nav-close"/, 'seller_dashboard mobile sidebar must include a close button');
+
+  for (const [page, menuId] of [
+    ['home_page/code.html', 'home-mobile-menu'],
+    ['listing_page/code.html', 'listing-mobile-menu'],
+    ['product_info_page/code.html', 'product-mobile-menu'],
+  ]) {
+    const html = await readText(page);
+    const headerMatch = html.match(/<header[\s\S]*?<\/header>/i);
+    assert.ok(headerMatch, `${page} must include a <header>`);
+    assert.doesNotMatch(
+      headerMatch[0],
+      /<div class="flex min-w-0 items-center/,
+      `${page} brand container must use shrink-0 instead of min-w-0 so trailing icons never overlap the brand title`
+    );
+    assert.match(
+      headerMatch[0],
+      /<div class="hidden sm:inline-flex items-center gap-1\.5">[\s\S]*?data-seller-dashboard-link[\s\S]*?<\/div>/i,
+      `${page} must collapse secondary account icons on < sm to prevent mobile header crowding`
+    );
+    const drawerMatch = headerMatch[0].match(new RegExp(`<nav id="${menuId}"[\\s\\S]*?<\\/nav>`, 'i'));
+    assert.ok(drawerMatch, `${page} must include #${menuId}`);
+    assert.match(drawerMatch[0], /data-seller-dashboard-link/, `${page} #${menuId} must include Seller Dashboard link`);
+    assert.match(drawerMatch[0], /data-seller-profile-link/, `${page} #${menuId} must include Store Profile link`);
+    assert.match(drawerMatch[0], /data-buyer-profile-link/, `${page} #${menuId} must include Buyer Profile link`);
+  }
+});
+
+

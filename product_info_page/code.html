@@ -152,9 +152,9 @@
 <body class="bg-background text-on-surface antialiased min-h-screen flex flex-col font-body-md selection:bg-secondary selection:text-on-secondary">
 <!-- ================= TOP NAV BAR (Shared Component) ================= -->
 <header class="w-full bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm sticky top-0 z-50">
-<div class="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 flex justify-between items-center gap-2 sm:gap-3 h-16">
+<div class="w-full max-w-7xl mx-auto px-2.5 sm:px-4 md:px-6 flex justify-between items-center gap-2 sm:gap-3 h-16">
 <!-- Brand & Primary Nav -->
-<div class="flex min-w-0 items-center gap-3 sm:gap-6">
+<div class="flex shrink-0 items-center gap-3 sm:gap-6">
 <a class="font-extrabold text-on-surface dark:text-inverse-on-surface flex shrink-0 items-center gap-1.5 sm:gap-2 min-h-[44px]" href="/">
 <span class="p-1.5 bg-secondary text-on-secondary rounded-lg flex items-center justify-center shrink-0">
 <span class="material-symbols-outlined text-xl sm:text-2xl" style="font-variation-settings: &quot;FILL&quot; 1;">car_repair</span>
@@ -169,7 +169,7 @@
 </nav>
 </div>
 <!-- Trailing Search & Action Cluster -->
-<div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+<div class="flex shrink-0 items-center gap-1 sm:gap-2.5">
 <!-- Search Bar (End of Bar beside Login & Language) -->
 <form action="/listing_page" method="GET" role="search" class="hidden lg:block relative w-64 xl:w-80">
 <div class="flex items-center w-full min-h-[40px] px-2.5 gap-1.5 bg-surface-container-low border border-outline-variant rounded-lg focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
@@ -177,22 +177,24 @@
 <input name="q" aria-label="ابحث برقم القطعة، الموديل أو اسم القطعة" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface placeholder:text-outline text-xs focus:ring-0 focus:outline-none" placeholder="ابحث برقم القطعة، الموديل أو اسم القطعة..." type="search">
 </div>
 </form>
-<button id="product-mobile-search-btn" type="button" aria-label="البحث عن قطع الغيار" aria-expanded="false" aria-controls="product-mobile-search-bar" class="lg:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors cursor-pointer">
+<button id="product-mobile-search-btn" type="button" aria-label="البحث عن قطع الغيار" aria-expanded="false" aria-controls="product-mobile-search-bar" class="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[40px] sm:min-h-[48px] sm:min-w-[48px] p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors cursor-pointer">
 <span class="material-symbols-outlined" aria-hidden="true">search</span>
 </button>
-<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
-          <span class="material-symbols-outlined">person</span>
+<div class="hidden sm:inline-flex items-center gap-1.5">
+<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
+          <span class="material-symbols-outlined" aria-hidden="true">person</span>
         </a>
-<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
-          <span class="material-symbols-outlined">person</span>
+<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
+          <span class="material-symbols-outlined" aria-hidden="true">person</span>
         </a>
-<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[48px] text-on-surface text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a>
-<a data-account-access-link class="inline-flex items-center min-h-[44px] sm:min-h-[40px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-1.5 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
+<a data-seller-dashboard-link aria-label="لوحة التاجر" title="لوحة التاجر" class="hidden items-center justify-center gap-1 min-h-[44px] sm:min-h-[40px] text-on-surface text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base" aria-hidden="true">dashboard</span><span>لوحة التاجر</span></a>
+</div>
+<a data-account-access-link aria-label="تسجيل الدخول" title="تسجيل الدخول" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[40px] sm:min-w-0 sm:min-h-[40px] text-on-surface font-label-md text-label-md px-2 sm:px-3 py-1.5 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
+          <span class="material-symbols-outlined text-lg sm:text-base rtl-mirror" aria-hidden="true">login</span>
           <span class="hidden sm:inline">تسجيل الدخول</span>
-          <span class="sm:hidden">دخول</span>
         </a>
-<button data-buyer-signout class="hidden items-center gap-1 min-h-[44px] sm:min-h-[40px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
-<button id="product-mobile-menu-btn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="product-mobile-menu" class="md:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg cursor-pointer">
+<button data-buyer-signout aria-label="تسجيل الخروج" title="تسجيل الخروج" class="hidden items-center justify-center gap-1.5 min-h-[44px] min-w-[40px] sm:min-w-0 sm:min-h-[40px] text-on-surface font-label-md text-label-md px-2 sm:px-3 py-1.5 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined text-lg sm:text-base rtl-mirror" aria-hidden="true">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
+<button id="product-mobile-menu-btn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="product-mobile-menu" class="md:hidden inline-flex items-center justify-center min-h-[44px] min-w-[40px] sm:min-h-[48px] sm:min-w-[48px] p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg cursor-pointer">
 <span class="material-symbols-outlined" aria-hidden="true">menu</span>
 </button>
 </div>
@@ -210,6 +212,9 @@
   <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/">الرئيسية</a>
   <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg bg-surface-container-low text-secondary font-bold font-label-lg text-label-lg" href="/listing_page">قطع الغيار</a>
   <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/#custom-request-section">طلب قطعة مخصصة</a>
+  <a data-seller-dashboard-link class="hidden w-full items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg font-bold transition-colors" href="/seller_dashboard"><span class="material-symbols-outlined text-lg text-secondary" aria-hidden="true">dashboard</span><span>لوحة التاجر</span></a>
+  <a data-seller-profile-link class="hidden flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/seller_account"><span class="material-symbols-outlined text-lg text-secondary" aria-hidden="true">person</span><span>بيانات المتجر</span></a>
+  <a data-buyer-profile-link class="hidden flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/buyer_account#profile"><span class="material-symbols-outlined text-lg text-secondary" aria-hidden="true">person</span><span>الملف الشخصي</span></a>
 </nav>
 </header>
 <!-- ================= BREADCRUMBS & VERIFICATION TICKER ================= -->

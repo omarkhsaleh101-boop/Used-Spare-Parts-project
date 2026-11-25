@@ -164,8 +164,149 @@ export async function signOut() {
   notifyAuthListeners(null);
 }
 
-export async function signInWithGoogle({ redirectTo } = {}) {
-  const target = redirectTo || (typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined);
+export async function completeOAuthCallback({ hash = '', search = '' } = {}) {
+  const hashParams = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+  const searchParams = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+
+  const oauthError =
+    searchParams.get('error_description') ||
+    hashParams.get('error_description') ||
+    searchParams.get('error') ||
+    hashParams.get('error');
+  if (oauthError) {
+    throw new Error(oauthError);
+  }
+
+  const accessToken = hashParams.get('access_token');
+  const refreshToken = hashParams.get('refresh_token');
+  if (accessToken && refreshToken) {
+    const { data, error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken
+    });
+    if (error) {
+      throw mapSupabaseError(error, 'تعذر إكمال جلسة تسجيل الدخول عبر Google.');
+    }
+    const normalized = data?.user ? normalizeAuthUser(data.user) : auth.currentUser;
+    if (normalized) notifyAuthListeners(normalized);
+    return normalized;
+  }
+
+  const authCode = searchParams.get('code');
+  if (authCode) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(authCode);
+    if (error) {
+      throw mapSupabaseError(error, 'تعذر إكمال تسجيل الدخول عبر Google.');
+    }
+    const normalized = data?.user ? normalizeAuthUser(data.user) : auth.currentUser;
+    if (normalized) notifyAuthListeners(normalized);
+    return normalized;
+  }
+
+  const { data } = await supabase.auth.getSession();
+  const normalized = data?.session?.user ? normalizeAuthUser(data.session.user) : null;
+  if (normalized) notifyAuthListeners(normalized);
+  return normalized;
+}
+
+export async function signInWithGoogle({ redirectTo, usePopup } = {}) {
+  const hasWindow = typeof window !== 'undefined';
+  const isEmbeddedIframe = hasWindow && (() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })();
+  const shouldUsePopup = typeof usePopup === 'boolean' ? usePopup : isEmbeddedIframe;
+
+  if (shouldUsePopup && hasWindow) {
+    const popupTarget = `${window.location.origin}/auth/callback`;
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: popupTarget,
+        skipBrowserRedirect: true
+      }
+    });
+    if (error) {
+      throw mapSupabaseError(error, 'تعذر تسجيل الدخول عبر Google.');
+    }
+    if (!data?.url) {
+      throw new Error('تعذر إنشاء رابط تسجيل الدخول عبر Google.');
+    }
+
+    const popup = window.open(
+      data.url,
+      'souq_google_oauth',
+      'width=520,height=680,resizable=yes,scrollbars=yes'
+    );
+    if (!popup) {
+      const popupErr = new Error('قام المتصفح بحظر نافذة تسجيل الدخول عبر Google. يرجى السماح بالنوافذ المنبثقة ثم المحاولة مرة أخرى.');
+      popupErr.code = 'auth/popup-blocked';
+      throw popupErr;
+    }
+
+    return await new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        window.removeEventListener('message', onMessage);
+        clearInterval(closedCheckTimer);
+      };
+      const finishResolve = (val) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(val);
+      };
+      const finishReject = (err) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(err);
+      };
+
+      const onMessage = async (event) => {
+        if (event.origin !== window.location.origin) return;
+        if (event.data?.type !== 'SUPABASE_OAUTH_CALLBACK') return;
+        try {
+          const user = await completeOAuthCallback({
+            hash: event.data.hash || '',
+            search: event.data.search || ''
+          });
+          finishResolve({ provider: 'google', user });
+        } catch (cbErr) {
+          finishReject(cbErr);
+        }
+      };
+
+      window.addEventListener('message', onMessage);
+
+      const closedCheckTimer = setInterval(async () => {
+        if (!popup.closed) return;
+        // Give postMessage a brief grace period before treating popup close as user cancellation
+        setTimeout(async () => {
+          if (settled) return;
+          try {
+            const { data: sessData } = await supabase.auth.getSession();
+            if (sessData?.session?.user) {
+              const normalized = normalizeAuthUser(sessData.session.user);
+              notifyAuthListeners(normalized);
+              finishResolve({ provider: 'google', user: normalized });
+              return;
+            }
+          } catch {
+            // ignore session probe error on cancellation
+          }
+          const cancelErr = new Error('تم إغلاق نافذة تسجيل الدخول عبر Google قبل إكمال العملية.');
+          cancelErr.code = 'auth/popup-closed-by-user';
+          finishReject(cancelErr);
+        }, 400);
+      }, 500);
+    });
+  }
+
+  const target = redirectTo || (hasWindow ? `${window.location.origin}/login` : undefined);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: target ? { redirectTo: target } : undefined

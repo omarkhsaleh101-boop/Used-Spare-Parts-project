@@ -398,7 +398,7 @@
     signInSellerAccount,
     getSellerProfile,
     isSellerProfileComplete
-  } from "/supabase-client.js?v=20261124-batchfix";
+  } from "/supabase-client.js?v=20261125-oauth";
   import { sanitizeSafeReturnTo } from "/html-utils.js";
 
   const authMessage = document.getElementById("seller-auth-message");
@@ -497,10 +497,17 @@
         const callbackUrl = new URL("/login", window.location.origin);
         if (mode === "register") callbackUrl.searchParams.set("mode", "register");
         if (returnTo) callbackUrl.searchParams.set("returnTo", returnTo);
-        await signInWithGoogle({ redirectTo: callbackUrl.toString() });
+        const result = await signInWithGoogle({ redirectTo: callbackUrl.toString() });
+        if (result?.user && isAuthenticatedSellerUser(result.user)) {
+          await handleGoogleAuthSuccess(result.user);
+        }
       } catch (err) {
-        console.error("Google sign-in failed:", err);
-        showAuthMessage("تعذر الدخول أو التسجيل عبر Google: " + formatAuthError(err));
+        if (err?.code === "auth/popup-closed-by-user") {
+          showAuthMessage(err.message);
+        } else {
+          console.error("Google sign-in failed:", err);
+          showAuthMessage("تعذر الدخول أو التسجيل عبر Google: " + formatAuthError(err));
+        }
         googleBtn.disabled = false;
         googleBtn.innerHTML = originalGoogleButton;
       }

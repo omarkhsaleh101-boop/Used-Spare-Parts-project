@@ -158,4 +158,14 @@ test('seller and buyer login/signup pages wire working show/hide password toggle
   }
 });
 
+test('signInWithGoogle supports iframe popup OAuth via /auth/callback with strict same-origin postMessage verification', async () => {
+  const supabaseClientSource = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  assert.match(supabaseClientSource, /export async function completeOAuthCallback/);
+  assert.match(supabaseClientSource, /skipBrowserRedirect:\s*true/);
+  assert.match(supabaseClientSource, /\/auth\/callback/);
+  assert.match(supabaseClientSource, /event\.origin !== window\.location\.origin/);
+  assert.match(supabaseClientSource, /SUPABASE_OAUTH_CALLBACK/);
+});
+
+
 

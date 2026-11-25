@@ -116,6 +116,45 @@ function renderNotFoundHtml() {
 </html>`;
 }
 
+function renderOAuthCallbackHtml() {
+  return `<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>جارٍ إكمال تسجيل الدخول | سوق الأصلي</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex items-center justify-center p-6">
+  <main class="max-w-sm w-full bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 text-center shadow-sm space-y-3">
+    <span class="inline-block h-8 w-8 animate-spin rounded-full border-2 border-outline-variant border-t-primary" aria-hidden="true"></span>
+    <h1 class="text-base font-extrabold text-on-surface">جارٍ إكمال تسجيل الدخول...</h1>
+    <p class="text-xs text-on-surface-variant">ستُغلق هذه النافذة تلقائيًا خلال لحظات.</p>
+  </main>
+  <script>
+    (function () {
+      var hash = window.location.hash || '';
+      var search = window.location.search || '';
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage(
+            { type: 'SUPABASE_OAUTH_CALLBACK', hash: hash, search: search },
+            window.location.origin
+          );
+          window.close();
+          return;
+        }
+      } catch (err) {
+        // Fall through to same-origin /login navigation if opener cannot be reached
+      }
+      window.location.replace('/login' + search + hash);
+    })();
+  </script>
+</body>
+</html>`;
+}
+
 export function buildSecurityHeaders(env = process.env, reqPath = '/') {
   const configuredCsp = typeof env.CSP_HEADER_VALUE === 'string' ? env.CSP_HEADER_VALUE.trim() : '';
   const hasFrameAncestors = /^frame-ancestors\s+/i.test(configuredCsp);
@@ -523,7 +562,7 @@ export function createApp({
   // Tiered rate limiting: general ceiling plus stricter limits for auth, search, and listing creation
   instance.use(generalLimiter);
   instance.use(
-    ['/login', '/login/*', '/account_access', '/account_access/*', '/buyer_account', '/buyer_account/*', '/seller_account', '/seller_account/*', '/api/auth', '/api/auth/*'],
+    ['/login', '/login/*', '/auth/callback', '/auth/callback/*', '/account_access', '/account_access/*', '/buyer_account', '/buyer_account/*', '/seller_account', '/seller_account/*', '/api/auth', '/api/auth/*'],
     authLimiter
   );
   instance.use(
@@ -671,6 +710,7 @@ export function createApp({
       'User-agent: *',
       'Allow: /',
       'Disallow: /api/',
+      'Disallow: /auth/',
       'Disallow: /login',
       'Disallow: /account_access',
       'Disallow: /buyer_account',
@@ -725,6 +765,12 @@ export function createApp({
   instance.get(['/login', '/login/'], (req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'login', 'code.html'), next);
+  });
+
+  instance.get(['/auth/callback', '/auth/callback/'], (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    res.status(200).type('html; charset=utf-8').send(renderOAuthCallbackHtml());
   });
 
   instance.get(['/account_access', '/account_access/'], (req, res, next) => {
