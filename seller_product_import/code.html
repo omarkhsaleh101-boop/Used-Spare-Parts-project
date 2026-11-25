@@ -437,12 +437,13 @@
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
   import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261124-batchfix';
   import { guardSellerPage } from '/seller-auth-guard.js';
-  import { renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
+  import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
 
   const STAGING_PAGE_SIZE = 25;
   let parsedRows = [];
   let currentFilter = 'all';
   let stagingPage = 1;
+  let stagingPageSize = STAGING_PAGE_SIZE;
   let pendingFocus = null;
   let sellerStockListings = [];
   let sellerStockLoaded = false;
@@ -1081,7 +1082,9 @@
     const pageInfo = renderPaginationControls(stagingPaginationEl, {
       total: filtered.length,
       page: stagingPage,
-      pageSize: STAGING_PAGE_SIZE,
+      pageSize: stagingPageSize,
+      pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
+      pageSizeSelectId: 'staging-page-size',
       lang: document.documentElement.lang || 'ar',
       itemLabelAr: 'صف',
       itemLabelEn: 'rows',
@@ -1090,6 +1093,12 @@
       nextId: 'staging-next',
       onPageChange: nextPage => {
         stagingPage = nextPage;
+        renderTable();
+        scrollSectionIntoView(tableBody.closest('section'));
+      },
+      onPageSizeChange: nextSize => {
+        stagingPageSize = nextSize;
+        stagingPage = 1;
         renderTable();
         scrollSectionIntoView(tableBody.closest('section'));
       }

@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
+  DEFAULT_PAGE_SIZE_OPTIONS,
   getOrderPage,
   getPageRange,
   parsePageParam,
+  parsePageSizeParam,
   buildPaginationSummary,
   renderPaginationControls
 } from '../order-pagination.js';
@@ -29,30 +31,40 @@ test('getPageRange returns full range for small page counts and compact ellipsis
   assert.deepEqual(getPageRange(12, 12), [1, 'ellipsis', 11, 12]);
 });
 
-test('parsePageParam safely parses valid positive page integers and falls back to 1', () => {
+test('parsePageParam and parsePageSizeParam safely parse query params and enforce allowed sizes', () => {
+  assert.deepEqual([...DEFAULT_PAGE_SIZE_OPTIONS], [10, 25, 50, 100]);
   assert.equal(parsePageParam(''), 1);
   assert.equal(parsePageParam('?page=3'), 3);
   assert.equal(parsePageParam('?make=toyota&page=5&q=rack'), 5);
   assert.equal(parsePageParam('?page=-2'), 1);
   assert.equal(parsePageParam('?page=abc'), 1);
+
+  assert.equal(parsePageSizeParam(''), 10);
+  assert.equal(parsePageSizeParam('?perPage=25'), 25);
+  assert.equal(parsePageSizeParam('?page=2&perPage=100'), 100);
+  assert.equal(parsePageSizeParam('?perPage=50'), 50);
+  assert.equal(parsePageSizeParam('?perPage=999'), 10);
+  assert.equal(parsePageSizeParam('?perPage=abc', DEFAULT_PAGE_SIZE_OPTIONS, 25), 25);
 });
 
 test('buildPaginationSummary formats Arabic and English summaries cleanly', () => {
   assert.equal(
-    buildPaginationSummary({ page: 2, pageCount: 4, start: 12, end: 24, total: 45, lang: 'ar', itemLabelAr: 'قطعة' }),
-    'الصفحة 2 من 4 · عرض 13–24 من 45 قطعة'
+    buildPaginationSummary({ page: 2, pageCount: 4, start: 10, end: 20, total: 35, lang: 'ar', itemLabelAr: 'قطعة' }),
+    'الصفحة 2 من 4 · عرض 11–20 من 35 قطعة'
   );
   assert.equal(
-    buildPaginationSummary({ page: 2, pageCount: 4, start: 12, end: 24, total: 45, lang: 'en', itemLabelEn: 'parts' }),
-    'Page 2 of 4 · Showing 13–24 of 45 parts'
+    buildPaginationSummary({ page: 2, pageCount: 4, start: 10, end: 20, total: 35, lang: 'en', itemLabelEn: 'parts' }),
+    'Page 2 of 4 · Showing 11–20 of 35 parts'
   );
   assert.equal(buildPaginationSummary({ page: 1, pageCount: 1, start: 0, end: 0, total: 0 }), '');
 });
 
-test('renderPaginationControls hides single-page bars, renders numbered controls, and delegates clicks once', () => {
+test('renderPaginationControls renders 10/25/50/100 size selector, numbered controls, and delegates events once', () => {
   const hiddenStates = [];
   let clickListener = null;
-  let listenerAttachCount = 0;
+  let changeListener = null;
+  let clickAttachCount = 0;
+  let changeAttachCount = 0;
   const container = {
     innerHTML: '',
     classList: {
@@ -62,48 +74,79 @@ test('renderPaginationControls hides single-page bars, renders numbered controls
     },
     addEventListener(event, fn) {
       if (event === 'click') {
-        listenerAttachCount += 1;
+        clickAttachCount += 1;
         clickListener = fn;
+      }
+      if (event === 'change') {
+        changeAttachCount += 1;
+        changeListener = fn;
       }
     }
   };
 
-  // Single page stays hidden
-  const single = renderPaginationControls(container, { total: 8, page: 1, pageSize: 12, lang: 'ar' });
+  // Single page without size control stays hidden
+  const single = renderPaginationControls(container, { total: 8, page: 1, pageSize: 10, lang: 'ar' });
   assert.deepEqual(single, { page: 1, pageCount: 1, start: 0, end: 8 });
   assert.equal(hiddenStates.at(-1), true);
   assert.equal(container.innerHTML, '');
 
-  // Multi-page renders controls and invokes onPageChange cleanly
+  // Single page WITH size control stays visible so user can still switch 10/25/50/100, while omitting Prev/Next nav
+  const selectedSizes = [];
+  const singleWithSize = renderPaginationControls(container, {
+    total: 8,
+    page: 1,
+    pageSize: 25,
+    pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
+    pageSizeSelectId: 'test-size-select',
+    lang: 'ar',
+    onPageSizeChange: nextSize => selectedSizes.push(nextSize)
+  });
+  assert.deepEqual(singleWithSize, { page: 1, pageCount: 1, start: 0, end: 8 });
+  assert.equal(hiddenStates.at(-1), false);
+  assert.ok(container.innerHTML.includes('id="test-size-select"'));
+  assert.ok(container.innerHTML.includes('<option value="10">10</option>'));
+  assert.ok(container.innerHTML.includes('<option value="25" selected>25</option>'));
+  assert.ok(container.innerHTML.includes('<option value="50">50</option>'));
+  assert.ok(container.innerHTML.includes('<option value="100">100</option>'));
+  assert.ok(!container.innerHTML.includes('<nav'));
+
+  // Multi-page renders both size selector and numbered navigation controls
   const visitedPages = [];
   const multi = renderPaginationControls(container, {
     total: 35,
     page: 2,
-    pageSize: 12,
+    pageSize: 10,
+    pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
+    pageSizeSelectId: 'listings-page-size',
     lang: 'ar',
     itemLabelAr: 'قطعة',
     summaryId: 'listings-page-summary',
     prevId: 'listings-previous',
     nextId: 'listings-next',
-    onPageChange: nextPage => visitedPages.push(nextPage)
+    onPageChange: nextPage => visitedPages.push(nextPage),
+    onPageSizeChange: nextSize => selectedSizes.push(nextSize)
   });
 
-  assert.deepEqual(multi, { page: 2, pageCount: 3, start: 12, end: 24 });
+  assert.deepEqual(multi, { page: 2, pageCount: 4, start: 10, end: 20 });
   assert.equal(hiddenStates.at(-1), false);
   assert.ok(container.innerHTML.includes('id="listings-page-summary"'));
   assert.ok(container.innerHTML.includes('id="listings-previous"'));
   assert.ok(container.innerHTML.includes('id="listings-next"'));
+  assert.ok(container.innerHTML.includes('id="listings-page-size"'));
   assert.ok(container.innerHTML.includes('aria-current="page"'));
   assert.ok(container.innerHTML.includes('data-pagination-page="3"'));
 
-  // Re-rendering updates callback without attaching duplicate listeners
+  // Re-rendering updates callbacks without attaching duplicate listeners
   renderPaginationControls(container, {
     total: 35,
     page: 2,
-    pageSize: 12,
-    onPageChange: nextPage => visitedPages.push(nextPage * 10)
+    pageSize: 10,
+    pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
+    onPageChange: nextPage => visitedPages.push(nextPage * 10),
+    onPageSizeChange: nextSize => selectedSizes.push(nextSize)
   });
-  assert.equal(listenerAttachCount, 1);
+  assert.equal(clickAttachCount, 1);
+  assert.equal(changeAttachCount, 1);
 
   clickListener({
     target: {
@@ -114,9 +157,19 @@ test('renderPaginationControls hides single-page bars, renders numbered controls
     }
   });
   assert.deepEqual(visitedPages, [30]);
+
+  changeListener({
+    target: {
+      closest: () => ({
+        disabled: false,
+        value: '50'
+      })
+    }
+  });
+  assert.deepEqual(selectedSizes, [50]);
 });
 
-test('all listing pages across the app wire pagination controls cleanly', async () => {
+test('all listing pages across the app wire pagination and 10/25/50/100 page-size controls cleanly', async () => {
   const [listingHtml, dashboardHtml, buyerHtml, importHtml] = await Promise.all([
     readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
@@ -127,23 +180,36 @@ test('all listing pages across the app wire pagination controls cleanly', async 
   // 1. Marketplace listings page
   assert.match(listingHtml, /id="listings-pagination"/);
   assert.match(listingHtml, /id="listings-results-bar"/);
-  assert.match(listingHtml, /LISTINGS_PAGE_SIZE\s*=\s*12/);
+  assert.match(listingHtml, /LISTINGS_PAGE_SIZE\s*=\s*10/);
   assert.match(listingHtml, /renderPaginationControls/);
   assert.match(listingHtml, /parsePageParam/);
+  assert.match(listingHtml, /parsePageSizeParam/);
+  assert.match(listingHtml, /DEFAULT_PAGE_SIZE_OPTIONS/);
+  assert.match(listingHtml, /pageSizeSelectId:\s*["']listings-page-size["']/);
+  assert.match(listingHtml, /onPageSizeChange:/);
 
   // 2. Seller dashboard (orders + inventory)
   assert.match(dashboardHtml, /id="orders-pagination"/);
   assert.match(dashboardHtml, /id="inventory-pagination"/);
   assert.match(dashboardHtml, /INVENTORY_PAGE_SIZE\s*=\s*25/);
   assert.match(dashboardHtml, /renderPaginationControls/);
+  assert.match(dashboardHtml, /DEFAULT_PAGE_SIZE_OPTIONS/);
+  assert.match(dashboardHtml, /pageSizeSelectId:\s*['"]orders-page-size['"]/);
+  assert.match(dashboardHtml, /pageSizeSelectId:\s*['"]inventory-page-size['"]/);
 
   // 3. Buyer account orders list
   assert.match(buyerHtml, /id="buyer-orders-pagination"/);
   assert.match(buyerHtml, /BUYER_ORDERS_PAGE_SIZE\s*=\s*10/);
   assert.match(buyerHtml, /renderPaginationControls/);
+  assert.match(buyerHtml, /DEFAULT_PAGE_SIZE_OPTIONS/);
+  assert.match(buyerHtml, /pageSizeSelectId:\s*["']buyer-orders-page-size["']/);
+  assert.match(buyerHtml, /onPageSizeChange:/);
 
   // 4. Seller bulk import staging preview table
   assert.match(importHtml, /id="staging-pagination"/);
   assert.match(importHtml, /STAGING_PAGE_SIZE\s*=\s*25/);
   assert.match(importHtml, /renderPaginationControls/);
+  assert.match(importHtml, /DEFAULT_PAGE_SIZE_OPTIONS/);
+  assert.match(importHtml, /pageSizeSelectId:\s*['"]staging-page-size['"]/);
+  assert.match(importHtml, /onPageSizeChange:/);
 });

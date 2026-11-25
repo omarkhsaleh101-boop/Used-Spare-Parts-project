@@ -234,7 +234,7 @@ test('seller-locale.js, supabase-client.js, and SQL migration 002 include stabil
   assert.match(supabaseClientJs, /canvas\.width = 0;\s*canvas\.height = 0;/);
   assert.match(supabaseClientJs, /Promise\.all\(/);
 
-  const migration002 = await readFile(new URL('../supabase/migrations/002_performance_and_security_hardening.sql', import.meta.url), 'utf8');
+  const migration002 = await readFile(new URL('../supabase/migrations/004_performance_and_security_hardening.sql', import.meta.url), 'utf8');
   assert.match(migration002, /REVOKE UPDATE ON TABLE public\.orders FROM authenticated;/);
   assert.match(migration002, /\(SELECT auth\.uid\(\)\)/);
   assert.match(migration002, /\(SELECT public\.is_admin\(\)\)/);
@@ -287,8 +287,8 @@ test('all 11 HTML pages use static /app.css without Tailwind Play CDN and server
   const enDict = await enRes.json();
   assert.ok(Object.keys(enDict).length > 800, 'locales/en.json should contain deduplicated English translations');
 
-  // Verify security blocklist still denies internal backend & other JSON files
-  for (const blocked of ['/rate-limit-store.js', '/package.json', '/vercel.json']) {
+  // Verify security blocklist still denies internal backend & sensitive config files
+  for (const blocked of ['/rate-limit-store.js', '/package.json', '/.env.example']) {
     const res = await fetch(`${base}${blocked}`);
     assert.equal(res.status, 404, `expected 404 for ${blocked}`);
   }
@@ -418,7 +418,7 @@ test('Security audit remediations enforce HSTS, Permissions-Policy, same-origin 
     contentType: 'image/jpeg'
   }), /https:\/\//i);
 
-  const migration003 = await readFile(new URL('../supabase/migrations/003_security_audit_hardening.sql', import.meta.url), 'utf8');
+  const migration003 = await readFile(new URL('../supabase/migrations/005_security_audit_hardening.sql', import.meta.url), 'utf8');
   assert.match(migration003, /is_anonymous/);
   assert.match(migration003, /FROM public\.buyer_profiles bp/);
   assert.match(migration003, /enforce_order_snapshot_integrity/);

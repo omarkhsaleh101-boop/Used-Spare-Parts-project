@@ -194,7 +194,7 @@
     import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/supabase-client.js?v=20261124-batchfix";
     import { formatOrderDate } from "/order-date.js";
     import { getOrderNumber } from "/order-number.js";
-    import { getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js";
+    import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js?v=20261125-pagination";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
 
     const BUYER_ORDERS_PAGE_SIZE = 10;
@@ -216,6 +216,7 @@
     let renderingUserId = null;
     let currentOrders = null;
     let buyerOrdersPage = 1;
+    let buyerOrdersPageSize = BUYER_ORDERS_PAGE_SIZE;
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -364,13 +365,18 @@
         return;
       }
 
-      const pageSize = typeof BUYER_ORDERS_PAGE_SIZE === "number" ? BUYER_ORDERS_PAGE_SIZE : 10;
+      const pageSize = typeof buyerOrdersPageSize === "number"
+        ? buyerOrdersPageSize
+        : (typeof BUYER_ORDERS_PAGE_SIZE === "number" ? BUYER_ORDERS_PAGE_SIZE : 10);
       const requestedPage = typeof buyerOrdersPage === "number" ? buyerOrdersPage : 1;
+      const pageSizeOptions = typeof DEFAULT_PAGE_SIZE_OPTIONS !== "undefined" ? DEFAULT_PAGE_SIZE_OPTIONS : [10, 25, 50, 100];
       const pageInfo = typeof renderPaginationControls === "function"
         ? renderPaginationControls(paginationEl, {
             total: orders.length,
             page: requestedPage,
             pageSize,
+            pageSizeOptions,
+            pageSizeSelectId: "buyer-orders-page-size",
             lang: document.documentElement.lang || "ar",
             itemLabelAr: "طلب",
             itemLabelEn: "orders",
@@ -379,6 +385,14 @@
             nextId: "buyer-orders-next",
             onPageChange: nextPage => {
               buyerOrdersPage = nextPage;
+              if (currentOrders) renderOrders(currentOrders);
+              if (typeof scrollSectionIntoView === "function") {
+                scrollSectionIntoView(ordersPanel);
+              }
+            },
+            onPageSizeChange: nextSize => {
+              buyerOrdersPageSize = nextSize;
+              buyerOrdersPage = 1;
               if (currentOrders) renderOrders(currentOrders);
               if (typeof scrollSectionIntoView === "function") {
                 scrollSectionIntoView(ordersPanel);

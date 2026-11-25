@@ -312,12 +312,20 @@
   import { fetchApprovedListings, getAvailableListingQuantity } from "/supabase-client.js";
   import { escapeHtml, sanitizeImageUrl } from "/html-utils.js";
   import { filterParts } from "/parts-search.js";
-  import { getOrderPage, parsePageParam, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js";
+  import {
+    DEFAULT_PAGE_SIZE_OPTIONS,
+    getOrderPage,
+    parsePageParam,
+    parsePageSizeParam,
+    renderPaginationControls,
+    scrollSectionIntoView
+  } from "/order-pagination.js?v=20261125-pagination";
 
-  const LISTINGS_PAGE_SIZE = 12;
+  const LISTINGS_PAGE_SIZE = 10;
   let loadedListings = [];
   let hasLoadedListings = false;
   let currentPage = parsePageParam(window.location.search);
+  let currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
 
   function getUrlParams() {
     const params = new URLSearchParams(window.location.search);
@@ -338,6 +346,11 @@
     } else {
       currentUrl.searchParams.delete("page");
     }
+    if (currentPageSize !== LISTINGS_PAGE_SIZE) {
+      currentUrl.searchParams.set("perPage", String(currentPageSize));
+    } else {
+      currentUrl.searchParams.delete("perPage");
+    }
     if (currentUrl.href === window.location.href) return;
     if (replace) {
       window.history.replaceState({}, "", currentUrl);
@@ -349,6 +362,7 @@
   async function loadData() {
     const filters = getUrlParams();
     currentPage = parsePageParam(window.location.search);
+    currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
     syncSearchInputs(filters.queryText || "");
 
     try {
@@ -408,7 +422,9 @@
     const pageInfo = renderPaginationControls(paginationEl, {
       total: listings.length,
       page: currentPage,
-      pageSize: LISTINGS_PAGE_SIZE,
+      pageSize: currentPageSize,
+      pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
+      pageSizeSelectId: "listings-page-size",
       lang,
       itemLabelAr: "قطعة",
       itemLabelEn: "parts",
@@ -418,6 +434,13 @@
       onPageChange: nextPage => {
         currentPage = nextPage;
         syncUrlPageParam(nextPage, false);
+        filterLoadedListings({ resetPage: false });
+        scrollSectionIntoView(document.getElementById("listings-section"));
+      },
+      onPageSizeChange: nextSize => {
+        currentPageSize = nextSize;
+        currentPage = 1;
+        syncUrlPageParam(1, false);
         filterLoadedListings({ resetPage: false });
         scrollSectionIntoView(document.getElementById("listings-section"));
       }
@@ -614,6 +637,7 @@
     }
     const filters = getUrlParams();
     currentPage = parsePageParam(window.location.search);
+    currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
     syncSearchInputs(filters.queryText || "");
     filterLoadedListings({ resetPage: false });
   });

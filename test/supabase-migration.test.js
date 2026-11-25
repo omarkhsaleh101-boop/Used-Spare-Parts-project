@@ -32,7 +32,8 @@ test('all legacy Firebase files are removed and no application source imports Fi
     '../firebase-blueprint.json',
     '../firestore.rules',
     '../storage.rules',
-    '../firebase-client.js'
+    '../firebase-client.js',
+    '../vercel.json'
   ];
   for (const rel of removedFiles) {
     assert.equal(existsSync(new URL(rel, import.meta.url)), false, `${rel} should be removed`);
@@ -51,7 +52,6 @@ test('all legacy Firebase files are removed and no application source imports Fi
     '../custom-requests.js',
     '../seller-locale.js',
     '../sw.js',
-    '../vercel.json',
     '../.env.example',
     '../home_page/code.html',
     '../listing_page/code.html',

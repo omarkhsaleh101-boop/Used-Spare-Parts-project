@@ -539,10 +539,11 @@
   import { formatOrderDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
   import { exportListingsToCsv } from '/csv-import.js';
-  import { getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
+  import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js?v=20261124-bulk';
 
+  const ORDERS_PAGE_SIZE = 10;
   const INVENTORY_PAGE_SIZE = 25;
   let allListings = [];
   let selectedListingIds = new Set();
@@ -550,7 +551,9 @@
   let sellerOrders = [];
   let sellerOrdersLoaded = false;
   let ordersPage = 1;
+  let ordersPageSize = ORDERS_PAGE_SIZE;
   let inventoryPage = 1;
+  let inventoryPageSize = INVENTORY_PAGE_SIZE;
   let unsubscribeSellerOrders = null;
   let currentStatusFilter = 'all';
   let sellerTrackInventory = false;
@@ -800,10 +803,14 @@
     const pagination = document.getElementById('orders-pagination');
     let page;
     if (typeof renderPaginationControls === 'function') {
+      const currentOrdersPageSize = typeof ordersPageSize === 'number' ? ordersPageSize : 10;
+      const pageSizeOptions = typeof DEFAULT_PAGE_SIZE_OPTIONS !== 'undefined' ? DEFAULT_PAGE_SIZE_OPTIONS : [10, 25, 50, 100];
       page = renderPaginationControls(pagination, {
         total: sellerOrders.length,
         page: ordersPage,
-        pageSize: 10,
+        pageSize: currentOrdersPageSize,
+        pageSizeOptions,
+        pageSizeSelectId: 'orders-page-size',
         lang: document.documentElement.lang || 'ar',
         itemLabelAr: 'طلب',
         itemLabelEn: 'orders',
@@ -812,6 +819,14 @@
         nextId: 'orders-next',
         onPageChange: nextPage => {
           ordersPage = nextPage;
+          renderOrders();
+          if (typeof scrollSectionIntoView === 'function') {
+            scrollSectionIntoView(document.getElementById('seller-orders'));
+          }
+        },
+        onPageSizeChange: nextSize => {
+          ordersPageSize = nextSize;
+          ordersPage = 1;
           renderOrders();
           if (typeof scrollSectionIntoView === 'function') {
             scrollSectionIntoView(document.getElementById('seller-orders'));
@@ -1050,7 +1065,9 @@
     const page = renderPaginationControls(paginationEl, {
       total: filtered.length,
       page: inventoryPage,
-      pageSize: INVENTORY_PAGE_SIZE,
+      pageSize: inventoryPageSize,
+      pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
+      pageSizeSelectId: 'inventory-page-size',
       lang: document.documentElement.lang || 'ar',
       itemLabelAr: 'قطعة',
       itemLabelEn: 'parts',
@@ -1059,6 +1076,12 @@
       nextId: 'inventory-next',
       onPageChange: nextPage => {
         inventoryPage = nextPage;
+        renderTable();
+        scrollSectionIntoView(document.getElementById('seller-inventory'));
+      },
+      onPageSizeChange: nextSize => {
+        inventoryPageSize = nextSize;
+        inventoryPage = 1;
         renderTable();
         scrollSectionIntoView(document.getElementById('seller-inventory'));
       }

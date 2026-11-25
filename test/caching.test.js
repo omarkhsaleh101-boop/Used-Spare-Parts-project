@@ -136,14 +136,11 @@ test('parts-search memoizes static subcategory terms without altering results', 
   assert.deepEqual(filterParts(sample, { category: 'تكييف' }).map(x => x.id), ['1']);
 });
 
-test('sw.js and vercel.json keep sw.js uncached and cache static catalog assets', async () => {
+test('sw.js and server.js keep sw.js uncached and cache static catalog assets', async () => {
   const swJs = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  const vercelJson = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 
   assert.match(swJs, /\/product-categories\.js/);
   assert.match(swJs, /STATIC_CACHE_PATHS/);
-
-  const swRule = vercelJson.headers.find(rule => rule.source === '/sw.js');
-  assert.ok(swRule, 'vercel.json defines /sw.js header rule');
-  assert.equal(swRule.headers[0].value, 'no-cache');
+  assert.equal(resolveCacheControl('/sw.js'), 'no-cache');
+  assert.equal(resolveCacheControl('/order-pagination.js'), 'public, max-age=300, stale-while-revalidate=3600');
 });
