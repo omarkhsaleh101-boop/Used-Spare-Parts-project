@@ -368,6 +368,7 @@ const PUBLIC_ROOT_FILES = [
   'html-utils.js',
   'parts-search.js',
   'parts-search-ui.js',
+  'search-bar-enhanced.js',
   'product-categories.js',
   'product-detail-helpers.js',
   'custom-requests.js',

@@ -906,5 +906,17 @@
   "شحن سريع مع إمكانية الدفع بعد الفحص": "Fast shipping with payment after inspection",
   "فيشة بفيشة": "Plug & Play",
   "إظهار أو إخفاء كلمة المرور": "Show or hide password",
-  "تم استلام طلبك بنجاح! سيقوم مندوبنا بالتواصل معك عبر واتساب خلال دقائق.": "Your request has been received! Our agent will contact you on WhatsApp within minutes."
+  "تم استلام طلبك بنجاح! سيقوم مندوبنا بالتواصل معك عبر واتساب خلال دقائق.": "Your request has been received! Our agent will contact you on WhatsApp within minutes.",
+  "ابحث باسم القطعة، رقم OEM، أو الموديل...": "Search by part name, OEM, or model...",
+  "ابحث باسم القطعة، رقم OEM، أو الموديل (مثال: فانوس كورولا 2018)...": "Search part name, OEM, or model (e.g. Corolla 2018)...",
+  "ابحث باسم القطعة...": "Search by part name...",
+  "ابحث برقم القطعة، الموديل أو اسم القطعة": "Search by part number, model, or part name",
+  "ابحث برقم القطعة (OEM)، الموديل أو اسم القطعة": "Search by OEM part number, model, or part name",
+  "البحث السريع عن قطع الغيار": "Quick spare parts search",
+  "البحث عن قطع الغيار": "Search spare parts",
+  "مسح البحث": "Clear search",
+  "البحث بالصوت": "Voice search",
+  "تصفح التصنيفات بسرعة": "Browse categories quickly",
+  "الفلاتر النشطة": "Active filters",
+  "اقتراح ذكي للبحث": "Smart search suggestion"
 }

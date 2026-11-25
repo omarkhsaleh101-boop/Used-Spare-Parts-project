@@ -1,7 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { filterParts, partCategories } from '../parts-search.js';
+import {
+  MAX_RECENT_SEARCHES,
+  MAX_SEARCH_QUERY_LENGTH,
+  buildSearchSuggestions,
+  buildZeroResultFallback,
+  cleanVoiceTranscript,
+  clearRecentSearches,
+  computeCategoryCounts,
+  damerauLevenshtein,
+  extractSearchIntent,
+  filterParts,
+  getRecentSearchKey,
+  loadLastVehicle,
+  loadRecentSearches,
+  normalizeOemCode,
+  normalizeSearchValue,
+  partCategories,
+  removeRecentSearch,
+  sanitizeQueryInput,
+  saveLastVehicle,
+  saveRecentSearch
+} from '../parts-search.js';
 import { getCategories, getSubcategories } from '../product-categories.js';
 
 const listings = [
@@ -89,6 +110,224 @@ test('invalid or inconsistent category and part IDs never silently return all re
   }
 });
 
+test('handles Arabic normalization, OEM formatting insensitivity, multi-token cross-field ranking, and query sanitization', () => {
+  // Arabic normalization: taa marbuta, alif forms, diacritics, tatweel, Eastern Arabic numerals
+  assert.equal(normalizeSearchValue('بَطّارِيَّة ٢٠١٨'), normalizeSearchValue('بطاريه 2018'));
+  assert.equal(normalizeSearchValue('إِسـكترا'), normalizeSearchValue('اسكترا'));
+  assert.equal(normalizeOemCode('81110-02E60'), '8111002e60');
+  assert.equal(normalizeOemCode('81110 02e60'), '8111002e60');
+  assert.equal(sanitizeQueryInput('   ' + 'a'.repeat(200)).length, MAX_SEARCH_QUERY_LENGTH);
+
+  const richCatalog = [
+    {
+      id: 'p1',
+      partName: 'فانوس أمامي يمين أصلي',
+      category: 'فوانيس وكشافات',
+      subcategory: 'فانوس أمامي',
+      make: 'Toyota',
+      model: 'Corolla',
+      year: '2018',
+      partNumber: '81110-02E60',
+      price: 4500
+    },
+    {
+      id: 'p2',
+      partName: 'تيل فرامل أمامي سيراميك',
+      category: 'فرامل',
+      subcategory: 'تيل فرامل أمامي',
+      make: 'Hyundai',
+      model: 'Elantra',
+      year: '2019',
+      partNumber: '58101-F2A00',
+      price: 1200
+    },
+    {
+      id: 'p3',
+      partName: 'فانوس خلفي شمال',
+      category: 'فوانيس وكشافات',
+      subcategory: 'فانوس خلفي',
+      make: 'Kia',
+      model: 'Cerato',
+      year: '2017',
+      partNumber: '92401-A7000',
+      price: 2800
+    }
+  ];
+
+  // Multi-token cross-field query in Arabic with stop-words & Eastern Arabic digits
+  assert.deepEqual(ids(filterParts(richCatalog, { queryText: 'عايز فانوس كورولا ٢٠١٨' })), ['p1']);
+  // OEM search without hyphens matches hyphenated partNumber
+  assert.deepEqual(ids(filterParts(richCatalog, { queryText: '8111002e60' })), ['p1']);
+  // Arabic make alias matches English make field
+  assert.deepEqual(ids(filterParts(richCatalog, { queryText: 'هيونداي تيل فرامل' })), ['p2']);
+});
+
+test('builds grouped autocomplete suggestions, extracts structured intent, and computes live category counts', () => {
+  const richCatalog = [
+    {
+      id: 'p1',
+      partName: 'فانوس أمامي يمين',
+      category: 'فوانيس وكشافات',
+      subcategory: 'فانوس أمامي',
+      make: 'Toyota',
+      model: 'Corolla',
+      year: '2018',
+      partNumber: '81110-02E60',
+      price: 4500
+    },
+    {
+      id: 'p2',
+      partName: 'تيل فرامل أمامي',
+      category: 'فرامل',
+      subcategory: 'تيل فرامل أمامي',
+      make: 'Toyota',
+      model: 'Corolla',
+      year: '2018',
+      partNumber: '04465-02220',
+      price: 1100
+    },
+    {
+      id: 'p3',
+      partName: 'كمبروسر تكييف',
+      category: 'تكييف',
+      subcategory: 'كمبروسر تكييف',
+      make: 'Kia',
+      model: 'Cerato',
+      year: '2016',
+      partNumber: '97701-A7000',
+      price: 6800
+    }
+  ];
+
+  // Zero-query suggestions return dynamic popular parts
+  const emptySugg = buildSearchSuggestions(richCatalog, '');
+  assert.equal(emptySugg.products.length, 0);
+  assert.ok(emptySugg.popular.length >= 2);
+
+  // OEM query flags matchedBy: 'oem'
+  const oemSugg = buildSearchSuggestions(richCatalog, '8111002e60');
+  assert.equal(oemSugg.products.length, 1);
+  assert.equal(oemSugg.products[0].id, 'p1');
+  assert.equal(oemSugg.products[0].matchedBy, 'oem');
+
+  // Vehicle & category hits with live counts
+  const vehicleSugg = buildSearchSuggestions(richCatalog, 'كورولا');
+  assert.ok(vehicleSugg.vehicles.some(v => v.make === 'Toyota' && v.model === 'Corolla' && v.count === 2));
+
+  // Auto-intent extraction for multi-dimension queries
+  const intent = extractSearchIntent('فانوس كورولا 2018', richCatalog);
+  assert.ok(intent);
+  assert.equal(intent.make, 'Toyota');
+  assert.equal(intent.model, 'Corolla');
+  assert.equal(intent.year, '2018');
+
+  // Category counts respect vehicle filters
+  const { total, counts } = computeCategoryCounts(richCatalog, { make: 'Toyota', model: 'Corolla' });
+  assert.equal(total, 2);
+  assert.equal(counts.get('فوانيس وكشافات'), 1);
+  assert.equal(counts.get('فرامل'), 1);
+  assert.equal(counts.get('تكييف') || 0, 0);
+});
+
+test('generates smart zero-result fallbacks with filter relaxation, typo recovery, and related stock', () => {
+  const catalog = [
+    { id: 'z1', partName: 'فانوس أمامي كورولا', category: 'فوانيس وكشافات', subcategory: 'فانوس أمامي', make: 'Toyota', model: 'Corolla', year: '2018', price: 4200 },
+    { id: 'z2', partName: 'تيل فرامل كورولا', category: 'فرامل', subcategory: 'تيل فرامل أمامي', make: 'Toyota', model: 'Corolla', year: '2018', price: 1100 },
+    { id: 'z3', partName: 'كمبروسر تكييف سيراتو', category: 'تكييف', subcategory: 'كمبروسر تكييف', make: 'Kia', model: 'Cerato', year: '2016', price: 6500 }
+  ];
+
+  // Year mismatch should suggest relaxing the year filter with 1 recovered match
+  const yearFallback = buildZeroResultFallback(catalog, { make: 'Toyota', model: 'Corolla', year: '2024', category: 'فوانيس وكشافات' });
+  assert.ok(yearFallback.relaxations.some(r => r.removedKey === 'year' && r.count === 1));
+  assert.ok(yearFallback.relatedListings.length > 0);
+  assert.match(yearFallback.customRequestPrefill.car, /Toyota Corolla 2024/);
+
+  // Misspelled token should surface "Did you mean...?" via Damerau-Levenshtein distance
+  assert.equal(damerauLevenshtein('corola', 'corolla'), 1);
+  const typoFallback = buildZeroResultFallback(catalog, { queryText: 'corola' });
+  assert.ok(typoFallback.didYouMean.length > 0);
+  assert.ok(typoFallback.didYouMean.some(d => d.term.toLowerCase().includes('corolla') && d.count === 2));
+});
+
+test('persists recent searches (LRU bounded to 8), last vehicle, and cleans spoken voice transcripts', () => {
+  const mem = new Map();
+  const mockStorage = {
+    getItem: k => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: k => mem.delete(k)
+  };
+
+  for (let i = 1; i <= 10; i += 1) {
+    saveRecentSearch({ query: `قطعة ${i}` }, mockStorage);
+  }
+  const saved = loadRecentSearches(mockStorage);
+  assert.equal(saved.length, MAX_RECENT_SEARCHES);
+  assert.equal(saved[0].query, 'قطعة 10');
+
+  // Re-saving an older query deduplicates and moves it to the top
+  saveRecentSearch({ query: 'قطعة 5' }, mockStorage);
+  const reordered = loadRecentSearches(mockStorage);
+  assert.equal(reordered[0].query, 'قطعة 5');
+  assert.equal(reordered.length, MAX_RECENT_SEARCHES);
+
+  // Removing a single item and clearing all work cleanly
+  const afterRemove = removeRecentSearch(getRecentSearchKey({ query: 'قطعة 5' }), mockStorage);
+  assert.equal(afterRemove.length, MAX_RECENT_SEARCHES - 1);
+  assert.equal(clearRecentSearches(mockStorage).length, 0);
+
+  // Last vehicle persistence
+  saveLastVehicle({ make: 'Toyota', model: 'Corolla', year: '2018' }, mockStorage);
+  assert.deepEqual(loadLastVehicle(mockStorage), { make: 'Toyota', model: 'Corolla', year: '2018' });
+
+  // Voice transcript cleanup removes Arabic/English conversational fillers and converts Arabic digits
+  assert.equal(cleanVoiceTranscript('أنا عايز فانوس كورولا ٢٠١٨'), 'فانوس كورولا 2018');
+  assert.equal(cleanVoiceTranscript('search for brake pads 2020'), 'brake pads 2020');
+});
+
+test('wires enhanced search combobox, voice input, quick category strip, zero-result recovery, and caching across pages', async () => {
+  const [listingHtml, homeHtml, enhancedJs, serverJs, swJs] = await Promise.all([
+    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../search-bar-enhanced.js', import.meta.url), 'utf8'),
+    readFile(new URL('../server.js', import.meta.url), 'utf8'),
+    readFile(new URL('../sw.js', import.meta.url), 'utf8')
+  ]);
+
+  // Enhanced combobox accessibility, non-overlapping dropdown & mobile overlay
+  assert.match(enhancedJs, /setAttribute\('role', 'combobox'\)/);
+  assert.match(enhancedJs, /setAttribute\('role', 'listbox'\)/);
+  assert.match(enhancedJs, /search-suggestions-dropdown hidden absolute top-full inset-x-0 mt-2/);
+  assert.match(enhancedJs, /SpeechRecognition \|\| window\.webkitSpeechRecognition/);
+  assert.match(enhancedJs, /setAttribute\('aria-modal', 'true'\)/);
+
+  // Listing page wiring: trailing search beside login, overlap-free flex inputs, voice/clear buttons, quick category bar, zero-result recovery
+  assert.match(listingHtml, /id="header-search-form"[^>]*class="relative block w-full"/);
+  assert.match(listingHtml, /id="header-search-input"[^>]*class="flex-1 min-w-0/);
+  assert.match(listingHtml, /id="mobile-search-input"[^>]*class="flex-1 min-w-0/);
+  assert.match(listingHtml, /id="header-search-clear-btn"/);
+  assert.match(listingHtml, /id="header-search-voice-btn"/);
+  assert.match(listingHtml, /id="mobile-search-voice-btn"/);
+  assert.match(listingHtml, /id="quick-category-bar"/);
+  assert.match(listingHtml, /id="active-filters-bar"/);
+  assert.match(listingHtml, /id="search-intent-banner"/);
+  assert.match(listingHtml, /attachEnhancedSearchBar/);
+  assert.match(listingHtml, /buildZeroResultFallback/);
+
+  // Home page wiring: removed Verified Sellers nav link, search field at end of bar beside login, overlap-free flex input, and custom request URL prefill
+  assert.doesNotMatch(homeHtml, /href="#merchants-section">التجار المعتمدون/);
+  assert.match(homeHtml, /id="home-header-search-form"[^>]*class="relative block w-full"/);
+  assert.match(homeHtml, /id="home-header-search-input"[^>]*class="flex-1 min-w-0/);
+  assert.ok(homeHtml.indexOf('id="home-header-search-form"') > homeHtml.indexOf('</nav>'), 'home_page search bar should be placed after primary nav beside login');
+  assert.ok(listingHtml.indexOf('id="header-search-form"') > listingHtml.indexOf('</nav>'), 'listing_page search bar should be placed after primary nav beside login');
+  assert.match(homeHtml, /id="home-mobile-search-btn"/);
+  assert.match(homeHtml, /attachEnhancedSearchBar/);
+  assert.match(homeHtml, /initialUrlParams\.get\('car'\)/);
+
+  // Server allowlist and Service Worker cache include search-bar-enhanced.js
+  assert.match(serverJs, /'search-bar-enhanced\.js'/);
+  assert.match(swJs, /'\/search-bar-enhanced\.js'/);
+});
+
 test('product listing and search services avoid N+1 query bottlenecks via batching, relational joins, and shared fetch caching', async () => {
   const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
   const partsSearchUiJs = await readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8');
@@ -106,3 +345,4 @@ test('product listing and search services avoid N+1 query bottlenecks via batchi
   // Verify listing_page filters already loaded listings on search submit instead of re-querying the database
   assert.match(listingPageHtml, /if \(hasLoadedListings\) \{\s*filterLoadedListings\(\);/);
 });
+

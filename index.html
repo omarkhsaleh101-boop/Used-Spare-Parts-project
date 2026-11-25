@@ -39,6 +39,20 @@
       color: transparent !important;
       user-select: none;
     }
+    form[role="search"] input[type="search"] {
+      border: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      padding: 0 !important;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    form[role="search"] input[type="search"]::-webkit-search-cancel-button,
+    form[role="search"] input[type="search"]::-webkit-search-decoration {
+      -webkit-appearance: none;
+      appearance: none;
+    }
   </style>
 <script>
   (function () {
@@ -82,8 +96,8 @@
 <body class="bg-background text-on-surface antialiased font-body-md text-body-md selection:bg-secondary selection:text-on-secondary min-h-screen flex flex-col">
 <!-- TopNavBar (Shared Component implementation) -->
 <header class="bg-surface-container-lowest sticky top-0 z-50 shadow-sm border-b border-outline-variant">
-<div class="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center h-16">
-<!-- Logo & Search Cluster -->
+<div class="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center gap-3 h-16">
+<!-- Logo & Navigation -->
 <div class="flex items-center gap-6">
 <a class="flex items-center gap-2 group" href="/">
 <div class="w-10 h-10 bg-primary-container text-on-secondary-fixed flex items-center justify-center rounded-lg shadow-sm">
@@ -91,22 +105,22 @@
 </div>
 <span class="font-headline-md text-headline-md font-extrabold text-on-surface tracking-tight"><span class="" style="font-family: Cairo, sans-serif; font-size: 20px; letter-spacing: -0.5px;">سوق الأصلي</span></span>
 </a>
-<!-- Fast Search Input -->
-<div class="relative hidden lg:block w-72">
-<span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-outline">
-<span class="material-symbols-outlined" data-icon="search">search</span>
-</span>
-<input class="w-full pl-3 pr-10 py-2 text-sm bg-surface-container-low border border-outline-variant rounded-lg focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none transition-colors" placeholder="ابحث باسم القطعة..." type="text">
-</div>
-</div>
 <!-- Navigation Links -->
 <nav class="hidden md:flex items-center gap-6">
 <a class="border-b-2 border-secondary text-secondary font-bold pb-1 font-label-lg text-label-lg" href="/">الرئيسية</a>
 <a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150" href="/listing_page">قطع الغيار</a>
-<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#merchants-section">التجار المعتمدون</a>
 </nav>
-<!-- Trailing Action Buttons -->
-<div class="flex items-center gap-2"><a data-seller-dashboard-link class="hidden items-center gap-1 px-2 py-2 text-xs font-bold rounded-lg border border-outline-variant hover:bg-surface-container-high" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span>لوحة التاجر</span></a><a data-buyer-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي"><span class="material-symbols-outlined text-xl text-secondary" data-icon="person">person</span></a><a data-seller-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر"><span class="material-symbols-outlined text-xl text-secondary">person</span></a><a data-account-access-link href="/account_access" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface hover:border-secondary transition-colors duration-150"><span class="material-symbols-outlined text-base text-secondary">login</span><span>تسجيل الدخول</span></a><button data-buyer-signout class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface" type="button"><span class="material-symbols-outlined text-base">logout</span>تسجيل الخروج</button>
+</div>
+<!-- Trailing Search & Action Buttons -->
+<div class="flex items-center gap-2">
+<!-- Fast Search Input -->
+<form action="/listing_page" method="GET" role="search" class="hidden lg:block relative w-64 xl:w-72">
+<div class="flex items-center w-full min-h-[40px] px-2.5 gap-1.5 bg-surface-container-low border border-outline-variant rounded-lg focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
+<span class="material-symbols-outlined text-outline text-[18px] shrink-0 pointer-events-none" data-icon="search" aria-hidden="true">search</span>
+<input name="q" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-xs text-on-surface placeholder:text-outline focus:ring-0 focus:outline-none" placeholder="ابحث باسم القطعة..." type="search">
+</div>
+</form>
+<a data-seller-dashboard-link class="hidden items-center gap-1 px-2 py-2 text-xs font-bold rounded-lg border border-outline-variant hover:bg-surface-container-high" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span>لوحة التاجر</span></a><a data-buyer-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي"><span class="material-symbols-outlined text-xl text-secondary" data-icon="person">person</span></a><a data-seller-profile-link class="hidden inline-flex items-center justify-center p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر"><span class="material-symbols-outlined text-xl text-secondary">person</span></a><a data-account-access-link href="/account_access" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface hover:border-secondary transition-colors duration-150"><span class="material-symbols-outlined text-base text-secondary">login</span><span>تسجيل الدخول</span></a><button data-buyer-signout class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface" type="button"><span class="material-symbols-outlined text-base">logout</span>تسجيل الخروج</button>
 <!-- Mobile Menu Trigger -->
 <button aria-label="القائمة" class="md:hidden p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg">
 <span class="material-symbols-outlined" data-icon="menu">menu</span>
@@ -529,5 +543,5 @@
 
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/parts-search-ui.js?v=3"></script>
-<script src="/seller-locale.js"></script>
+<script src="/seller-locale.js?v=20261125-3"></script>
 </body></html>

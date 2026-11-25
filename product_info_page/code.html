@@ -49,6 +49,20 @@
       display: inline-block;
       user-select: none;
     }
+    form[role="search"] input[type="search"] {
+      border: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      padding: 0 !important;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    form[role="search"] input[type="search"]::-webkit-search-cancel-button,
+    form[role="search"] input[type="search"]::-webkit-search-decoration {
+      -webkit-appearance: none;
+      appearance: none;
+    }
   </style>
 <script>
   (function () {
@@ -100,46 +114,48 @@
 <body class="bg-background text-on-surface antialiased min-h-screen flex flex-col font-body-md selection:bg-secondary selection:text-on-secondary">
 <!-- ================= TOP NAV BAR (Shared Component) ================= -->
 <header class="w-full bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm sticky top-0 z-50">
-<div class="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 flex justify-between items-center gap-2 h-16">
-<!-- Brand & Left Section (Search & Logo) -->
-<div class="flex min-w-0 items-center gap-2 sm:gap-6">
+<div class="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 flex justify-between items-center gap-2 sm:gap-3 h-16">
+<!-- Brand & Primary Nav -->
+<div class="flex min-w-0 items-center gap-3 sm:gap-6">
 <a class="font-extrabold text-on-surface dark:text-inverse-on-surface flex shrink-0 items-center gap-1.5 sm:gap-2 min-h-[44px]" href="/">
 <span class="p-1.5 bg-secondary text-on-secondary rounded-lg flex items-center justify-center shrink-0">
 <span class="material-symbols-outlined text-xl sm:text-2xl" style="font-variation-settings: &quot;FILL&quot; 1;">car_repair</span>
 </span>
 <span class="text-base sm:text-xl whitespace-nowrap" style="font-family: Cairo, sans-serif; letter-spacing: -0.4px;">سوق الأصلي</span>
 </a>
-<!-- Search Bar (on_left) -->
-<form action="/listing_page" method="GET" role="search" class="hidden lg:flex items-center relative w-80">
-<span class="material-symbols-outlined absolute right-3 text-outline pointer-events-none">search</span>
-<input name="q" aria-label="ابحث برقم القطعة، الموديل أو اسم القطعة" class="w-full pr-10 pl-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-on-surface placeholder:text-outline text-body-sm focus:outline-none focus:border-secondary transition-colors" placeholder="ابحث برقم القطعة، الموديل أو اسم القطعة..." type="search">
-</form>
-</div>
 <!-- Navigation Links -->
 <nav class="hidden md:flex items-center gap-6">
-<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-md text-label-md transition-colors" href="/">الرئيسية</a>
+<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-md text-label-md transition-colors whitespace-nowrap" href="/">الرئيسية</a>
 <!-- Active tab is "قطع الغيار" because this is a Part Detail page -->
-<a class="border-b-2 border-secondary text-secondary font-bold pb-1 font-label-md text-label-md" href="/listing_page">قطع الغيار</a>
+<a class="border-b-2 border-secondary text-secondary font-bold pb-1 font-label-md text-label-md whitespace-nowrap" href="/listing_page">قطع الغيار</a>
 </nav>
-<!-- Trailing Action Cluster -->
-<div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
-<button type="button" aria-label="التنبيهات" class="hidden sm:inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors relative" title="التنبيهات">
+</div>
+<!-- Trailing Search & Action Cluster -->
+<div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+<!-- Search Bar (End of Bar beside Login & Language) -->
+<form action="/listing_page" method="GET" role="search" class="hidden lg:block relative w-64 xl:w-80">
+<div class="flex items-center w-full min-h-[40px] px-2.5 gap-1.5 bg-surface-container-low border border-outline-variant rounded-lg focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
+<span class="material-symbols-outlined text-outline text-[18px] shrink-0 pointer-events-none" aria-hidden="true">search</span>
+<input name="q" aria-label="ابحث برقم القطعة، الموديل أو اسم القطعة" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface placeholder:text-outline text-xs focus:ring-0 focus:outline-none" placeholder="ابحث برقم القطعة، الموديل أو اسم القطعة..." type="search">
+</div>
+</form>
+<button type="button" aria-label="التنبيهات" class="hidden sm:inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors relative" title="التنبيهات">
 <span class="material-symbols-outlined">notifications</span>
 <span class="w-2 h-2 bg-secondary rounded-full absolute top-2 left-2"></span>
 </button>
-<div class="h-6 w-px bg-outline-variant mx-1 hidden sm:block"></div>
-<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
+<div class="h-6 w-px bg-outline-variant mx-0.5 hidden sm:block"></div>
+<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
           <span class="material-symbols-outlined">person</span>
         </a>
-<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
+<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
           <span class="material-symbols-outlined">person</span>
         </a>
-<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[44px] text-on-surface text-xs font-bold px-2.5 sm:px-3 py-2 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a>
-<a data-account-access-link class="inline-flex items-center min-h-[44px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-2 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
+<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[40px] text-on-surface text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a>
+<a data-account-access-link class="inline-flex items-center min-h-[40px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-1.5 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
           <span class="hidden sm:inline">تسجيل الدخول</span>
           <span class="sm:hidden">دخول</span>
         </a>
-<button data-buyer-signout class="hidden items-center gap-1 min-h-[44px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
+<button data-buyer-signout class="hidden items-center gap-1 min-h-[40px] text-on-surface font-label-md text-label-md px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
 </div>
 </div>
 </header>
@@ -945,5 +961,5 @@
   });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
-<script src="/seller-locale.js"></script>
+<script src="/seller-locale.js?v=20261125-3"></script>
 </body></html>

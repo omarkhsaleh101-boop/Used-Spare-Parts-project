@@ -1,0 +1,839 @@
+import {
+  MAX_SEARCH_QUERY_LENGTH,
+  buildSearchSuggestions,
+  cleanVoiceTranscript,
+  clearRecentSearches,
+  getRecentSearchKey,
+  loadLastVehicle,
+  loadRecentSearches,
+  normalizeSearchValue,
+  removeRecentSearch,
+  sanitizeQueryInput,
+  saveLastVehicle,
+  saveRecentSearch
+} from '/parts-search.js?v=20261125-search';
+import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+
+export { cleanVoiceTranscript };
+
+const DEFAULT_PART_THUMB = 'https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg';
+
+function isEnglishMode() {
+  return typeof document !== 'undefined' && document.documentElement?.lang === 'en';
+}
+
+function getSpeechRecognitionCtor() {
+  if (typeof window === 'undefined') return null;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+// Safely highlight matching query substring using escaped HTML (no raw untrusted HTML)
+function highlightMatchedText(text, query) {
+  const safeText = String(text ?? '');
+  const trimmedQuery = sanitizeQueryInput(query, 60);
+  if (!trimmedQuery) return escapeHtml(safeText);
+  const normText = normalizeSearchValue(safeText);
+  const normQuery = normalizeSearchValue(trimmedQuery);
+  const idx = normText.indexOf(normQuery);
+  if (idx === -1 || normQuery.length === 0) return escapeHtml(safeText);
+
+  // Map match span safely onto original string length
+  const end = Math.min(safeText.length, idx + trimmedQuery.length);
+  return (
+    escapeHtml(safeText.slice(0, idx))
+    + `<mark class="bg-amber-100 text-on-surface font-extrabold rounded px-0.5">${escapeHtml(safeText.slice(idx, end))}</mark>`
+    + escapeHtml(safeText.slice(end))
+  );
+}
+
+function buildListingUrl(filters = {}) {
+  const params = new URLSearchParams();
+  if (filters.queryText) params.set('q', sanitizeQueryInput(filters.queryText));
+  if (filters.make) params.set('make', filters.make);
+  if (filters.model) params.set('model', filters.model);
+  if (filters.year) params.set('year', filters.year);
+  if (filters.category) params.set('category', filters.category);
+  if (filters.part) params.set('part', filters.part);
+  const qs = params.toString();
+  return qs ? `/listing_page?${qs}` : '/listing_page';
+}
+
+function formatRecentEntryLabel(entry, en) {
+  if (entry.query) {
+    const context = [entry.make, entry.model, entry.year, entry.part || entry.category].filter(Boolean).join(' · ');
+    return context ? `${entry.query} (${context})` : entry.query;
+  }
+  const parts = [entry.make, entry.model, entry.year, entry.part || entry.category].filter(Boolean);
+  return parts.join(' · ') || (en ? 'All parts' : 'كل القطع');
+}
+
+function renderDropdownContent(dropdownEl, {
+  query,
+  suggestions,
+  recentSearches,
+  lastVehicle,
+  isLoading,
+  activeIndex,
+  listboxId
+}) {
+  const en = isEnglishMode();
+  const hasQuery = Boolean(sanitizeQueryInput(query));
+  const items = [];
+  let html = '';
+
+  if (isLoading) {
+    html += `
+      <div class="h-0.5 w-full overflow-hidden bg-surface-container">
+        <div class="h-full w-1/2 bg-secondary animate-pulse"></div>
+      </div>
+    `;
+  }
+
+  if (!hasQuery) {
+    // 1. Last active vehicle shortcut
+    if (lastVehicle && lastVehicle.make) {
+      const idx = items.length;
+      const vehicleText = [lastVehicle.make, lastVehicle.model, lastVehicle.year].filter(Boolean).join(' ');
+      items.push({ type: 'vehicle', payload: lastVehicle });
+      const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
+      html += `
+        <div class="p-2 border-b border-outline-variant/60">
+          <div class="px-2 pb-1 text-[11px] font-bold text-on-surface-variant flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">directions_car</span>
+            <span>${en ? 'Continue for your vehicle' : 'أكمل البحث لسيارتك'}</span>
+          </div>
+          <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[44px] px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-start text-xs font-bold text-on-surface transition-colors cursor-pointer ${activeCls}">
+            <span class="truncate" data-preserve-language>${escapeHtml(vehicleText)}</span>
+            <span class="text-[11px] font-semibold text-secondary shrink-0">${en ? 'Filter' : 'تصفية'}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    // 2. Recent searches with individual remove & Clear all
+    if (recentSearches.length > 0) {
+      html += `
+        <div class="p-2 border-b border-outline-variant/60">
+          <div class="px-2 pb-1 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-on-surface-variant flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">history</span>
+              <span>${en ? 'Recent searches' : 'عمليات البحث الأخيرة'}</span>
+            </span>
+            <button type="button" data-clear-recent class="text-[11px] font-bold text-secondary hover:underline px-1.5 py-0.5 rounded cursor-pointer">
+              ${en ? 'Clear all' : 'مسح السجل'}
+            </button>
+          </div>
+          <div class="space-y-0.5">
+      `;
+      for (const entry of recentSearches) {
+        const idx = items.length;
+        const key = getRecentSearchKey(entry);
+        const label = formatRecentEntryLabel(entry, en);
+        items.push({ type: 'recent', payload: entry });
+        const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
+        html += `
+          <div class="flex items-center gap-1 rounded-lg transition-colors ${activeCls}">
+            <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="flex-1 min-w-0 min-h-[44px] px-2.5 py-2 flex items-center gap-2 text-start text-xs font-medium text-on-surface cursor-pointer">
+              <span class="material-symbols-outlined text-[16px] text-outline shrink-0" aria-hidden="true">schedule</span>
+              <span class="truncate">${escapeHtml(label)}</span>
+            </button>
+            <button type="button" data-remove-recent="${escapeHtml(key)}" aria-label="${en ? 'Remove from history' : 'حذف من السجل'}" class="inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-outline hover:text-error rounded-lg transition-colors shrink-0 cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        `;
+      }
+      html += `</div></div>`;
+    }
+
+    // 3. Popular / trending shortcuts
+    const popularList = suggestions.popular && suggestions.popular.length > 0
+      ? suggestions.popular
+      : [
+          { label: 'فانوس أمامي', count: 0 },
+          { label: 'كمبروسر تكييف', count: 0 },
+          { label: 'اسكترا دركسيون', count: 0 },
+          { label: 'تيل فرامل', count: 0 },
+          { label: 'مساعدين أمامي', count: 0 }
+        ];
+    html += `
+      <div class="p-2.5">
+        <div class="px-1 pb-2 text-[11px] font-bold text-on-surface-variant flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">trending_up</span>
+          <span>${en ? 'Popular spare parts' : 'القطع الأكثر بحثاً'}</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+    `;
+    for (const pop of popularList) {
+      const idx = items.length;
+      items.push({ type: 'query', payload: { queryText: pop.label } });
+      const activeCls = idx === activeIndex
+        ? 'border-primary bg-primary text-white'
+        : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-secondary hover:bg-surface-container';
+      html += `
+        <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${activeCls}">
+          <span>${escapeHtml(pop.label)}</span>
+          ${pop.count > 0 ? `<span class="text-[10px] opacity-75 tabular-nums">(${pop.count})</span>` : ''}
+        </button>
+      `;
+    }
+    html += `</div></div>`;
+
+    dropdownEl.innerHTML = html;
+    return items;
+  }
+
+  // Typed query state
+  // 1. Structured auto-intent banner if detected
+  if (suggestions.intent) {
+    const idx = items.length;
+    const intent = suggestions.intent;
+    const intentSummary = [intent.make, intent.model, intent.year, intent.part || intent.category].filter(Boolean).join(' · ');
+    items.push({ type: 'intent', payload: intent });
+    const activeCls = idx === activeIndex ? 'bg-amber-100/80' : 'bg-amber-50/70 hover:bg-amber-100/60';
+    html += `
+      <div class="p-2 border-b border-outline-variant/60">
+        <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[44px] px-3 py-2 rounded-lg border border-amber-200 flex items-center justify-between gap-2 text-start text-xs transition-colors cursor-pointer ${activeCls}">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-[16px] text-amber-700 shrink-0" aria-hidden="true">auto_awesome</span>
+            <span class="truncate font-bold text-on-surface">${en ? 'Filter as:' : 'تصفية ذكية:'} <span class="text-primary">${escapeHtml(intentSummary)}</span></span>
+          </span>
+          <span class="text-[11px] font-bold text-amber-800 shrink-0">${en ? 'Apply' : 'تطبيق'}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  // 2. Categories & Part Types
+  if (suggestions.categories.length > 0) {
+    html += `
+      <div class="p-2 border-b border-outline-variant/60">
+        <div class="px-2 pb-1 text-[11px] font-bold text-on-surface-variant">${en ? 'Categories & part types' : 'التصنيفات وأنواع القطع'}</div>
+        <div class="space-y-0.5">
+    `;
+    for (const cat of suggestions.categories) {
+      const idx = items.length;
+      items.push({ type: 'category', payload: cat });
+      const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
+      html += `
+        <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[44px] px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-start text-xs transition-colors cursor-pointer ${activeCls}">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-[16px] text-outline shrink-0" aria-hidden="true">category</span>
+            <span class="truncate font-bold text-on-surface">${highlightMatchedText(cat.label, query)}${cat.parentLabel ? ` <span class="font-normal text-on-surface-variant">· ${escapeHtml(cat.parentLabel)}</span>` : ''}</span>
+          </span>
+          ${cat.count > 0 ? `<span class="text-[11px] font-bold text-on-surface-variant tabular-nums shrink-0">${cat.count}</span>` : ''}
+        </button>
+      `;
+    }
+    html += `</div></div>`;
+  }
+
+  // 3. Vehicle shortcuts
+  if (suggestions.vehicles.length > 0) {
+    html += `
+      <div class="p-2 border-b border-outline-variant/60">
+        <div class="px-2 pb-1 text-[11px] font-bold text-on-surface-variant">${en ? 'Matching vehicles' : 'السيارات المتوفرة'}</div>
+        <div class="space-y-0.5">
+    `;
+    for (const v of suggestions.vehicles) {
+      const idx = items.length;
+      items.push({ type: 'vehicle', payload: { make: v.make, model: v.model, year: '' } });
+      const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
+      html += `
+        <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[44px] px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-start text-xs transition-colors cursor-pointer ${activeCls}">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-[16px] text-secondary shrink-0" aria-hidden="true">directions_car</span>
+            <span class="truncate font-bold text-on-surface" data-preserve-language>${highlightMatchedText(v.label, query)}</span>
+          </span>
+          <span class="text-[11px] font-bold text-on-surface-variant tabular-nums shrink-0">${v.count} ${en ? 'parts' : 'قطعة'}</span>
+        </button>
+      `;
+    }
+    html += `</div></div>`;
+  }
+
+  // 4. Direct Product Previews
+  if (suggestions.products.length > 0) {
+    html += `
+      <div class="p-2">
+        <div class="px-2 pb-1 text-[11px] font-bold text-on-surface-variant">${en ? 'Direct part matches' : 'قطع متوفرة مطابقة'}</div>
+        <div class="space-y-1">
+    `;
+    for (const prod of suggestions.products) {
+      const idx = items.length;
+      items.push({ type: 'product', payload: prod });
+      const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
+      const thumb = sanitizeImageUrl(prod.photoUrl || '', DEFAULT_PART_THUMB);
+      const carLine = [prod.make, prod.model, prod.year].filter(Boolean).join(' ');
+      html += `
+        <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[56px] p-2 rounded-lg flex items-center gap-3 text-start transition-colors cursor-pointer ${activeCls}">
+          <img src="${escapeHtml(thumb)}" alt="" loading="lazy" class="w-11 h-11 rounded-md object-cover border border-outline-variant bg-surface-container-low shrink-0">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-on-surface truncate" data-preserve-language>${highlightMatchedText(prod.partName, query)}</div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant mt-0.5">
+              ${carLine ? `<span class="truncate" data-preserve-language>${escapeHtml(carLine)}</span>` : ''}
+              ${prod.partNumber ? `<bdi dir="ltr" class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-container text-on-surface tabular-nums">${highlightMatchedText(prod.partNumber, query)}</bdi>` : ''}
+              ${prod.matchedBy === 'oem' ? `<span class="text-[10px] font-bold text-emerald-700">${en ? 'OEM match' : 'تطابق OEM'}</span>` : ''}
+            </div>
+          </div>
+          ${prod.price > 0 ? `<span dir="ltr" class="text-xs font-extrabold text-primary font-mono tabular-nums shrink-0">${prod.price.toLocaleString()} <span class="font-sans text-[10px] font-bold text-secondary">${en ? 'EGP' : 'ج.م'}</span></span>` : ''}
+        </button>
+      `;
+    }
+    html += `</div></div>`;
+  }
+
+  // Fallback footer row to submit full search
+  if (items.length === 0) {
+    const idx = items.length;
+    items.push({ type: 'query', payload: { queryText: query } });
+    html += `
+      <div class="p-3">
+        <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[44px] px-3 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container flex items-center justify-between gap-2 text-xs font-bold text-on-surface cursor-pointer">
+          <span class="truncate">${en ? 'Search all parts for' : 'البحث في كل القطع عن'}: «${escapeHtml(query)}»</span>
+          <span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">search</span>
+        </button>
+      </div>
+    `;
+  }
+
+  dropdownEl.innerHTML = html;
+  return items;
+}
+
+// Create reusable voice controller attached to any mic button + input pair
+function bindVoiceButton(voiceBtn, input, statusEl, onTranscript) {
+  if (!voiceBtn || !input) return null;
+  const SpeechCtor = getSpeechRecognitionCtor();
+  if (!SpeechCtor) {
+    voiceBtn.classList.add('hidden');
+    return null;
+  }
+
+  voiceBtn.classList.remove('hidden');
+  let recognition = null;
+  let isListening = false;
+  let silenceTimer = null;
+
+  const setStatus = (msg, isError = false) => {
+    if (!statusEl) return;
+    if (!msg) {
+      statusEl.textContent = '';
+      statusEl.classList.add('hidden');
+      return;
+    }
+    statusEl.textContent = msg;
+    statusEl.className = isError
+      ? 'absolute top-full inset-x-0 mt-1 z-[55] rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-error shadow-sm'
+      : 'absolute top-full inset-x-0 mt-1 z-[55] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-[11px] font-bold text-secondary shadow-sm';
+    statusEl.classList.remove('hidden');
+  };
+
+  const stopListening = () => {
+    if (silenceTimer) {
+      clearTimeout(silenceTimer);
+      silenceTimer = null;
+    }
+    isListening = false;
+    voiceBtn.setAttribute('aria-pressed', 'false');
+    voiceBtn.classList.remove('text-error', 'bg-red-50', 'animate-pulse');
+    try {
+      recognition?.stop();
+    } catch {
+      // Ignore already-stopped recognition
+    }
+  };
+
+  voiceBtn.addEventListener('click', () => {
+    const en = isEnglishMode();
+    if (isListening) {
+      stopListening();
+      setStatus('');
+      return;
+    }
+
+    try {
+      recognition = new SpeechCtor();
+      recognition.lang = en ? 'en-US' : 'ar-EG';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+
+      isListening = true;
+      voiceBtn.setAttribute('aria-pressed', 'true');
+      voiceBtn.classList.add('text-error', 'bg-red-50', 'animate-pulse');
+      setStatus(en ? 'Listening… speak part name or model' : 'تحدث الآن… اذكر اسم القطعة أو الموديل');
+
+      silenceTimer = setTimeout(() => {
+        if (isListening) {
+          stopListening();
+          setStatus(en ? 'No voice detected. Tap the mic to try again.' : 'لم يتم التقاط صوت. اضغط الميكروفون للمحاولة مرة أخرى.');
+        }
+      }, 8000);
+
+      let latestFinal = '';
+      recognition.onresult = event => {
+        if (silenceTimer) {
+          clearTimeout(silenceTimer);
+          silenceTimer = setTimeout(() => stopListening(), 3500);
+        }
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const transcript = event.results[i]?.[0]?.transcript || '';
+          if (event.results[i].isFinal) {
+            latestFinal += ` ${transcript}`;
+          } else {
+            interim += transcript;
+          }
+        }
+        const liveText = cleanVoiceTranscript(latestFinal || interim);
+        if (liveText) {
+          input.value = liveText;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+
+      recognition.onerror = event => {
+        stopListening();
+        const code = event?.error || '';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          setStatus(en ? 'Microphone access blocked. Allow mic permission in browser settings.' : 'تم رفض صلاحية الميكروفون. فعّل الإذن من إعدادات المتصفح.', true);
+        } else if (code === 'no-speech') {
+          setStatus(en ? 'No speech detected. Try again.' : 'لم نسمع صوتاً، حاول مرة أخرى.');
+        } else {
+          setStatus(en ? 'Voice search paused. You can type your search.' : 'توقف البحث الصوتي. يمكنك الكتابة مباشرة.');
+        }
+      };
+
+      recognition.onend = () => {
+        const finalClean = cleanVoiceTranscript(latestFinal || input.value);
+        stopListening();
+        if (finalClean) {
+          setStatus('');
+          onTranscript?.(finalClean);
+        }
+      };
+
+      recognition.start();
+    } catch {
+      stopListening();
+      setStatus(en ? 'Voice input is unavailable on this device.' : 'البحث الصوتي غير متاح على هذا المتصفح.', true);
+    }
+  });
+
+  return { stopListening };
+}
+
+/**
+ * Attach enhanced combobox autocomplete, recent searches, voice search,
+ * clear button, and optional full-screen mobile overlay to a search form.
+ */
+export function attachEnhancedSearchBar({
+  form,
+  input,
+  clearBtn = null,
+  voiceBtn = null,
+  statusEl = null,
+  getListings = () => [],
+  isLoadingListings = () => false,
+  onSelectQuery = null,
+  onSelectFilters = null,
+  onSelectProduct = null,
+  enableMobileOverlay = false
+} = {}) {
+  if (!form || !input) return null;
+
+  const listboxId = `${input.id || 'search'}-suggestions-${Math.random().toString(36).slice(2, 7)}`;
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('aria-controls', listboxId);
+  input.setAttribute('enterkeyhint', 'search');
+  input.setAttribute('autocorrect', 'off');
+  input.setAttribute('autocapitalize', 'off');
+  input.setAttribute('spellcheck', 'false');
+  input.setAttribute('maxlength', String(MAX_SEARCH_QUERY_LENGTH));
+
+  // Create accessible dropdown container anchored strictly below the search form
+  const dropdown = document.createElement('div');
+  dropdown.id = listboxId;
+  dropdown.setAttribute('role', 'listbox');
+  dropdown.className = 'search-suggestions-dropdown hidden absolute top-full inset-x-0 mt-2 z-[60] max-h-[70vh] overflow-y-auto rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl text-on-surface';
+  form.appendChild(dropdown);
+
+  let isOpen = false;
+  let activeIndex = -1;
+  let renderedItems = [];
+  let renderDebounceTimer = null;
+  let renderSeq = 0;
+
+  // Optional Full-Screen Mobile Search Overlay (< 768px)
+  let mobileOverlay = null;
+  let mobileOverlayInput = null;
+  let mobileOverlayClear = null;
+  let mobileOverlayVoice = null;
+  let mobileOverlayStatus = null;
+  let mobileOverlayList = null;
+
+  function syncClearVisibility() {
+    const hasVal = input.value.length > 0;
+    if (clearBtn) clearBtn.classList.toggle('hidden', !hasVal);
+    if (mobileOverlayClear && mobileOverlayInput) {
+      mobileOverlayClear.classList.toggle('hidden', mobileOverlayInput.value.length === 0);
+    }
+  }
+
+  function closeDropdown() {
+    isOpen = false;
+    activeIndex = -1;
+    dropdown.classList.add('hidden');
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function closeMobileOverlay() {
+    if (!mobileOverlay) return;
+    mobileOverlay.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+    mobileOverlayInput?.blur();
+  }
+
+  function applySuggestion(item) {
+    if (!item) return;
+    closeDropdown();
+    closeMobileOverlay();
+    input.blur();
+
+    if (item.type === 'product' && item.payload?.id) {
+      saveRecentSearch({ query: item.payload.partName || input.value });
+      if (typeof onSelectProduct === 'function') {
+        onSelectProduct(item.payload);
+      } else {
+        window.location.href = `/product_info_page?id=${encodeURIComponent(item.payload.id)}`;
+      }
+      return;
+    }
+
+    if (item.type === 'category' && item.payload) {
+      const next = { category: item.payload.category, part: item.payload.part || '', queryText: '' };
+      saveRecentSearch(next);
+      if (typeof onSelectFilters === 'function') {
+        onSelectFilters(next);
+      } else {
+        window.location.href = buildListingUrl(next);
+      }
+      return;
+    }
+
+    if (item.type === 'vehicle' && item.payload) {
+      const next = { make: item.payload.make || '', model: item.payload.model || '', year: item.payload.year || '', queryText: '' };
+      saveLastVehicle(next);
+      saveRecentSearch(next);
+      if (typeof onSelectFilters === 'function') {
+        onSelectFilters(next);
+      } else {
+        window.location.href = buildListingUrl(next);
+      }
+      return;
+    }
+
+    if (item.type === 'intent' && item.payload) {
+      const next = {
+        make: item.payload.make || '',
+        model: item.payload.model || '',
+        year: item.payload.year || '',
+        category: item.payload.category || '',
+        part: item.payload.part || '',
+        queryText: ''
+      };
+      if (next.make) saveLastVehicle(next);
+      saveRecentSearch(next);
+      if (typeof onSelectFilters === 'function') {
+        onSelectFilters(next);
+      } else {
+        window.location.href = buildListingUrl(next);
+      }
+      return;
+    }
+
+    if (item.type === 'recent' && item.payload) {
+      const next = {
+        queryText: item.payload.query || '',
+        make: item.payload.make || '',
+        model: item.payload.model || '',
+        year: item.payload.year || '',
+        category: item.payload.category || '',
+        part: item.payload.part || ''
+      };
+      if (next.make) saveLastVehicle(next);
+      saveRecentSearch({ ...next, query: next.queryText });
+      if (typeof onSelectFilters === 'function') {
+        onSelectFilters(next);
+      } else {
+        window.location.href = buildListingUrl(next);
+      }
+      return;
+    }
+
+    const q = sanitizeQueryInput(item.payload?.queryText || input.value);
+    input.value = q;
+    syncClearVisibility();
+    if (q) saveRecentSearch({ query: q });
+    if (typeof onSelectQuery === 'function') {
+      onSelectQuery(q);
+    } else {
+      window.location.href = buildListingUrl({ queryText: q });
+    }
+  }
+
+  function renderInto(targetContainer, queryText) {
+    const seq = ++renderSeq;
+    const listings = getListings() || [];
+    const suggestions = buildSearchSuggestions(listings, queryText);
+    const recentSearches = loadRecentSearches();
+    const lastVehicle = loadLastVehicle();
+    if (seq !== renderSeq) return;
+
+    renderedItems = renderDropdownContent(targetContainer, {
+      query: queryText,
+      suggestions,
+      recentSearches,
+      lastVehicle,
+      isLoading: Boolean(isLoadingListings()),
+      activeIndex,
+      listboxId
+    });
+    if (activeIndex >= renderedItems.length) activeIndex = -1;
+    if (activeIndex >= 0) {
+      input.setAttribute('aria-activedescendant', `${listboxId}-opt-${activeIndex}`);
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  function openDropdown() {
+    isOpen = true;
+    activeIndex = -1;
+    dropdown.classList.remove('hidden');
+    input.setAttribute('aria-expanded', 'true');
+    renderInto(dropdown, input.value);
+  }
+
+  function scheduleRender(targetEl, queryText) {
+    if (renderDebounceTimer) clearTimeout(renderDebounceTimer);
+    renderDebounceTimer = setTimeout(() => {
+      renderDebounceTimer = null;
+      renderInto(targetEl, queryText);
+    }, 80);
+  }
+
+  function handleContainerClick(event, targetEl, sourceInput) {
+    const clearRecentBtn = event.target?.closest?.('[data-clear-recent]');
+    if (clearRecentBtn) {
+      event.preventDefault();
+      event.stopPropagation();
+      clearRecentSearches();
+      renderInto(targetEl, sourceInput.value);
+      return;
+    }
+
+    const removeBtn = event.target?.closest?.('[data-remove-recent]');
+    if (removeBtn) {
+      event.preventDefault();
+      event.stopPropagation();
+      removeRecentSearch(removeBtn.getAttribute('data-remove-recent'));
+      renderInto(targetEl, sourceInput.value);
+      return;
+    }
+
+    const optionBtn = event.target?.closest?.('[data-suggestion-index]');
+    if (optionBtn) {
+      event.preventDefault();
+      const idx = Number.parseInt(optionBtn.getAttribute('data-suggestion-index') || '-1', 10);
+      if (idx >= 0 && renderedItems[idx]) {
+        applySuggestion(renderedItems[idx]);
+      }
+    }
+  }
+
+  dropdown.addEventListener('mousedown', e => e.preventDefault());
+  dropdown.addEventListener('click', e => handleContainerClick(e, dropdown, input));
+
+  function ensureMobileOverlay() {
+    if (mobileOverlay) return;
+    const en = isEnglishMode();
+    mobileOverlay = document.createElement('div');
+    mobileOverlay.id = `${listboxId}-mobile-overlay`;
+    mobileOverlay.setAttribute('role', 'dialog');
+    mobileOverlay.setAttribute('aria-modal', 'true');
+    mobileOverlay.setAttribute('aria-label', en ? 'Search spare parts' : 'البحث عن قطع الغيار');
+    mobileOverlay.className = 'hidden fixed inset-0 z-[70] bg-surface flex flex-col';
+    mobileOverlay.innerHTML = `
+      <div class="sticky top-0 bg-surface-container-lowest border-b border-outline-variant p-3 shadow-sm">
+        <form data-mobile-overlay-form class="flex items-center gap-2">
+          <button type="button" data-mobile-overlay-close aria-label="${en ? 'Back' : 'رجوع'}" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl text-on-surface hover:bg-surface-container transition-colors shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-xl rtl-mirror" aria-hidden="true">arrow_forward</span>
+          </button>
+          <div class="flex-1 min-w-0 flex items-center gap-1 min-h-[44px] px-2.5 bg-surface-container-low rounded-xl border border-outline-variant focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
+            <span class="material-symbols-outlined text-outline text-[18px] shrink-0 pointer-events-none" aria-hidden="true">search</span>
+            <input data-mobile-overlay-input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${MAX_SEARCH_QUERY_LENGTH}" placeholder="${escapeHtml(input.placeholder || (en ? 'Search part name, OEM, or model...' : 'ابحث باسم القطعة، رقم OEM، أو الموديل...'))}" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-sm placeholder:text-outline focus:ring-0 focus:outline-none">
+            <button type="button" data-mobile-overlay-clear aria-label="${en ? 'Clear search' : 'مسح البحث'}" class="hidden inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-outline hover:text-primary shrink-0 cursor-pointer">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+            </button>
+            <button type="button" data-mobile-overlay-voice aria-label="${en ? 'Voice search' : 'البحث بالصوت'}" aria-pressed="false" class="hidden inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-outline hover:text-secondary shrink-0 cursor-pointer">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">mic</span>
+            </button>
+          </div>
+          <button type="submit" class="min-h-[44px] px-3.5 rounded-xl bg-primary text-white text-xs font-bold shrink-0 cursor-pointer">
+            ${en ? 'Search' : 'بحث'}
+          </button>
+        </form>
+        <p data-mobile-overlay-status role="status" aria-live="polite" class="hidden"></p>
+      </div>
+      <div data-mobile-overlay-list class="flex-1 overflow-y-auto divide-y divide-outline-variant/50 pb-8"></div>
+    `;
+    document.body.appendChild(mobileOverlay);
+
+    const overlayForm = mobileOverlay.querySelector('[data-mobile-overlay-form]');
+    const closeBtn = mobileOverlay.querySelector('[data-mobile-overlay-close]');
+    mobileOverlayInput = mobileOverlay.querySelector('[data-mobile-overlay-input]');
+    mobileOverlayClear = mobileOverlay.querySelector('[data-mobile-overlay-clear]');
+    mobileOverlayVoice = mobileOverlay.querySelector('[data-mobile-overlay-voice]');
+    mobileOverlayStatus = mobileOverlay.querySelector('[data-mobile-overlay-status]');
+    mobileOverlayList = mobileOverlay.querySelector('[data-mobile-overlay-list]');
+
+    closeBtn.addEventListener('click', closeMobileOverlay);
+    mobileOverlayClear.addEventListener('click', () => {
+      mobileOverlayInput.value = '';
+      input.value = '';
+      syncClearVisibility();
+      renderInto(mobileOverlayList, '');
+      mobileOverlayInput.focus();
+    });
+    mobileOverlayInput.addEventListener('input', () => {
+      input.value = mobileOverlayInput.value;
+      syncClearVisibility();
+      scheduleRender(mobileOverlayList, mobileOverlayInput.value);
+    });
+    mobileOverlayList.addEventListener('click', e => handleContainerClick(e, mobileOverlayList, mobileOverlayInput));
+    overlayForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const q = sanitizeQueryInput(mobileOverlayInput.value);
+      input.value = q;
+      syncClearVisibility();
+      closeMobileOverlay();
+      if (q) saveRecentSearch({ query: q });
+      if (typeof onSelectQuery === 'function') {
+        onSelectQuery(q);
+      } else {
+        window.location.href = buildListingUrl({ queryText: q });
+      }
+    });
+    bindVoiceButton(mobileOverlayVoice, mobileOverlayInput, mobileOverlayStatus, transcript => {
+      input.value = transcript;
+      syncClearVisibility();
+      closeMobileOverlay();
+      saveRecentSearch({ query: transcript });
+      if (typeof onSelectQuery === 'function') {
+        onSelectQuery(transcript);
+      } else {
+        window.location.href = buildListingUrl({ queryText: transcript });
+      }
+    });
+  }
+
+  function openMobileOverlay() {
+    ensureMobileOverlay();
+    mobileOverlayInput.value = input.value;
+    syncClearVisibility();
+    mobileOverlay.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    renderInto(mobileOverlayList, mobileOverlayInput.value);
+    requestAnimationFrame(() => mobileOverlayInput.focus());
+  }
+
+  input.addEventListener('focus', () => {
+    if (enableMobileOverlay && window.innerWidth < 768) {
+      openMobileOverlay();
+      return;
+    }
+    openDropdown();
+  });
+
+  input.addEventListener('input', () => {
+    syncClearVisibility();
+    if (!isOpen && !(enableMobileOverlay && window.innerWidth < 768)) {
+      openDropdown();
+      return;
+    }
+    if (isOpen) {
+      activeIndex = -1;
+      scheduleRender(dropdown, input.value);
+    }
+  });
+
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      closeDropdown();
+      closeMobileOverlay();
+      return;
+    }
+    if (!isOpen) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (renderedItems.length === 0) return;
+      activeIndex = (activeIndex + 1) % renderedItems.length;
+      renderInto(dropdown, input.value);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (renderedItems.length === 0) return;
+      activeIndex = activeIndex <= 0 ? renderedItems.length - 1 : activeIndex - 1;
+      renderInto(dropdown, input.value);
+    } else if (event.key === 'Enter' && activeIndex >= 0 && renderedItems[activeIndex]) {
+      event.preventDefault();
+      applySuggestion(renderedItems[activeIndex]);
+    }
+  });
+
+  document.addEventListener('click', event => {
+    if (!isOpen) return;
+    if (!form.contains(event.target)) {
+      closeDropdown();
+    }
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    input.value = '';
+    syncClearVisibility();
+    if (isOpen) renderInto(dropdown, '');
+  });
+
+  bindVoiceButton(voiceBtn, input, statusEl, transcript => {
+    input.value = transcript;
+    syncClearVisibility();
+    closeDropdown();
+    saveRecentSearch({ query: transcript });
+    if (typeof onSelectQuery === 'function') {
+      onSelectQuery(transcript);
+    } else {
+      window.location.href = buildListingUrl({ queryText: transcript });
+    }
+  });
+
+  syncClearVisibility();
+
+  return {
+    refresh() {
+      if (isOpen) renderInto(dropdown, input.value);
+      if (mobileOverlay && !mobileOverlay.classList.contains('hidden')) {
+        renderInto(mobileOverlayList, mobileOverlayInput.value);
+      }
+    },
+    close() {
+      closeDropdown();
+      closeMobileOverlay();
+    },
+    openMobileOverlay,
+    syncClearVisibility
+  };
+}

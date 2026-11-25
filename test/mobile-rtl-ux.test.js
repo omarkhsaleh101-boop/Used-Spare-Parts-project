@@ -37,7 +37,7 @@ test('all canonical pages enforce Arabic RTL document direction, viewport meta, 
   }
 });
 
-test('seller-locale.js defines RTL/LTR icon mirroring, sidebar/dropdown flipping, tabular-nums, and 44px language toggle', async () => {
+test('seller-locale.js defines RTL/LTR icon mirroring, sidebar/dropdown flipping, tabular-nums, and compact EN/AR language toggle', async () => {
   const localeJs = await readText('seller-locale.js');
   assert.match(localeJs, /html\[dir="rtl"\]\s+\.rtl-mirror\s*\{\s*transform:\s*scaleX\(-1\);/i);
   assert.match(localeJs, /html\[dir="ltr"\]\s+\.ltr-mirror\s*\{\s*transform:\s*scaleX\(-1\);/i);
@@ -45,7 +45,9 @@ test('seller-locale.js defines RTL/LTR icon mirroring, sidebar/dropdown flipping
   assert.match(localeJs, /html\[dir="ltr"\]\s+#add-part-dropdown-menu/i);
   assert.match(localeJs, /font-variant-numeric:\s*tabular-nums/i);
   assert.match(localeJs, /overflow-x:\s*clip/i);
-  assert.match(localeJs, /min-h-\[44px\]/);
+  assert.match(localeJs, /h-8 min-w-\[34px\]/);
+  assert.match(localeJs, /<span id="seller-language-label">EN<\/span>/);
+  assert.doesNotMatch(localeJs, />translate<\/span>/);
 });
 
 test('home_page wires the mobile navigation menu and replaces window.alert with inline feedback', async () => {

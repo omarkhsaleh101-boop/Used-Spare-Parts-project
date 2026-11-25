@@ -39,6 +39,29 @@
       color: transparent !important;
       user-select: none;
     }
+    form[role="search"] input[type="search"],
+    [data-mobile-overlay-form] input[type="search"] {
+      border: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      padding: 0 !important;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    form[role="search"] input[type="search"]::-webkit-search-cancel-button,
+    form[role="search"] input[type="search"]::-webkit-search-decoration,
+    [data-mobile-overlay-form] input[type="search"]::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .search-suggestions-dropdown {
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      inset-inline-start: 0;
+      inset-inline-end: 0;
+      z-index: 60;
+    }
   </style>
 <script>
   (function () {
@@ -82,31 +105,44 @@
 <body class="bg-background text-on-surface antialiased font-body-md text-body-md selection:bg-secondary selection:text-on-secondary min-h-screen flex flex-col">
 <!-- TopNavBar (Shared Component implementation) -->
 <header class="bg-surface-container-lowest sticky top-0 z-50 shadow-sm border-b border-outline-variant">
-<div class="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 flex justify-between items-center gap-2 h-16">
-<!-- Logo & Search Cluster -->
-<div class="flex min-w-0 items-center gap-2 sm:gap-6">
+<div class="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 flex justify-between items-center gap-2 sm:gap-3 h-16">
+<!-- Logo & Primary Navigation -->
+<div class="flex min-w-0 items-center gap-3 sm:gap-6">
 <a class="flex shrink-0 items-center gap-1.5 sm:gap-2 group min-h-[44px]" href="/">
 <div class="w-8 h-8 sm:w-10 sm:h-10 bg-primary-container text-on-secondary-fixed flex items-center justify-center rounded-lg shadow-sm shrink-0">
 <span class="material-symbols-outlined text-secondary-fixed text-xl sm:text-2xl" data-icon="car_repair">car_repair</span>
 </div>
 <span class="font-extrabold text-on-surface tracking-tight whitespace-nowrap text-base sm:text-xl" style="font-family: Cairo, sans-serif; letter-spacing: -0.4px;">سوق الأصلي</span>
 </a>
-<!-- Fast Search Input -->
-<div class="relative hidden lg:block w-72">
-<span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-outline">
-<span class="material-symbols-outlined" data-icon="search">search</span>
-</span>
-<input class="w-full pl-3 pr-10 py-2 text-sm bg-surface-container-low border border-outline-variant rounded-lg focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none transition-colors" placeholder="ابحث باسم القطعة..." type="text">
-</div>
-</div>
 <!-- Navigation Links -->
 <nav class="hidden md:flex items-center gap-6">
-<a class="border-b-2 border-secondary text-secondary font-bold pb-1 font-label-lg text-label-lg" href="/">الرئيسية</a>
-<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150" href="/listing_page">قطع الغيار</a>
-<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150" href="#merchants-section">التجار المعتمدون</a>
+<a class="border-b-2 border-secondary text-secondary font-bold pb-1 font-label-lg text-label-lg whitespace-nowrap" href="/">الرئيسية</a>
+<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-lg text-label-lg transition-colors duration-150 whitespace-nowrap" href="/listing_page">قطع الغيار</a>
 </nav>
-<!-- Trailing Action Buttons -->
-<div class="flex shrink-0 items-center gap-1 sm:gap-2"><a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[44px] px-2 sm:px-2.5 py-2 text-xs font-bold rounded-lg border border-outline-variant hover:bg-surface-container-high" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a><a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي"><span class="material-symbols-outlined text-xl text-secondary" data-icon="person">person</span></a><a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر"><span class="material-symbols-outlined text-xl text-secondary">person</span></a><a data-account-access-link href="/account_access" class="inline-flex items-center gap-1 sm:gap-1.5 min-h-[44px] px-2 sm:px-3 py-2 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface hover:border-secondary transition-colors duration-150 whitespace-nowrap"><span class="material-symbols-outlined text-base text-secondary rtl-mirror">login</span><span class="hidden sm:inline">تسجيل الدخول</span><span class="sm:hidden">دخول</span></a><button data-buyer-signout class="hidden items-center gap-1 sm:gap-1.5 min-h-[44px] px-2 sm:px-3 py-2 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface whitespace-nowrap" type="button"><span class="material-symbols-outlined text-base rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
+</div>
+<!-- Trailing Search & Action Buttons -->
+<div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+<!-- Fast Search Input (End of Bar beside Login & Language) -->
+<div class="relative hidden lg:block w-64 xl:w-80">
+<form id="home-header-search-form" action="/listing_page" method="GET" role="search" aria-label="البحث السريع عن قطع الغيار" class="relative block w-full">
+<div class="flex items-center w-full min-h-[40px] px-2 gap-1.5 bg-surface-container-low border border-outline-variant rounded-lg focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
+<span class="material-symbols-outlined text-outline text-[18px] shrink-0 pointer-events-none" data-icon="search" aria-hidden="true">search</span>
+<input id="home-header-search-input" name="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-xs text-on-surface placeholder:text-outline focus:ring-0 focus:outline-none" placeholder="ابحث باسم القطعة، رقم OEM، أو الموديل...">
+<button id="home-header-search-clear" type="button" aria-label="مسح البحث" class="hidden inline-flex items-center justify-center h-7 w-7 rounded-md text-outline hover:text-primary hover:bg-surface-container shrink-0 cursor-pointer">
+<span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+</button>
+<button id="home-header-search-voice" type="button" aria-label="البحث بالصوت" aria-pressed="false" class="hidden inline-flex items-center justify-center h-7 w-7 rounded-md text-outline hover:text-secondary hover:bg-surface-container shrink-0 cursor-pointer">
+<span class="material-symbols-outlined text-[16px]" aria-hidden="true">mic</span>
+</button>
+<button type="submit" class="h-7 px-2.5 bg-primary text-white text-[11px] font-bold rounded-md hover:bg-inverse-surface transition-colors shrink-0 cursor-pointer">بحث</button>
+</div>
+</form>
+<p id="home-header-search-status" role="status" aria-live="polite" class="hidden"></p>
+</div>
+<button id="home-mobile-search-btn" type="button" aria-label="البحث عن قطع الغيار" class="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors cursor-pointer">
+<span class="material-symbols-outlined" aria-hidden="true">search</span>
+</button>
+<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[44px] px-2 sm:px-2.5 py-2 text-xs font-bold rounded-lg border border-outline-variant hover:bg-surface-container-high" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a><a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي"><span class="material-symbols-outlined text-xl text-secondary" data-icon="person">person</span></a><a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface hover:bg-surface-container-high rounded-lg" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر"><span class="material-symbols-outlined text-xl text-secondary">person</span></a><a data-account-access-link href="/account_access" class="inline-flex items-center gap-1 sm:gap-1.5 min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface hover:border-secondary transition-colors duration-150 whitespace-nowrap"><span class="material-symbols-outlined text-base text-secondary rtl-mirror">login</span><span class="hidden sm:inline">تسجيل الدخول</span><span class="sm:hidden">دخول</span></a><button data-buyer-signout class="hidden items-center gap-1 sm:gap-1.5 min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-label-md font-bold rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface whitespace-nowrap" type="button"><span class="material-symbols-outlined text-base rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
 <!-- Mobile Menu Trigger -->
 <button id="home-mobile-menu-btn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="home-mobile-menu" class="md:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg">
 <span class="material-symbols-outlined" data-icon="menu">menu</span>
@@ -117,7 +153,6 @@
 <nav id="home-mobile-menu" aria-label="قائمة التنقل السريع" class="hidden md:hidden border-t border-outline-variant bg-surface-container-lowest px-4 py-3 space-y-1 shadow-md">
 <a class="flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-surface-container-low text-secondary font-bold font-label-lg text-label-lg" href="/">الرئيسية</a>
 <a class="flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/listing_page">قطع الغيار</a>
-<a class="flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="#merchants-section">التجار المعتمدون</a>
 </nav>
 </header>
 <!-- Hero Section & Automotive Fitment Engine -->
@@ -149,10 +184,10 @@
 <!-- Quick Tags -->
 <div class="mt-4 pt-3 border-t border-surface-container flex flex-wrap items-center gap-2 text-xs">
 <span class="text-on-surface-variant font-label-sm w-full sm:w-auto">الطلبات الأكثر نشاطاً اليوم:</span>
-<a class="inline-flex items-center min-h-[40px] px-3 py-2 bg-surface-container rounded-md hover:bg-surface-container-high transition-colors" href="/listing_page">اسكترا كورولا 2015</a>
-<a class="inline-flex items-center min-h-[40px] px-3 py-2 bg-surface-container rounded-md hover:bg-surface-container-high transition-colors" href="/listing_page">كباس تكييف كيا سيراتو</a>
-<a class="inline-flex items-center min-h-[40px] px-3 py-2 bg-surface-container rounded-md hover:bg-surface-container-high transition-colors" href="/listing_page">فتيس نيسان صني سوبر صالون</a>
-<a class="inline-flex items-center min-h-[40px] px-3 py-2 bg-surface-container rounded-md hover:bg-surface-container-high transition-colors" href="/listing_page">مساعدين هيونداي MD</a>
+<a class="inline-flex items-center min-h-[40px] px-3 py-2 bg-surface-container rounded-md hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D8%A7%D8%B3%D9%83%D8%AA%D8%B1%D8%A7%20%D9%83%D9%88%D8%B1%D9%88%D9%84%D8%A7%202015">اسكترا كورولا 2015</a>
+<a class="inline-flex items-center min-h-[40px] px-3 py-2 bg-surface-container rounded-md hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D9%83%D8%A8%D8%A7%D8%B3%20%D8%AA%D9%83%D9%8A%D9%8A%D9%81%20%D8%B3%D9%8A%D8%B1%D8%A7%D8%AA%D9%88">كباس تكييف كيا سيراتو</a>
+<a class="inline-flex items-center min-h-[40px] px-3 py-2 bg-surface-container rounded-md hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D9%81%D8%AA%D9%8A%D8%B3%20%D9%86%D9%8A%D8%B3%D8%A7%D9%86%20%D8%B5%D9%86%D9%8A">فتيس نيسان صني سوبر صالون</a>
+<a class="inline-flex items-center min-h-[40px] px-3 py-2 bg-surface-container rounded-md hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D9%8A%D9%86%20%D9%87%D9%8A%D9%88%D9%86%D8%AF%D8%A7%D9%8A">مساعدين هيونداي MD</a>
 </div>
 </div>
 </div>
@@ -642,8 +677,90 @@
       }
     });
   }
+
+  // Pre-fill custom part request form when redirected from a zero-result search on /listing_page
+  const initialUrlParams = new URLSearchParams(window.location.search);
+  const prefillCar = (initialUrlParams.get('car') || '').trim().slice(0, 160);
+  const prefillPart = (initialUrlParams.get('part') || '').trim().slice(0, 1000);
+  if (prefillCar && carInput && !carInput.value) carInput.value = prefillCar;
+  if (prefillPart && partInput && !partInput.value) partInput.value = prefillPart;
+</script>
+<script type="module">
+  import { fetchApprovedListings } from '/supabase-client.js';
+  import { sanitizeQueryInput, saveLastVehicle, saveRecentSearch } from '/parts-search.js?v=20261125-search';
+  import { attachEnhancedSearchBar } from '/search-bar-enhanced.js?v=20261125-search2';
+
+  let homeCatalog = [];
+  let homeCatalogLoading = false;
+  let homeCatalogLoaded = false;
+
+  const homeSearchForm = document.getElementById('home-header-search-form');
+  const homeSearchInput = document.getElementById('home-header-search-input');
+  const homeSearchClear = document.getElementById('home-header-search-clear');
+  const homeSearchVoice = document.getElementById('home-header-search-voice');
+  const homeSearchStatus = document.getElementById('home-header-search-status');
+  const homeMobileSearchBtn = document.getElementById('home-mobile-search-btn');
+
+  let homeSearchWidget = null;
+
+  function ensureHomeCatalogLoaded() {
+    if (homeCatalogLoaded || homeCatalogLoading) return;
+    homeCatalogLoading = true;
+    homeSearchWidget?.refresh();
+    fetchApprovedListings()
+      .then(items => {
+        homeCatalog = Array.isArray(items) ? items : [];
+        homeCatalogLoaded = true;
+      })
+      .catch(() => {})
+      .finally(() => {
+        homeCatalogLoading = false;
+        homeSearchWidget?.refresh();
+      });
+  }
+
+  if (homeSearchForm && homeSearchInput) {
+    homeSearchWidget = attachEnhancedSearchBar({
+      form: homeSearchForm,
+      input: homeSearchInput,
+      clearBtn: homeSearchClear,
+      voiceBtn: homeSearchVoice,
+      statusEl: homeSearchStatus,
+      getListings: () => homeCatalog,
+      isLoadingListings: () => homeCatalogLoading,
+      enableMobileOverlay: true
+    });
+
+    homeSearchInput.addEventListener('focus', ensureHomeCatalogLoaded, { once: true });
+    homeSearchForm.addEventListener('submit', e => {
+      const q = sanitizeQueryInput(homeSearchInput.value);
+      if (q) saveRecentSearch({ query: q });
+      homeSearchInput.value = q;
+      if (!q) {
+        e.preventDefault();
+        window.location.href = '/listing_page';
+      }
+    });
+
+    homeMobileSearchBtn?.addEventListener('click', () => {
+      ensureHomeCatalogLoaded();
+      homeSearchWidget?.openMobileOverlay();
+    });
+  }
+
+  // Remember vehicle choice when submitting the hero fitment selector
+  document.getElementById('home-parts-search')?.addEventListener('submit', event => {
+    const form = event.currentTarget;
+    const make = form.elements.make?.value || '';
+    const model = form.elements.model?.value || '';
+    const year = form.elements.year?.value || '';
+    const category = form.elements.category?.value || '';
+    const part = form.elements.part?.value || '';
+    if (make) saveLastVehicle({ make, model, year });
+    if (make || category) saveRecentSearch({ make, model, year, category, part });
+  });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/parts-search-ui.js?v=3"></script>
-<script src="/seller-locale.js"></script>
+<script src="/seller-locale.js?v=20261125-3"></script>
 </body></html>

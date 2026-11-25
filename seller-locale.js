@@ -1,5 +1,5 @@
 const LANGUAGE_KEY = 'seller-app-language';
-const EN_LOCALE_URL = '/locales/en.json';
+const EN_LOCALE_URL = '/locales/en.json?v=20261125-3';
 const normalizeText = text => String(text).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 
 const translations = new Map();
@@ -229,8 +229,8 @@ function createLanguageButton() {
   const button = document.createElement('button');
   button.id = 'seller-language-toggle';
   button.type = 'button';
-  button.className = 'inline-flex shrink-0 items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 px-2 sm:px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100';
-  button.innerHTML = '<span class="material-symbols-outlined text-base" aria-hidden="true">translate</span><span id="seller-language-label">EN</span>';
+  button.className = 'inline-flex shrink-0 items-center justify-center h-8 min-w-[34px] rounded-md border border-slate-300 px-1.5 text-[11px] font-extrabold tracking-wide text-slate-700 hover:bg-slate-100 hover:border-slate-400 transition-colors cursor-pointer';
+  button.innerHTML = '<span id="seller-language-label">EN</span>';
   button.addEventListener('click', () => {
     language = language === 'ar' ? 'en' : 'ar';
     localStorage.setItem(LANGUAGE_KEY, language);
@@ -326,6 +326,22 @@ function addDirectionalStyles() {
     }
     html, body {
       overflow-x: clip;
+    }
+    form[role="search"] input[type="search"],
+    [data-mobile-overlay-form] input[type="search"] {
+      border: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      padding: 0 !important;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    form[role="search"] input[type="search"]::-webkit-search-cancel-button,
+    form[role="search"] input[type="search"]::-webkit-search-decoration,
+    [data-mobile-overlay-form] input[type="search"]::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
     }
   `;
   document.head.append(style);

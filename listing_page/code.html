@@ -30,9 +30,28 @@
       unicode-bidi: isolate;
       display: inline-block;
     }
-    #mobile-search-input::-webkit-search-cancel-button {
+    form[role="search"] input[type="search"],
+    [data-mobile-overlay-form] input[type="search"] {
+      border: 0 !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      padding: 0 !important;
       -webkit-appearance: none;
       appearance: none;
+    }
+    form[role="search"] input[type="search"]::-webkit-search-cancel-button,
+    form[role="search"] input[type="search"]::-webkit-search-decoration,
+    [data-mobile-overlay-form] input[type="search"]::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .search-suggestions-dropdown {
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      inset-inline-start: 0;
+      inset-inline-end: 0;
+      z-index: 60;
     }
     input[type=range]::-webkit-slider-thumb {
       background: #a73a00;
@@ -95,38 +114,47 @@
 <span class="tracking-tight text-base sm:text-xl whitespace-nowrap">سوق الأصلي</span>
 </a>
 <nav class="hidden lg:flex items-center gap-6 font-heading text-sm font-semibold text-on-surface-variant">
-<a class="hover:text-primary transition-colors py-1" href="/">الرئيسية</a>
-<a class="text-secondary border-b-2 border-secondary font-bold py-1" href="/listing_page">قطع الغيار</a>
+<a class="hover:text-primary transition-colors py-1 whitespace-nowrap" href="/">الرئيسية</a>
+<a class="text-secondary border-b-2 border-secondary font-bold py-1 whitespace-nowrap" href="/listing_page">قطع الغيار</a>
 </nav>
 </div>
-<!-- Center Search Display -->
-<div class="hidden md:flex flex-1 max-w-md mx-4">
-<form id="header-search-form" class="relative w-full flex items-center" onsubmit="event.preventDefault();">
-<span class="absolute right-3 text-outline material-symbols-outlined text-lg">search</span>
-<input id="header-search-input" class="w-full min-h-[44px] bg-surface-container-low text-on-surface text-xs pr-9 pl-16 py-2 rounded-lg border border-outline-variant focus:outline-none focus:border-secondary transition-colors" type="text" placeholder="ابحث برقم القطعة، الموديل أو اسم القطعة...">
-<button id="header-search-btn" type="submit" class="absolute left-1 min-h-[36px] px-3 py-1 bg-primary text-white text-xs font-semibold rounded hover:bg-surface-dark transition-colors cursor-pointer">
+<!-- Trailing Search & Action Buttons -->
+<div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+<!-- Desktop Search Field (End of Bar beside Login & Language) -->
+<div class="relative hidden md:block w-64 lg:w-80 xl:w-96">
+<form id="header-search-form" role="search" aria-label="البحث عن قطع الغيار" class="relative block w-full" onsubmit="event.preventDefault();">
+<div class="flex items-center w-full min-h-[42px] px-2.5 gap-1.5 bg-surface-container-low rounded-lg border border-outline-variant focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
+<span class="text-outline material-symbols-outlined text-[18px] shrink-0 pointer-events-none" aria-hidden="true">search</span>
+<input id="header-search-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-xs placeholder:text-outline focus:ring-0 focus:outline-none" placeholder="ابحث باسم القطعة، رقم OEM، أو الموديل (مثال: فانوس كورولا 2018)...">
+<button id="header-search-clear-btn" type="button" aria-label="مسح البحث" title="مسح البحث" class="hidden inline-flex items-center justify-center h-7 w-7 rounded-md text-outline hover:text-primary hover:bg-surface-container transition-colors shrink-0 cursor-pointer">
+<span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+</button>
+<button id="header-search-voice-btn" type="button" aria-label="البحث بالصوت" aria-pressed="false" title="البحث بالصوت" class="hidden inline-flex items-center justify-center h-7 w-7 rounded-md text-outline hover:text-secondary hover:bg-surface-container transition-colors shrink-0 cursor-pointer">
+<span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
+</button>
+<button id="header-search-btn" type="submit" class="h-7 px-3 bg-primary text-white text-xs font-semibold rounded hover:bg-surface-dark transition-colors shrink-0 cursor-pointer">
   بحث
 </button>
-</form>
 </div>
-<!-- Action Buttons -->
-<div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-<button type="button" aria-label="التنبيهات" class="hidden sm:inline-flex items-center justify-center min-h-[44px] min-w-[44px] p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors" title="التنبيهات">
+</form>
+<p id="header-search-voice-status" role="status" aria-live="polite" class="hidden"></p>
+</div>
+<button type="button" aria-label="التنبيهات" class="hidden sm:inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-lg transition-colors" title="التنبيهات">
 <span class="material-symbols-outlined text-xl">notifications</span>
 </button>
-<a data-account-access-link class="inline-flex items-center gap-1 sm:gap-1.5 min-h-[44px] text-on-surface text-xs font-bold px-2.5 sm:px-3 py-2 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
+<a data-account-access-link class="inline-flex items-center gap-1 sm:gap-1.5 min-h-[40px] text-on-surface text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg border border-outline-variant sm:border-transparent hover:bg-surface-container-low transition-colors whitespace-nowrap" href="/account_access">
 <span class="material-symbols-outlined text-base rtl-mirror">login</span>
 <span class="hidden sm:inline">تسجيل الدخول</span>
 <span class="sm:hidden">دخول</span>
 </a>
-<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-on-surface text-xs font-bold p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
+<a data-buyer-profile-link class="hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-on-surface text-xs font-bold p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/buyer_account#profile" aria-label="الملف الشخصي" title="الملف الشخصي">
 <span class="material-symbols-outlined text-base">person</span>
 </a>
-<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
+<a data-seller-profile-link class="hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-on-surface p-2 rounded-lg hover:bg-surface-container-low transition-colors" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
 <span class="material-symbols-outlined text-base">person</span>
 </a>
-<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[44px] text-on-surface text-xs font-bold px-2 sm:px-3 py-2 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a>
-<button data-buyer-signout class="hidden items-center gap-1.5 min-h-[44px] text-on-surface text-xs font-bold px-2 sm:px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined text-base rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
+<a data-seller-dashboard-link class="hidden items-center gap-1 min-h-[40px] text-on-surface text-xs font-bold px-2 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low whitespace-nowrap" href="/seller_dashboard"><span class="material-symbols-outlined text-base">dashboard</span><span class="hidden sm:inline">لوحة التاجر</span></a>
+<button data-buyer-signout class="hidden items-center gap-1.5 min-h-[40px] text-on-surface text-xs font-bold px-2 sm:px-3 py-1.5 rounded-lg hover:bg-surface-container-low transition-colors whitespace-nowrap" type="button"><span class="material-symbols-outlined text-base rtl-mirror">logout</span><span class="hidden sm:inline">تسجيل الخروج</span></button>
 </div>
 </div>
 </header>
@@ -144,18 +172,22 @@
 </div>
 <!-- Mobile Full-Width Search Bar (visible below 768px where desktop header search is hidden) -->
 <div class="md:hidden border-t border-outline-variant/60 bg-surface-container-lowest/80 px-4 py-3">
-<form id="mobile-search-form" dir="rtl" role="search" aria-label="البحث عن قطع الغيار" class="relative w-full flex items-center" onsubmit="event.preventDefault();">
-<span class="absolute right-3.5 text-outline material-symbols-outlined text-lg pointer-events-none" aria-hidden="true">search</span>
-<input id="mobile-search-input" name="q" type="search" inputmode="search" autocomplete="off" aria-label="ابحث برقم القطعة (OEM)، الموديل أو اسم القطعة" class="w-full min-h-[44px] bg-surface-container-low text-on-surface text-sm pr-10 pl-28 py-2 rounded-xl border border-outline-variant focus:outline-none focus:border-secondary focus:bg-surface-container-lowest transition-colors" placeholder="ابحث برقم القطعة (OEM)، الموديل أو اسم القطعة...">
-<div class="absolute left-1.5 flex items-center gap-1">
-<button id="mobile-search-clear-btn" type="button" aria-label="مسح البحث" title="مسح البحث" class="hidden inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-outline hover:text-primary hover:bg-surface-container transition-colors cursor-pointer">
+<form id="mobile-search-form" dir="rtl" role="search" aria-label="البحث عن قطع الغيار" class="relative block w-full" onsubmit="event.preventDefault();">
+<div class="flex items-center w-full min-h-[44px] px-2.5 gap-1.5 bg-surface-container-low rounded-xl border border-outline-variant focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
+<span class="text-outline material-symbols-outlined text-lg shrink-0 pointer-events-none" aria-hidden="true">search</span>
+<input id="mobile-search-input" name="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="ابحث برقم القطعة (OEM)، الموديل أو اسم القطعة" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-sm placeholder:text-outline focus:ring-0 focus:outline-none" placeholder="ابحث باسم القطعة، رقم OEM، أو الموديل...">
+<button id="mobile-search-clear-btn" type="button" aria-label="مسح البحث" title="مسح البحث" class="hidden inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-outline hover:text-primary hover:bg-surface-container transition-colors shrink-0 cursor-pointer">
 <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
 </button>
-<button id="mobile-search-submit-btn" type="submit" class="min-h-[36px] px-3.5 py-1 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors cursor-pointer">
+<button id="mobile-search-voice-btn" type="button" aria-label="البحث بالصوت" aria-pressed="false" title="البحث بالصوت" class="hidden inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg text-outline hover:text-secondary hover:bg-surface-container transition-colors shrink-0 cursor-pointer">
+<span class="material-symbols-outlined text-lg" aria-hidden="true">mic</span>
+</button>
+<button id="mobile-search-submit-btn" type="submit" class="min-h-[36px] px-3.5 py-1 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors shrink-0 cursor-pointer">
   بحث
 </button>
 </div>
 </form>
+<p id="mobile-search-voice-status" role="status" aria-live="polite" class="hidden"></p>
 </div>
 </section>
 <!-- MAIN VIEWPORT -->
@@ -178,7 +210,13 @@
 </form>
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (9 Cols) ================= -->
-<section id="listings-section" class="lg:col-span-9 space-y-5">
+<section id="listings-section" class="lg:col-span-9 space-y-4">
+<!-- Quick Category Filter Strip with Live Counts -->
+<div id="quick-category-bar" role="region" aria-label="تصفية سريعة حسب التصنيف" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
+<!-- Removable Active Filter Chips -->
+<div id="active-filters-bar" role="region" aria-label="الفلاتر النشطة" class="hidden flex flex-wrap items-center gap-2"></div>
+<!-- Smart Auto-Intent Extraction Suggestion -->
+<div id="search-intent-banner" class="hidden"></div>
 <div id="listings-results-bar" class="hidden flex flex-wrap items-center justify-between gap-2 pb-1 text-xs text-on-surface-variant">
   <p id="listings-results-summary" class="font-bold text-on-surface tabular-nums" aria-live="polite"></p>
   <span id="listings-page-indicator" class="font-medium text-on-surface-variant tabular-nums"></span>
@@ -311,7 +349,18 @@
 <script type="module">
   import { fetchApprovedListings, getAvailableListingQuantity } from "/supabase-client.js";
   import { escapeHtml, sanitizeImageUrl } from "/html-utils.js";
-  import { filterParts } from "/parts-search.js";
+  import {
+    LEGACY_CATEGORY_MAP,
+    LEGACY_PART_MAP,
+    buildZeroResultFallback,
+    computeCategoryCounts,
+    extractSearchIntent,
+    filterParts,
+    sanitizeQueryInput,
+    saveLastVehicle,
+    saveRecentSearch
+  } from "/parts-search.js?v=20261125-search";
+  import { attachEnhancedSearchBar } from "/search-bar-enhanced.js?v=20261125-search2";
   import {
     DEFAULT_PAGE_SIZE_OPTIONS,
     getOrderPage,
@@ -324,18 +373,23 @@
   const LISTINGS_PAGE_SIZE = 10;
   let loadedListings = [];
   let hasLoadedListings = false;
+  let isFetchingListings = true;
   let currentPage = parsePageParam(window.location.search);
   let currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
+  let desktopSearchWidget = null;
+  let mobileSearchWidget = null;
 
   function getUrlParams() {
     const params = new URLSearchParams(window.location.search);
+    const rawCat = params.get("category") || "";
+    const rawPart = params.get("part") || "";
     return {
-      queryText: params.get("q") || params.get("query") || "",
+      queryText: sanitizeQueryInput(params.get("q") || params.get("query") || ""),
       make: params.get("make") || "",
       model: params.get("model") || "",
       year: params.get("year") || "",
-      category: params.get("category") || "",
-      part: params.get("part") || ""
+      category: LEGACY_CATEGORY_MAP[rawCat] || rawCat,
+      part: LEGACY_PART_MAP[rawPart] || rawPart
     };
   }
 
@@ -359,17 +413,82 @@
     }
   }
 
+  function applyStructuredFilters(nextFilters, { pushHistory = true } = {}) {
+    const currentUrl = new URL(window.location.href);
+    const map = {
+      q: sanitizeQueryInput(nextFilters.queryText ?? ""),
+      make: String(nextFilters.make ?? "").trim(),
+      model: String(nextFilters.model ?? "").trim(),
+      year: String(nextFilters.year ?? "").trim(),
+      category: String(nextFilters.category ?? "").trim(),
+      part: String(nextFilters.part ?? "").trim()
+    };
+    currentUrl.searchParams.delete("query");
+    for (const [k, v] of Object.entries(map)) {
+      if (v) currentUrl.searchParams.set(k, v);
+      else currentUrl.searchParams.delete(k);
+    }
+    currentUrl.searchParams.delete("page");
+    if (pushHistory) {
+      window.history.pushState({}, "", currentUrl);
+    } else {
+      window.history.replaceState({}, "", currentUrl);
+    }
+
+    syncSearchInputs(map.q);
+    syncSidebarFormToFilters(map);
+    if (map.make) {
+      saveLastVehicle({ make: map.make, model: map.model, year: map.year });
+    }
+    currentPage = 1;
+    if (hasLoadedListings) {
+      filterLoadedListings({ resetPage: true });
+    }
+  }
+
+  function syncSidebarFormToFilters(filters) {
+    const form = document.querySelector("form[data-parts-search]");
+    if (!form) return;
+    const setSelect = (name, value) => {
+      const sel = form.elements[name];
+      if (!sel) return;
+      sel.value = value || "";
+      if (value && sel.value !== value) {
+        const opt = new Option(value, value, true, true);
+        opt.setAttribute("data-preserve-language", "");
+        sel.add(opt);
+      }
+      if (name === "model") sel.disabled = !filters.make && !value;
+      if (name === "year") sel.disabled = !filters.model && !value;
+      if (name === "part") sel.disabled = !filters.category && !value;
+    };
+    setSelect("make", filters.make);
+    setSelect("model", filters.model);
+    setSelect("year", filters.year);
+    setSelect("category", filters.category);
+    setSelect("part", filters.part);
+    if (form.elements.q) form.elements.q.value = filters.q ?? filters.queryText ?? "";
+  }
+
   async function loadData() {
     const filters = getUrlParams();
     currentPage = parsePageParam(window.location.search);
     currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
     syncSearchInputs(filters.queryText || "");
+    if (filters.make) {
+      saveLastVehicle({ make: filters.make, model: filters.model, year: filters.year });
+    }
+    isFetchingListings = true;
 
     try {
       loadedListings = await fetchApprovedListings();
       hasLoadedListings = true;
+      isFetchingListings = false;
+      desktopSearchWidget?.refresh();
+      mobileSearchWidget?.refresh();
       filterLoadedListings({ resetPage: false });
     } catch (err) {
+      isFetchingListings = false;
       console.error("Error loading approved listings:", err);
       const container = document.getElementById("listings-container");
       const paginationEl = document.getElementById("listings-pagination");
@@ -379,16 +498,231 @@
       if (container) {
         container.setAttribute("aria-busy", "false");
         container.innerHTML = `
-          <div class="p-8 text-center text-error bg-surface rounded-xl border border-outline-variant">
+          <div class="p-8 text-center text-error bg-surface rounded-xl border border-outline-variant space-y-3">
             <p class="font-bold">تعذر تحميل القطع من قاعدة بيانات المتجر</p>
-            <p class="text-xs text-on-surface-variant mt-1">${escapeHtml(err.message || "")}</p>
+            <p class="text-xs text-on-surface-variant">${escapeHtml(err.message || "")}</p>
+            <button type="button" onclick="window.location.reload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button>
           </div>
         `;
       }
     }
   }
 
-  function renderCards(listings) {
+  function renderQuickCategoryBar(activeFilters) {
+    const bar = document.getElementById("quick-category-bar");
+    if (!bar) return;
+    if (!hasLoadedListings || loadedListings.length === 0) {
+      bar.classList.add("hidden");
+      bar.innerHTML = "";
+      return;
+    }
+
+    const lang = document.documentElement.lang || "ar";
+    const en = lang === "en";
+    const { total, counts } = computeCategoryCounts(loadedListings, activeFilters);
+    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+
+    if (entries.length === 0) {
+      bar.classList.add("hidden");
+      bar.innerHTML = "";
+      return;
+    }
+
+    const activeCat = activeFilters.category || "";
+    const chipBtn = (catValue, label, count, isActive) => {
+      const classes = isActive
+        ? "inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-primary bg-primary text-white text-xs font-bold whitespace-nowrap shrink-0 shadow-sm cursor-pointer"
+        : "inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:border-secondary hover:bg-surface-container-low text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer";
+      return `<button type="button" data-quick-category="${escapeHtml(catValue)}" aria-pressed="${isActive}" class="${classes}"><span>${escapeHtml(label)}</span><span class="text-[11px] opacity-80 tabular-nums">(${count})</span></button>`;
+    };
+
+    bar.innerHTML = [
+      chipBtn("", en ? "All categories" : "كل التصنيفات", total, !activeCat),
+      ...entries.map(([cat, count]) => chipBtn(cat, cat, count, activeCat === cat))
+    ].join("");
+    bar.classList.remove("hidden");
+  }
+
+  function renderActiveFilterChips(activeFilters) {
+    const bar = document.getElementById("active-filters-bar");
+    if (!bar) return;
+    const lang = document.documentElement.lang || "ar";
+    const en = lang === "en";
+
+    const chips = [];
+    if (activeFilters.queryText) chips.push({ key: "queryText", label: en ? `Search: ${activeFilters.queryText}` : `البحث: ${activeFilters.queryText}` });
+    if (activeFilters.make) chips.push({ key: "make", label: en ? `Make: ${activeFilters.make}` : `الماركة: ${activeFilters.make}` });
+    if (activeFilters.model) chips.push({ key: "model", label: en ? `Model: ${activeFilters.model}` : `الموديل: ${activeFilters.model}` });
+    if (activeFilters.year) chips.push({ key: "year", label: en ? `Year: ${activeFilters.year}` : `السنة: ${activeFilters.year}` });
+    if (activeFilters.category) chips.push({ key: "category", label: en ? `Category: ${activeFilters.category}` : `التصنيف: ${activeFilters.category}` });
+    if (activeFilters.part) chips.push({ key: "part", label: en ? `Part: ${activeFilters.part}` : `النوع: ${activeFilters.part}` });
+
+    if (chips.length === 0) {
+      bar.classList.add("hidden");
+      bar.innerHTML = "";
+      return;
+    }
+
+    bar.innerHTML = chips.map(chip => `
+      <button type="button" data-remove-filter="${escapeHtml(chip.key)}" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-xs font-bold text-on-surface transition-colors cursor-pointer">
+        <span>${escapeHtml(chip.label)}</span>
+        <span class="material-symbols-outlined text-[15px] text-outline" aria-hidden="true">close</span>
+      </button>
+    `).join("") + `
+      <button type="button" data-clear-all-filters class="inline-flex items-center min-h-[34px] px-2.5 py-1 text-xs font-bold text-secondary hover:underline cursor-pointer">
+        ${en ? "Clear all filters" : "مسح كل الفلاتر"}
+      </button>
+    `;
+    bar.classList.remove("hidden");
+  }
+
+  function renderAutoIntentBanner(activeFilters) {
+    const banner = document.getElementById("search-intent-banner");
+    if (!banner) return;
+    if (!activeFilters.queryText) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
+    }
+    const intent = extractSearchIntent(activeFilters.queryText, loadedListings);
+    const alreadyApplied = intent
+      && (!intent.make || activeFilters.make)
+      && (!intent.model || activeFilters.model)
+      && (!intent.year || activeFilters.year)
+      && (!intent.category || activeFilters.category);
+
+    if (!intent || alreadyApplied) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
+    }
+
+    const en = (document.documentElement.lang || "ar") === "en";
+    const summary = [intent.make, intent.model, intent.year, intent.part || intent.category].filter(Boolean).join(" · ");
+    banner.dataset.intentJson = JSON.stringify(intent);
+    banner.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="material-symbols-outlined text-[18px] text-amber-700 shrink-0" aria-hidden="true">auto_awesome</span>
+          <span class="font-medium text-on-surface">${en ? "Filter precisely for:" : "هل تقصد تصفية النتائج بدقة لـ:"} <strong class="font-bold text-primary">${escapeHtml(summary)}</strong></span>
+        </div>
+        <button type="button" data-apply-intent class="inline-flex items-center justify-center min-h-[36px] px-3 py-1 rounded-lg bg-primary text-white text-xs font-bold hover:bg-surface-dark transition-colors shrink-0 cursor-pointer">
+          ${en ? "Apply structured filter" : "تطبيق التصفية الذكية"}
+        </button>
+      </div>
+    `;
+    banner.classList.remove("hidden");
+  }
+
+  function renderZeroResultState(container, activeFilters) {
+    const lang = document.documentElement.lang || "ar";
+    const en = lang === "en";
+    const fallback = buildZeroResultFallback(loadedListings, activeFilters);
+    const defaultImg = "https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg";
+
+    const didYouMeanHtml = fallback.didYouMean.length > 0
+      ? `
+        <div class="pt-2">
+          <p class="text-xs font-bold text-on-surface-variant mb-2">${en ? "Did you mean:" : "هل تقصد:"}</p>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            ${fallback.didYouMean.map(item => `
+              <button type="button" data-did-you-mean="${escapeHtml(item.term)}" class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-lg border border-secondary bg-surface-container-low hover:bg-surface-container text-xs font-bold text-primary transition-colors cursor-pointer">
+                <span>${escapeHtml(item.term)}</span>
+                <span class="text-[11px] text-secondary tabular-nums">(${item.count})</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `
+      : "";
+
+    const relaxationsHtml = fallback.relaxations.length > 0
+      ? `
+        <div class="pt-3 border-t border-outline-variant/60">
+          <p class="text-xs font-bold text-on-surface-variant mb-2">${en ? "Broaden your search to see available stock:" : "وسّع بحثك بخطوة واحدة لعرض القطع المتوفرة:"}</p>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            ${fallback.relaxations.map((step, idx) => `
+              <button type="button" data-relax-index="${idx}" class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary hover:bg-surface-container-low text-xs font-bold text-on-surface transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">filter_alt_off</span>
+                <span>${escapeHtml(en ? step.labelEn : step.labelAr)}</span>
+                <span class="text-[11px] font-extrabold text-emerald-700 tabular-nums">(${step.count} ${en ? "parts" : "قطعة"})</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `
+      : "";
+
+    const reqParams = new URLSearchParams();
+    if (fallback.customRequestPrefill.car) reqParams.set("car", fallback.customRequestPrefill.car);
+    if (fallback.customRequestPrefill.part) reqParams.set("part", fallback.customRequestPrefill.part);
+    const customRequestHref = `/${reqParams.toString() ? `?${reqParams.toString()}` : ""}#custom-request-section`;
+
+    const waQuery = [fallback.customRequestPrefill.part, fallback.customRequestPrefill.car].filter(Boolean).join(" - ") || "قطعة غيار استيراد";
+    const waConciergeHref = `https://wa.me/201029988770?text=${encodeURIComponent(`السلام عليكم، أبحث عن: ${waQuery} ولم أجدها في النتائج، هل تتوفر لديكم؟`)}`;
+
+    const relatedHtml = fallback.relatedListings.length > 0
+      ? `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-heading text-sm font-bold text-primary">${en ? "Available parts you may be interested in" : "قطع متوفرة قد تهمك الآن"}</h3>
+            <a href="/listing_page" class="text-xs font-bold text-secondary hover:underline">${en ? "Browse all" : "عرض الكل"}</a>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${fallback.relatedListings.map(item => {
+              const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : "", defaultImg);
+              const car = [item.make, item.model, item.year].filter(Boolean).join(" ");
+              return `
+                <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="flex items-center gap-3 p-3 rounded-xl border border-outline-variant bg-surface hover:border-primary hover:shadow-sm transition-all">
+                  <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" loading="lazy" class="w-16 h-16 rounded-lg object-cover border border-outline-variant shrink-0">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[11px] font-semibold text-secondary truncate" data-preserve-language>${escapeHtml(car)}</p>
+                    <p class="text-xs font-bold text-primary truncate" data-preserve-language>${escapeHtml(item.partName || "")}</p>
+                    ${Number(item.price) > 0
+                      ? `<p dir="ltr" class="text-xs font-extrabold text-on-surface font-mono tabular-nums mt-1 text-right">${Number(item.price).toLocaleString()} <span class="font-sans text-[10px] font-bold text-secondary">ج.م</span></p>`
+                      : `<p class="text-[11px] font-bold text-amber-700 mt-1">تواصل لمعرفة السعر</p>`}
+                  </div>
+                </a>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `
+      : "";
+
+    container.dataset.relaxationsJson = JSON.stringify(fallback.relaxations.map(r => r.nextFilters));
+    container.innerHTML = `
+      <div class="space-y-5">
+        <div class="p-6 sm:p-8 text-center bg-surface rounded-xl border border-outline-variant space-y-3">
+          <span class="material-symbols-outlined text-5xl text-outline" aria-hidden="true">search_off</span>
+          <h3 class="font-heading font-bold text-base text-primary">${en ? "No exact parts match your current search" : "لم نعثر على قطع مطابقة تماماً لبحثك حالياً"}</h3>
+          <p class="text-xs text-on-surface-variant max-w-lg mx-auto">
+            ${en
+              ? "Try a suggested correction below, relax one filter, or let our 450+ verified Cairo merchants source this exact part for you."
+              : "جرّب أحد الاقتراحات أدناه أو وسّع التصفية، أو أرسل طلباً مجانياً وسنوفر لك القطعة من شبكة تضم أكثر من 450 تاجر معتمد."}
+          </p>
+          ${didYouMeanHtml}
+          ${relaxationsHtml}
+          <div class="pt-3 flex flex-wrap items-center justify-center gap-2.5">
+            <a href="${escapeHtml(customRequestHref)}" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors shadow-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">campaign</span>
+              <span>${en ? "Request this part from 450+ dealers" : "اطلب هذه القطعة من +450 تاجر مجاناً"}</span>
+            </a>
+            <a href="${escapeHtml(waConciergeHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition-colors shadow-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+              <span>${en ? "Ask on WhatsApp" : "اسأل المندوب عبر واتساب"}</span>
+            </a>
+            <a href="/listing_page" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface text-xs font-bold rounded-lg transition-colors">
+              ${en ? "Show all verified parts" : "عرض كافة القطع المعتمدة"}
+            </a>
+          </div>
+        </div>
+        ${relatedHtml}
+      </div>
+    `;
+  }
+
+  function renderCards(listings, activeFilters = null) {
     const container = document.getElementById("listings-container");
     const paginationEl = document.getElementById("listings-pagination");
     const resultsBar = document.getElementById("listings-results-bar");
@@ -397,24 +731,18 @@
     if (!container) return;
     container.setAttribute("aria-busy", "false");
 
+    const effectiveFilters = activeFilters || { ...getUrlParams(), queryText: getActiveSearchValue() };
+    renderQuickCategoryBar(effectiveFilters);
+    renderActiveFilterChips(effectiveFilters);
+    renderAutoIntentBanner(effectiveFilters);
+
     if (!listings || listings.length === 0) {
       if (paginationEl) {
         paginationEl.classList.add("hidden");
         paginationEl.innerHTML = "";
       }
       if (resultsBar) resultsBar.classList.add("hidden");
-      container.innerHTML = `
-        <div class="p-12 text-center bg-surface rounded-xl border border-outline-variant space-y-3">
-          <span class="material-symbols-outlined text-5xl text-outline">search_off</span>
-          <h3 class="font-heading font-bold text-base text-primary">لم نعثر على قطع تطابق بحثك حالياً</h3>
-          <p class="text-xs text-on-surface-variant max-w-md mx-auto">
-            تأكد من كتابة اسم القطعة أو رقمها بشكل صحيح، أو تصفح بقية القطع المتوفرة بضمان 14 يوم في سوق الأصلي.
-          </p>
-          <a href="/listing_page" class="inline-block mt-2 px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors">
-            عرض كافة القطع المعتمدة
-          </a>
-        </div>
-      `;
+      renderZeroResultState(container, effectiveFilters);
       return;
     }
 
@@ -551,12 +879,17 @@
     }).join("");
   }
 
-  // Hook search submission (desktop + mobile inputs + clear button kept in sync)
+  // Hook search submission (desktop + mobile inputs + clear buttons + enhanced combobox/voice/overlay kept in sync)
   const searchForm = document.getElementById("header-search-form");
   const searchInput = document.getElementById("header-search-input");
+  const searchClearBtn = document.getElementById("header-search-clear-btn");
+  const searchVoiceBtn = document.getElementById("header-search-voice-btn");
+  const searchVoiceStatus = document.getElementById("header-search-voice-status");
   const mobileSearchForm = document.getElementById("mobile-search-form");
   const mobileSearchInput = document.getElementById("mobile-search-input");
   const mobileSearchClearBtn = document.getElementById("mobile-search-clear-btn");
+  const mobileSearchVoiceBtn = document.getElementById("mobile-search-voice-btn");
+  const mobileSearchVoiceStatus = document.getElementById("mobile-search-voice-status");
   const sidebarQueryInput = document.querySelector('form[data-parts-search] input[name="q"]');
 
   function syncSearchInputs(value, sourceInput = null) {
@@ -564,24 +897,31 @@
     if (searchInput && searchInput !== sourceInput) searchInput.value = nextValue;
     if (mobileSearchInput && mobileSearchInput !== sourceInput) mobileSearchInput.value = nextValue;
     if (sidebarQueryInput) sidebarQueryInput.value = nextValue.trim();
+    if (searchClearBtn) {
+      searchClearBtn.classList.toggle("hidden", nextValue.length === 0);
+    }
     if (mobileSearchClearBtn) {
       mobileSearchClearBtn.classList.toggle("hidden", nextValue.length === 0);
     }
   }
 
   function getActiveSearchValue() {
-    return (mobileSearchInput?.value || searchInput?.value || "");
+    return sanitizeQueryInput(mobileSearchInput?.value || searchInput?.value || "");
   }
 
   function filterLoadedListings({ resetPage = false } = {}) {
     if (resetPage) currentPage = 1;
-    renderCards(filterParts(loadedListings, { ...getUrlParams(), queryText: getActiveSearchValue() }));
+    const activeFilters = { ...getUrlParams(), queryText: getActiveSearchValue() };
+    const matched = filterParts(loadedListings, activeFilters);
+    renderCards(matched, activeFilters);
+    return matched;
   }
 
   function updateUrlQuery(val) {
     const currentUrl = new URL(window.location.href);
-    if (val.trim()) {
-      currentUrl.searchParams.set("q", val.trim());
+    const cleaned = sanitizeQueryInput(val);
+    if (cleaned) {
+      currentUrl.searchParams.set("q", cleaned);
     } else {
       currentUrl.searchParams.delete("q");
     }
@@ -591,13 +931,21 @@
 
   function handleSearchSubmit(e, sourceInput) {
     e.preventDefault();
-    const val = sourceInput?.value || "";
+    const val = sanitizeQueryInput(sourceInput?.value || "");
+    sourceInput?.blur?.();
+    desktopSearchWidget?.close();
+    mobileSearchWidget?.close();
     syncSearchInputs(val, sourceInput);
     updateUrlQuery(val);
     currentPage = 1;
     if (hasLoadedListings) {
       filterLoadedListings();
+      const matched = filterParts(loadedListings, { ...getUrlParams(), queryText: val });
+      if (val && matched.length > 0) {
+        saveRecentSearch({ ...getUrlParams(), query: val });
+      }
     } else {
+      if (val) saveRecentSearch({ ...getUrlParams(), query: val });
       loadData();
     }
   }
@@ -607,6 +955,9 @@
     if (searchInputDebounceTimer !== null) clearTimeout(searchInputDebounceTimer);
     searchInputDebounceTimer = setTimeout(() => {
       searchInputDebounceTimer = null;
+      const val = getActiveSearchValue();
+      // Avoid thrashing full grid on single-character inputs while autocomplete still updates immediately
+      if (val.length === 1) return;
       filterLoadedListings({ resetPage: true });
     }, 150);
   }
@@ -619,6 +970,14 @@
     syncSearchInputs(mobileSearchInput.value, mobileSearchInput);
     scheduleFilterLoadedListings();
   });
+  searchClearBtn?.addEventListener("click", () => {
+    syncSearchInputs("");
+    updateUrlQuery("");
+    if (hasLoadedListings) {
+      filterLoadedListings({ resetPage: true });
+    }
+    searchInput?.focus();
+  });
   mobileSearchClearBtn?.addEventListener("click", () => {
     syncSearchInputs("");
     updateUrlQuery("");
@@ -630,6 +989,120 @@
   searchForm?.addEventListener("submit", e => handleSearchSubmit(e, searchInput));
   mobileSearchForm?.addEventListener("submit", e => handleSearchSubmit(e, mobileSearchInput));
 
+  // Wire enhanced autocomplete, recent searches, voice input, and mobile full-screen overlay
+  const sharedSearchCallbacks = {
+    getListings: () => loadedListings,
+    isLoadingListings: () => isFetchingListings,
+    onSelectQuery: q => {
+      syncSearchInputs(q);
+      updateUrlQuery(q);
+      currentPage = 1;
+      if (hasLoadedListings) {
+        filterLoadedListings({ resetPage: true });
+      }
+    },
+    onSelectFilters: next => {
+      applyStructuredFilters(next);
+    }
+  };
+
+  desktopSearchWidget = attachEnhancedSearchBar({
+    form: searchForm,
+    input: searchInput,
+    clearBtn: searchClearBtn,
+    voiceBtn: searchVoiceBtn,
+    statusEl: searchVoiceStatus,
+    enableMobileOverlay: false,
+    ...sharedSearchCallbacks
+  });
+
+  mobileSearchWidget = attachEnhancedSearchBar({
+    form: mobileSearchForm,
+    input: mobileSearchInput,
+    clearBtn: mobileSearchClearBtn,
+    voiceBtn: mobileSearchVoiceBtn,
+    statusEl: mobileSearchVoiceStatus,
+    enableMobileOverlay: true,
+    ...sharedSearchCallbacks
+  });
+
+  // Delegated handlers for quick category bar, active filter chips, auto-intent banner, and zero-result recovery
+  document.getElementById("quick-category-bar")?.addEventListener("click", e => {
+    const btn = e.target?.closest?.("[data-quick-category]");
+    if (!btn) return;
+    const cat = btn.getAttribute("data-quick-category") || "";
+    const cur = { ...getUrlParams(), queryText: getActiveSearchValue() };
+    applyStructuredFilters({ ...cur, category: cat, part: "" });
+  });
+
+  document.getElementById("active-filters-bar")?.addEventListener("click", e => {
+    if (e.target?.closest?.("[data-clear-all-filters]")) {
+      applyStructuredFilters({ queryText: "", make: "", model: "", year: "", category: "", part: "" });
+      return;
+    }
+    const btn = e.target?.closest?.("[data-remove-filter]");
+    if (!btn) return;
+    const key = btn.getAttribute("data-remove-filter");
+    const cur = { ...getUrlParams(), queryText: getActiveSearchValue() };
+    if (key === "make") {
+      cur.make = "";
+      cur.model = "";
+      cur.year = "";
+    } else if (key === "model") {
+      cur.model = "";
+      cur.year = "";
+    } else if (key === "category") {
+      cur.category = "";
+      cur.part = "";
+    } else if (key) {
+      cur[key] = "";
+    }
+    applyStructuredFilters(cur);
+  });
+
+  document.getElementById("search-intent-banner")?.addEventListener("click", e => {
+    const btn = e.target?.closest?.("[data-apply-intent]");
+    if (!btn) return;
+    const banner = document.getElementById("search-intent-banner");
+    try {
+      const intent = JSON.parse(banner?.dataset.intentJson || "{}");
+      applyStructuredFilters({
+        make: intent.make || "",
+        model: intent.model || "",
+        year: intent.year || "",
+        category: intent.category || "",
+        part: intent.part || "",
+        queryText: ""
+      });
+    } catch {
+      // Ignore malformed intent data
+    }
+  });
+
+  document.getElementById("listings-container")?.addEventListener("click", e => {
+    const dymBtn = e.target?.closest?.("[data-did-you-mean]");
+    if (dymBtn) {
+      const term = dymBtn.getAttribute("data-did-you-mean") || "";
+      const cur = getUrlParams();
+      saveRecentSearch({ ...cur, query: term });
+      applyStructuredFilters({ ...cur, queryText: term });
+      return;
+    }
+    const relaxBtn = e.target?.closest?.("[data-relax-index]");
+    if (relaxBtn) {
+      const idx = Number.parseInt(relaxBtn.getAttribute("data-relax-index") || "-1", 10);
+      const container = document.getElementById("listings-container");
+      try {
+        const list = JSON.parse(container?.dataset.relaxationsJson || "[]");
+        if (idx >= 0 && list[idx]) {
+          applyStructuredFilters(list[idx]);
+        }
+      } catch {
+        // Ignore malformed relaxation payload
+      }
+    }
+  });
+
   window.addEventListener("popstate", () => {
     if (!hasLoadedListings) {
       window.location.reload();
@@ -639,19 +1112,26 @@
     currentPage = parsePageParam(window.location.search);
     currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
     syncSearchInputs(filters.queryText || "");
+    syncSidebarFormToFilters(filters);
     filterLoadedListings({ resetPage: false });
   });
 
   window.addEventListener("seller-language-changed", () => {
+    if (mobileSearchForm) {
+      mobileSearchForm.dir = document.documentElement.dir || "rtl";
+    }
     if (hasLoadedListings) {
       filterLoadedListings({ resetPage: false });
     }
   });
+  if (mobileSearchForm && document.documentElement.dir) {
+    mobileSearchForm.dir = document.documentElement.dir;
+  }
 
   // Load listings on mount
   loadData();
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/parts-search-ui.js?v=3"></script>
-<script src="/seller-locale.js"></script>
+<script src="/seller-locale.js?v=20261125-3"></script>
 </body></html>
