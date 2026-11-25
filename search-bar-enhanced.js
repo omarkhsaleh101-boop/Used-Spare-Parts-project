@@ -301,6 +301,148 @@ function renderDropdownContent(dropdownEl, {
   return items;
 }
 
+let activeMicDialogCleanup = null;
+
+function isEmbeddedFrame() {
+  try {
+    return typeof window !== 'undefined' && window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+async function requestMicrophoneOnly() {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    return { granted: true, unsupported: true };
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  stream.getTracks().forEach(track => {
+    try {
+      track.stop();
+    } catch {
+      // Ignore track stop errors
+    }
+  });
+  return { granted: true, unsupported: false };
+}
+
+/**
+ * Dedicated Microphone-only permission dialog (never requests camera).
+ * Re-opens whenever the user clicks the mic button while microphone access is not yet granted.
+ */
+function openMicPermissionDialog({ onGranted, onDismiss } = {}) {
+  const en = isEnglishMode();
+  if (typeof activeMicDialogCleanup === 'function') {
+    activeMicDialogCleanup();
+  }
+
+  const inFrame = isEmbeddedFrame();
+  const modal = document.createElement('div');
+  modal.id = 'mic-permission-dialog';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', en ? 'Microphone access required' : 'طلب صلاحية الميكروفون');
+  modal.className = 'fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
+  modal.innerHTML = `
+    <div class="w-full max-w-md rounded-2xl bg-surface-container-lowest border border-outline-variant shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3 bg-surface-container-low">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">mic</span>
+          </span>
+          <h3 class="text-sm font-bold text-on-surface truncate">${en ? 'Microphone Access' : 'صلاحية الميكروفون'}</h3>
+        </div>
+        <button type="button" data-mic-close aria-label="${en ? 'Close' : 'إغلاق'}" class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-xl" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-sm text-on-surface leading-relaxed">
+          ${en
+            ? 'Voice search needs access to your microphone only. Click "Enable Microphone" to allow access.'
+            : 'يحتاج البحث الصوتي إلى صلاحية الميكروفون فقط. اضغط "تفعيل الميكروفون" للسماح بالوصول.'}
+        </p>
+        <p data-mic-dialog-feedback role="status" aria-live="polite" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-error leading-relaxed"></p>
+      </div>
+      <div class="px-5 py-3.5 bg-surface-container-low border-t border-outline-variant flex flex-wrap items-center justify-end gap-2">
+        <button type="button" data-mic-cancel class="min-h-[42px] px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface text-xs font-bold transition-colors cursor-pointer">
+          ${en ? 'Cancel' : 'إلغاء'}
+        </button>
+        <button type="button" data-mic-enable class="min-h-[42px] px-5 py-2 rounded-lg bg-primary hover:bg-inverse-surface disabled:opacity-60 text-on-primary text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">mic</span>
+          <span>${en ? 'Enable Microphone' : 'تفعيل الميكروفون'}</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  const closeBtn = modal.querySelector('[data-mic-close]');
+  const cancelBtn = modal.querySelector('[data-mic-cancel]');
+  const enableBtn = modal.querySelector('[data-mic-enable]');
+  const feedbackEl = modal.querySelector('[data-mic-dialog-feedback]');
+
+  let closed = false;
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      cleanup(true);
+    }
+  };
+
+  function cleanup(notifyDismiss = false) {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKeyDown);
+    document.body.classList.remove('overflow-hidden');
+    modal.remove();
+    if (activeMicDialogCleanup === cleanup) {
+      activeMicDialogCleanup = null;
+    }
+    if (notifyDismiss) {
+      onDismiss?.();
+    }
+  }
+
+  activeMicDialogCleanup = () => cleanup(false);
+
+  closeBtn.addEventListener('click', () => cleanup(true));
+  cancelBtn.addEventListener('click', () => cleanup(true));
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) cleanup(true);
+  });
+
+  enableBtn.addEventListener('click', async () => {
+    enableBtn.disabled = true;
+    feedbackEl.classList.add('hidden');
+    try {
+      await requestMicrophoneOnly();
+      cleanup(false);
+      onGranted?.();
+    } catch (err) {
+      enableBtn.disabled = false;
+      const name = err?.name || '';
+      if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        feedbackEl.textContent = en
+          ? 'No microphone was detected on this device.'
+          : 'لم يتم العثور على ميكروفون على هذا الجهاز.';
+      } else if (inFrame) {
+        feedbackEl.textContent = en
+          ? 'Your browser or preview frame blocked automatic re-prompting. Enable Microphone in the browser address bar or preview permissions menu, then click "Enable Microphone" again.'
+          : 'قام المتصفح أو إطار المعاينة بحظر إعادة إظهار النافذة تلقائياً. فعّل إذن الميكروفون من شريط العنوان أو قائمة أذونات المعاينة ثم اضغط "تفعيل الميكروفون" مرة أخرى.';
+      } else {
+        feedbackEl.textContent = en
+          ? 'Microphone permission is blocked in your browser. Click the site settings icon in the address bar to allow Microphone, then click "Enable Microphone" again.'
+          : 'إذن الميكروفون محظور في المتصفح. اضغط أيقونة إعدادات الموقع في شريط العنوان للسماح بالميكروفون ثم اضغط "تفعيل الميكروفون" مرة أخرى.';
+      }
+      feedbackEl.classList.remove('hidden');
+    }
+  });
+
+  document.body.appendChild(modal);
+  document.body.classList.add('overflow-hidden');
+  document.addEventListener('keydown', onKeyDown);
+}
+
 // Create reusable voice controller attached to any mic button + input pair
 function bindVoiceButton(voiceBtn, input, statusEl, onTranscript) {
   if (!voiceBtn || !input) return null;
@@ -344,14 +486,8 @@ function bindVoiceButton(voiceBtn, input, statusEl, onTranscript) {
     }
   };
 
-  voiceBtn.addEventListener('click', () => {
+  const startRecognitionSession = () => {
     const en = isEnglishMode();
-    if (isListening) {
-      stopListening();
-      setStatus('');
-      return;
-    }
-
     try {
       recognition = new SpeechCtor();
       recognition.lang = en ? 'en-US' : 'ar-EG';
@@ -397,7 +533,13 @@ function bindVoiceButton(voiceBtn, input, statusEl, onTranscript) {
         stopListening();
         const code = event?.error || '';
         if (code === 'not-allowed' || code === 'service-not-allowed') {
-          setStatus(en ? 'Microphone access blocked. Allow mic permission in browser settings.' : 'تم رفض صلاحية الميكروفون. فعّل الإذن من إعدادات المتصفح.', true);
+          setStatus('');
+          openMicPermissionDialog({
+            onGranted: () => startRecognitionSession(),
+            onDismiss: () => setStatus(en ? 'Microphone access is required for voice search.' : 'يجب تفعيل صلاحية الميكروفون لاستخدام البحث الصوتي.', true)
+          });
+        } else if (code === 'audio-capture') {
+          setStatus(en ? 'No microphone detected on this device.' : 'لم يتم العثور على ميكروفون على هذا الجهاز.', true);
         } else if (code === 'no-speech') {
           setStatus(en ? 'No speech detected. Try again.' : 'لم نسمع صوتاً، حاول مرة أخرى.');
         } else {
@@ -419,6 +561,52 @@ function bindVoiceButton(voiceBtn, input, statusEl, onTranscript) {
       stopListening();
       setStatus(en ? 'Voice input is unavailable on this device.' : 'البحث الصوتي غير متاح على هذا المتصفح.', true);
     }
+  };
+
+  let isRequestingPermission = false;
+
+  voiceBtn.addEventListener('click', async () => {
+    const en = isEnglishMode();
+    if (isListening) {
+      stopListening();
+      setStatus('');
+      return;
+    }
+    if (isRequestingPermission) return;
+
+    // Actively trigger the browser's native microphone-only permission popup on every click
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+      isRequestingPermission = true;
+      setStatus(en ? 'Requesting microphone access…' : 'جارٍ طلب صلاحية الميكروفون…');
+      let permissionGranted = false;
+      let permissionError = null;
+      try {
+        await requestMicrophoneOnly();
+        permissionGranted = true;
+      } catch (err) {
+        permissionError = err;
+      } finally {
+        isRequestingPermission = false;
+      }
+
+      if (!permissionGranted) {
+        const name = permissionError?.name || '';
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          setStatus(en ? 'No microphone detected on this device.' : 'لم يتم العثور على ميكروفون على هذا الجهاز.', true);
+        } else if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+          setStatus('');
+          openMicPermissionDialog({
+            onGranted: () => startRecognitionSession(),
+            onDismiss: () => setStatus(en ? 'Microphone access is required for voice search.' : 'يجب تفعيل صلاحية الميكروفون لاستخدام البحث الصوتي.', true)
+          });
+        } else {
+          setStatus(en ? 'Could not activate microphone. You can type your search.' : 'تعذر تشغيل الميكروفون. يمكنك الكتابة مباشرة.', true);
+        }
+        return;
+      }
+    }
+
+    startRecognitionSession();
   });
 
   return { stopListening };

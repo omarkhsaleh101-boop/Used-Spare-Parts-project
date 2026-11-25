@@ -71,7 +71,7 @@ export function buildSecurityHeaders(env = process.env, reqPath = '/') {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-    'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
     'X-Permitted-Cross-Domain-Policies': 'none',
     'Content-Security-Policy': hasFrameAncestors
       ? `${configuredCsp.replace(/;?\s*$/, ';')} object-src 'none'; base-uri 'self'; form-action 'self';`
@@ -369,6 +369,7 @@ const PUBLIC_ROOT_FILES = [
   'parts-search.js',
   'parts-search-ui.js',
   'search-bar-enhanced.js',
+  'camera-capture.js',
   'product-categories.js',
   'product-detail-helpers.js',
   'custom-requests.js',

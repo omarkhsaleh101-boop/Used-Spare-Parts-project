@@ -468,6 +468,7 @@
   import { parseYearField } from "/csv-import.js";
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js?v=4";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
+  import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js?v=20261125-cam2";
 
   // Make -> models hierarchy (values match the lowercase stored data)
   const vehicleCatalog = {
@@ -879,6 +880,14 @@
   if (cameraBtn && cameraInput) {
     cameraBtn.addEventListener('click', e => {
       e.stopPropagation();
+      if (supportsLiveCamera()) {
+        openCameraCaptureModal({
+          onCapture: file => addPhotos([file]),
+          onFallback: () => cameraInput.click(),
+          onError: msg => showPhotoFeedback(msg)
+        });
+        return;
+      }
       cameraInput.click();
     });
     cameraInput.addEventListener('change', () => {

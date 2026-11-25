@@ -38,4 +38,69 @@ test('seller product creation contains working camera upload button and input', 
     /cameraInput\.addEventListener\('change',\s*\(\)\s*=>\s*\{[\s\S]*?addPhotos\(\[\.\.\.cameraInput\.files\]\);?[\s\S]*?cameraInput\.value\s*=\s*'';?\s*\}\);?/,
     'cameraInput change event should call addPhotos and clear input value'
   );
+
+  // Verify on-demand camera capture modal wiring
+  assert.match(
+    html,
+    /openCameraCaptureModal/,
+    'seller product creation should invoke openCameraCaptureModal on camera button click'
+  );
+});
+
+test('microphone and camera permissions are requested separately on demand', async () => {
+  const [searchJs, cameraJs, metadataRaw, serverJs, swJs, importHtml] = await Promise.all([
+    readFile(new URL('../search-bar-enhanced.js', import.meta.url), 'utf8'),
+    readFile(new URL('../camera-capture.js', import.meta.url), 'utf8'),
+    readFile(new URL('../metadata.json', import.meta.url), 'utf8'),
+    readFile(new URL('../server.js', import.meta.url), 'utf8'),
+    readFile(new URL('../sw.js', import.meta.url), 'utf8'),
+    readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')
+  ]);
+
+  // Voice search requests ONLY microphone (audio: true, video: false) and re-opens mic dialog when dismissed
+  assert.match(
+    searchJs,
+    /getUserMedia\(\{\s*audio:\s*true,\s*video:\s*false\s*\}\)/,
+    'voice search should request microphone-only access (audio: true, video: false)'
+  );
+  assert.match(
+    searchJs,
+    /function openMicPermissionDialog/,
+    'voice search should provide a dedicated re-openable Microphone-only permission dialog'
+  );
+
+  // Camera capture requests ONLY camera (audio: false) and supports retry inside Camera-only dialog
+  assert.match(
+    cameraJs,
+    /getUserMedia\(\{\s*video:\s*\{\s*facingMode:\s*\{\s*ideal:\s*'environment'\s*\}\s*\},\s*audio:\s*false\s*\}\)/,
+    'camera capture should request camera-only access (video only, audio: false)'
+  );
+  assert.doesNotMatch(
+    cameraJs,
+    /audio:\s*true/,
+    'camera capture must never request microphone permission'
+  );
+  assert.match(
+    cameraJs,
+    /data-camera-retry/,
+    'camera capture modal should let the user re-initiate camera permission on retry'
+  );
+
+  // metadata.json must NOT bundle camera and microphone together in the same preview dialog
+  const metadata = JSON.parse(metadataRaw);
+  assert.deepEqual(
+    metadata.permissions,
+    [],
+    'metadata.json permissions should remain empty to avoid upfront combined prompts'
+  );
+  assert.deepEqual(
+    metadata.requestFramePermissions,
+    ['microphone'],
+    'metadata.json requestFramePermissions should not bundle camera with microphone'
+  );
+
+  // camera-capture.js is allowlisted by server.js, cached by sw.js, and wired into seller_product_import
+  assert.match(serverJs, /'camera-capture\.js'/, 'server.js should allowlist camera-capture.js');
+  assert.match(swJs, /'\/camera-capture\.js'/, 'sw.js should cache /camera-capture.js');
+  assert.match(importHtml, /openCameraCaptureModal/, 'seller_product_import should invoke openCameraCaptureModal');
 });

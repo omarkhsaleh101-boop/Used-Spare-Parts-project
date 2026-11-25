@@ -390,7 +390,7 @@ test('Security audit remediations enforce HSTS, Permissions-Policy, same-origin 
   const homeRes = await fetch(`${base}/`);
   assert.equal(homeRes.status, 200);
   assert.equal(homeRes.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
-  assert.equal(homeRes.headers.get('permissions-policy'), 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+  assert.equal(homeRes.headers.get('permissions-policy'), 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
   assert.equal(homeRes.headers.get('x-permitted-cross-domain-policies'), 'none');
 
   // Cross-origin error spam is blocked while same-origin passes

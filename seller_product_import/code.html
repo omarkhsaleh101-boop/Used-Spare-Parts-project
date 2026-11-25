@@ -438,6 +438,7 @@
   import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261124-batchfix';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
+  import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js?v=20261125-cam2';
 
   const STAGING_PAGE_SIZE = 25;
   let parsedRows = [];
@@ -1297,10 +1298,22 @@
       img.addEventListener('click', () => openLightbox(img.getAttribute('data-full-src')));
     });
 
-    // Camera buttons: open the device picker (camera or gallery) for this row
+    // Camera buttons: ask for camera permission on click (video only), with device picker fallback
     document.querySelectorAll('.row-photo-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        photoTargetRowId = btn.getAttribute('data-id');
+        const targetRowId = btn.getAttribute('data-id');
+        photoTargetRowId = targetRowId;
+        if (supportsLiveCamera()) {
+          openCameraCaptureModal({
+            onCapture: file => attachPhotoToRow(targetRowId, file),
+            onFallback: () => {
+              photoTargetRowId = targetRowId;
+              rowPhotoInput.click();
+            },
+            onError: msg => showToast(msg, true)
+          });
+          return;
+        }
         rowPhotoInput.click();
       });
     });
@@ -1336,12 +1349,9 @@
     if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) closeLightbox();
   });
 
-  // Compress and attach the chosen photo to the row that requested it
-  rowPhotoInput.addEventListener('change', async () => {
-    const file = rowPhotoInput.files?.[0];
-    rowPhotoInput.value = '';
-    const row = parsedRows.find(r => r.id === photoTargetRowId);
-    photoTargetRowId = null;
+  // Compress and attach the chosen or captured photo to the row that requested it
+  async function attachPhotoToRow(rowId, file) {
+    const row = parsedRows.find(r => r.id === rowId);
     if (!file || !row) return;
     try {
       row.imageDataUrl = await uploadListingPhoto(file);
@@ -1350,6 +1360,14 @@
       console.error('Could not process the photo:', err);
       showToast(err.message, true);
     }
+  }
+
+  rowPhotoInput.addEventListener('change', async () => {
+    const file = rowPhotoInput.files?.[0];
+    rowPhotoInput.value = '';
+    const targetRowId = photoTargetRowId;
+    photoTargetRowId = null;
+    await attachPhotoToRow(targetRowId, file);
   });
 
   // Filter Buttons
