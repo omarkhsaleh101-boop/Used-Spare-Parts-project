@@ -1,4 +1,10 @@
 import { assertCsvTextSize, MAX_CSV_IMPORT_ROWS } from './limits-and-guards.js';
+import {
+  getVehicleBucketKey,
+  matchesVehicleMake,
+  matchesVehicleModel,
+  resolveCanonicalVehicle
+} from './src/lib/vehicle-catalog.js';
 
 export function parseCsv(text) {
   assertCsvTextSize(text);
@@ -46,6 +52,24 @@ export function parseCsv(text) {
   return rows;
 }
 
+export function normalizeImportVehicleFields(row = {}) {
+  const rawMake = String(row.make ?? '').trim();
+  const rawModel = String(row.model ?? '').trim();
+  const rawYear = String(row.year ?? '').trim();
+  if (!rawMake && !rawModel) return row;
+
+  const resolved = resolveCanonicalVehicle(rawMake, rawModel, {
+    year: rawYear,
+    inferGenerationFromYear: true
+  });
+
+  return {
+    ...row,
+    ...(rawMake ? { make: resolved.makeEntry ? resolved.makeSlug : rawMake } : {}),
+    ...(rawModel ? { model: (resolved.modelEntry || resolved.legacyFamily) ? resolved.modelSlug : rawModel } : {})
+  };
+}
+
 export function parseImportRows(text, { maxRows = MAX_CSV_IMPORT_ROWS } = {}) {
   const rows = parseCsv(text);
   if (rows.length < 2) throw new Error('الملف فارغ أو لا يحتوي على صفوف صالحة.');
@@ -61,7 +85,8 @@ export function parseImportRows(text, { maxRows = MAX_CSV_IMPORT_ROWS } = {}) {
     if (values.length > headers.length) {
       throw new Error(`ملف CSV غير صالح: يحتوي الصف ${index + 2} على أعمدة إضافية.`);
     }
-    return Object.fromEntries(headers.map((header, i) => [header, (values[i] || '').trim()]));
+    const rawRow = Object.fromEntries(headers.map((header, i) => [header, (values[i] || '').trim()]));
+    return normalizeImportVehicleFields(rawRow);
   });
 }
 
@@ -160,9 +185,9 @@ function normalizeMatchField(val) {
 }
 
 export function createStockMatchIndex(stockListings = []) {
-  const byMakeModel = new Map();
+  const byVehicle = new Map();
   if (!Array.isArray(stockListings)) {
-    return { [STOCK_INDEX_TAG]: true, byMakeModel, size: 0 };
+    return { [STOCK_INDEX_TAG]: true, byVehicle, size: 0 };
   }
 
   for (const item of stockListings) {
@@ -173,13 +198,18 @@ export function createStockMatchIndex(stockListings = []) {
     const hasPartNumber = partNumber !== '';
     if (!hasPrice && !hasPartNumber) continue;
 
-    const make = normalizeMatchField(item.make);
-    const model = normalizeMatchField(item.model);
-    if (!make || !model) continue;
+    const rawMake = String(item.make ?? '').trim();
+    const rawModel = String(item.model ?? '').trim();
+    if (!rawMake || !rawModel) continue;
 
+    const bucketKey = getVehicleBucketKey(rawMake, rawModel);
+    const canon = resolveCanonicalVehicle(rawMake, rawModel);
     const yearParsed = parseYearField(item.year);
     const entry = {
       item,
+      rawMake,
+      rawModel,
+      canonicalModelSlug: canon.modelEntry ? canon.modelEntry.slug : '',
       yearRaw: normalizeMatchField(item.year),
       yearParsed,
       yearsSet: yearParsed.isValid ? new Set(yearParsed.years) : null,
@@ -193,13 +223,12 @@ export function createStockMatchIndex(stockListings = []) {
       timestamp: String(item.updatedAt || item.createdAt || '')
     };
 
-    const key = `${make}|${model}`;
-    const bucket = byMakeModel.get(key);
+    const bucket = byVehicle.get(bucketKey);
     if (bucket) bucket.push(entry);
-    else byMakeModel.set(key, [entry]);
+    else byVehicle.set(bucketKey, [entry]);
   }
 
-  return { [STOCK_INDEX_TAG]: true, byMakeModel, size: stockListings.length };
+  return { [STOCK_INDEX_TAG]: true, byVehicle, size: stockListings.length };
 }
 
 function isBetterCandidate(next, current) {
@@ -226,18 +255,21 @@ export function findMatchingStockListing(stockListingsOrIndex, targetPart) {
     return null;
   }
 
-  const tMake = normalizeMatchField(targetPart.make);
-  const tModel = normalizeMatchField(targetPart.model);
+  const rawTargetMake = String(targetPart.make ?? '').trim();
+  const rawTargetModel = String(targetPart.model ?? '').trim();
   const tYearRaw = normalizeMatchField(targetPart.year);
   const tPartName = normalizeMatchField(targetPart.partName);
   const tCategory = normalizeMatchField(targetPart.category);
   const tSubcategory = normalizeMatchField(targetPart.subcategory);
 
-  if (!tMake || !tModel || (!tPartName && !tSubcategory)) return null;
+  if (!rawTargetMake || !rawTargetModel || (!tPartName && !tSubcategory)) return null;
 
-  const bucket = index.byMakeModel.get(`${tMake}|${tModel}`);
+  const bucketKey = getVehicleBucketKey(rawTargetMake, rawTargetModel);
+  const bucket = index.byVehicle.get(bucketKey);
   if (!bucket || bucket.length === 0) return null;
 
+  const targetCanon = resolveCanonicalVehicle(rawTargetMake, rawTargetModel);
+  const targetModelSlug = targetCanon.modelEntry ? targetCanon.modelEntry.slug : '';
   const tYearParsed = parseYearField(targetPart.year);
 
   let best = null;
@@ -245,6 +277,8 @@ export function findMatchingStockListing(stockListingsOrIndex, targetPart) {
   let bestWithPartNumber = null;
 
   for (const entry of bucket) {
+    // Two different specific generations within the same legacy family (e.g. corolla_e120 vs corolla_e170) shouldn't cross-match
+    if (entry.canonicalModelSlug && targetModelSlug && entry.canonicalModelSlug !== targetModelSlug) continue;
     const iYearParsed = entry.yearParsed;
     const exactYearMatch = (tYearRaw && entry.yearRaw === tYearRaw) || (
       tYearParsed.isValid &&

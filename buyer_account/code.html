@@ -229,6 +229,7 @@
     import { getOrderNumber } from "/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js?v=20261125-pagination";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
+    import { formatVehicleDisplay } from "/src/lib/vehicle-catalog.js";
 
     const BUYER_ORDERS_PAGE_SIZE = 10;
     const authPanel = document.getElementById("buyer-auth-panel");
@@ -470,7 +471,7 @@
 
       const mobileCards = pageOrders.map(order => {
         const orderNumber = getOrderNumber(order);
-        const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(" ");
+        const vehicle = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear });
         const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
         const price = Number(order.listingPrice);
         const status = escapeHtml(labels[order.status] || order.status || "قيد المراجعة");
@@ -519,7 +520,7 @@
 
       const rows = pageOrders.map(order => {
         const orderNumber = getOrderNumber(order);
-        const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(" ");
+        const vehicle = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear });
         const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
         const price = Number(order.listingPrice);
         return `<tr>

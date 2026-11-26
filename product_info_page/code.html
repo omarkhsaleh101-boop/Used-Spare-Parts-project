@@ -606,6 +606,7 @@
   import { buildSellerWhatsAppNotificationUrl } from "/order-notifications.js";
   import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
   import { formatOemCode, selectAlternativeOffers, buildAlternativeOfferCardData } from "/product-detail-helpers.js";
+  import { formatVehicleDisplay, getMakeLabel } from "/src/lib/vehicle-catalog.js";
 
   let currentListing = null;
   const orderForm = document.getElementById("buyer-order-form");
@@ -817,7 +818,7 @@
           id = candidates[0].item.id;
         } else if (availableListings.length > 0) {
           const options = bestCandidates.length > 0 ? bestCandidates.map(candidate => candidate.item) : availableListings;
-          listingChoice.innerHTML = `<option value="">اختر إعلانًا معتمدًا ومتاحًا</option>${options.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(`${item.partName} — ${item.make || ""} ${item.model || ""} ${item.year || ""} — ${Number(item.price || 0).toLocaleString()} ج.م`)}</option>`).join("")}`;
+          listingChoice.innerHTML = `<option value="">اختر إعلانًا معتمدًا ومتاحًا</option>${options.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(`${item.partName} — ${formatVehicleDisplay({ make: item.make, model: item.model, year: item.year })} — ${Number(item.price || 0).toLocaleString()} ج.م`)}</option>`).join("")}`;
           listingChoiceWrap.classList.remove("hidden");
           listingLoadError = "";
         } else {
@@ -858,7 +859,10 @@
       if (breadcrumbEl && item.partName) breadcrumbEl.textContent = item.partName;
 
       const carEl = document.getElementById("detail-car-badge");
-      if (carEl) carEl.textContent = `${item.make || ""} ${item.model || ""} (${item.year || ""})`;
+      if (carEl) {
+        carEl.setAttribute("data-preserve-language", "");
+        carEl.textContent = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year });
+      }
 
       const numEl = document.getElementById("detail-part-number");
       if (numEl) {
@@ -904,7 +908,7 @@
       // Contact setup
       const cleanPhone = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullPhone = cleanPhone.startsWith("20") ? cleanPhone : ("20" + cleanPhone.replace(/^0+/, ""));
-      const carDetails = [item.make, item.model, item.year].filter(Boolean).join(" ");
+      const carDetails = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year, lang: "ar" });
       const waPriceText = Number(item.price) > 0 ? `بسعر ${item.price} ج.م. هل القطعة متاحة؟` : `ما هو السعر وهل القطعة متاحة؟`;
       const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، ${waPriceText}`);
 
@@ -919,7 +923,7 @@
 
       // Dynamically sync SEO meta tags, canonical URL, and Product Schema.org JSON-LD
       const partTitle = item.partName || "قطعة غيار أصلية";
-      const vehicleLabel = [item.make, item.model, item.year].filter(Boolean).join(" ");
+      const vehicleLabel = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year });
       const fullSeoTitle = `${partTitle}${vehicleLabel ? " - " + vehicleLabel : ""} | سوق الأصلي`;
       const fullSeoDesc = `${partTitle}${vehicleLabel ? " متوافق مع " + vehicleLabel : ""} — ${item.fitmentEvidence || "قطعة غيار استيراد أصلية بضمان تجربة 14 يوماً من تجار سوق الأصلي المعتمدين."}`.slice(0, 160);
       const canonicalHref = `${window.location.origin}/product_info_page?id=${encodeURIComponent(item.id)}`;
@@ -954,7 +958,7 @@
               sku: item.partNumber || item.id,
               description: fullSeoDesc,
               image: primaryPhoto ? [primaryPhoto] : undefined,
-              brand: { "@type": "Brand", name: item.make || "سوق الأصلي" },
+              brand: { "@type": "Brand", name: getMakeLabel(item.make, "ar") || item.make || "سوق الأصلي" },
               offers: offerObj
             },
             {
@@ -1128,6 +1132,17 @@
     if (e.key === "Escape") {
       toggleProductMenu(false);
       toggleProductSearch(false);
+    }
+  });
+  window.addEventListener("seller-language-changed", () => {
+    if (!currentListing) return;
+    const carEl = document.getElementById("detail-car-badge");
+    if (carEl) {
+      carEl.textContent = formatVehicleDisplay({
+        make: currentListing.make,
+        model: currentListing.model,
+        year: currentListing.year
+      });
     }
   });
 </script>

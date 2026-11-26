@@ -210,9 +210,9 @@
 <span class="font-headline-sm text-headline-sm font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
 </div>
 <form id="home-parts-search" data-parts-search class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" action="/listing_page" method="GET">
-<label class="text-sm font-bold">ماركة السيارة<select name="make" data-loading-select aria-busy="true" class="mt-1 w-full min-h-[48px] h-12 text-base md:text-sm border border-outline-variant rounded-lg bg-surface-container-low animate-pulse" disabled><option value="">كل الماركات</option></select></label>
-<label class="text-sm font-bold">الموديل<select name="model" class="mt-1 w-full min-h-[48px] h-12 text-base md:text-sm border border-outline-variant rounded-lg" disabled><option value="">كل الموديلات</option></select></label>
-<label class="text-sm font-bold">سنة الصنع<select name="year" class="mt-1 w-full min-h-[48px] h-12 text-base md:text-sm border border-outline-variant rounded-lg" disabled><option value="">كل السنوات</option></select></label>
+<label class="text-sm font-bold">ماركة السيارة<select name="make" data-loading-select class="mt-1 w-full min-h-[48px] h-12 text-base md:text-sm border border-outline-variant rounded-lg bg-surface-container-low animate-pulse"><option value="">كل الماركات</option></select></label>
+<label class="text-sm font-bold">الموديل<select name="model" class="mt-1 w-full min-h-[48px] h-12 text-base md:text-sm border border-outline-variant rounded-lg"><option value="">كل الموديلات</option></select></label>
+<label class="text-sm font-bold">سنة الصنع<select name="year" class="mt-1 w-full min-h-[48px] h-12 text-base md:text-sm border border-outline-variant rounded-lg"><option value="">كل السنوات</option></select></label>
 <label class="text-sm font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full min-h-[48px] h-12 text-base md:text-sm border border-outline-variant rounded-lg"><option value="">كل التصنيفات</option></select></label>
 <label class="text-sm font-bold">نوع القطعة<select name="part" class="mt-1 w-full min-h-[48px] h-12 text-base md:text-sm border border-outline-variant rounded-lg" disabled><option value="">كل الانواع</option></select></label>
 <p data-search-error role="alert" class="hidden text-error text-sm col-span-full">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
@@ -738,10 +738,32 @@
 
   // Pre-fill custom part request form when redirected from a zero-result search on /listing_page
   const initialUrlParams = new URLSearchParams(window.location.search);
-  const prefillCar = (initialUrlParams.get('car') || '').trim().slice(0, 160);
+  const prefillCarParam = (initialUrlParams.get('car') || '').trim().slice(0, 160);
+  const prefillMake = (initialUrlParams.get('make') || '').trim();
+  const prefillModel = (initialUrlParams.get('model') || '').trim();
+  const prefillYear = (initialUrlParams.get('year') || '').trim();
   const prefillPart = (initialUrlParams.get('part') || '').trim().slice(0, 1000);
-  if (prefillCar && carInput && !carInput.value) carInput.value = prefillCar;
+  if (prefillCarParam && carInput && !carInput.value) {
+    carInput.value = prefillCarParam;
+  } else if ((prefillMake || prefillModel || prefillYear) && carInput && !carInput.value) {
+    import('/src/lib/vehicle-catalog.js').then(({ formatVehicleDisplay }) => {
+      const formatted = formatVehicleDisplay({ make: prefillMake, model: prefillModel, year: prefillYear });
+      if (formatted && !carInput.value) carInput.value = formatted;
+    }).catch(() => {
+      const fallbackText = [prefillMake, prefillModel, prefillYear].filter(Boolean).join(' ');
+      if (fallbackText && !carInput.value) carInput.value = fallbackText;
+    });
+  }
   if (prefillPart && partInput && !partInput.value) partInput.value = prefillPart;
+  if (window.location.hash === '#custom-request-section' && (prefillCarParam || prefillMake || prefillPart)) {
+    window.setTimeout(() => {
+      const section = document.getElementById('custom-request-section');
+      section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (carInput?.value && !partInput?.value) {
+        partInput?.focus({ preventScroll: true });
+      }
+    }, 120);
+  }
 </script>
 <script type="module">
   import { fetchApprovedListings } from '/supabase-client.js';
@@ -823,6 +845,6 @@
   });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
-<script type="module" src="/parts-search-ui.js?v=3"></script>
+<script type="module" src="/parts-search-ui.js?v=4"></script>
 <script src="/seller-locale.js?v=20261125-4"></script>
 </body></html>

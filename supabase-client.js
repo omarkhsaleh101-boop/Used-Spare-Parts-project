@@ -17,6 +17,11 @@ import { installClientErrorMonitoring } from './error-reporting-client.js';
 import { filterParts } from './parts-search.js';
 import { generateOrderNumber, getOrderNumber } from './order-number.js';
 import { buildCustomRequestPayload } from './custom-requests.js';
+import {
+  getMakeQueryVariants,
+  getModelQueryVariants,
+  resolveCanonicalVehicle
+} from './src/lib/vehicle-catalog.js';
 
 export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
 
@@ -445,12 +450,23 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
   const isAvailable = trackInventory ? (listingData.isAvailable !== false && quantity - reservedQuantity > 0) : listingData.isAvailable !== false;
   const photoUrls = Array.isArray(listingData.photoUrls) ? listingData.photoUrls.slice(0, 5) : [];
 
+  const canonicalVehicle = resolveCanonicalVehicle(listingData.make, listingData.model, {
+    year: listingData.year,
+    inferGenerationFromYear: false
+  });
+  const normalizedMake = canonicalVehicle.makeEntry
+    ? canonicalVehicle.makeSlug
+    : String(listingData.make || '').trim().toLowerCase();
+  const normalizedModel = (canonicalVehicle.modelEntry || canonicalVehicle.legacyFamily)
+    ? canonicalVehicle.modelSlug
+    : String(listingData.model || '').trim().toLowerCase();
+
   const row = {
     seller_id: sellerId || listingData.sellerId,
     part_name: String(listingData.partName || '').trim(),
     part_number: String(listingData.partNumber || '').trim(),
-    make: String(listingData.make || '').trim().toLowerCase(),
-    model: String(listingData.model || '').trim().toLowerCase(),
+    make: normalizedMake,
+    model: normalizedModel,
     year: String(listingData.year || '').trim(),
     category: String(listingData.category || '').trim(),
     subcategory: String(listingData.subcategory || '').trim(),
@@ -1183,6 +1199,26 @@ export async function fetchAvailableVehicleOptions({ forceRefresh = false } = {}
   });
 }
 
+export function buildPostgrestIlikeOrFilter(column, variants = []) {
+  const safeCol = String(column || '').replace(/[^a-z_]/gi, '');
+  if (!safeCol || !Array.isArray(variants) || variants.length === 0) return '';
+  const seen = new Set();
+  const clauses = [];
+  for (const variant of variants) {
+    const clean = String(variant ?? '')
+      .replace(/[,()*"\\%]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const escaped = clean.replace(/"/g, '\\"');
+    clauses.push(`${safeCol}.ilike."${escaped}"`);
+  }
+  return clauses.join(',');
+}
+
 export async function fetchApprovedListings(filters = {}) {
   const forceRefresh = Boolean(filters?.forceRefresh);
   if (!forceRefresh) {
@@ -1194,11 +1230,14 @@ export async function fetchApprovedListings(filters = {}) {
 
   const rawMake = typeof filters?.make === 'string' ? filters.make.trim() : '';
   const rawModel = typeof filters?.model === 'string' ? filters.model.trim() : '';
-  const canPushDownMake = Boolean(rawMake) && ASCII_FILTER_TOKEN_RE.test(rawMake);
-  const canPushDownModel = Boolean(rawModel) && ASCII_FILTER_TOKEN_RE.test(rawModel);
+  const hasMakeFilter = Boolean(rawMake) && rawMake.toLowerCase() !== 'all';
+  const hasModelFilter = Boolean(rawModel) && rawModel.toLowerCase() !== 'all';
+  const makeVariants = hasMakeFilter ? getMakeQueryVariants(rawMake) : [];
+  const makeOrClause = makeVariants.length > 1 ? buildPostgrestIlikeOrFilter('make', makeVariants) : '';
+  const modelOrClause = hasModelFilter ? buildPostgrestIlikeOrFilter('model', getModelQueryVariants(rawMake, rawModel)) : '';
 
-  if (canPushDownMake) {
-    const cacheKey = `approved-listings-sql:${rawMake.toLowerCase()}:${canPushDownModel ? rawModel.toLowerCase() : '*'}`;
+  if (hasMakeFilter) {
+    const cacheKey = `approved-listings-sql:${rawMake.toLowerCase()}:${modelOrClause ? rawModel.toLowerCase() : '*'}`;
     const narrowed = await dedupeInFlight(cacheKey, async () => {
       const { data, error } = await runDbOperation(
         () => {
@@ -1206,10 +1245,14 @@ export async function fetchApprovedListings(filters = {}) {
             .from('listings')
             .select(LISTING_CARD_SELECT)
             .eq('status', 'approved')
-            .eq('is_available', true)
-            .ilike('make', rawMake);
-          if (canPushDownModel) {
-            query = query.ilike('model', rawModel);
+            .eq('is_available', true);
+          if (makeOrClause) {
+            query = query.or(makeOrClause);
+          } else {
+            query = query.ilike('make', rawMake);
+          }
+          if (modelOrClause) {
+            query = query.or(modelOrClause);
           }
           return query
             .order('created_at', { ascending: false })

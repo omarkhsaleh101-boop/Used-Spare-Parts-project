@@ -161,8 +161,8 @@
 </div>
 </section>
 <!-- Fast Add Listing Form: Industrial Utilitarian Design -->
-<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
-<div class="bg-primary-container px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-on-primary">
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-visible">
+<div class="bg-primary-container rounded-t-xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-on-primary">
 <div class="flex items-center gap-3">
 <span class="p-2 bg-secondary-container text-on-secondary rounded-lg flex items-center justify-center">
 <span class="material-symbols-outlined" data-icon="post_add">post_add</span>
@@ -468,34 +468,19 @@
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js?v=4";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
   import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js?v=20261125-cam3";
+  import { formatVehicleDisplay, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/lib/vehicle-catalog.js";
+  import { createVehicleComboboxPair } from "/src/lib/vehicle-combobox.js";
 
-  // Make -> models hierarchy (values match the lowercase stored data)
-  const vehicleCatalog = {
-    'toyota': { label: 'تويوتا (Toyota)', models: ['corolla', 'yaris', 'camry', 'hilux', 'land cruiser', 'fortuner', 'rav4'] },
-    'hyundai': { label: 'هيونداي (Hyundai)', models: ['elantra', 'accent', 'verna', 'tucson', 'i10', 'i20', 'i30'] },
-    'kia': { label: 'كيا (Kia)', models: ['cerato', 'sportage', 'rio', 'picanto', 'sorento', 'carens'] },
-    'nissan': { label: 'نيسان (Nissan)', models: ['sunny', 'sentra', 'qashqai', 'juke', 'x-trail', 'pickup'] },
-    'chevrolet': { label: 'شيفروليه (Chevrolet)', models: ['aveo', 'lanos', 'optra', 'cruze', 'captiva'] },
-    'mitsubishi': { label: 'ميتسوبيشي (Mitsubishi)', models: ['lancer', 'pajero', 'attrage', 'xpander'] },
-    'mercedes-benz': { label: 'مرسيدس بنز (Mercedes-Benz)', models: ['c-class', 'e-class', 's-class', 'cla', 'gla'] },
-    'bmw': { label: 'بي إم دبليو (BMW)', models: ['316', '318', '320', '520', 'x1', 'x3'] },
-    'volkswagen': { label: 'فولكس فاجن (Volkswagen)', models: ['passat', 'jetta', 'golf', 'tiguan'] },
-    'skoda': { label: 'سكودا (Skoda)', models: ['octavia', 'fabia', 'superb', 'kodiaq'] },
-    'suzuki': { label: 'سوزوكي (Suzuki)', models: ['swift', 'alto', 'vitara', 'ciaz'] },
-    'fiat': { label: 'فيات (Fiat)', models: ['128', 'punto', 'tipo', 'uno', '500'] },
-    'renault': { label: 'رينو (Renault)', models: ['logan', 'sandero', 'megane', 'duster', 'fluence'] },
-    'peugeot': { label: 'بيجو (Peugeot)', models: ['301', '308', '405', '508', '2008', '3008'] },
-    'opel': { label: 'أوبل (Opel)', models: ['astra', 'corsa', 'vectra', 'insignia'] },
-    'honda': { label: 'هوندا (Honda)', models: ['civic', 'accord', 'crv', 'city'] },
-    'mazda': { label: 'مازدا (Mazda)', models: ['3', '6', 'cx-5'] },
-    'daewoo': { label: 'دايو (Daewoo)', models: ['lanos', 'nubira', 'juliet', 'espero'] },
-    'geely': { label: 'جيلي (Geely)', models: ['emgrand', 'coolray', 'pandino'] },
-    'chery': { label: 'شيري (Chery)', models: ['tiggo', 'arrizo', 'envy'] },
-    'byd': { label: 'بي واي دي (BYD)', models: ['f3', 'l3', 'f0'] }
-  };
-
-  const makeSelect = document.getElementById('create-make');
-  const modelSelect = document.getElementById('create-model');
+  const vehiclePair = createVehicleComboboxPair({
+    makeEl: document.getElementById('create-make'),
+    modelEl: document.getElementById('create-model'),
+    allowAll: false,
+    required: true,
+    variant: 'light',
+    autoAdvance: false
+  });
+  const makeSelect = vehiclePair.make.hiddenInput;
+  const modelSelect = vehiclePair.model.hiddenInput;
   const yearSelect = document.getElementById('create-year');
   const createYearContainer = document.getElementById('create-year-container');
   const createYearMenu = document.getElementById('create-year-menu');
@@ -507,12 +492,12 @@
   const categorySelect = document.getElementById('create-category');
   const subcategorySelect = document.getElementById('create-subcategory');
 
-  // Populate Multi-Select Year Dropdown Options (descending from current year to 1975)
+  // Populate Multi-Select Year Dropdown Options (descending from 2027 down to 1980)
   const selectedCreateYears = new Set();
   let hoveredCreateYear = null;
   let createYearOpenedAt = 0;
-  const maxCreateYear = Math.max(new Date().getFullYear(), 2026);
-  for (let yr = maxCreateYear; yr >= 1975; yr--) {
+  const maxCreateYear = Math.max(new Date().getFullYear(), VEHICLE_YEAR_MAX);
+  for (let yr = maxCreateYear; yr >= VEHICLE_YEAR_MIN; yr--) {
     const yearStr = String(yr);
     const label = document.createElement('label');
     label.className = 'create-year-option flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-transparent hover:bg-surface-container cursor-pointer select-none transition text-xs font-mono font-bold text-on-surface';
@@ -668,38 +653,13 @@
     if (createYearMenu.classList.contains('hidden')) return;
     if (Date.now() - createYearOpenedAt < 80) return;
     if (createYearContainer.contains(e.target)) return;
-    const clickedOtherField = makeSelect.contains(e.target) || modelSelect.contains(e.target) || categorySelect.contains(e.target) || subcategorySelect.contains(e.target);
+    const clickedOtherField = vehiclePair.make.root.contains(e.target) || vehiclePair.model.root.contains(e.target) || categorySelect.contains(e.target) || subcategorySelect.contains(e.target);
     closeCreateYearDropdown(!clickedOtherField);
   });
 
-  Object.entries(vehicleCatalog).forEach(([value, info]) => {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = info.label;
-    makeSelect.appendChild(option);
-  });
-
-  function populateModels(make) {
-    const models = vehicleCatalog[make]?.models || [];
-    modelSelect.innerHTML = '';
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.disabled = true;
-    placeholder.selected = true;
-    placeholder.textContent = models.length ? 'اختر الموديل' : 'اختر الماركة أولاً';
-    modelSelect.appendChild(placeholder);
-    models.forEach(model => {
-      const option = document.createElement('option');
-      option.value = model;
-      option.textContent = model;
-      modelSelect.appendChild(option);
-    });
-  }
-
   makeSelect.addEventListener('change', () => {
     closeCreateYearDropdown(false);
-    populateModels(makeSelect.value);
-    if (makeSelect.value) {
+    if (makeSelect.value && !modelSelect.value) {
       openSelectDropdown(modelSelect);
     }
   });
@@ -952,6 +912,20 @@
       submitBtn.innerHTML = originalSubmit;
     };
 
+    if (!make) {
+      showCreationToast('يرجى اختيار الماركة من القائمة.', true);
+      vehiclePair.make.open();
+      restoreButtons();
+      return;
+    }
+
+    if (!model) {
+      showCreationToast('يرجى اختيار الموديل من القائمة.', true);
+      vehiclePair.model.open();
+      restoreButtons();
+      return;
+    }
+
     if (sellerTrackInventory && (!Number.isInteger(quantity) || quantity < 1)) {
       showCreationToast('يرجى إدخال كمية صحيحة أكبر من صفر.', true);
       restoreButtons();
@@ -977,6 +951,7 @@
       try { profile = await getSellerProfile(seller.uid); } catch { /* optional */ }
 
       const trackInventory = Boolean(profile?.trackInventory ?? sellerTrackInventory);
+      const localizedVehicleAr = formatVehicleDisplay({ make, model, year, lang: 'ar' });
       const newListing = {
         partName,
         partNumber,
@@ -988,7 +963,7 @@
         trackInventory,
         warrantyDays,
         photoUrls,
-        fitmentEvidence: `متوافق مع ${make} ${model} (${year})`,
+        fitmentEvidence: `متوافق مع ${localizedVehicleAr || `${make} ${model} (${year})`}`,
         deliveryTerms: 'معاينة واستلام يدوي بمخزن التاجر أو توصيل داخل القاهرة الكبرى',
         returnTerms: `ضمان تجربة ${warrantyDays} يوماً مع حق الاسترجاع`,
         sellerName: profile?.sellerName || seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار',

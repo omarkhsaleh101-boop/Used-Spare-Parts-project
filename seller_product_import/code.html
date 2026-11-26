@@ -223,7 +223,7 @@
       </div>
       <div>
         <label class="block text-xs font-bold text-on-surface mb-1">الموديل</label>
-        <select id="quick-import-model" class="w-full min-h-[44px] rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30" disabled>
+        <select id="quick-import-model" class="w-full min-h-[44px] rounded-lg border border-outline-variant px-3 py-2 text-sm bg-surface-container-lowest focus:border-primary focus:ring-1 focus:ring-primary/30">
           <option value="" disabled selected>اختر الموديل</option>
         </select>
       </div>
@@ -440,6 +440,8 @@
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
   import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js?v=20261125-cam3';
+  import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/lib/vehicle-catalog.js';
+  import { createVehicleComboboxPair } from '/src/lib/vehicle-combobox.js';
 
   const STAGING_PAGE_SIZE = 25;
   let parsedRows = [];
@@ -489,39 +491,20 @@
     onAuthorized: (seller) => loadSellerStock(seller)
   });
 
-  // Make -> models hierarchy for the vehicle fields (values match the lowercase stored data)
-  const vehicleCatalog = {
-    'toyota': { label: 'تويوتا (Toyota)', models: ['corolla', 'yaris', 'camry', 'hilux', 'land cruiser', 'fortuner', 'rav4'] },
-    'hyundai': { label: 'هيونداي (Hyundai)', models: ['elantra', 'accent', 'verna', 'tucson', 'i10', 'i20', 'i30'] },
-    'kia': { label: 'كيا (Kia)', models: ['cerato', 'sportage', 'rio', 'picanto', 'sorento', 'carens'] },
-    'nissan': { label: 'نيسان (Nissan)', models: ['sunny', 'sentra', 'qashqai', 'juke', 'x-trail', 'pickup'] },
-    'chevrolet': { label: 'شيفروليه (Chevrolet)', models: ['aveo', 'lanos', 'optra', 'cruze', 'captiva'] },
-    'mitsubishi': { label: 'ميتسوبيشي (Mitsubishi)', models: ['lancer', 'pajero', 'attrage', 'xpander'] },
-    'mercedes-benz': { label: 'مرسيدس بنز (Mercedes-Benz)', models: ['c-class', 'e-class', 's-class', 'cla', 'gla'] },
-    'bmw': { label: 'بي إم دبليو (BMW)', models: ['316', '318', '320', '520', 'x1', 'x3'] },
-    'volkswagen': { label: 'فولكس فاجن (Volkswagen)', models: ['passat', 'jetta', 'golf', 'tiguan'] },
-    'skoda': { label: 'سكودا (Skoda)', models: ['octavia', 'fabia', 'superb', 'kodiaq'] },
-    'suzuki': { label: 'سوزوكي (Suzuki)', models: ['swift', 'alto', 'vitara', 'ciaz'] },
-    'fiat': { label: 'فيات (Fiat)', models: ['128', 'punto', 'tipo', 'uno', '500'] },
-    'renault': { label: 'رينو (Renault)', models: ['logan', 'sandero', 'megane', 'duster', 'fluence'] },
-    'peugeot': { label: 'بيجو (Peugeot)', models: ['301', '308', '405', '508', '2008', '3008'] },
-    'opel': { label: 'أوبل (Opel)', models: ['astra', 'corsa', 'vectra', 'insignia'] },
-    'honda': { label: 'هوندا (Honda)', models: ['civic', 'accord', 'crv', 'city'] },
-    'mazda': { label: 'مازدا (Mazda)', models: ['3', '6', 'cx-5'] },
-    'daewoo': { label: 'دايو (Daewoo)', models: ['lanos', 'nubira', 'juliet', 'espero'] },
-    'geely': { label: 'جيلي (Geely)', models: ['emgrand', 'coolray', 'pandino'] },
-    'chery': { label: 'شيري (Chery)', models: ['tiggo', 'arrizo', 'envy'] },
-    'byd': { label: 'بي واي دي (BYD)', models: ['f3', 'l3', 'f0'] }
-  };
-
   function modelsForMake(make) {
-    const key = String(make || '').toLowerCase();
-    const models = vehicleCatalog[key] ? [...vehicleCatalog[key].models] : [];
-    return models;
+    return getModelsForMake(make).map(m => m.slug);
   }
 
-  const quickImportMake = document.getElementById('quick-import-make');
-  const quickImportModel = document.getElementById('quick-import-model');
+  const quickVehiclePair = createVehicleComboboxPair({
+    makeEl: document.getElementById('quick-import-make'),
+    modelEl: document.getElementById('quick-import-model'),
+    allowAll: false,
+    required: false,
+    variant: 'light',
+    autoAdvance: false
+  });
+  const quickImportMake = quickVehiclePair.make.hiddenInput;
+  const quickImportModel = quickVehiclePair.model.hiddenInput;
   const quickImportYear = document.getElementById('quick-import-year');
   const quickImportYearContainer = document.getElementById('quick-import-year-container');
   const quickImportYearMenu = document.getElementById('quick-import-year-menu');
@@ -533,12 +516,12 @@
   const quickImportType = document.getElementById('quick-import-type');
   const quickImportGenerateBtn = document.getElementById('quick-import-generate-btn');
 
-  // Populate Multi-Select Year Dropdown Options (descending from current year to 1975)
+  // Populate Multi-Select Year Dropdown Options (descending from 2027 down to 1980)
   const selectedQuickYears = new Set();
   let hoveredQuickYear = null;
   let quickYearOpenedAt = 0;
-  const maxQuickYear = Math.max(new Date().getFullYear(), 2026);
-  for (let yr = maxQuickYear; yr >= 1975; yr--) {
+  const maxQuickYear = Math.max(new Date().getFullYear(), VEHICLE_YEAR_MAX);
+  for (let yr = maxQuickYear; yr >= VEHICLE_YEAR_MIN; yr--) {
     const yearStr = String(yr);
     const label = document.createElement('label');
     label.className = 'quick-year-option flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-transparent hover:bg-surface-container cursor-pointer select-none transition text-xs font-mono font-bold text-on-surface';
@@ -694,33 +677,14 @@
     if (quickImportYearMenu.classList.contains('hidden')) return;
     if (Date.now() - quickYearOpenedAt < 80) return;
     if (quickImportYearContainer.contains(e.target)) return;
-    const clickedOtherField = quickImportMake.contains(e.target) || quickImportModel.contains(e.target) || quickImportType.contains(e.target);
+    const clickedOtherField = quickVehiclePair.make.root.contains(e.target) || quickVehiclePair.model.root.contains(e.target) || quickImportType.contains(e.target);
     closeQuickYearDropdown(!clickedOtherField);
-  });
-
-  // Populate Make Dropdown
-  Object.keys(vehicleCatalog).forEach(make => {
-    const opt = document.createElement('option');
-    opt.value = make;
-    opt.textContent = vehicleCatalog[make].label;
-    quickImportMake.appendChild(opt);
   });
 
   quickImportMake.addEventListener('change', () => {
     closeQuickYearDropdown(false);
-    const models = modelsForMake(quickImportMake.value);
-    quickImportModel.innerHTML = '<option value="" disabled selected>اختر الموديل</option>';
-    if (models.length > 0) {
-      quickImportModel.disabled = false;
-      models.forEach(model => {
-        const opt = document.createElement('option');
-        opt.value = model;
-        opt.textContent = model.toUpperCase();
-        quickImportModel.appendChild(opt);
-      });
+    if (quickImportMake.value && !quickImportModel.value) {
       openSelectDropdown(quickImportModel);
-    } else {
-      quickImportModel.disabled = true;
     }
   });
 
@@ -1131,15 +1095,24 @@
       return `<input data-id="${escapeHtml(item.id)}" data-field="${escapeHtml(field)}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" ${extra} class="${inputClass(invalid)}">`;
     };
 
+    const activeLang = getActiveLanguage();
+    const allMakeSlugs = getAllMakes().map(m => m.slug);
+
     const selectControl = (item, field, options, placeholder) => {
       const rawValue = String(item.data[field] || '');
-      const value = rawValue.toLowerCase();
+      const canonicalVal = field === 'make'
+        ? (resolveCanonicalMake(rawValue)?.slug || rawValue.toLowerCase())
+        : (resolveCanonicalModel(item.data.make, rawValue)?.model?.slug || rawValue.toLowerCase());
+      const value = canonicalVal.toLowerCase();
       const list = [...options];
       if (value && !list.map(o => o.toLowerCase()).includes(value)) list.unshift(rawValue);
       const invalid = !value.trim();
+      const labelFor = (opt) => field === 'make'
+        ? getMakeLabel(opt, activeLang)
+        : getModelLabel(item.data.make, opt, activeLang);
       return `<select data-id="${escapeHtml(item.id)}" data-field="${escapeHtml(field)}" class="${inputClass(invalid)}">
         <option value="" disabled ${value ? '' : 'selected'}>${escapeHtml(placeholder)}</option>
-        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt.toLowerCase() === value ? 'selected' : ''}>${escapeHtml(vehicleCatalog[opt]?.label || opt)}</option>`).join('')}
+        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt.toLowerCase() === value ? 'selected' : ''}>${escapeHtml(labelFor(opt))}</option>`).join('')}
       </select>`;
     };
 
@@ -1203,15 +1176,15 @@
         </td>
         <td class="p-3 min-w-[110px]" data-preserve-language>
           ${cell(item, 'make',
-            selectControl(item, 'make', Object.keys(vehicleCatalog), 'اختر الماركة'),
-            `<span class="font-bold text-on-surface uppercase">${escapeHtml(d.make)}</span>`)}
+            selectControl(item, 'make', allMakeSlugs, 'اختر الماركة'),
+            `<span class="font-bold text-on-surface">${escapeHtml(getMakeLabel(d.make, activeLang))}</span>`)}
         </td>
         <td class="p-3 min-w-[110px]" data-preserve-language>
           ${cell(item, 'model',
             String(d.make || '').trim()
               ? selectControl(item, 'model', yearModels, 'اختر الموديل')
               : `<span class="text-[11px] text-outline">اختر الماركة أولاً</span>`,
-            `<span class="font-bold text-on-surface uppercase">${escapeHtml(d.model)}</span>`)}
+            `<span class="font-bold text-on-surface">${escapeHtml(getModelLabel(d.make, d.model, activeLang))}</span>`)}
         </td>
         <td class="p-3" data-preserve-language>
           ${cell(item, 'year',

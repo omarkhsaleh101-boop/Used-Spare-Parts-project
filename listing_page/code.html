@@ -258,9 +258,9 @@
   </div>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-<label class="block text-sm lg:text-xs font-bold">ماركة السيارة<select name="make" data-loading-select aria-busy="true" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant bg-surface-container-low animate-pulse" disabled><option value="">كل الماركات</option></select></label>
-<label class="block text-sm lg:text-xs font-bold">الموديل<select name="model" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant" disabled><option value="">كل الموديلات</option></select></label>
-<label class="block text-sm lg:text-xs font-bold">سنة الصنع<select name="year" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant" disabled><option value="">كل السنوات</option></select></label>
+<label class="block text-sm lg:text-xs font-bold">ماركة السيارة<select name="make" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant bg-surface-container-low"><option value="">كل الماركات</option></select></label>
+<label class="block text-sm lg:text-xs font-bold">الموديل<select name="model" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant"><option value="">كل الموديلات</option></select></label>
+<label class="block text-sm lg:text-xs font-bold">سنة الصنع<select name="year" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant"><option value="">كل السنوات</option></select></label>
 <label class="block text-sm lg:text-xs font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant"><option value="">كل التصنيفات</option></select></label>
 <label class="block text-sm lg:text-xs font-bold sm:col-span-2 lg:col-span-1">نوع القطعة<select name="part" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant" disabled><option value="">كل الأنواع</option></select></label>
 </div>
@@ -451,6 +451,11 @@
     renderPaginationControls,
     scrollSectionIntoView
   } from "/order-pagination.js?v=20261125-pagination";
+  import {
+    formatVehicleDisplay,
+    getMakeLabel,
+    getModelLabel
+  } from "/src/lib/vehicle-catalog.js";
 
   const LISTINGS_PAGE_SIZE = 10;
   let loadedListings = [];
@@ -531,22 +536,29 @@
   function syncSidebarFormToFilters(filters) {
     const form = document.querySelector("form[data-parts-search]");
     if (!form) return;
+    if (form.__vehicleComboboxPair) {
+      form.__vehicleComboboxPair.setValues({
+        make: filters.make || "",
+        model: filters.model || "",
+        year: filters.year || ""
+      }, { silent: true });
+    }
     const setSelect = (name, value) => {
       const sel = form.elements[name];
-      if (!sel) return;
+      if (!sel || sel.tagName !== "SELECT") return;
       sel.value = value || "";
       if (value && sel.value !== value) {
         const opt = new Option(value, value, true, true);
         opt.setAttribute("data-preserve-language", "");
         sel.add(opt);
       }
-      if (name === "model") sel.disabled = !filters.make && !value;
-      if (name === "year") sel.disabled = !filters.model && !value;
       if (name === "part") sel.disabled = !filters.category && !value;
     };
-    setSelect("make", filters.make);
-    setSelect("model", filters.model);
-    setSelect("year", filters.year);
+    if (!form.__vehicleComboboxPair) {
+      setSelect("make", filters.make);
+      setSelect("model", filters.model);
+      setSelect("year", filters.year);
+    }
     setSelect("category", filters.category);
     setSelect("part", filters.part);
     if (form.elements.q) form.elements.q.value = filters.q ?? filters.queryText ?? "";
@@ -633,8 +645,14 @@
 
     const chips = [];
     if (activeFilters.queryText) chips.push({ key: "queryText", label: en ? `Search: ${activeFilters.queryText}` : `البحث: ${activeFilters.queryText}` });
-    if (activeFilters.make) chips.push({ key: "make", label: en ? `Make: ${activeFilters.make}` : `الماركة: ${activeFilters.make}` });
-    if (activeFilters.model) chips.push({ key: "model", label: en ? `Model: ${activeFilters.model}` : `الموديل: ${activeFilters.model}` });
+    if (activeFilters.make) {
+      const makeLabel = getMakeLabel(activeFilters.make, lang);
+      chips.push({ key: "make", label: en ? `Make: ${makeLabel}` : `الماركة: ${makeLabel}` });
+    }
+    if (activeFilters.model) {
+      const modelLabel = getModelLabel(activeFilters.make, activeFilters.model, lang);
+      chips.push({ key: "model", label: en ? `Model: ${modelLabel}` : `الموديل: ${modelLabel}` });
+    }
     if (activeFilters.year) chips.push({ key: "year", label: en ? `Year: ${activeFilters.year}` : `السنة: ${activeFilters.year}` });
     if (activeFilters.category) chips.push({ key: "category", label: en ? `Category: ${activeFilters.category}` : `التصنيف: ${activeFilters.category}` });
     if (activeFilters.part) chips.push({ key: "part", label: en ? `Part: ${activeFilters.part}` : `النوع: ${activeFilters.part}` });
@@ -679,8 +697,14 @@
       return;
     }
 
-    const en = (document.documentElement.lang || "ar") === "en";
-    const summary = [intent.make, intent.model, intent.year, intent.part || intent.category].filter(Boolean).join(" · ");
+    const lang = document.documentElement.lang || "ar";
+    const en = lang === "en";
+    const summary = [
+      intent.make ? getMakeLabel(intent.make, lang) : "",
+      intent.model ? getModelLabel(intent.make, intent.model, lang) : "",
+      intent.year,
+      intent.part || intent.category
+    ].filter(Boolean).join(" · ");
     banner.dataset.intentJson = JSON.stringify(intent);
     banner.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs">
@@ -735,12 +759,22 @@
       `
       : "";
 
+    const localizedVehicle = formatVehicleDisplay({
+      make: activeFilters.make,
+      model: activeFilters.model,
+      year: activeFilters.year
+    }, lang);
+
     const reqParams = new URLSearchParams();
-    if (fallback.customRequestPrefill.car) reqParams.set("car", fallback.customRequestPrefill.car);
+    if (localizedVehicle) reqParams.set("car", localizedVehicle);
+    else if (fallback.customRequestPrefill.car) reqParams.set("car", fallback.customRequestPrefill.car);
+    if (activeFilters.make) reqParams.set("make", activeFilters.make);
+    if (activeFilters.model) reqParams.set("model", activeFilters.model);
+    if (activeFilters.year) reqParams.set("year", activeFilters.year);
     if (fallback.customRequestPrefill.part) reqParams.set("part", fallback.customRequestPrefill.part);
     const customRequestHref = `/${reqParams.toString() ? `?${reqParams.toString()}` : ""}#custom-request-section`;
 
-    const waQuery = [fallback.customRequestPrefill.part, fallback.customRequestPrefill.car].filter(Boolean).join(" - ") || "قطعة غيار استيراد";
+    const waQuery = [fallback.customRequestPrefill.part, localizedVehicle || fallback.customRequestPrefill.car].filter(Boolean).join(" - ") || "قطعة غيار استيراد";
     const waConciergeHref = `https://wa.me/201029988770?text=${encodeURIComponent(`السلام عليكم، أبحث عن: ${waQuery} ولم أجدها في النتائج، هل تتوفر لديكم؟`)}`;
 
     const relatedHtml = fallback.relatedListings.length > 0
@@ -753,7 +787,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${fallback.relatedListings.map(item => {
               const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : "", defaultImg);
-              const car = [item.make, item.model, item.year].filter(Boolean).join(" ");
+              const car = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }, lang);
               return `
                 <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="flex items-center gap-3 p-3 rounded-xl border border-outline-variant bg-surface hover:border-primary hover:shadow-sm transition-all">
                   <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 rounded-lg object-cover border border-outline-variant shrink-0">
@@ -772,12 +806,28 @@
       `
       : "";
 
+    const emptyHeading = localizedVehicle
+      ? (en
+          ? `No parts currently listed for ${localizedVehicle}`
+          : `لا توجد قطع مدرجة حالياً لسيارة ${localizedVehicle}`)
+      : (en
+          ? "No exact parts match your current search"
+          : "لم نعثر على قطع مطابقة تماماً لبحثك حالياً");
+
+    const requestCtaLabel = localizedVehicle
+      ? (en
+          ? `Request part for ${localizedVehicle}`
+          : `اطلب قطعة لـ ${localizedVehicle} مجاناً`)
+      : (en
+          ? "Request this part from 450+ dealers"
+          : "اطلب هذه القطعة من +450 تاجر مجاناً");
+
     container.dataset.relaxationsJson = JSON.stringify(fallback.relaxations.map(r => r.nextFilters));
     container.innerHTML = `
       <div class="space-y-5">
-        <div class="p-6 sm:p-8 text-center bg-surface rounded-xl border border-outline-variant space-y-3">
+        <div class="p-6 sm:p-8 text-center bg-surface rounded-xl border border-outline-variant space-y-3" data-preserve-language>
           <span class="material-symbols-outlined text-5xl text-outline" aria-hidden="true">search_off</span>
-          <h3 class="font-heading font-bold text-base text-primary">${en ? "No exact parts match your current search" : "لم نعثر على قطع مطابقة تماماً لبحثك حالياً"}</h3>
+          <h3 class="font-heading font-bold text-base text-primary">${escapeHtml(emptyHeading)}</h3>
           <p class="text-xs text-on-surface-variant max-w-lg mx-auto">
             ${en
               ? "Try a suggested correction below, relax one filter, or let our 450+ verified Cairo merchants source this exact part for you."
@@ -786,15 +836,15 @@
           ${didYouMeanHtml}
           ${relaxationsHtml}
           <div class="pt-3 flex flex-wrap items-center justify-center gap-2.5">
-            <a href="${escapeHtml(customRequestHref)}" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors shadow-sm">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">campaign</span>
-              <span>${en ? "Request this part from 450+ dealers" : "اطلب هذه القطعة من +450 تاجر مجاناً"}</span>
+            <a href="${escapeHtml(customRequestHref)}" class="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-5 py-2.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-surface-dark transition-colors shadow-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">campaign</span>
+              <span>${escapeHtml(requestCtaLabel)}</span>
             </a>
-            <a href="${escapeHtml(waConciergeHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition-colors shadow-sm">
+            <a href="${escapeHtml(waConciergeHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition-colors shadow-sm">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
               <span>${en ? "Ask on WhatsApp" : "اسأل المندوب عبر واتساب"}</span>
             </a>
-            <a href="/listing_page" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface text-xs font-bold rounded-lg transition-colors">
+            <a href="/listing_page" class="inline-flex items-center justify-center min-h-[48px] px-4 py-2.5 border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface text-xs font-bold rounded-lg transition-colors">
               ${en ? "Show all verified parts" : "عرض كافة القطع المعتمدة"}
             </a>
           </div>
@@ -878,9 +928,10 @@
         : 'loading="lazy" decoding="async"';
       const cleanContact = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullContact = cleanContact.startsWith("20") ? cleanContact : ("20" + cleanContact.replace(/^0+/, ""));
-      const carDetails = [item.make, item.model, item.year].filter(Boolean).join(" ");
+      const carDetails = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }, lang);
+      const waCarDetails = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }, "ar");
       const waPriceText = Number(item.price) > 0 ? `بسعر ${item.price} ج.م. هل القطعة متاحة؟` : `ما هو السعر وهل القطعة متاحة؟`;
-      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، ${waPriceText}`);
+      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${waCarDetails || "السيارة المذكورة بالإعلان"}، ${waPriceText}`);
       const waLink = `https://wa.me/${fullContact}?text=${waMsg}`;
       return `
         <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 hover:border-outline hover:shadow-sm transition-all" data-id="${escapeHtml(item.id)}">
@@ -899,7 +950,7 @@
                 <span class="text-[11px] font-semibold text-secondary flex items-center gap-1 mb-1">
                   <span class="material-symbols-outlined text-xs">directions_car</span>
                   <span>متوافق:</span>
-                  <span data-preserve-language>${escapeHtml(item.make || "")} ${escapeHtml(item.model || "")} ${escapeHtml(item.year || "")}</span>
+                  <span data-preserve-language>${escapeHtml(carDetails)}</span>
                 </span>
                 <h3 class="font-heading text-base font-bold text-primary leading-snug" data-preserve-language>
                   ${escapeHtml(item.partName || "قطع غيار سيارات استيراد")}
@@ -1291,6 +1342,6 @@
   loadData();
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
-<script type="module" src="/parts-search-ui.js?v=3"></script>
+<script type="module" src="/parts-search-ui.js?v=4"></script>
 <script src="/seller-locale.js?v=20261125-4"></script>
 </body></html>

@@ -266,3 +266,31 @@ test('quick half/full car import modal includes editable price and partNumber fi
     assert.ok(html.includes('findMatchingStockListing'), `${relPath} looks up matching stock items`);
   }
 });
+
+test('normalizes Arabic and English make/model names in CSV imports to canonical catalog slugs', () => {
+  const csv = [
+    'partName,partNumber,make,model,year,price',
+    'كباس تكييف,AC-101,تويوتا,كورولا,2017,4200',
+    'فانوس أمامي,HL-202,هيونداى,النترا CN7,2022,3800',
+    'مرآة جانبية,MR-303,نيسان,صنى,2020,1500'
+  ].join('\r\n');
+
+  const rows = parseImportRows(csv);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].make, 'toyota');
+  assert.equal(rows[0].model, 'corolla_e170');
+  assert.equal(rows[1].make, 'hyundai');
+  assert.equal(rows[1].model, 'elantra_cn7');
+  assert.equal(rows[2].make, 'nissan');
+  assert.equal(rows[2].model, 'sunny_n17');
+  rows.forEach(row => assert.equal(validateImportRow(row).isValid, true));
+
+  // Bilingual stock matching finds legacy 'corolla' stock when searching canonical 'corolla_e170'
+  const match = findMatchingStockListing(
+    [{ id: 's1', partName: 'كباس تكييف', make: 'toyota', model: 'corolla', year: '2014-2019', price: 4200, partNumber: 'AC-101' }],
+    { partName: 'كباس تكييف', make: 'تويوتا', model: 'corolla_e170', year: '2017' }
+  );
+  assert.ok(match);
+  assert.equal(match.price, 4200);
+});
+

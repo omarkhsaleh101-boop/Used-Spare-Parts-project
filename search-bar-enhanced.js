@@ -13,6 +13,7 @@ import {
   saveRecentSearch
 } from '/parts-search.js?v=20261125-search';
 import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/lib/vehicle-catalog.js';
 
 export { cleanVoiceTranscript };
 
@@ -59,11 +60,14 @@ function buildListingUrl(filters = {}) {
 }
 
 function formatRecentEntryLabel(entry, en) {
+  const lang = en ? 'en' : 'ar';
+  const makeLabel = entry.make ? getMakeLabel(entry.make, lang) : '';
+  const modelLabel = entry.model ? getModelLabel(entry.make, entry.model, lang) : '';
   if (entry.query) {
-    const context = [entry.make, entry.model, entry.year, entry.part || entry.category].filter(Boolean).join(' · ');
+    const context = [makeLabel, modelLabel, entry.year, entry.part || entry.category].filter(Boolean).join(' · ');
     return context ? `${entry.query} (${context})` : entry.query;
   }
-  const parts = [entry.make, entry.model, entry.year, entry.part || entry.category].filter(Boolean);
+  const parts = [makeLabel, modelLabel, entry.year, entry.part || entry.category].filter(Boolean);
   return parts.join(' · ') || (en ? 'All parts' : 'كل القطع');
 }
 
@@ -93,7 +97,7 @@ function renderDropdownContent(dropdownEl, {
     // 1. Last active vehicle shortcut
     if (lastVehicle && lastVehicle.make) {
       const idx = items.length;
-      const vehicleText = [lastVehicle.make, lastVehicle.model, lastVehicle.year].filter(Boolean).join(' ');
+      const vehicleText = formatVehicleDisplay(lastVehicle, en ? 'en' : 'ar');
       items.push({ type: 'vehicle', payload: lastVehicle });
       const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
       html += `
@@ -188,7 +192,13 @@ function renderDropdownContent(dropdownEl, {
   if (suggestions.intent) {
     const idx = items.length;
     const intent = suggestions.intent;
-    const intentSummary = [intent.make, intent.model, intent.year, intent.part || intent.category].filter(Boolean).join(' · ');
+    const lang = en ? 'en' : 'ar';
+    const intentSummary = [
+      intent.make ? getMakeLabel(intent.make, lang) : '',
+      intent.model ? getModelLabel(intent.make, intent.model, lang) : '',
+      intent.year,
+      intent.part || intent.category
+    ].filter(Boolean).join(' · ');
     items.push({ type: 'intent', payload: intent });
     const activeCls = idx === activeIndex ? 'bg-amber-100/80' : 'bg-amber-50/70 hover:bg-amber-100/60';
     html += `
@@ -264,7 +274,7 @@ function renderDropdownContent(dropdownEl, {
       items.push({ type: 'product', payload: prod });
       const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
       const thumb = sanitizeImageUrl(prod.photoUrl || '', DEFAULT_PART_THUMB);
-      const carLine = [prod.make, prod.model, prod.year].filter(Boolean).join(' ');
+      const carLine = formatVehicleDisplay({ make: prod.make, model: prod.model, year: prod.year }, en ? 'en' : 'ar');
       html += `
         <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[56px] p-2 rounded-lg flex items-center gap-3 text-start transition-colors cursor-pointer ${activeCls}">
           <img src="${escapeHtml(thumb)}" alt="" loading="lazy" class="w-11 h-11 rounded-md object-cover border border-outline-variant bg-surface-container-low shrink-0">

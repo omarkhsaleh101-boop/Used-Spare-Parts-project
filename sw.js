@@ -1,10 +1,13 @@
-const CACHE_NAME = 'seller-app-shell-v34';
+const CACHE_NAME = 'seller-app-shell-v35';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
 const STATIC_CACHE_PATHS = new Set([
   '/app.css',
   '/locales/en.json',
+  '/src/data/egypt-vehicles.json',
+  '/src/lib/vehicle-catalog.js',
+  '/src/lib/vehicle-combobox.js',
   '/seller-app-icon.png',
   '/seller-app-icon.svg',
   '/seller-app.webmanifest',

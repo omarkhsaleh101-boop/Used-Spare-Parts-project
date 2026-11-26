@@ -53,6 +53,15 @@ import {
   isValidCategory,
   isValidSubcategory
 } from './product-categories.js';
+import {
+  formatVehicleDisplay,
+  getAllMakes,
+  getAllModelsWithMake,
+  matchesVehicleMake,
+  matchesVehicleModel,
+  resolveCanonicalMake,
+  resolveCanonicalModel
+} from './src/lib/vehicle-catalog.js';
 
 export const LEGACY_CATEGORY_MAP = {
   'steering-suspension': 'عفشة',
@@ -279,6 +288,15 @@ function registerSynonymGroup(terms) {
 
 for (const group of VEHICLE_ALIAS_GROUPS) {
   registerSynonymGroup(group);
+}
+// Enrich bilingual token synonyms from the full Egypt vehicle catalog
+for (const make of getAllMakes()) {
+  registerSynonymGroup([make.slug, make.slug.replace(/_/g, ' '), make.en, make.ar]);
+}
+for (const { model } of getAllModelsWithMake()) {
+  const shortEn = String(model.en || '').replace(/\([^)]*\)/g, '').trim();
+  const shortAr = String(model.ar || '').replace(/\([^)]*\)/g, '').trim();
+  registerSynonymGroup([model.slug, model.slug.replace(/_/g, ' '), shortEn, shortAr]);
 }
 
 function getTokenVariants(token) {
@@ -522,8 +540,8 @@ export function filterParts(listings, filters = {}) {
   for (let idx = 0; idx < listings.length; idx += 1) {
     const item = listings[idx];
     const norm = getNormalizedListing(item);
-    if (hasMake && norm.make !== normMake) continue;
-    if (hasModel && norm.model !== normModel) continue;
+    if (hasMake && !matchesVehicleMake(item.make, make)) continue;
+    if (hasModel && !matchesVehicleModel(item.make, item.model, make, model)) continue;
     if (hasYear) {
       if (norm.year !== normYear && !matchesYear(item.year, year)) {
         continue;
@@ -650,6 +668,17 @@ export function extractSearchIntent(queryText, listings = []) {
         }
       }
     }
+    if (!intent.make) {
+      const catMake = resolveCanonicalMake(token);
+      if (catMake) intent.make = catMake.slug;
+    }
+    if (!intent.model) {
+      const catModel = resolveCanonicalModel(intent.make, token);
+      if (catModel) {
+        intent.model = catModel.isLegacyFamily ? catModel.family.legacySlugs[0] : catModel.model.slug;
+        if (!intent.make && catModel.make) intent.make = catModel.make.slug;
+      }
+    }
   }
 
   // 3. Detect canonical subcategory & parent category
@@ -744,7 +773,9 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
   }
   const vehicleHits = [];
   for (const v of vehicleBuckets.values()) {
-    const combined = normalizeSearchValue(`${v.make} ${v.model}`);
+    const arLabel = formatVehicleDisplay({ make: v.make, model: v.model }, 'ar');
+    const enLabel = formatVehicleDisplay({ make: v.make, model: v.model }, 'en');
+    const combined = normalizeSearchValue(`${v.make} ${v.model} ${arLabel} ${enLabel}`);
     const matchDirect = combined.includes(normQuery);
     const matchTokens = tokens.length > 0 && tokens.every(tok => {
       if (combined.includes(tok)) return true;
@@ -754,7 +785,7 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
       vehicleHits.push({
         make: v.make,
         model: v.model,
-        label: [v.make, v.model].filter(Boolean).join(' '),
+        label: formatVehicleDisplay({ make: v.make, model: v.model }),
         count: v.count
       });
     }
@@ -918,12 +949,21 @@ export function buildZeroResultFallback(listings = [], filters = {}) {
     relatedListings = safeListings.slice(0, 4);
   }
 
+  const localizedCar = formatVehicleDisplay({
+    make: cleanFilters.make,
+    model: cleanFilters.model,
+    year: cleanFilters.year
+  });
   return {
     relaxations,
     didYouMean,
     relatedListings,
     customRequestPrefill: {
+      make: cleanFilters.make,
+      model: cleanFilters.model,
+      year: cleanFilters.year,
       car: [cleanFilters.make, cleanFilters.model, cleanFilters.year].filter(Boolean).join(' '),
+      carLocalized: localizedCar,
       part: [cleanFilters.queryText, cleanFilters.part || cleanFilters.category].filter(Boolean).join(' — ')
     }
   };

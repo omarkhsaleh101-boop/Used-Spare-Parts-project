@@ -347,14 +347,9 @@
       <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو الموديل..." type="text">
     </div>
     <!-- Car Make Filter -->
-    <div class="w-full sm:w-auto sm:min-w-[180px] sm:flex-1 lg:flex-none lg:w-48">
+    <div class="w-full sm:w-auto sm:min-w-[200px] sm:flex-1 lg:flex-none lg:w-56">
       <select id="inventory-make-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
-        <option value="">جميع الشركات (تويوتا، مرسيدس، هيونداي...)</option>
-        <option value="toyota">تويوتا - Toyota</option>
-        <option value="mercedes">مرسيدس بنز - Mercedes</option>
-        <option value="hyundai">هيونداي - Hyundai</option>
-        <option value="bmw">بي إم دبليو - BMW</option>
-        <option value="kia">كيا - KIA</option>
+        <option value="">كل الماركات</option>
       </select>
     </div>
     <!-- Category Filter -->
@@ -553,6 +548,8 @@
   import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js?v=20261124-bulk';
+  import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/lib/vehicle-catalog.js';
+  import { mountVehicleCombobox } from '/src/lib/vehicle-combobox.js';
 
   const ORDERS_PAGE_SIZE = 10;
   const INVENTORY_PAGE_SIZE = 25;
@@ -889,7 +886,9 @@
       const buyerPhone = String(order.buyerContact || '').trim();
       const buyerTel = buyerPhone.replace(/[^\d+]/g, '');
       const canCallBuyer = /^\+?\d{7,15}$/.test(buyerTel);
-      const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ');
+      const vehicle = typeof formatVehicleDisplay === 'function'
+        ? formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear })
+        : [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ');
       const formattedDate = formatOrderDate(order.createdAt, document.documentElement.lang);
 
       const mobileActions = order.status === 'pending'
@@ -978,7 +977,9 @@
       const buyerPhone = String(order.buyerContact || '').trim();
       const buyerTel = buyerPhone.replace(/[^\d+]/g, '');
       const canCallBuyer = /^\+?\d{7,15}$/.test(buyerTel);
-      const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ');
+      const vehicle = typeof formatVehicleDisplay === 'function'
+        ? formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear })
+        : [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ');
       const actions = order.status === 'pending'
         ? `<button data-order-action="accepted" data-id="${escapeHtml(order.id)}" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">قبول الطلب</button>
            <button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">إلغاء الطلب</button>`
@@ -1029,16 +1030,21 @@
       if (currentStatusFilter === 'approved' && (itemStatus !== 'approved' || !isAvailable)) return false;
       if (currentStatusFilter === 'unavailable' && isAvailable) return false;
 
-      // Make filter
-      if (makeVal && (item.make || '').toLowerCase() !== makeVal) return false;
+      // Make filter (matches slug, English, Arabic, and legacy aliases)
+      if (makeVal && !matchesVehicleMake(item.make, makeVal)) return false;
 
-      // Text search
+      // Text search (supports Arabic/English localized make & model names as well as raw values)
       if (searchVal) {
+        const normSearch = normalizeVehicleSearchText(searchVal);
         const nameMatch = (item.partName || '').toLowerCase().includes(searchVal);
         const numMatch = (item.partNumber || '').toLowerCase().includes(searchVal);
         const modelMatch = (item.model || '').toLowerCase().includes(searchVal);
         const fitmentMatch = (item.fitmentEvidence || '').toLowerCase().includes(searchVal);
-        if (!nameMatch && !numMatch && !modelMatch && !fitmentMatch) return false;
+        const localizedVehicle = normalizeVehicleSearchText(
+          `${formatVehicleDisplay({ make: item.make, model: item.model, year: item.year, lang: 'ar' })} ${formatVehicleDisplay({ make: item.make, model: item.model, year: item.year, lang: 'en' })}`
+        );
+        const localizedMatch = Boolean(normSearch) && localizedVehicle.includes(normSearch);
+        if (!nameMatch && !numMatch && !modelMatch && !fitmentMatch && !localizedMatch) return false;
       }
 
       return true;
@@ -1120,7 +1126,7 @@
                 <span data-preserve-language class="font-bold text-on-surface text-base leading-tight">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-2 mt-1">
                   <span dir="ltr" class="inline-block font-mono text-xs text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded font-bold">${escapeHtml(item.partNumber || 'N/A')}</span>
-                  <span class="text-xs text-on-surface-variant">${escapeHtml(item.make || '')} ${escapeHtml(item.model || '')} ${escapeHtml(item.year || '')}</span>
+                  <span data-preserve-language class="text-xs text-on-surface-variant">${escapeHtml(formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }))}</span>
                 </div>
               </div>
             </div>
@@ -1860,9 +1866,25 @@
       renderTable();
     }, 150);
   });
+  const inventoryMakeEl = document.getElementById('inventory-make-select');
+  if (inventoryMakeEl) {
+    mountVehicleCombobox(inventoryMakeEl, {
+      type: 'make',
+      allowAll: true,
+      variant: 'compact',
+      onSelect: () => {
+        inventoryPage = 1;
+        renderTable();
+      }
+    });
+  }
   document.getElementById('inventory-make-select')?.addEventListener('change', () => {
     inventoryPage = 1;
     renderTable();
+  });
+  window.addEventListener('seller-language-changed', () => {
+    if (allListings.length > 0) renderTable();
+    if (sellerOrdersLoaded) renderOrders();
   });
 
   // Status Filter Tabs

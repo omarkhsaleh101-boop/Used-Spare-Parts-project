@@ -14,7 +14,8 @@ module.exports = {
     './seller_dashboard/**/*.html',
     './seller_product_creation/**/*.html',
     './seller_product_import/**/*.html',
-    './*.js'
+    './*.js',
+    './src/**/*.js'
   ],
   theme: {
     extend: {

@@ -53,6 +53,7 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/product-categories.js' ||
     cleanPath === '/app.css' ||
     cleanPath === '/locales/en.json' ||
+    cleanPath === '/src/data/egypt-vehicles.json' ||
     /\.(webmanifest|csv|css)$/i.test(cleanPath)
   ) {
     return 'public, max-age=3600, stale-while-revalidate=86400';
@@ -809,6 +810,18 @@ export function createApp({
 
   instance.get('/src/lib/supabase.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'supabase.js'), next);
+  });
+
+  instance.get('/src/lib/vehicle-catalog.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'vehicle-catalog.js'), next);
+  });
+
+  instance.get('/src/lib/vehicle-combobox.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'vehicle-combobox.js'), next);
+  });
+
+  instance.get('/src/data/egypt-vehicles.json', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'data', 'egypt-vehicles.json'), next);
   });
 
   instance.get('/vendor/supabase.js', (req, res, next) => {

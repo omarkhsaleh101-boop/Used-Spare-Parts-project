@@ -71,6 +71,9 @@ test('application routes serve the canonical pages and shared assets', async t =
     '/html-utils.js': 'html-utils.js',
     '/supabase-client.js': 'supabase-client.js',
     '/src/lib/supabase.js': 'src/lib/supabase.js',
+    '/src/lib/vehicle-catalog.js': 'src/lib/vehicle-catalog.js',
+    '/src/lib/vehicle-combobox.js': 'src/lib/vehicle-combobox.js',
+    '/src/data/egypt-vehicles.json': 'src/data/egypt-vehicles.json',
     '/sw.js': 'sw.js'
   };
   for (const [route, file] of Object.entries(routes)) {
