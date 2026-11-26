@@ -1,7 +1,11 @@
-const CACHE_NAME = 'seller-app-shell-v35';
+const CACHE_NAME = 'seller-app-shell-v36';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
+const IMMUTABLE_ICON_PATHS = new Set([
+  '/seller-app-icon.png',
+  '/seller-app-icon.svg'
+]);
 const STATIC_CACHE_PATHS = new Set([
   '/app.css',
   '/locales/en.json',
@@ -73,17 +77,35 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (STATIC_CACHE_PATHS.has(url.pathname)) {
+  if (IMMUTABLE_ICON_PATHS.has(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async cache => {
         const cached = await cache.match(event.request);
-        const networkPromise = fetchWithTimeout(event.request, SW_ASSET_TIMEOUT_MS).then(response => {
+        if (cached) return cached;
+        const response = await fetchWithTimeout(event.request, SW_ASSET_TIMEOUT_MS);
+        if (response && response.ok && response.type === 'basic') {
+          cache.put(event.request, response.clone());
+        }
+        return response;
+      })
+    );
+    return;
+  }
+
+  if (STATIC_CACHE_PATHS.has(url.pathname)) {
+    // Network-first for app.css and JS modules so fresh HTML is never paired with stale CSS/JS on mobile
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async cache => {
+        try {
+          const response = await fetchWithTimeout(event.request, SW_ASSET_TIMEOUT_MS);
           if (response && response.ok && response.type === 'basic') {
             cache.put(event.request, response.clone());
           }
           return response;
-        }).catch(() => cached);
-        return cached || networkPromise;
+        } catch {
+          const cached = await cache.match(event.request);
+          return cached || Response.error();
+        }
       })
     );
   }

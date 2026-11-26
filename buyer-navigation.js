@@ -1,6 +1,7 @@
 import { auth, clearAuthLocalStorage, onAuthStateChanged, signOut } from '/supabase-client.js';
 
 const accessLinks = document.querySelectorAll('[data-account-access-link]');
+const mobileAccountLinks = document.querySelectorAll('[data-mobile-account-link]');
 const ordersLinks = document.querySelectorAll('[data-buyer-orders-link]');
 const profileLinks = document.querySelectorAll('[data-buyer-profile-link]');
 const sellerProfileLinks = document.querySelectorAll('[data-seller-profile-link]');
@@ -16,6 +17,14 @@ onAuthStateChanged(auth, user => {
   const isSeller = Boolean(user && !user.isAnonymous && !isBuyer);
   accessLinks.forEach(link => {
     link.style.display = isBuyer || isSeller ? 'none' : '';
+  });
+  mobileAccountLinks.forEach(link => {
+    const targetHref = isBuyer ? '/buyer_account' : isSeller ? '/seller_dashboard' : '/account_access';
+    if (typeof link.setAttribute === 'function') {
+      link.setAttribute('href', targetHref);
+    } else {
+      link.href = targetHref;
+    }
   });
   ordersLinks.forEach(link => {
     link.classList.toggle('hidden', !isBuyer);

@@ -33,3 +33,32 @@ test('seller dashboard link is visible only to signed-in sellers', async () => {
     assert.equal(!classes.has('hidden') && classes.has('inline-flex'), visible);
   }
 });
+
+test('mobile bottom nav account link routes buyers, sellers, and guests to their matching destination', async () => {
+  const source = (await readFile(new URL('../buyer-navigation.js', import.meta.url), 'utf8'))
+    .replace(/^import .*;\n/gm, '');
+
+  for (const [user, expectedHref] of [
+    [null, '/account_access'],
+    [{ isAnonymous: true }, '/account_access'],
+    [{ isAnonymous: false, email: '123@buyer-login.souqalasli.com' }, '/buyer_account'],
+    [{ isAnonymous: false, email: '123@phone-login.souqalasli.com' }, '/seller_dashboard']
+  ]) {
+    const attrs = new Map();
+    const mobileAccountLink = {
+      setAttribute(name, value) {
+        attrs.set(name, value);
+      }
+    };
+    const document = {
+      querySelectorAll: selector => selector === '[data-mobile-account-link]' ? [mobileAccountLink] : []
+    };
+    runInNewContext(source, {
+      document,
+      auth: {},
+      onAuthStateChanged: (_auth, callback) => callback(user)
+    });
+    assert.equal(attrs.get('href'), expectedHref);
+  }
+});
+

@@ -1,13 +1,34 @@
 const LANGUAGE_KEY = 'seller-app-language';
 const EN_LOCALE_URL = '/locales/en.json?v=20261125-3';
+const EN_LOCALE_CACHE_KEY = `souq-en-locale-cache:${EN_LOCALE_URL}`;
 const normalizeText = text => String(text).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 
 const translations = new Map();
 let dictionaryLoaded = false;
 let dictionaryLoadPromise = null;
 
+function populateDictionary(entries) {
+  if (!entries || typeof entries !== 'object') return false;
+  for (const [arabic, english] of Object.entries(entries)) {
+    translations.set(normalizeText(arabic), english);
+  }
+  dictionaryLoaded = translations.size > 0;
+  return dictionaryLoaded;
+}
+
+function hydrateEnglishDictionaryFromCache() {
+  if (dictionaryLoaded) return true;
+  try {
+    const cached = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(EN_LOCALE_CACHE_KEY) : null;
+    if (!cached) return false;
+    return populateDictionary(JSON.parse(cached));
+  } catch {
+    return false;
+  }
+}
+
 function loadEnglishDictionary() {
-  if (dictionaryLoaded) return Promise.resolve(translations);
+  if (dictionaryLoaded || hydrateEnglishDictionaryFromCache()) return Promise.resolve(translations);
   if (dictionaryLoadPromise) return dictionaryLoadPromise;
   if (typeof fetch !== 'function') return Promise.resolve(translations);
 
@@ -17,11 +38,14 @@ function loadEnglishDictionary() {
       return response.json();
     })
     .then(entries => {
-      if (entries && typeof entries === 'object') {
-        for (const [arabic, english] of Object.entries(entries)) {
-          translations.set(normalizeText(arabic), english);
+      if (populateDictionary(entries)) {
+        try {
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.setItem(EN_LOCALE_CACHE_KEY, JSON.stringify(entries));
+          }
+        } catch {
+          // Ignore storage quota errors in private browsing modes.
         }
-        dictionaryLoaded = true;
       }
       return translations;
     })
@@ -35,6 +59,8 @@ function loadEnglishDictionary() {
 
   return dictionaryLoadPromise;
 }
+
+hydrateEnglishDictionaryFromCache();
 
 const attributeNames = ['title', 'placeholder', 'aria-label', 'alt', 'content'];
 const originalText = new WeakMap();
@@ -229,7 +255,7 @@ function createLanguageButton() {
   const button = document.createElement('button');
   button.id = 'seller-language-toggle';
   button.type = 'button';
-  button.className = 'relative inline-flex shrink-0 items-center justify-center h-8 min-w-[34px] rounded-md border border-slate-300 px-1.5 text-[11px] font-extrabold tracking-wide text-slate-700 hover:bg-slate-100 hover:border-slate-400 transition-colors cursor-pointer after:content-[\'\'] after:absolute after:-inset-2';
+  button.className = 'relative inline-flex shrink-0 items-center justify-center h-10 min-w-[40px] sm:h-8 sm:min-w-[34px] rounded-md border border-slate-300 px-1.5 text-[11px] font-extrabold tracking-wide text-slate-700 hover:bg-slate-100 hover:border-slate-400 transition-colors cursor-pointer';
   button.innerHTML = '<span id="seller-language-label">EN</span>';
   button.addEventListener('click', () => {
     language = language === 'ar' ? 'en' : 'ar';
@@ -268,9 +294,13 @@ function runTranslationPass() {
 }
 
 function applyLanguage() {
+  const nextDir = language === 'en' ? 'ltr' : 'rtl';
   document.documentElement.lang = language === 'en' ? 'en' : 'ar';
-  document.documentElement.dir = language === 'en' ? 'ltr' : 'rtl';
+  document.documentElement.dir = nextDir;
   document.body.classList.toggle('seller-locale-en', language === 'en');
+  document.querySelectorAll('form[role="search"][dir]').forEach(form => {
+    form.setAttribute('dir', nextDir);
+  });
   updateLanguageButton();
 
   if (language === 'en' && !dictionaryLoaded) {

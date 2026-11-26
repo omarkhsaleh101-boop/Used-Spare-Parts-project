@@ -12,7 +12,7 @@ import {
   saveLastVehicle,
   saveRecentSearch
 } from '/parts-search.js?v=20261125-search';
-import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
 import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/lib/vehicle-catalog.js';
 
 export { cleanVoiceTranscript };
@@ -403,7 +403,7 @@ function openMicPermissionDialog({ onGranted, onDismiss } = {}) {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKeyDown);
-    document.body.classList.remove('overflow-hidden');
+    unlockPageScroll('mic-permission-dialog');
     modal.remove();
     if (activeMicDialogCleanup === cleanup) {
       activeMicDialogCleanup = null;
@@ -449,7 +449,7 @@ function openMicPermissionDialog({ onGranted, onDismiss } = {}) {
   });
 
   document.body.appendChild(modal);
-  document.body.classList.add('overflow-hidden');
+  lockPageScroll('mic-permission-dialog');
   document.addEventListener('keydown', onKeyDown);
 }
 
@@ -689,11 +689,23 @@ export function attachEnhancedSearchBar({
     input.removeAttribute('aria-activedescendant');
   }
 
-  function closeMobileOverlay() {
-    if (!mobileOverlay) return;
+  let overlayHistoryPushed = false;
+
+  function closeMobileOverlay({ fromPopState = false } = {}) {
+    if (!mobileOverlay || mobileOverlay.classList.contains('hidden')) return;
     mobileOverlay.classList.add('hidden');
-    document.body.classList.remove('overflow-hidden');
+    unlockPageScroll('mobile-search-overlay');
     mobileOverlayInput?.blur();
+    if (overlayHistoryPushed) {
+      overlayHistoryPushed = false;
+      if (!fromPopState && window.history?.state?.souqMobileSearch === listboxId) {
+        try {
+          window.history.back();
+        } catch {
+          /* ignore history errors */
+        }
+      }
+    }
   }
 
   function applySuggestion(item) {
@@ -857,13 +869,35 @@ export function attachEnhancedSearchBar({
   dropdown.addEventListener('mousedown', e => e.preventDefault());
   dropdown.addEventListener('click', e => handleContainerClick(e, dropdown, input));
 
+  function syncMobileOverlayLabels() {
+    if (!mobileOverlay) return;
+    const en = isEnglishMode();
+    mobileOverlay.dir = en ? 'ltr' : 'rtl';
+    mobileOverlay.setAttribute('aria-label', en ? 'Search spare parts' : 'البحث عن قطع الغيار');
+    const closeBtn = mobileOverlay.querySelector('[data-mobile-overlay-close]');
+    if (closeBtn) closeBtn.setAttribute('aria-label', en ? 'Back' : 'رجوع');
+    const submitBtn = mobileOverlay.querySelector('[data-mobile-overlay-submit]');
+    if (submitBtn) submitBtn.textContent = en ? 'Search' : 'بحث';
+    if (mobileOverlayInput) {
+      mobileOverlayInput.placeholder = en
+        ? 'Search part name, OEM number, or model...'
+        : 'ابحث باسم القطعة، رقم OEM، أو الموديل...';
+    }
+    if (mobileOverlayClear) mobileOverlayClear.setAttribute('aria-label', en ? 'Clear search' : 'مسح البحث');
+    if (mobileOverlayVoice) mobileOverlayVoice.setAttribute('aria-label', en ? 'Voice search' : 'البحث بالصوت');
+  }
+
   function ensureMobileOverlay() {
-    if (mobileOverlay) return;
+    if (mobileOverlay) {
+      syncMobileOverlayLabels();
+      return;
+    }
     const en = isEnglishMode();
     mobileOverlay = document.createElement('div');
     mobileOverlay.id = `${listboxId}-mobile-overlay`;
     mobileOverlay.setAttribute('role', 'dialog');
     mobileOverlay.setAttribute('aria-modal', 'true');
+    mobileOverlay.setAttribute('data-preserve-language', '');
     mobileOverlay.setAttribute('aria-label', en ? 'Search spare parts' : 'البحث عن قطع الغيار');
     mobileOverlay.className = 'hidden fixed inset-0 z-[70] h-[100dvh] bg-surface flex flex-col overscroll-contain safe-bottom';
     mobileOverlay.innerHTML = `
@@ -874,7 +908,7 @@ export function attachEnhancedSearchBar({
           </button>
           <div class="flex-1 min-w-0 flex items-center gap-1 min-h-[48px] px-2.5 bg-surface-container-low rounded-xl border border-outline-variant focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
             <span class="material-symbols-outlined text-outline text-[18px] shrink-0 pointer-events-none" aria-hidden="true">search</span>
-            <input data-mobile-overlay-input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${MAX_SEARCH_QUERY_LENGTH}" placeholder="${escapeHtml(input.placeholder || (en ? 'Search part name, OEM, or model...' : 'ابحث باسم القطعة، رقم OEM، أو الموديل...'))}" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-base placeholder:text-outline focus:ring-0 focus:outline-none">
+            <input data-mobile-overlay-input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${MAX_SEARCH_QUERY_LENGTH}" placeholder="${escapeHtml(input.placeholder || (en ? 'Search part name, OEM number, or model...' : 'ابحث باسم القطعة، رقم OEM، أو الموديل...'))}" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-base placeholder:text-outline focus:ring-0 focus:outline-none">
             <button type="button" data-mobile-overlay-clear aria-label="${en ? 'Clear search' : 'مسح البحث'}" class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-outline hover:text-primary shrink-0 cursor-pointer">
               <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
             </button>
@@ -882,7 +916,7 @@ export function attachEnhancedSearchBar({
               <span class="material-symbols-outlined text-lg" aria-hidden="true">mic</span>
             </button>
           </div>
-          <button type="submit" class="min-h-[48px] px-4 rounded-xl bg-primary text-white text-sm font-bold shrink-0 cursor-pointer">
+          <button type="submit" data-mobile-overlay-submit class="min-h-[48px] px-4 rounded-xl bg-primary text-white text-sm font-bold shrink-0 cursor-pointer">
             ${en ? 'Search' : 'بحث'}
           </button>
         </form>
@@ -900,7 +934,7 @@ export function attachEnhancedSearchBar({
     mobileOverlayStatus = mobileOverlay.querySelector('[data-mobile-overlay-status]');
     mobileOverlayList = mobileOverlay.querySelector('[data-mobile-overlay-list]');
 
-    closeBtn.addEventListener('click', closeMobileOverlay);
+    closeBtn.addEventListener('click', () => closeMobileOverlay());
     mobileOverlayClear.addEventListener('click', () => {
       mobileOverlayInput.value = '';
       input.value = '';
@@ -938,17 +972,47 @@ export function attachEnhancedSearchBar({
         window.location.href = buildListingUrl({ queryText: transcript });
       }
     });
+    window.addEventListener('popstate', () => {
+      if (mobileOverlay && !mobileOverlay.classList.contains('hidden')) {
+        closeMobileOverlay({ fromPopState: true });
+      }
+    });
+    window.addEventListener('seller-language-changed', () => {
+      syncMobileOverlayLabels();
+      if (mobileOverlay && !mobileOverlay.classList.contains('hidden')) {
+        renderInto(mobileOverlayList, mobileOverlayInput.value);
+      }
+    });
+    syncMobileOverlayLabels();
   }
 
   function openMobileOverlay() {
     ensureMobileOverlay();
+    const wasHidden = mobileOverlay.classList.contains('hidden');
     mobileOverlayInput.value = input.value;
     syncClearVisibility();
     mobileOverlay.classList.remove('hidden');
-    document.body.classList.add('overflow-hidden');
+    lockPageScroll('mobile-search-overlay');
+    // Focus synchronously inside the tap gesture so iOS Safari keeps the keyboard open
+    try {
+      mobileOverlayInput.focus({ preventScroll: true });
+    } catch {
+      mobileOverlayInput.focus();
+    }
     renderInto(mobileOverlayList, mobileOverlayInput.value);
-    requestAnimationFrame(() => mobileOverlayInput.focus());
+    if (wasHidden && window.history?.pushState) {
+      try {
+        window.history.pushState({ souqMobileSearch: listboxId }, '');
+        overlayHistoryPushed = true;
+      } catch {
+        overlayHistoryPushed = false;
+      }
+    }
   }
+
+  window.addEventListener('seller-language-changed', () => {
+    if (isOpen) renderInto(dropdown, input.value);
+  });
 
   input.addEventListener('focus', () => {
     if (enableMobileOverlay && window.innerWidth < 768) {

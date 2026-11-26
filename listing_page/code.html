@@ -419,7 +419,7 @@
       <span class="material-symbols-outlined text-[22px]" aria-hidden="true">search</span>
       <span>بحث</span>
     </button>
-    <a href="/account_access" class="flex flex-col items-center justify-center min-h-[48px] rounded-lg text-on-surface-variant hover:text-primary font-semibold text-[11px] gap-0.5">
+    <a href="/account_access" data-mobile-account-link class="flex flex-col items-center justify-center min-h-[48px] rounded-lg text-on-surface-variant hover:text-primary font-semibold text-[11px] gap-0.5">
       <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
       <span>حسابي</span>
     </a>
@@ -430,7 +430,7 @@
 
 <script type="module">
   import { fetchApprovedListings, getAvailableListingQuantity } from "/supabase-client.js";
-  import { escapeHtml, sanitizeImageUrl } from "/html-utils.js";
+  import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
   import {
     LEGACY_CATEGORY_MAP,
     LEGACY_PART_MAP,
@@ -1312,7 +1312,11 @@
     filterPanel.classList.toggle("p-3", open);
     filterPanel.classList.toggle("safe-bottom", open);
     filterOpenBtn?.setAttribute("aria-expanded", String(open));
-    document.documentElement.style.overflow = open ? "hidden" : "";
+    if (open) {
+      lockPageScroll("listing-filter-drawer");
+    } else {
+      unlockPageScroll("listing-filter-drawer");
+    }
   }
 
   filterOpenBtn?.addEventListener("click", () => setMobileFiltersOpen(true));
@@ -1325,7 +1329,7 @@
       filterAside.classList.remove("hidden");
       filterBackdrop?.classList.add("hidden");
       filterPanel?.classList.remove("fixed", "inset-x-0", "bottom-0", "z-[70]", "max-h-[88dvh]", "overflow-y-auto", "overscroll-contain", "p-3", "safe-bottom");
-      document.documentElement.style.overflow = "";
+      unlockPageScroll("listing-filter-drawer");
     }
   });
   updateMobileFilterBadge();

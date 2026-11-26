@@ -45,7 +45,7 @@ test('seller-locale.js defines RTL/LTR icon mirroring, sidebar/dropdown flipping
   assert.match(localeJs, /html\[dir="ltr"\]\s+#add-part-dropdown-menu/i);
   assert.match(localeJs, /font-variant-numeric:\s*tabular-nums/i);
   assert.match(localeJs, /overflow-x:\s*clip/i);
-  assert.match(localeJs, /h-8 min-w-\[34px\]/);
+  assert.match(localeJs, /h-10 min-w-\[40px\] sm:h-8 sm:min-w-\[34px\]/);
   assert.match(localeJs, /<span id="seller-language-label">EN<\/span>/);
   assert.doesNotMatch(localeJs, />translate<\/span>/);
 });
@@ -264,5 +264,102 @@ test('mobile headers show icon-only login/logout buttons so the language selecto
     assert.match(drawerMatch[0], /data-buyer-profile-link/, `${page} #${menuId} must include Buyer Profile link`);
   }
 });
+
+test('compiled app.css includes all critical mobile layout, z-index, safe-area, and viewport utilities', async () => {
+  const css = await readText('app.css');
+  const requiredTokens = [
+    '.grid-cols-4',
+    '.z-\\[95\\]',
+    '.z-\\[65\\]',
+    '.z-\\[70\\]',
+    '.h-\\[100dvh\\]',
+    '.max-h-\\[88dvh\\]',
+    '.overscroll-contain',
+    '.safe-bottom',
+    '.mobile-bottom-nav',
+    '.pb-20',
+    '.pb-24',
+    '.min-w-\\[48px\\]',
+    '.min-w-\\[40px\\]',
+  ];
+  for (const token of requiredTokens) {
+    assert.ok(css.includes(token), `Compiled app.css is stale or missing ${token} (run npm run build:css)`);
+  }
+});
+
+test('mobile touch interactions: drag-safe combobox, visualViewport clamping, ref-counted scroll lock, back-button overlay, and fresh SW', async () => {
+  const comboboxJs = await readText('src/lib/vehicle-combobox.js');
+  assert.match(comboboxJs, /pointermove/, 'vehicle-combobox must track pointermove to avoid selecting options during touch scroll');
+  assert.match(comboboxJs, /event\.pointerType === 'mouse'/, 'vehicle-combobox must only preventDefault on mouse pointerdown');
+  assert.match(comboboxJs, /visualViewport/, 'vehicle-combobox must account for visualViewport offset and keyboard height');
+  assert.match(comboboxJs, /mobile-bottom-nav/, 'vehicle-combobox must clamp above visible mobile bottom navigation');
+  assert.match(comboboxJs, /text-base md:text-sm/, 'vehicle-combobox compact input must be 16px on mobile to prevent iOS zoom');
+
+  const htmlUtils = await import('../html-utils.js');
+  assert.equal(typeof htmlUtils.lockPageScroll, 'function');
+  assert.equal(typeof htmlUtils.unlockPageScroll, 'function');
+  assert.equal(typeof htmlUtils.isTouchCoarseDevice, 'function');
+
+  // Verify reference-counted page scroll lock with a lightweight mock document
+  const prevDoc = globalThis.document;
+  try {
+    const htmlClasses = new Set();
+    const bodyClasses = new Set();
+    const htmlStyle = { overflow: '' };
+    const makeClassList = set => ({
+      add: (...names) => names.forEach(n => set.add(n)),
+      remove: (...names) => names.forEach(n => set.delete(n)),
+      contains: name => set.has(name),
+    });
+    globalThis.document = {
+      documentElement: { style: htmlStyle, classList: makeClassList(htmlClasses) },
+      body: { style: {}, classList: makeClassList(bodyClasses) },
+    };
+    htmlUtils.lockPageScroll('drawer');
+    htmlUtils.lockPageScroll('search');
+    assert.equal(htmlClasses.has('overflow-hidden'), true);
+    assert.equal(bodyClasses.has('overflow-hidden'), true);
+    htmlUtils.unlockPageScroll('drawer');
+    assert.equal(htmlClasses.has('overflow-hidden'), true, 'scroll must stay locked while another owner remains active');
+    htmlUtils.unlockPageScroll('search');
+    assert.equal(htmlClasses.has('overflow-hidden'), false, 'scroll must unlock once all owners release');
+    assert.equal(bodyClasses.has('overflow-hidden'), false);
+  } finally {
+    globalThis.document = prevDoc;
+  }
+
+  const searchBarJs = await readText('search-bar-enhanced.js');
+  assert.match(searchBarJs, /lockPageScroll/, 'search-bar-enhanced must use shared lockPageScroll');
+  assert.match(searchBarJs, /seller-language-changed/, 'mobile search overlay must sync language on seller-language-changed');
+  assert.match(searchBarJs, /popstate/, 'mobile search overlay must close cleanly on hardware/gesture Back');
+
+  const swJs = await readText('sw.js');
+  assert.match(swJs, /seller-app-shell-v36/, 'sw.js must bump cache version after mobile asset updates');
+  assert.match(swJs, /STATIC_CACHE_PATHS\.has[\s\S]*fetchWithTimeout[\s\S]*catch[\s\S]*cache\.match/, 'sw.js must serve static CSS/JS network-first to prevent HTML/CSS skew');
+
+  const localeJs = await readText('seller-locale.js');
+  assert.doesNotMatch(localeJs, /after:-inset-2/, 'language toggle must not bleed hit area onto adjacent mobile header buttons');
+  assert.match(localeJs, /sessionStorage/, 'seller-locale.js must cache English dictionary in sessionStorage to avoid AR-to-EN flash');
+  assert.match(localeJs, /form\[role="search"\]\[dir\]/, 'seller-locale.js must flip search form direction in English mode');
+
+  const listingHtml = await readText('listing_page/code.html');
+  assert.match(listingHtml, /data-mobile-account-link/, 'listing_page bottom nav must use auth-aware data-mobile-account-link');
+  assert.match(listingHtml, /lockPageScroll\("listing-filter-drawer"\)/, 'listing_page filter drawer must use ref-counted scroll lock');
+
+  const homeHtml = await readText('home_page/code.html');
+  assert.match(homeHtml, /data-mobile-account-link/, 'home_page bottom nav must use auth-aware data-mobile-account-link');
+
+  const productHtml = await readText('product_info_page/code.html');
+  assert.match(productHtml, /data-mobile-account-link/, 'product_info_page bottom nav must use auth-aware data-mobile-account-link');
+  assert.match(productHtml, /pb-24 md:pb-0/, 'product_info_page footer must clear the mobile bottom nav');
+
+  const loginHtml = await readText('login/code.html');
+  assert.doesNotMatch(loginHtml, /border-1\.5|active:scale-98/, 'login page must not use invalid Tailwind classes');
+  assert.match(loginHtml, /<div class="flex-1 border-t border-outline-variant"><\/div>\s*<span id="seller-divider-text"/, 'login divider must have balanced lines on both sides');
+
+  const paginationJs = await readText('order-pagination.js');
+  assert.match(paginationJs, /data-pagination-size[^>]*text-base sm:text-xs/, 'pagination size select must use 16px on mobile');
+});
+
 
 

@@ -187,7 +187,7 @@ export function mountVehicleCombobox(targetEl, options = {}) {
     textInput.required = true;
   }
   textInput.className = isCompact
-    ? 'flex-1 min-w-0 bg-transparent border-0 p-0 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none focus:ring-0'
+    ? 'flex-1 min-w-0 bg-transparent border-0 p-0 text-base md:text-sm font-medium text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none focus:ring-0'
     : 'flex-1 min-w-0 bg-transparent border-0 p-0 text-base md:text-sm font-medium text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none focus:ring-0';
 
   const clearBtn = document.createElement('button');
@@ -273,24 +273,43 @@ export function mountVehicleCombobox(targetEl, options = {}) {
     syncClearVisibility();
   };
 
+  const isTouchDevice = () => (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(pointer: coarse)')?.matches || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && window.innerWidth < 1024))
+  );
+
   const positionPortal = () => {
     if (!isOpen) return;
     const rect = controlBox.getBoundingClientRect();
-    const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    const viewportWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const vv = window.visualViewport;
+    const viewportHeight = vv ? vv.height : window.innerHeight;
+    const viewportWidth = vv ? vv.width : window.innerWidth;
+    const offsetTop = vv ? vv.offsetTop : 0;
+    const offsetLeft = vv ? vv.offsetLeft : 0;
+    const bottomNavEl = document.querySelector('nav.mobile-bottom-nav');
+    const bottomNavHeight = bottomNavEl && getComputedStyle(bottomNavEl).display !== 'none'
+      ? bottomNavEl.getBoundingClientRect().height
+      : 0;
+    const keyboardOpen = vv ? (window.innerHeight - vv.height > 120) : false;
+    const bottomInset = keyboardOpen ? 8 : Math.max(8, bottomNavHeight + 8);
     const margin = 8;
-    const spaceBelow = Math.max(0, viewportHeight - rect.bottom - margin);
-    const spaceAbove = Math.max(0, rect.top - margin);
-    const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(150, Math.min(340, (openUpward ? spaceAbove : spaceBelow) - 8));
+
+    const visibleTop = offsetTop + margin;
+    const visibleBottom = offsetTop + viewportHeight - bottomInset;
+    const rectTopInVp = rect.top + offsetTop;
+    const rectBottomInVp = rect.bottom + offsetTop;
+    const spaceBelow = Math.max(0, visibleBottom - rectBottomInVp);
+    const spaceAbove = Math.max(0, rectTopInVp - visibleTop);
+    const openUpward = spaceBelow < 200 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(140, Math.min(340, (openUpward ? spaceAbove : spaceBelow) - 8));
 
     const minWidth = Math.max(rect.width, Math.min(260, viewportWidth - margin * 2));
     const clampedWidth = Math.min(Math.max(rect.width, minWidth), viewportWidth - margin * 2);
-    let left = rect.left;
-    if (left + clampedWidth > viewportWidth - margin) {
-      left = Math.max(margin, viewportWidth - margin - clampedWidth);
+    let left = rect.left + offsetLeft;
+    if (left + clampedWidth > offsetLeft + viewportWidth - margin) {
+      left = Math.max(offsetLeft + margin, offsetLeft + viewportWidth - margin - clampedWidth);
     }
-    if (left < margin) left = margin;
+    if (left < offsetLeft + margin) left = offsetLeft + margin;
 
     portal.dir = document.documentElement.dir === 'ltr' ? 'ltr' : 'rtl';
     portal.style.left = `${Math.round(left)}px`;
@@ -299,10 +318,10 @@ export function mountVehicleCombobox(targetEl, options = {}) {
 
     if (openUpward) {
       portal.style.top = 'auto';
-      portal.style.bottom = `${Math.round(viewportHeight - rect.top + 6)}px`;
+      portal.style.bottom = `${Math.round(Math.max(margin, window.innerHeight - rect.top + 6))}px`;
     } else {
       portal.style.bottom = 'auto';
-      portal.style.top = `${Math.round(rect.bottom + 6)}px`;
+      portal.style.top = `${Math.round(Math.max(margin, rect.bottom + 6))}px`;
     }
   };
 
@@ -578,8 +597,9 @@ export function mountVehicleCombobox(targetEl, options = {}) {
   };
 
   const handleFocus = () => {
-    // Select existing text so user can start typing a new brand/model immediately without deleting
-    if (textInput.value && !isTyping) {
+    // Select existing text on desktop only; on mobile touch devices textInput.select()
+    // triggers the OS Copy/Paste toolbar right over the dropdown and keyboard.
+    if (textInput.value && !isTyping && !isTouchDevice()) {
       try {
         textInput.select();
       } catch {}
@@ -660,10 +680,38 @@ export function mountVehicleCombobox(targetEl, options = {}) {
     }
   };
 
+  let pointerStartX = 0;
+  let pointerStartY = 0;
+  let pointerDragged = false;
+
   const handlePortalPointerDown = (event) => {
+    pointerStartX = event.clientX || 0;
+    pointerStartY = event.clientY || 0;
+    pointerDragged = false;
+    // Prevent blur flicker on desktop mouse clicks without blocking native touch scrolling
+    if (event.pointerType === 'mouse') {
+      const optEl = event.target.closest('[role="option"]');
+      if (optEl) event.preventDefault();
+    }
+  };
+
+  const handlePortalPointerMove = (event) => {
+    if (pointerDragged) return;
+    const dx = Math.abs((event.clientX || 0) - pointerStartX);
+    const dy = Math.abs((event.clientY || 0) - pointerStartY);
+    if (dx > 8 || dy > 8) {
+      pointerDragged = true;
+    }
+  };
+
+  const handlePortalClick = (event) => {
+    if (pointerDragged) {
+      pointerDragged = false;
+      return;
+    }
     const optEl = event.target.closest('[role="option"]');
     if (!optEl) return;
-    event.preventDefault(); // Keep focus cleanly managed without blur flicker
+    event.preventDefault();
     const idx = Number(optEl.getAttribute('data-opt-index'));
     if (Number.isInteger(idx)) {
       selectOptionAtIndex(idx);
@@ -676,8 +724,13 @@ export function mountVehicleCombobox(targetEl, options = {}) {
     close({ restoreText: true });
   };
 
-  const handleReposition = () => {
-    if (isOpen) positionPortal();
+  const handleReposition = (event) => {
+    if (!isOpen) return;
+    // Never recalculate portal geometry while scrolling inside the dropdown list itself
+    if (event && event.type === 'scroll' && (event.target === portal || portal.contains(event.target))) {
+      return;
+    }
+    positionPortal();
   };
 
   const handleLanguageChanged = () => {
@@ -697,10 +750,13 @@ export function mountVehicleCombobox(targetEl, options = {}) {
   clearBtn.addEventListener('click', handleClearClick);
   toggleBtn.addEventListener('click', handleToggleClick);
   portal.addEventListener('pointerdown', handlePortalPointerDown);
+  portal.addEventListener('pointermove', handlePortalPointerMove, { passive: true });
+  portal.addEventListener('click', handlePortalClick);
   document.addEventListener('pointerdown', handleDocumentPointerDown, true);
   window.addEventListener('scroll', handleReposition, true);
   window.addEventListener('resize', handleReposition);
   window.visualViewport?.addEventListener('resize', handleReposition);
+  window.visualViewport?.addEventListener('scroll', handleReposition);
   window.addEventListener('seller-language-changed', handleLanguageChanged);
 
   // Initialize starting value silently
@@ -761,6 +817,7 @@ export function mountVehicleCombobox(targetEl, options = {}) {
       window.removeEventListener('scroll', handleReposition, true);
       window.removeEventListener('resize', handleReposition);
       window.visualViewport?.removeEventListener('resize', handleReposition);
+      window.visualViewport?.removeEventListener('scroll', handleReposition);
       window.removeEventListener('seller-language-changed', handleLanguageChanged);
     }
   };
@@ -820,7 +877,8 @@ export function createVehicleComboboxPair({
       }
       syncing = false;
       notifyChange('make');
-      if (autoAdvance && newMakeSlug && modelCombo) {
+      const coarseTouch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)')?.matches || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && window.innerWidth < 1024));
+      if (autoAdvance && !coarseTouch && newMakeSlug && modelCombo) {
         window.setTimeout(() => modelCombo.open(), 20);
       }
     }

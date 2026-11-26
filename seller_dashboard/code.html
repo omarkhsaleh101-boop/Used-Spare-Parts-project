@@ -344,17 +344,17 @@
     <!-- Text Search Input -->
     <div class="relative flex-1 min-w-[220px]">
       <span class="material-symbols-outlined absolute right-3 top-3 text-outline text-[20px]">search</span>
-      <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو الموديل..." type="text">
+      <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو الموديل..." type="text">
     </div>
     <!-- Car Make Filter -->
     <div class="w-full sm:w-auto sm:min-w-[200px] sm:flex-1 lg:flex-none lg:w-56">
-      <select id="inventory-make-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
+      <select id="inventory-make-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
         <option value="">كل الماركات</option>
       </select>
     </div>
     <!-- Category Filter -->
     <div class="w-full sm:w-auto sm:min-w-[180px] sm:flex-1 lg:flex-none lg:w-52">
-      <select id="inventory-category-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
+      <select id="inventory-category-select" class="w-full py-2.5 px-3 rounded-lg border border-outline-variant bg-surface text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none">
         <option value="">كل التصنيفات (ميكانيكا، عفشة، إلكترونيات...)</option>
         <option value="engine">مواتير وكباسات تكييف</option>
         <option value="transmission">فتايس وجيربوكس</option>
@@ -541,7 +541,7 @@
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
   import { fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, updateListing, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage } from '/supabase-client.js?v=20261124-batchfix';
-  import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+  import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
   import { exportListingsToCsv } from '/csv-import.js';
@@ -1142,7 +1142,7 @@
           <td class="p-3.5 inventory-inline-control-cell">
             <div class="flex items-center gap-1.5">
               <div class="relative w-28">
-                <input id="price-input-${escapeHtml(item.id)}" dir="ltr" class="w-full py-1.5 px-2 pl-7 font-currency-display text-sm font-bold text-on-surface tabular-nums bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-left rounded transition-colors" type="number" value="${escapeHtml(item.price || 0)}" disabled>
+                <input id="price-input-${escapeHtml(item.id)}" dir="ltr" class="w-full py-1.5 px-2 pl-7 font-currency-display text-base md:text-sm font-bold text-on-surface tabular-nums bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-left rounded transition-colors" type="number" value="${escapeHtml(item.price || 0)}" disabled>
                 <span class="absolute left-2 top-2 text-[10px] font-bold text-on-surface-variant">ج.م</span>
               </div>
               <button data-action="edit-price" data-id="${escapeHtml(item.id)}" class="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors cursor-pointer" title="تعديل السعر">
@@ -1156,7 +1156,7 @@
           <td class="p-3.5 inventory-inline-control-cell ${sellerTrackInventory ? '' : 'hidden'}">
             <div class="flex flex-col items-center gap-1.5">
               <div class="flex items-center gap-1.5">
-                <input id="quantity-input-${escapeHtml(item.id)}" dir="ltr" class="w-20 py-1.5 px-2 text-sm font-bold text-on-surface tabular-nums bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-center rounded transition-colors" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون" disabled>
+                <input id="quantity-input-${escapeHtml(item.id)}" dir="ltr" class="w-20 py-1.5 px-2 text-base md:text-sm font-bold text-on-surface tabular-nums bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-center rounded transition-colors" type="number" min="${Number(item.reservedQuantity || 0)}" step="1" value="${quantity}" aria-label="إجمالي كمية ${escapeHtml(item.partName || 'القطعة')} بالمخزون" disabled>
                 <button data-action="edit-quantity" data-id="${escapeHtml(item.id)}" class="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded bg-surface-container p-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer aspect-square" title="تعديل الكمية">
                   <span class="material-symbols-outlined text-[18px]">edit</span>
                 </button>
@@ -1927,7 +1927,7 @@
     mobileNav.classList.remove('flex');
     mobileNavBackdrop.classList.add('hidden');
     mobileNavToggle.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('overflow-hidden');
+    unlockPageScroll('seller-sidebar');
     mobileNavToggle.focus();
   }
 
@@ -1943,7 +1943,7 @@
     mobileNav.classList.add('flex');
     mobileNavBackdrop.classList.remove('hidden');
     mobileNavToggle.setAttribute('aria-expanded', 'true');
-    document.body.classList.add('overflow-hidden');
+    lockPageScroll('seller-sidebar');
     mobileNav.querySelector('a')?.focus();
   });
 

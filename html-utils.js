@@ -63,6 +63,38 @@ export function sanitizeSafeReturnTo(raw, fallback = '/seller_dashboard') {
 }
 
 let activeSelectMenuCleanup = null;
+const activeScrollLocks = new Set();
+
+/**
+ * Reference-counted scroll lock so closing one mobile modal/drawer never
+ * unlocks scrolling while another overlay is still open.
+ */
+export function lockPageScroll(owner = 'default') {
+  if (typeof document === 'undefined' || !document.body) return;
+  activeScrollLocks.add(String(owner));
+  document.documentElement.classList.add('overflow-hidden');
+  document.body.classList.add('overflow-hidden');
+}
+
+export function unlockPageScroll(owner = 'default') {
+  if (typeof document === 'undefined' || !document.body) return;
+  activeScrollLocks.delete(String(owner));
+  if (activeScrollLocks.size === 0) {
+    document.documentElement.classList.remove('overflow-hidden');
+    document.body.classList.remove('overflow-hidden');
+    document.documentElement.style.overflow = '';
+  }
+}
+
+export function isTouchCoarseDevice() {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.matchMedia?.('(pointer: coarse)')?.matches) return true;
+  } catch {
+    /* ignore */
+  }
+  return Boolean(typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && window.innerWidth < 1024);
+}
 
 /**
  * Closes any open chained dropdown menu popover created by openSelectDropdown.
@@ -407,6 +439,14 @@ function openFloatingSelectMenu(select) {
 export function openSelectDropdown(select) {
   if (!select || typeof select.focus !== 'function' || select.disabled) return;
   closeSelectDropdown();
+
+  // On touch mobile devices, auto-chaining focus/popovers onto the next dropdown fights
+  // the virtual keyboard and native OS picker, causing jarring viewport jumps.
+  const isDomNode = typeof Element !== 'undefined' && select instanceof Element;
+  if (isDomNode && isTouchCoarseDevice()) {
+    return;
+  }
+
   try {
     select.focus();
   } catch {

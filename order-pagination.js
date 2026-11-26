@@ -177,7 +177,7 @@ export function renderPaginationControls(container, {
     sizeControlHtml = `
       <label class="inline-flex items-center gap-2 text-xs font-medium text-on-surface-variant whitespace-nowrap shrink-0">
         <span>${sizeLabel}</span>
-        <select${pageSizeSelectId ? ` id="${pageSizeSelectId}"` : ''} data-pagination-size aria-label="${sizeAriaLabel}" class="min-h-[40px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-xs font-bold text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer">
+        <select${pageSizeSelectId ? ` id="${pageSizeSelectId}"` : ''} data-pagination-size aria-label="${sizeAriaLabel}" class="min-h-[40px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-base sm:text-xs font-bold text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer">
           ${sizeOptionsHtml}
         </select>
       </label>
