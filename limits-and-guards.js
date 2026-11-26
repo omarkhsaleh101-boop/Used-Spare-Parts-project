@@ -30,6 +30,12 @@ export const DEFAULT_RATE_LIMITS = Object.freeze({
   searchMax: 120,
   listingWriteWindowMs: 15 * 60 * 1000,
   listingWriteMax: 40,
+  clientErrorWindowMs: 15 * 60 * 1000,
+  clientErrorMax: 10,
+  customRequestWindowMs: 15 * 60 * 1000,
+  customRequestMax: 5,
+  sellerPresignWindowMs: 60 * 60 * 1000,
+  sellerPresignMax: 25,
   generalWindowMs: 60 * 1000,
   generalMax: 300
 });

@@ -1,6 +1,7 @@
 import express from 'express';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
+import crypto from 'node:crypto';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
@@ -8,7 +9,8 @@ import {
   ALLOWED_IMAGE_MIME_TYPES,
   DEFAULT_RATE_LIMITS,
   MAX_IMAGE_FILE_BYTES,
-  MAX_JSON_BODY_SIZE
+  MAX_JSON_BODY_SIZE,
+  createClientRateLimiter
 } from './limits-and-guards.js';
 import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from './network-guards.js';
 import {
@@ -18,7 +20,12 @@ import {
   resolveMediaStorageConfig,
   verifySupabaseAccessToken
 } from './stateless-media.js';
-import { resolvePublicSupabaseEnv } from './src/lib/supabase-server.js';
+import {
+  getSupabaseAdminClient,
+  isBuyerProfileMember,
+  resolvePublicSupabaseEnv
+} from './src/lib/supabase-server.js';
+import { buildCustomRequestPayload } from './custom-requests.js';
 import { createErrorMonitor } from './error-monitoring.js';
 import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from './rate-limit-store.js';
 
@@ -75,6 +82,59 @@ export function resolveSiteOrigin(req, env = process.env) {
   const host = (req && typeof req.get === 'function' ? req.get('host') : '') || 'localhost:3000';
   const proto = (req && req.protocol) || 'https';
   return `${proto}://${host}`;
+}
+
+/**
+ * Validates the request Origin header against an explicit ALLOWED_ORIGINS allowlist
+ * (when configured) or strictly against req.headers.host / env.APP_URL — never trusting
+ * client-spoofable X-Forwarded-Host headers.
+ */
+export function isAllowedRequestOrigin(req, env = process.env) {
+  const originHeader = String(req?.headers?.origin || '').trim();
+  const configuredList = String(env?.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(item => item.trim().replace(/\/+$/, '').toLowerCase())
+    .filter(Boolean);
+
+  if (configuredList.length > 0) {
+    if (!originHeader) return false;
+    try {
+      const normalizedOrigin = new URL(originHeader).origin.toLowerCase();
+      return configuredList.includes(normalizedOrigin);
+    } catch {
+      return false;
+    }
+  }
+
+  if (!originHeader) {
+    return true;
+  }
+
+  let parsedOrigin;
+  try {
+    parsedOrigin = new URL(originHeader);
+  } catch {
+    return false;
+  }
+
+  const originHost = parsedOrigin.host.toLowerCase();
+  const requestHost = String(req?.headers?.host || '').split(',')[0].trim().toLowerCase();
+  if (requestHost && originHost === requestHost) {
+    return true;
+  }
+
+  const appUrl = typeof env?.APP_URL === 'string' ? env.APP_URL.trim() : '';
+  if (appUrl) {
+    try {
+      if (parsedOrigin.origin.toLowerCase() === new URL(appUrl).origin.toLowerCase()) {
+        return true;
+      }
+    } catch {
+      // ignore invalid APP_URL
+    }
+  }
+
+  return false;
 }
 
 const PRIVATE_PAGE_DIRS = new Set([
@@ -236,13 +296,21 @@ export function createGlobalErrorHandler({ logger = console, errorMonitor = null
     const status = Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 500;
 
     if (status >= 500) {
+      const timestamp = new Date().toISOString();
+      const requestId = req?.requestId || null;
+      const userId = req?.userId || null;
+      const stack = isObj && typeof err.stack === 'string' ? err.stack.slice(0, 2000) : undefined;
       logger?.error?.(JSON.stringify({
         level: 'error',
         event: 'http_unhandled_error',
+        timestamp,
+        requestId,
+        userId,
         method: req?.method || 'UNKNOWN',
         path: req?.originalUrl || req?.path || '/',
         status,
-        message: isObj && typeof err.message === 'string' ? err.message : String(err)
+        message: isObj && typeof err.message === 'string' ? err.message : String(err),
+        ...(stack ? { stack } : {})
       }));
       // Dispatch to error monitoring asynchronously so response latency is unaffected
       errorMonitor?.captureException?.(err, {
@@ -250,7 +318,8 @@ export function createGlobalErrorHandler({ logger = console, errorMonitor = null
         event: 'http_unhandled_error',
         method: req?.method || 'UNKNOWN',
         path: req?.originalUrl || req?.path || '/',
-        status
+        status,
+        extra: { requestId, userId }
       });
     }
 
@@ -426,6 +495,18 @@ export function createRateLimiters(overrides = {}) {
       limit: cfg.listingWriteMax,
       message: { error: 'تم تجاوز الحد المسموح لطلبات إضافة الإعلانات. يرجى المحاولة لاحقاً.' }
     })),
+    clientErrorLimiter: rateLimit(withOptionalStore('clientError', {
+      ...shared,
+      windowMs: cfg.clientErrorWindowMs,
+      limit: cfg.clientErrorMax,
+      message: { error: 'تم تجاوز الحد المسموح لتقارير الأخطاء.' }
+    })),
+    customRequestLimiter: rateLimit(withOptionalStore('customRequest', {
+      ...shared,
+      windowMs: cfg.customRequestWindowMs,
+      limit: cfg.customRequestMax,
+      message: { error: 'تم إرسال طلبات كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.' }
+    })),
     generalLimiter: rateLimit(withOptionalStore('general', {
       ...shared,
       windowMs: cfg.generalWindowMs,
@@ -502,6 +583,8 @@ export function createApp({
   logger = console,
   env = process.env,
   verifyIdToken = verifySupabaseAccessToken,
+  checkBuyerProfile = (uid, opts) => isBuyerProfileMember(uid, opts),
+  insertCustomRequest = null,
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
   const instance = express();
@@ -519,10 +602,29 @@ export function createApp({
         })
       }
     : rateLimitOverrides;
-  const { authLimiter, searchLimiter, listingWriteLimiter, generalLimiter } = createRateLimiters(effectiveRateLimitOverrides);
+  const {
+    authLimiter,
+    searchLimiter,
+    listingWriteLimiter,
+    clientErrorLimiter,
+    customRequestLimiter,
+    generalLimiter
+  } = createRateLimiters(effectiveRateLimitOverrides);
+  const sellerPresignQuota = createClientRateLimiter({
+    windowMs: rateLimitOverrides.sellerPresignWindowMs ?? DEFAULT_RATE_LIMITS.sellerPresignWindowMs,
+    maxAttempts: rateLimitOverrides.sellerPresignMax ?? DEFAULT_RATE_LIMITS.sellerPresignMax,
+    maxKeys: 2_000
+  });
 
   instance.disable('x-powered-by');
   instance.set('trust proxy', 1);
+
+  instance.use((req, res, next) => {
+    const requestId = crypto.randomUUID();
+    req.requestId = requestId;
+    res.set('X-Request-Id', requestId);
+    next();
+  });
 
   instance.use(createRequestTimeoutMiddleware(requestTimeoutMs));
   instance.use(createCompressionMiddleware(compressionOverrides));
@@ -571,26 +673,18 @@ export function createApp({
     searchLimiter
   );
   instance.use(
-    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller/create', '/seller/import', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*', '/api/monitoring', '/api/monitoring/*'],
+    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller/create', '/seller/import', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*'],
     listingWriteLimiter
   );
+  instance.use(['/api/monitoring', '/api/monitoring/*'], clientErrorLimiter);
+  instance.use(['/api/custom-requests', '/api/custom-requests/*'], customRequestLimiter);
 
   // Non-blocking client error ingestion endpoint (immediately acknowledges 202 and dispatches asynchronously)
   instance.post('/api/monitoring/client-error', (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const originHeader = String(req.headers.origin || '').trim();
-    if (originHeader) {
-      const forwardedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
-      let originHost = '';
-      try {
-        originHost = new URL(originHeader).host.toLowerCase();
-      } catch {
-        originHost = '';
-      }
-      if (!originHost || (forwardedHost && originHost !== forwardedHost)) {
-        res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
-        return;
-      }
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
     }
     const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 500) : '';
     if (!message) {
@@ -602,15 +696,19 @@ export function createApp({
     const stack = typeof req.body?.stack === 'string' ? req.body.stack.slice(0, 2000) : '';
     const lineno = Number.isFinite(Number(req.body?.lineno)) ? Number(req.body.lineno) : null;
     const colno = Number.isFinite(Number(req.body?.colno)) ? Number(req.body.colno) : null;
+    const timestamp = new Date().toISOString();
 
     logger?.error?.(JSON.stringify({
       level: 'error',
       event: 'client_runtime_error',
+      timestamp,
+      requestId: req.requestId || null,
       page,
       source,
       lineno,
       colno,
-      message
+      message,
+      ...(stack ? { stack } : {})
     }));
     errorMonitor?.captureException?.(new Error(message), {
       source: 'client',
@@ -618,11 +716,90 @@ export function createApp({
       page,
       path: page,
       stack,
-      extra: { source, lineno, colno }
+      extra: { source, lineno, colno, requestId: req.requestId || null }
     });
 
     res.status(202).json({ accepted: true });
   });
+
+  // Server-side rate-limited custom part request endpoint (prevents direct anon PostgREST flooding)
+  instance.post('/api/custom-requests', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+
+    let verifiedUser = null;
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (authHeader.toLowerCase().startsWith('bearer ')) {
+      try {
+        const claims = await verifyIdToken(authHeader.slice(7).trim(), { env, signal: req.abortSignal });
+        if (claims?.uid && !claims.isAnonymous) {
+          verifiedUser = { uid: claims.uid, isAnonymous: false };
+          req.userId = claims.uid;
+        }
+      } catch {
+        // Unauthenticated / expired token is ignored for public custom requests
+      }
+    }
+    if (req.timedOut || res.headersSent) return;
+
+    let payload;
+    try {
+      payload = buildCustomRequestPayload(req.body || {}, verifiedUser);
+    } catch (validationErr) {
+      res.status(400).json({ error: validationErr?.message || 'بيانات الطلب غير صالحة.' });
+      return;
+    }
+
+    const requestId = crypto.randomUUID();
+    const row = {
+      id: requestId,
+      car_details: payload.carDetails,
+      part_description: payload.partDescription,
+      whatsapp_phone: payload.whatsappPhone,
+      status: 'pending',
+      source: payload.source || 'home_page',
+      ...(payload.vin ? { vin: payload.vin } : {}),
+      ...(payload.requesterName ? { requester_name: payload.requesterName } : {}),
+      ...(payload.userId ? { user_id: payload.userId } : {})
+    };
+
+    if (typeof insertCustomRequest === 'function') {
+      await insertCustomRequest(row, { req, env });
+    } else {
+      const secretKey = String(env.SUPABASE_SECRET_KEY || '').trim();
+      if (!secretKey) {
+        res.status(503).json({
+          error: 'خدمة حفظ الطلبات عبر الخادم غير مفعّلة حاليًا.',
+          fallbackAllowed: true
+        });
+        return;
+      }
+      const adminClient = getSupabaseAdminClient(env);
+      const { error } = await adminClient.from('custom_requests').insert(row);
+      if (error) {
+        logger?.error?.(JSON.stringify({
+          level: 'error',
+          event: 'custom_request_insert_failed',
+          timestamp: new Date().toISOString(),
+          requestId: req.requestId || null,
+          userId: req.userId || null,
+          code: error.code || null,
+          message: error.message || 'Database insert failed'
+        }));
+        res.status(500).json({ error: 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.' });
+        return;
+      }
+    }
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(201).json({
+      id: requestId,
+      referenceCode: requestId.replace(/-/g, '').slice(0, 8).toUpperCase()
+    });
+  }));
 
   // Public non-secret Supabase client config (URL + publishable key only; NEVER secret key)
   instance.get('/api/config/public', (req, res) => {
@@ -647,6 +824,13 @@ export function createApp({
 
     const authHeader = String(req.headers.authorization || '').trim();
     if (!authHeader.toLowerCase().startsWith('bearer ')) {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'media_presign_denied',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        reason: 'missing_bearer_token'
+      }));
       res.status(401).json({ error: 'مطلوب تسجيل الدخول قبل رفع صور القطع.' });
       return;
     }
@@ -656,19 +840,56 @@ export function createApp({
       verified = await verifyIdToken(token, { env, signal: req.abortSignal });
     } catch (authErr) {
       if (req.timedOut || res.headersSent) return;
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'media_presign_denied',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        reason: 'invalid_token'
+      }));
       res.status(authErr?.status || 401).json({ error: authErr?.message || 'رمز المصادقة غير صالح.' });
       return;
     }
     if (req.timedOut || res.headersSent) return;
 
-    if (
+    req.userId = verified?.uid || null;
+
+    const isBuyerViaClaims = Boolean(
       verified?.isAnonymous ||
       verified?.provider === 'anonymous' ||
+      verified?.isBuyer === true ||
       verified?.appAccountType === 'buyer' ||
       verified?.accountType === 'buyer' ||
       /@buyer-login\.souqalasli\.com$/i.test(String(verified?.email || ''))
-    ) {
+    );
+    const isBuyerViaDb = !isBuyerViaClaims && typeof checkBuyerProfile === 'function'
+      ? Boolean(await checkBuyerProfile(verified?.uid, { env, signal: req.abortSignal }))
+      : false;
+    if (req.timedOut || res.headersSent) return;
+
+    if (isBuyerViaClaims || isBuyerViaDb) {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'media_presign_denied',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: req.userId,
+        reason: 'non_seller_account'
+      }));
       res.status(403).json({ error: 'رفع صور الإعلانات متاح لحسابات التجار المسجلين فقط.' });
+      return;
+    }
+
+    const quota = sellerPresignQuota.check(`presign:${verified.uid}`);
+    if (!quota.allowed) {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'media_presign_rate_limited',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: req.userId
+      }));
+      res.status(429).json({ error: 'تم تجاوز الحد المسموح لرفع الصور خلال هذه الساعة. يرجى المحاولة لاحقاً.' });
       return;
     }
 

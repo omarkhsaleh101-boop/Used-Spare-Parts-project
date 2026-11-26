@@ -77,16 +77,19 @@ test('phone login normalization and synthetic email domains reject invalid phone
   assert.throws(() => normalizeEgyptianPhoneForLogin('12345'), /رقم هاتف مصريًا صحيحًا/);
 
   const emailRateErr = mapPhoneAuthError({ message: 'email rate limit exceeded', status: 429 }, 'seller');
-  assert.match(emailRateErr.message, /Confirm email/);
+  assert.equal(emailRateErr.code, 'auth/rate-limit');
+  assert.doesNotMatch(emailRateErr.message, /Supabase Dashboard|Confirm email/i);
 
   const codeRateErr = mapPhoneAuthError({ message: 'Too many requests', code: 'over_email_send_rate_limit', status: 429 }, 'buyer');
-  assert.match(codeRateErr.message, /Confirm email/);
+  assert.equal(codeRateErr.code, 'auth/rate-limit');
+  assert.doesNotMatch(codeRateErr.message, /Supabase Dashboard|Confirm email/i);
 
   const genericRateErr = mapPhoneAuthError({ message: 'Request rate limit reached', status: 429 }, 'seller');
   assert.match(genericRateErr.message, /محاولات دخول كثيرة/);
 
   const invalidEmailErr = mapPhoneAuthError({ message: 'Email address "1012345678@phone-login.souqalasli.invalid" is invalid', code: 'email_address_invalid' }, 'seller');
-  assert.match(invalidEmailErr.message, /Ctrl\+Shift\+R/);
+  assert.equal(invalidEmailErr.code, 'auth/invalid-account');
+  assert.doesNotMatch(invalidEmailErr.message, /Supabase/i);
 
   const alreadyExistsSeller = mapPhoneAuthError({ message: 'User already registered' }, 'seller');
   assert.match(alreadyExistsSeller.message, /مسجل بالفعل كحساب تاجر/);

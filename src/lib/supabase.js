@@ -71,7 +71,10 @@ async function resolvePublicSupabaseConfig() {
   return cachedConfig;
 }
 
-function loadScript(src) {
+const FALLBACK_SUPABASE_UMD_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+const FALLBACK_SUPABASE_UMD_INTEGRITY = 'sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ';
+
+function loadScript(src, { integrity = '', crossOrigin = '' } = {}) {
   return new Promise((resolve, reject) => {
     const existing = document.querySelector(`script[src="${src}"]`);
     if (existing) {
@@ -86,6 +89,12 @@ function loadScript(src) {
     const script = document.createElement('script');
     script.src = src;
     script.async = true;
+    if (integrity) {
+      script.integrity = integrity;
+      script.crossOrigin = crossOrigin || 'anonymous';
+    } else if (crossOrigin) {
+      script.crossOrigin = crossOrigin;
+    }
     script.onload = () => resolve();
     script.onerror = () => reject(new Error(`Failed to load ${src}`));
     document.head.appendChild(script);
@@ -105,8 +114,11 @@ async function resolveCreateClient() {
       try {
         await loadScript('/vendor/supabase.js');
       } catch {
-        // Fallback CDN when deployed on static hosting without /vendor/supabase.js
-        await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
+        // Fallback CDN pinned to exact version + SRI when deployed on static hosting without /vendor/supabase.js
+        await loadScript(FALLBACK_SUPABASE_UMD_URL, {
+          integrity: FALLBACK_SUPABASE_UMD_INTEGRITY,
+          crossOrigin: 'anonymous'
+        });
       }
       if (typeof globalThis.supabase?.createClient !== 'function') {
         throw new Error('تعذر تحميل مكتبة Supabase في المتصفح.');

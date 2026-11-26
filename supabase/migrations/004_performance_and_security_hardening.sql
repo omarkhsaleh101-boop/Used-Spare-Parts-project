@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Used Spare Parts Marketplace (سوق الأصلي) — Performance & Security Hardening
--- Migration: 002_performance_and_security_hardening.sql
+-- Migration: 004_performance_and_security_hardening.sql
 --
 -- Idempotent migration that:
 --   1. Revokes direct authenticated UPDATE on public.orders so all order state

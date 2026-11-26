@@ -39,19 +39,22 @@ npm run build  # runs both checks
 
 ## Supabase and deployment
 
-- [`supabase/migrations/001_initial_schema.sql`](./supabase/migrations/001_initial_schema.sql)
-  defines the complete PostgreSQL schema, B-tree indexes, explicit Data API
-  `GRANT`s, Row Level Security (RLS) policies, atomic RPCs (`transition_order_status`,
-  `sync_seller_track_inventory`), Storage bucket (`listing-photos`), and Realtime
-  publication. Paste and run it in the Supabase SQL Editor before launching.
+- Apply all SQL migrations in [`supabase/migrations/`](./supabase/migrations/) in order
+  (`001_initial_schema.sql` through `006_prelaunch_security_hardening.sql`) using the
+  Supabase CLI (`supabase db push`) or the Supabase SQL Editor before launching.
 - [`src/lib/supabase.js`](./src/lib/supabase.js) initializes the browser-safe
   Supabase client using ONLY the Publishable Key (`sb_publishable_...`).
 - [`src/lib/supabase-server.js`](./src/lib/supabase-server.js) initializes the
   server-only admin client using `process.env.SUPABASE_SECRET_KEY` (`sb_secret_...`)
   and is blocked from browser access by Express.
+- Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`,
+  `ALLOWED_ORIGINS`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and
+  `SENTRY_DSN` in your hosting environment before going live.
 - Disable **Confirm Email** under **Authentication → Providers → Email** in the
   Supabase Dashboard so phone-mapped email/password sign-up works immediately,
-  and configure Google OAuth plus Redirect URLs under **Authentication → URL Configuration**.
+  configure Google OAuth plus Redirect URLs under **Authentication → URL Configuration**,
+  enable CAPTCHA/Rate Limits under **Authentication → Attack Protection**, and verify
+  daily backups under **Database → Backups**.
 
 ## CSV import
 

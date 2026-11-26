@@ -59,9 +59,6 @@ function isUuid(value) {
 const BUYER_LOGIN_DOMAIN = '@buyer-login.souqalasli.com';
 const SELLER_LOGIN_DOMAIN = '@phone-login.souqalasli.com';
 
-// Primary admin email granted moderation & approval permissions in PostgreSQL RLS
-export const PRIMARY_ADMIN_EMAIL = 'o.saleh.se@gmail.com';
-
 // ---------------------------------------------------------------------------
 // Auth Compatibility Facade (backed directly by supabase.auth)
 // ---------------------------------------------------------------------------
@@ -350,15 +347,38 @@ async function getAccessToken() {
   }
 }
 
-function mapSupabaseError(error, fallbackMessage = 'حدث خطأ أثناء الاتصال بقاعدة البيانات.') {
+export function mapSupabaseError(error, fallbackMessage = 'حدث خطأ أثناء الاتصال بقاعدة البيانات.') {
   if (!error) return new Error(fallbackMessage);
   const msg = String(error.message || '').trim();
   const lower = msg.toLowerCase();
-  const out = new Error(msg || fallbackMessage);
-  out.code = error.code || error.status || '';
-  if (error.code === '42501' || lower.includes('row-level security') || lower.includes('permission denied')) {
-    out.code = 'permission-denied';
+  const code = String(error.code || error.status || '');
+
+  // Preserve intentional Arabic domain errors raised by our PostgreSQL RPCs (P0001 / P0002)
+  const isSafeDomainArabicError =
+    (code === 'P0001' || code === 'P0002') &&
+    /[\u0600-\u06FF]/.test(msg) &&
+    !/\b(select|insert|update|delete|relation|policy|constraint|schema|table|column)\b/i.test(msg);
+
+  let safeMessage = fallbackMessage;
+  let normalizedCode = code;
+
+  if (code === '42501' || lower.includes('row-level security') || lower.includes('permission denied')) {
+    normalizedCode = 'permission-denied';
+    safeMessage = 'ليس لديك صلاحية تنفيذ هذا الإجراء.';
+  } else if (isSafeDomainArabicError) {
+    safeMessage = msg;
+  } else if (code === '23505') {
+    safeMessage = 'هذه البيانات مسجلة بالفعل.';
+  } else if (code === '23503') {
+    safeMessage = 'لا يمكن تعديل أو حذف هذا العنصر لارتباطه بطلبات قائمة.';
+  } else if (code === '22P02') {
+    safeMessage = 'تنسيق البيانات المدخلة غير صالح.';
+  } else if (msg) {
+    console.warn('Supabase error sanitized for UI:', code || 'unknown', msg);
   }
+
+  const out = new Error(safeMessage);
+  out.code = normalizedCode;
   return out;
 }
 
@@ -553,9 +573,6 @@ export function isAuthenticatedSellerUser(user) {
 
 export async function checkIsAdmin(user = auth.currentUser) {
   if (!user || user.isAnonymous) return false;
-  if (typeof user.email === 'string' && user.email.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL) {
-    return true;
-  }
   try {
     const { data, error } = await runDbOperation(
       () => supabase.from('admins').select('user_id').eq('user_id', user.uid).maybeSingle(),
@@ -630,17 +647,17 @@ export function mapPhoneAuthError(error, role = 'seller') {
     return createUserAuthError('رقم الهاتف أو كلمة المرور غير صحيحة.', 'auth/invalid-credentials');
   }
   if (msg.includes('email not confirmed') || code === 'email_not_confirmed') {
-    return new Error('يرجى تعطيل خيار تأكيد البريد الإلكتروني (Confirm email) في Supabase Dashboard > Authentication > Providers > Email لتفعيل الدخول الفوري برقم الهاتف.');
+    return createUserAuthError('الحساب غير مفعّل حاليًا. يرجى المحاولة لاحقًا أو التواصل مع الدعم الفني.', 'auth/unconfirmed');
   }
   if (
     code === 'over_email_send_rate_limit' ||
     msg.includes('email rate limit') ||
     msg.includes('over_email_send_rate_limit')
   ) {
-    return new Error('تجاوز خادم البريد الافتراضي في Supabase الحد المسموح (رسالتان/ساعة) لأن خيار «Confirm email» ما زال مفعّلاً. عطّل Confirm email من Supabase Dashboard > Authentication > Providers > Email ثم أعد المحاولة.');
+    return createUserAuthError('محاولات تسجيل كثيرة مؤقتًا. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.', 'auth/rate-limit');
   }
   if (code === 'email_address_invalid' || (msg.includes('email address') && msg.includes('invalid'))) {
-    return new Error('رفض Supabase صيغة البريد الإلكتروني للحساب. حدّث الصفحة (Ctrl+Shift+R) ثم أعد المحاولة.');
+    return createUserAuthError('تعذر التحقق من بيانات الحساب. حدّث الصفحة ثم أعد المحاولة.', 'auth/invalid-account');
   }
   if (msg.includes('rate limit') || code === 'over_request_rate_limit' || error?.status === 429) {
     return createUserAuthError('محاولات دخول كثيرة. انتظر قليلاً ثم حاول مرة أخرى.', 'auth/rate-limit');
@@ -686,7 +703,7 @@ export async function registerBuyerAccount({ phone, password, buyerName }) {
     throw new Error('تعذر إنشاء حساب المشتري.');
   }
   if (!data?.session) {
-    throw new Error('تم إنشاء الحساب ولكن يلزم تعطيل Confirm email في Supabase Dashboard > Authentication > Providers > Email للدخول الفوري برقم الهاتف.');
+    throw createUserAuthError('تم إنشاء الحساب ولكن يلزم تفعيله قبل تسجيل الدخول. يرجى المحاولة لاحقًا أو التواصل مع الدعم.', 'auth/session-pending');
   }
 
   const normalizedUser = normalizeAuthUser(data.user);
@@ -748,7 +765,7 @@ export async function registerSellerAccount({ phone, password, sellerName }) {
     throw new Error('تعذر إنشاء حساب التاجر.');
   }
   if (!data?.session) {
-    throw new Error('تم إنشاء الحساب ولكن يلزم تعطيل Confirm email في Supabase Dashboard > Authentication > Providers > Email للدخول الفوري برقم الهاتف.');
+    throw createUserAuthError('تم إنشاء الحساب ولكن يلزم تفعيله قبل تسجيل الدخول. يرجى المحاولة لاحقًا أو التواصل مع الدعم.', 'auth/session-pending');
   }
 
   const normalizedUser = normalizeAuthUser(data.user);
@@ -1074,7 +1091,6 @@ export function getAvailableListingQuantity(listing) {
 const LISTING_WITH_SELLER_SELECT = `
   *,
   seller_profile:seller_profiles (
-    seller_name,
     store_name,
     phone,
     address,
@@ -1111,7 +1127,6 @@ const LISTING_CARD_SELECT = `
   last_verified_date,
   created_at,
   seller_profile:seller_profiles (
-    seller_name,
     store_name,
     phone,
     address,
@@ -1507,7 +1522,6 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
   }
   if (updates.price !== undefined) safeUpdates.price = Number(updates.price);
   if (updates.quantity !== undefined) safeUpdates.quantity = Math.max(0, Math.floor(Number(updates.quantity)));
-  if (updates.reservedQuantity !== undefined) safeUpdates.reserved_quantity = Math.max(0, Math.floor(Number(updates.reservedQuantity)));
   if (updates.trackInventory !== undefined) safeUpdates.track_inventory = Boolean(updates.trackInventory);
   if (updates.isAvailable !== undefined) safeUpdates.is_available = Boolean(updates.isAvailable);
   if (updates.partName !== undefined) safeUpdates.part_name = String(updates.partName).trim();
@@ -1574,16 +1588,49 @@ export async function bulkUpdateListings(ids = [], updates = {}) {
   return { updatedIds: uniqueIds, updatedCount: uniqueIds.length };
 }
 
+export function extractListingStoragePaths(photoUrls = [], ownerUid = '') {
+  if (!Array.isArray(photoUrls) || photoUrls.length === 0) return [];
+  const marker = `/storage/v1/object/public/${LISTING_PHOTOS_BUCKET}/`;
+  const safeUid = String(ownerUid || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  const paths = [];
+  for (const rawUrl of photoUrls) {
+    if (typeof rawUrl !== 'string') continue;
+    const idx = rawUrl.indexOf(marker);
+    if (idx === -1) continue;
+    const objectPath = decodeURIComponent(rawUrl.slice(idx + marker.length).split('?')[0]).replace(/^\/+/, '');
+    if (!objectPath.startsWith('listings/')) continue;
+    if (safeUid && !objectPath.startsWith(`listings/${safeUid}/`)) continue;
+    paths.push(objectPath);
+  }
+  return Array.from(new Set(paths));
+}
+
+function cleanupDeletedListingPhotos(rows = [], ownerUid = '') {
+  const allUrls = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (Array.isArray(row?.photo_urls)) {
+      allUrls.push(...row.photo_urls);
+    }
+  }
+  const paths = extractListingStoragePaths(allUrls, ownerUid);
+  if (paths.length === 0) return;
+  Promise.resolve()
+    .then(() => supabase.storage.from(LISTING_PHOTOS_BUCKET).remove(paths))
+    .catch(err => {
+      console.warn('Could not clean up listing storage objects:', err?.message || err);
+    });
+}
+
 export async function deleteListing(id) {
   const seller = await ensureSellerAuth();
   const isAdmin = await checkIsAdmin(seller);
-  const { error } = await runDbOperation(
+  const { data: deletedRows, error } = await runDbOperation(
     () => {
       let query = supabase.from('listings').delete().eq('id', id);
       if (!isAdmin) {
         query = query.eq('seller_id', seller.uid);
       }
-      return query;
+      return query.select('photo_urls');
     },
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:delete-listing' }
   );
@@ -1591,6 +1638,7 @@ export async function deleteListing(id) {
     throw mapSupabaseError(error, 'تعذر حذف الإعلان.');
   }
 
+  cleanupDeletedListingPhotos(deletedRows, isAdmin ? '' : seller.uid);
   invalidateApprovedListingsCache();
   return true;
 }
@@ -1606,23 +1654,25 @@ export async function bulkDeleteListings(ids = []) {
   const CHUNK_SIZE = 100;
   const deletedIds = [];
   const failedIds = [];
+  const deletedPhotoRows = [];
   let hasOrderLinkedFailures = false;
 
   for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
     const chunk = uniqueIds.slice(i, i + CHUNK_SIZE);
-    const { error } = await runDbOperation(
+    const { data: chunkDeleted, error } = await runDbOperation(
       () => {
         let query = supabase.from('listings').delete().in('id', chunk);
         if (!isAdmin) {
           query = query.eq('seller_id', seller.uid);
         }
-        return query;
+        return query.select('photo_urls');
       },
       { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:bulk-delete-listings' }
     );
 
     if (!error) {
       deletedIds.push(...chunk);
+      if (Array.isArray(chunkDeleted)) deletedPhotoRows.push(...chunkDeleted);
       continue;
     }
 
@@ -1632,25 +1682,26 @@ export async function bulkDeleteListings(ids = []) {
       const singleResults = await Promise.all(
         chunk.map(async id => {
           try {
-            const { error: singleErr } = await runDbOperation(
+            const { data: singleDeleted, error: singleErr } = await runDbOperation(
               () => {
                 let query = supabase.from('listings').delete().eq('id', id);
                 if (!isAdmin) {
                   query = query.eq('seller_id', seller.uid);
                 }
-                return query;
+                return query.select('photo_urls');
               },
               { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:bulk-delete-single' }
             );
-            return { id, singleErr };
+            return { id, singleDeleted, singleErr };
           } catch (singleErr) {
-            return { id, singleErr };
+            return { id, singleDeleted: null, singleErr };
           }
         })
       );
-      for (const { id, singleErr } of singleResults) {
+      for (const { id, singleDeleted, singleErr } of singleResults) {
         if (!singleErr) {
           deletedIds.push(id);
+          if (Array.isArray(singleDeleted)) deletedPhotoRows.push(...singleDeleted);
         } else {
           failedIds.push(id);
           if (singleErr.code === '23503') hasOrderLinkedFailures = true;
@@ -1662,6 +1713,7 @@ export async function bulkDeleteListings(ids = []) {
     throw mapSupabaseError(error, 'تعذر حذف القطع المحددة.');
   }
 
+  cleanupDeletedListingPhotos(deletedPhotoRows, isAdmin ? '' : seller.uid);
   invalidateApprovedListingsCache();
   return {
     deletedIds,
@@ -1996,6 +2048,42 @@ export async function submitCustomRequest(input) {
   }
 
   const payload = buildCustomRequestPayload(input, auth.currentUser);
+
+  // Prefer the server-side rate-limited endpoint when running with Express backend
+  if (typeof window !== 'undefined' && typeof fetch === 'function') {
+    try {
+      const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+      const accessToken = await getAccessToken();
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+      const response = await fetch('/api/custom-requests', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(input || {})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data?.id) {
+        return {
+          id: data.id,
+          referenceCode: data.referenceCode || String(data.id).replace(/-/g, '').slice(0, 8).toUpperCase(),
+          ...payload
+        };
+      }
+      if (response.status === 429 || response.status === 400 || response.status === 403) {
+        throw new Error(data?.error || 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.');
+      }
+      if (!(response.status === 503 && data?.fallbackAllowed)) {
+        throw new Error(data?.error || 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.');
+      }
+    } catch (apiErr) {
+      // Only fall back to direct Supabase insert on static hosts or when server explicitly signals fallbackAllowed
+      if (apiErr && apiErr.name !== 'TypeError') {
+        throw apiErr;
+      }
+    }
+  }
+
   const row = mapCustomRequestToRow(payload);
   // Generate UUID client-side so anonymous users (who only have INSERT grant, not SELECT)
   // don't need `.select()` after `.insert()` to get a reference code.

@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Used Spare Parts Marketplace (سوق الأصلي) — Security Audit Hardening
--- Migration: 003_security_audit_hardening.sql
+-- Migration: 005_security_audit_hardening.sql
 --
 -- Idempotent migration that:
 --   1. Hardens public.is_buyer_user() and public.is_seller_user() against

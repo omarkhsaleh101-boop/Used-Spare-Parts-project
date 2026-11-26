@@ -127,8 +127,8 @@ test('verifySupabaseAccessToken validates JWT format and verifies user claims vi
         id: '11111111-1111-4111-8111-111111111111',
         email: '01012345678@phone-login.souqalasli.com',
         is_anonymous: false,
-        app_metadata: { provider: 'email' },
-        user_metadata: { account_type: 'seller' }
+        app_metadata: { provider: 'email', account_type: 'seller' },
+        user_metadata: { account_type: 'buyer' }
       }), { status: 200 });
     }
   });
@@ -364,7 +364,9 @@ test('server.js remains stateless with zero local disk writes, zero server sessi
       };
     }
   });
-  assert.deepEqual(requestedLimiterNames.sort(), ['auth', 'general', 'listingWrite', 'search']);
+  assert.deepEqual(requestedLimiterNames.sort(), ['auth', 'clientError', 'customRequest', 'general', 'listingWrite', 'search']);
   assert.equal(typeof limiters.authLimiter, 'function');
   assert.equal(typeof limiters.listingWriteLimiter, 'function');
+  assert.equal(typeof limiters.clientErrorLimiter, 'function');
+  assert.equal(typeof limiters.customRequestLimiter, 'function');
 });

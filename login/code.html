@@ -416,18 +416,21 @@
   function formatAuthError(err) {
     const msg = String(err?.message || "").toLowerCase();
     if (msg.includes("provider is not enabled") || msg.includes("unsupported provider")) {
-      return "تسجيل الدخول عبر Google غير مفعّل في المشروع. يرجى تفعيله من Supabase Dashboard > Authentication > Providers > Google.";
+      return "تسجيل الدخول عبر Google غير متاح حاليًا. استخدم رقم الهاتف وكلمة المرور أو حاول لاحقًا.";
     }
     if (msg.includes("redirect") && msg.includes("not allowed")) {
-      return `النطاق الحالي (${window.location.origin}) غير مضاف في Redirect URLs. يرجى إضافته من Supabase Dashboard > Authentication > URL Configuration.`;
+      return "تعذر إكمال التحويل لتسجيل الدخول عبر Google حاليًا. يرجى المحاولة لاحقًا.";
     }
     if (msg.includes("rate limit") || err?.status === 429) {
       return "تم تنفيذ محاولات دخول كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.";
     }
     if (msg.includes("fetch") || msg.includes("network")) {
-      return "تعذر الاتصال بـ Supabase. تحقق من اتصال الإنترنت ثم أعد المحاولة.";
+      return "تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت ثم أعد المحاولة.";
     }
-    return err?.message || String(err);
+    if (err?.isUserAuthError && err?.message) {
+      return err.message;
+    }
+    return "حدث خطأ أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى.";
   }
 
   async function sellerLandingPage(uid) {
@@ -470,11 +473,15 @@
     }
   }
 
-  // Handle OAuth callback errors in URL hash/query if returned from Google OAuth
+  // Handle OAuth callback errors in URL hash/query without reflecting untrusted query text
   const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
-  const oauthErrorDesc = urlParams.get("error_description") || hashParams.get("error_description");
-  if (oauthErrorDesc) {
-    showAuthMessage("تعذر إكمال الدخول عبر Google: " + oauthErrorDesc);
+  const oauthErrorCode = (urlParams.get("error") || hashParams.get("error") || "").trim().toLowerCase();
+  const hasOauthError = Boolean(oauthErrorCode || urlParams.get("error_description") || hashParams.get("error_description"));
+  if (hasOauthError) {
+    const safeOauthMessage = oauthErrorCode === "access_denied"
+      ? "تم إلغاء تسجيل الدخول عبر Google."
+      : "تعذر إكمال تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.";
+    showAuthMessage(safeOauthMessage);
   }
 
   // Redirect already-authenticated sellers (including after Google OAuth redirect return)

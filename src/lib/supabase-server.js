@@ -170,7 +170,8 @@ export async function verifySupabaseAccessToken(
     provider: user.app_metadata?.provider || (user.is_anonymous ? 'anonymous' : null),
     isAnonymous: Boolean(user.is_anonymous),
     appAccountType: user.app_metadata?.account_type || null,
-    accountType: user.app_metadata?.account_type || user.user_metadata?.account_type || null
+    // Never trust client-editable user_metadata.account_type for server authorization
+    accountType: user.app_metadata?.account_type || null
   };
 
   if (cacheEnabled) {
@@ -193,4 +194,45 @@ export async function verifySupabaseAccessToken(
   }
 
   return { ...claims };
+}
+
+/**
+ * Checks whether a verified user ID exists in public.buyer_profiles using the
+ * server-only SUPABASE_SECRET_KEY so buyers who signed up via OAuth cannot
+ * bypass seller-only server routes by modifying user_metadata.
+ */
+export async function isBuyerProfileMember(
+  uid,
+  { env = process.env, fetchImpl = globalThis.fetch, signal = undefined } = {}
+) {
+  const safeUid = String(uid || '').trim();
+  const secretKey = String(env.SUPABASE_SECRET_KEY || '').trim();
+  if (!safeUid || !secretKey || typeof fetchImpl !== 'function') {
+    return false;
+  }
+  const { supabaseUrl } = resolvePublicSupabaseEnv(env);
+  if (!supabaseUrl) return false;
+
+  const url = `${supabaseUrl}/rest/v1/buyer_profiles?select=id&id=eq.${encodeURIComponent(safeUid)}&limit=1`;
+  try {
+    const response = await fetchWithTimeout(
+      url,
+      {
+        method: 'GET',
+        timeoutMs: DEFAULT_TIMEOUTS.fetchMs,
+        signal,
+        headers: {
+          apikey: secretKey,
+          Authorization: `Bearer ${secretKey}`,
+          Accept: 'application/json'
+        }
+      },
+      fetchImpl
+    );
+    if (!response.ok) return false;
+    const rows = await response.json();
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return false;
+  }
 }
