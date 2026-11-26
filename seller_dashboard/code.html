@@ -149,6 +149,10 @@
 <span class="font-label-md text-label-md">المنتجات</span>
 <span id="sidebar-inventory-count" class="mr-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-bold">0</span>
 </a>
+<a data-admin-panel-link data-preserve-language class="hidden items-center gap-3 min-h-[48px] px-4 py-3 bg-primary text-white hover:bg-inverse-surface rounded-lg transition-colors duration-150 font-bold" href="/admin">
+<span class="material-symbols-outlined">admin_panel_settings</span>
+<span class="font-label-md text-label-md">Admin Panel</span>
+</a>
 <a class="lg:hidden flex items-center gap-3 min-h-[48px] px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150" href="/seller_account">
 <span class="material-symbols-outlined">account_circle</span>
 <span class="font-label-md text-label-md">بيانات المتجر</span>
@@ -649,6 +653,27 @@
       }
     }
     isCurrentUserAdmin = await checkIsAdmin(seller);
+    if (!isCurrentUserAdmin && !seller.isAnonymous && typeof fetch === 'function') {
+      try {
+        const sessionRes = await supabase?.auth?.getSession?.();
+        const accessToken = sessionRes?.data?.session?.access_token;
+        if (accessToken) {
+          const meRes = await fetch('/api/admin/me', {
+            headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }
+          });
+          if (meRes.ok) {
+            const meData = await meRes.json().catch(() => ({}));
+            if (meData?.isAdmin) isCurrentUserAdmin = true;
+          }
+        }
+      } catch {
+        // Ignore admin probe errors on seller dashboard
+      }
+    }
+    document.querySelectorAll('[data-admin-panel-link]').forEach(el => {
+      el.classList.toggle('hidden', !isCurrentUserAdmin);
+      el.classList.toggle('flex', isCurrentUserAdmin);
+    });
     document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
     loadOrders(seller.uid);
     const profilePromise = loadSellerIdentity(seller);
@@ -1107,7 +1132,9 @@
 
     const visibleRows = filtered.slice(page.start, page.end);
     tbody.innerHTML = visibleRows.map(item => {
-      const isPending = (item.status || 'pending').toLowerCase() === 'pending';
+      const normalizedStatus = (item.status || 'pending').toLowerCase();
+      const isPending = normalizedStatus === 'pending';
+      const isRejected = normalizedStatus === 'rejected';
       const isSelected = selectedListingIds.has(item.id);
       const quantity = Math.max(0, Number(item.quantity ?? 1));
       const isAvailable = isItemAvailable(item);
@@ -1115,7 +1142,7 @@
       const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : '', defaultImg);
 
       return `
-        <tr class="hover:bg-surface transition-colors duration-150 ${isSelected ? 'bg-primary/5' : (isPending ? 'bg-amber-50/40' : '')}" data-id="${escapeHtml(item.id)}">
+        <tr class="hover:bg-surface transition-colors duration-150 ${isSelected ? 'bg-primary/5' : (isRejected ? 'bg-red-50/40' : (isPending ? 'bg-amber-50/40' : ''))}" data-id="${escapeHtml(item.id)}">
           <td class="p-3.5 text-center">
             <input type="checkbox" class="listing-checkbox rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer" data-id="${escapeHtml(item.id)}" ${isSelected ? 'checked' : ''} aria-label="تحديد ${escapeHtml(item.partName || 'القطعة')}" title="تحديد القطعة للإجراءات الجماعية أو التصدير">
           </td>
@@ -1168,7 +1195,21 @@
             </div>
           </td>
           <td class="p-3.5">
-            ${isPending ? `
+            ${isRejected ? `
+              <div class="flex flex-col gap-1.5 max-w-[220px]">
+                <span class="inline-flex items-center gap-1 text-xs font-bold bg-red-100 text-red-900 border border-red-300 px-2.5 py-0.5 rounded-full w-fit">
+                  <span class="material-symbols-outlined text-[14px] text-red-700">cancel</span>
+                  مرفوض من الإدارة
+                </span>
+                ${item.rejectionReason ? `
+                  <p data-preserve-language class="text-[11px] leading-snug text-red-900 bg-red-50 border border-red-200 rounded px-2 py-1">
+                    <strong>سبب الرفض:</strong> ${escapeHtml(item.rejectionReason)}
+                  </p>
+                ` : `
+                  <p class="text-[11px] leading-snug text-red-800">يرجى مراجعة بيانات القطعة أو التواصل مع الإدارة.</p>
+                `}
+              </div>
+            ` : isPending ? `
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
                   <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>

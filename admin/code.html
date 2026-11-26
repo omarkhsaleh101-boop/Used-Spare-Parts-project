@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin Control Center | Souq Al-Asli</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      vertical-align: middle;
+      font-feature-settings: 'liga';
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+    }
+    html:not(.icons-ready) .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      overflow: hidden;
+      color: transparent !important;
+      user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function hasLoadedMaterialIcons() {
+        if (!document.fonts) return true;
+        var loaded = false;
+        document.fonts.forEach(function (face) {
+          if (face.family.replace(/['"]/g, '') === 'Material Symbols Outlined' && face.status === 'loaded') {
+            loaded = true;
+          }
+        });
+        return loaded;
+      }
+      function revealIcons() {
+        if (root.classList.contains('icons-ready')) return true;
+        if (hasLoadedMaterialIcons()) {
+          root.classList.add('icons-ready');
+          return true;
+        }
+        return false;
+      }
+      if (revealIcons()) return;
+      if (document.fonts) {
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', revealIcons);
+        }
+        var triggerLoad = function () {
+          if (revealIcons()) return;
+          if (typeof document.fonts.load === 'function') {
+            document.fonts.load('24px "Material Symbols Outlined"').then(revealIcons, function () {});
+          }
+        };
+        document.fonts.ready.then(triggerLoad);
+        document.addEventListener('DOMContentLoaded', triggerLoad, { once: true });
+        window.addEventListener('load', triggerLoad, { once: true });
+      }
+    })();
+  </script>
+</head>
+<body class="font-admin bg-neutral-50 text-neutral-900 antialiased min-h-screen flex flex-col lg:flex-row selection:bg-neutral-900 selection:text-white">
+  <!-- Full-screen Access Guard Overlay -->
+  <div id="admin-auth-gate" role="status" aria-live="polite" aria-busy="true" class="fixed inset-0 z-[100] flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-neutral-50 p-6 text-center text-neutral-900">
+    <span class="h-9 w-9 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-900" aria-hidden="true"></span>
+    <p id="admin-auth-gate-message" class="text-sm font-semibold text-neutral-700">Verifying administrator access...</p>
+  </div>
+
+  <!-- Desktop Sidebar (256px) -->
+  <aside aria-label="Admin Navigation" class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-white border-r border-neutral-200 select-none">
+    <div class="px-5 py-5 border-b border-neutral-200 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-neutral-900 text-white flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-sm font-extrabold tracking-tight text-neutral-900 truncate">Souq Al-Asli</p>
+        <p class="text-xs font-medium text-neutral-500 truncate">Admin Control Center</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1" role="tablist" aria-label="Admin sections">
+      <button type="button" role="tab" data-admin-tab="overview" aria-selected="true" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-semibold bg-neutral-900 text-white transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">space_dashboard</span>
+          <span class="truncate">Overview</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" data-admin-tab="listings" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">fact_check</span>
+          <span class="truncate">Listings Moderation</span>
+        </span>
+        <span id="nav-badge-pending-listings" class="font-mono text-xs font-semibold tabular-nums text-amber-700">0</span>
+      </button>
+
+      <button type="button" role="tab" data-admin-tab="requests" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">support_agent</span>
+          <span class="truncate">Custom Requests</span>
+        </span>
+        <span id="nav-badge-pending-requests" class="font-mono text-xs font-semibold tabular-nums text-amber-700">0</span>
+      </button>
+
+      <button type="button" role="tab" data-admin-tab="orders" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+          <span class="truncate">All Orders</span>
+        </span>
+        <span id="nav-badge-total-orders" class="font-mono text-xs font-semibold tabular-nums text-neutral-500">0</span>
+      </button>
+
+      <button type="button" role="tab" data-admin-tab="users" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">group</span>
+          <span class="truncate">Sellers &amp; Buyers</span>
+        </span>
+      </button>
+
+      <button type="button" role="tab" data-admin-tab="settings" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">tune</span>
+          <span class="truncate">Site Settings</span>
+        </span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-neutral-200 space-y-3 bg-neutral-50/70">
+      <div class="min-w-0">
+        <p id="admin-identity-email" class="text-xs font-semibold text-neutral-900 truncate">—</p>
+        <p id="admin-identity-role" class="text-[11px] font-medium uppercase tracking-wider text-neutral-500">Administrator</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-100 transition-colors">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">storefront</span>
+          <span>Storefront</span>
+        </a>
+        <button id="admin-sign-out-btn" type="button" class="inline-flex items-center justify-center gap-1 min-h-[38px] px-3 py-1.5 rounded-lg border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors cursor-pointer" aria-label="Sign out">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Column -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header Bar -->
+    <header class="sticky top-0 z-30 bg-white border-b border-neutral-200">
+      <div class="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="lg:hidden w-8 h-8 rounded-lg bg-neutral-900 text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">admin_panel_settings</span>
+          </div>
+          <div class="min-w-0">
+            <h1 id="admin-page-title" class="text-base sm:text-lg font-bold tracking-tight text-neutral-900 truncate">Overview</h1>
+            <p id="admin-page-subtitle" class="text-xs text-neutral-500 hidden sm:block truncate">Live marketplace operations, moderation queues, and audit activity</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="admin-refresh-btn" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">refresh</span>
+            <span class="hidden sm:inline">Refresh</span>
+          </button>
+          <a href="/" class="lg:hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100" aria-label="Open Storefront" title="Open Storefront">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">storefront</span>
+          </a>
+          <button id="admin-mobile-sign-out-btn" type="button" class="lg:hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2 rounded-lg border border-red-200 bg-white text-red-700 hover:bg-red-50 cursor-pointer" aria-label="Sign Out" title="Sign Out">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Horizontal Scrollable Tab Bar -->
+      <nav aria-label="Admin sections mobile" class="lg:hidden border-t border-neutral-200 bg-white px-3 py-2 overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-1.5 w-max" role="tablist">
+          <button type="button" role="tab" data-admin-tab="overview" aria-selected="true" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white whitespace-nowrap cursor-pointer">Overview</button>
+          <button type="button" role="tab" data-admin-tab="listings" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Listings</button>
+          <button type="button" role="tab" data-admin-tab="requests" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Custom Requests</button>
+          <button type="button" role="tab" data-admin-tab="orders" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">All Orders</button>
+          <button type="button" role="tab" data-admin-tab="users" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Sellers &amp; Buyers</button>
+          <button type="button" role="tab" data-admin-tab="settings" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Site Settings</button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Non-blocking Setup Warning Banner (shown only if SUPABASE_SECRET_KEY or 006 migration is pending) -->
+    <div id="admin-system-notice" class="hidden mx-4 sm:mx-6 lg:mx-8 mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5" role="alert">
+      <span class="material-symbols-outlined text-amber-700 shrink-0 mt-0.5" aria-hidden="true">info</span>
+      <div id="admin-system-notice-text" class="leading-relaxed"></div>
+    </div>
+
+    <!-- Main Content Panels -->
+    <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- ============================================================ -->
+      <!-- TAB 1: OVERVIEW                                              -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="overview" class="space-y-6">
+        <!-- 6 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Pending Listings</span>
+              <span class="material-symbols-outlined text-amber-600 text-[20px]" aria-hidden="true">pending_actions</span>
+            </div>
+            <div class="flex items-end justify-between gap-2">
+              <p id="kpi-pending-listings" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+              <button type="button" data-jump-tab="listings" data-jump-filter="pending" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Review queue</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Pending Custom Requests</span>
+              <span class="material-symbols-outlined text-amber-600 text-[20px]" aria-hidden="true">support_agent</span>
+            </div>
+            <div class="flex items-end justify-between gap-2">
+              <p id="kpi-pending-requests" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+              <button type="button" data-jump-tab="requests" data-jump-filter="pending" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Open requests</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Total Orders</span>
+              <span class="material-symbols-outlined text-neutral-600 text-[20px]" aria-hidden="true">receipt_long</span>
+            </div>
+            <div class="flex items-end justify-between gap-2">
+              <p id="kpi-total-orders" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+              <button type="button" data-jump-tab="orders" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">View orders</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Delivered GMV</span>
+              <span class="material-symbols-outlined text-emerald-600 text-[20px]" aria-hidden="true">payments</span>
+            </div>
+            <p id="kpi-delivered-gmv" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+          </div>
+
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Total Sellers</span>
+              <span class="material-symbols-outlined text-neutral-600 text-[20px]" aria-hidden="true">storefront</span>
+            </div>
+            <div class="flex items-end justify-between gap-2">
+              <p id="kpi-total-sellers" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+              <button type="button" data-jump-tab="users" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Manage sellers</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Total Buyers</span>
+              <span class="material-symbols-outlined text-neutral-600 text-[20px]" aria-hidden="true">person</span>
+            </div>
+            <p id="kpi-total-buyers" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+          </div>
+        </div>
+
+        <!-- Recent Audit Log Feed -->
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Recent Admin Audit Log</h2>
+              <p class="text-xs text-neutral-500">Every moderation, account, team, and configuration change recorded chronologically</p>
+            </div>
+            <select id="audit-action-filter" aria-label="Filter audit actions" class="min-h-[38px] text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-neutral-800 focus:border-neutral-900 focus:ring-0">
+              <option value="all">All Actions</option>
+              <option value="listing">Listing Actions</option>
+              <option value="request">Custom Request Actions</option>
+              <option value="order">Order Actions</option>
+              <option value="seller">Seller Actions</option>
+              <option value="user">User Suspension Actions</option>
+              <option value="settings">Site Settings Actions</option>
+              <option value="admin">Admin Team Actions</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-5 py-3">Timestamp</th>
+                  <th class="px-5 py-3">Admin</th>
+                  <th class="px-5 py-3">Action</th>
+                  <th class="px-5 py-3">Target</th>
+                  <th class="px-5 py-3">Details</th>
+                </tr>
+              </thead>
+              <tbody id="audit-log-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="5" class="px-5 py-8 text-center text-xs text-neutral-500">Loading audit logs...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 2: LISTINGS MODERATION                                   -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="listings" class="hidden space-y-4">
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter listings by status">
+            <button type="button" data-listing-filter="all" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer">All (<span data-count-listings="all">0</span>)</button>
+            <button type="button" data-listing-filter="pending" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Pending (<span data-count-listings="pending">0</span>)</button>
+            <button type="button" data-listing-filter="approved" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Approved (<span data-count-listings="approved">0</span>)</button>
+            <button type="button" data-listing-filter="rejected" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Rejected (<span data-count-listings="rejected">0</span>)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:w-64">
+              <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="listings-search-input" type="search" placeholder="Search part, OEM #, vehicle, seller..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            </div>
+            <button id="bulk-approve-listings-btn" type="button" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              Bulk Approve (<span id="selected-listings-count">0</span>)
+            </button>
+            <button id="bulk-reject-listings-btn" type="button" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              Bulk Reject
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[920px]">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-3 w-10 text-center">
+                    <input id="select-all-admin-listings" type="checkbox" aria-label="Select all visible listings" class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 cursor-pointer">
+                  </th>
+                  <th class="px-4 py-3">Part &amp; Vehicle</th>
+                  <th class="px-4 py-3">Seller</th>
+                  <th class="px-4 py-3">Price &amp; Stock</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-listings-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="6" class="px-5 py-10 text-center text-xs text-neutral-500">Loading listings...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 3: CUSTOM REQUESTS                                       -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="requests" class="hidden space-y-4">
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter custom requests by status">
+            <button type="button" data-request-filter="all" class="request-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer">All (<span data-count-requests="all">0</span>)</button>
+            <button type="button" data-request-filter="pending" class="request-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Pending (<span data-count-requests="pending">0</span>)</button>
+            <button type="button" data-request-filter="contacted" class="request-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Contacted (<span data-count-requests="contacted">0</span>)</button>
+            <button type="button" data-request-filter="fulfilled" class="request-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Fulfilled (<span data-count-requests="fulfilled">0</span>)</button>
+            <button type="button" data-request-filter="closed" class="request-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Closed (<span data-count-requests="closed">0</span>)</button>
+          </div>
+          <div class="relative w-full lg:w-72">
+            <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="requests-search-input" type="search" placeholder="Search car, VIN, description, phone..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[980px]">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-3">Car &amp; VIN</th>
+                  <th class="px-4 py-3">Part Description</th>
+                  <th class="px-4 py-3">Requester &amp; WhatsApp</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Internal Admin Notes</th>
+                </tr>
+              </thead>
+              <tbody id="admin-requests-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="5" class="px-5 py-10 text-center text-xs text-neutral-500">Loading custom requests...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 4: ALL ORDERS                                            -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="orders" class="hidden space-y-4">
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter orders by status">
+            <button type="button" data-order-filter="all" class="order-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer">All (<span data-count-orders="all">0</span>)</button>
+            <button type="button" data-order-filter="pending" class="order-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Pending (<span data-count-orders="pending">0</span>)</button>
+            <button type="button" data-order-filter="accepted" class="order-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Accepted (<span data-count-orders="accepted">0</span>)</button>
+            <button type="button" data-order-filter="delivered" class="order-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Delivered (<span data-count-orders="delivered">0</span>)</button>
+            <button type="button" data-order-filter="cancelled" class="order-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Cancelled (<span data-count-orders="cancelled">0</span>)</button>
+            <button type="button" data-order-filter="declined" class="order-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Declined (<span data-count-orders="declined">0</span>)</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:w-64">
+              <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="orders-search-input" type="search" placeholder="Search order #, part, buyer, seller..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            </div>
+            <button id="export-orders-csv-btn" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[960px]">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-3">Order # &amp; Date</th>
+                  <th class="px-4 py-3">Part &amp; Qty</th>
+                  <th class="px-4 py-3">Buyer</th>
+                  <th class="px-4 py-3">Seller</th>
+                  <th class="px-4 py-3">Total</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-orders-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="7" class="px-5 py-10 text-center text-xs text-neutral-500">Loading orders...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 5: SELLERS & BUYERS                                      -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="users" class="hidden space-y-6">
+        <!-- Sellers Directory -->
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Sellers Directory (<span id="sellers-directory-count" class="tabular-nums">0</span>)</h2>
+              <p class="text-xs text-neutral-500">Verify trusted merchant storefronts or suspend violating accounts</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="sellers-search-input" type="search" placeholder="Search store, seller, phone, area..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[880px]">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-3">Store &amp; Owner</th>
+                  <th class="px-4 py-3">Contact &amp; Location</th>
+                  <th class="px-4 py-3">Listings</th>
+                  <th class="px-4 py-3">Verification</th>
+                  <th class="px-4 py-3">Account Status</th>
+                  <th class="px-4 py-3 text-right">Controls</th>
+                </tr>
+              </thead>
+              <tbody id="admin-sellers-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="6" class="px-5 py-8 text-center text-xs text-neutral-500">Loading sellers...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Buyers Directory -->
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Buyers Directory (<span id="buyers-directory-count" class="tabular-nums">0</span>)</h2>
+              <p class="text-xs text-neutral-500">Review buyer accounts, order activity, and suspension status</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="buyers-search-input" type="search" placeholder="Search buyer name, phone, email..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[720px]">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-3">Buyer</th>
+                  <th class="px-4 py-3">Phone</th>
+                  <th class="px-4 py-3">Orders</th>
+                  <th class="px-4 py-3">Account Status</th>
+                  <th class="px-4 py-3 text-right">Controls</th>
+                </tr>
+              </thead>
+              <tbody id="admin-buyers-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="5" class="px-5 py-8 text-center text-xs text-neutral-500">Loading buyers...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Super Admin Team Card (visible only for super_admin) -->
+        <div id="admin-team-card" class="hidden bg-white border border-neutral-200 rounded-xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-neutral-200 pb-4">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Admin Team Management</h2>
+              <p class="text-xs text-neutral-500">Super-admin control: grant or revoke dashboard access by registered account email</p>
+            </div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Super Admin Only</span>
+          </div>
+
+          <form id="admin-team-add-form" class="flex flex-col sm:flex-row gap-2">
+            <input id="admin-team-email-input" type="email" required placeholder="teammate@example.com" aria-label="New administrator email" class="flex-1 min-h-[42px] px-3.5 py-2 text-sm rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            <button id="admin-team-add-btn" type="submit" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer whitespace-nowrap">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+              <span>Grant Admin Access</span>
+            </button>
+          </form>
+
+          <div class="overflow-x-auto border border-neutral-200 rounded-lg">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-2.5">Email</th>
+                  <th class="px-4 py-2.5">Role</th>
+                  <th class="px-4 py-2.5">Added</th>
+                  <th class="px-4 py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-team-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="4" class="px-4 py-6 text-center text-xs text-neutral-500">No delegated administrators yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 6: SITE SETTINGS                                         -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="settings" class="hidden space-y-6">
+        <form id="platform-settings-form" class="space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Announcement Banner Settings -->
+            <div class="bg-white border border-neutral-200 rounded-xl p-5 space-y-4">
+              <div class="flex items-start justify-between gap-3 border-b border-neutral-200 pb-3">
+                <div>
+                  <h2 class="text-sm font-bold text-neutral-900">Storefront Announcement Banner</h2>
+                  <p class="text-xs text-neutral-500">Displays a dismissible bar across the homepage and catalog</p>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input id="setting-banner-enabled" type="checkbox" class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-4 w-4 cursor-pointer">
+                  <span class="text-xs font-semibold text-neutral-800">Enabled</span>
+                </label>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="setting-banner-en" class="block text-xs font-semibold text-neutral-700">English Banner Text</label>
+                <input id="setting-banner-en" type="text" maxlength="240" placeholder="e.g. Same-day delivery across Greater Cairo on verified parts." class="w-full min-h-[42px] px-3 py-2 text-sm rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="setting-banner-ar" class="block text-xs font-semibold text-neutral-700">Arabic Banner Text (for Arabic Storefront Visitors)</label>
+                <input id="setting-banner-ar" type="text" dir="rtl" maxlength="240" placeholder="Enter Arabic storefront announcement text..." class="w-full min-h-[42px] px-3 py-2 text-sm rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+              </div>
+            </div>
+
+            <!-- Marketplace Automation & Maintenance -->
+            <div class="bg-white border border-neutral-200 rounded-xl p-5 space-y-4">
+              <div class="border-b border-neutral-200 pb-3">
+                <h2 class="text-sm font-bold text-neutral-900">Marketplace Operations</h2>
+                <p class="text-xs text-neutral-500">Database-enforced publishing behavior and storefront status flags</p>
+              </div>
+
+              <label class="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-neutral-200 bg-neutral-50 cursor-pointer">
+                <div class="space-y-0.5">
+                  <p class="text-sm font-semibold text-neutral-900">Auto-Approve New Listings</p>
+                  <p class="text-xs text-neutral-500 leading-relaxed">When enabled, new listings from active (non-suspended) sellers go live immediately instead of entering the Pending queue.</p>
+                </div>
+                <input id="setting-auto-approve" type="checkbox" class="mt-0.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-5 w-5 shrink-0 cursor-pointer">
+              </label>
+
+              <label class="flex items-start justify-between gap-4 p-3.5 rounded-lg border border-neutral-200 bg-neutral-50 cursor-pointer">
+                <div class="space-y-0.5">
+                  <p class="text-sm font-semibold text-neutral-900">Maintenance Mode Notice</p>
+                  <p class="text-xs text-neutral-500 leading-relaxed">Displays a maintenance advisory banner across the public storefront while operations continue in Admin.</p>
+                </div>
+                <input id="setting-maintenance-mode" type="checkbox" class="mt-0.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-5 w-5 shrink-0 cursor-pointer">
+              </label>
+            </div>
+          </div>
+
+          <!-- Trending Chips Editor -->
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+              <div>
+                <h2 class="text-sm font-bold text-neutral-900">Homepage Trending Search Chips</h2>
+                <p class="text-xs text-neutral-500">Quick-search shortcuts displayed under the homepage vehicle selector (up to 12)</p>
+              </div>
+              <button id="reset-trending-chips-btn" type="button" class="text-xs font-semibold text-neutral-600 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Reset defaults</button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="new-trending-chip-input" type="text" maxlength="80" placeholder="Add a trending part query (e.g. Toyota Corolla 2018 headlight)..." aria-label="New trending search chip" class="flex-1 min-h-[42px] px-3.5 py-2 text-sm rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+              <button id="add-trending-chip-btn" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-900 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span>Add Chip</span>
+              </button>
+            </div>
+
+            <div id="trending-chips-list" class="flex flex-wrap gap-2 min-h-[44px] p-3 rounded-lg border border-neutral-200 bg-neutral-50">
+              <span class="text-xs text-neutral-500">Loading trending chips...</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-neutral-200 rounded-xl px-5 py-4">
+            <p id="settings-last-updated" class="text-xs text-neutral-500">Last updated: —</p>
+            <button id="save-platform-settings-btn" type="submit" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-5 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">save</span>
+              <span>Save Settings</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODALS                                                       -->
+  <!-- ============================================================ -->
+
+  <!-- Reject Listing(s) Modal -->
+  <dialog id="reject-listing-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="reject-dialog-title">
+    <form id="reject-listing-form" class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="reject-dialog-title" class="text-base font-bold text-neutral-900">Reject Listing</h3>
+          <p id="reject-dialog-subtitle" class="text-xs text-neutral-500 mt-0.5">Provide a clear reason visible to the seller in their dashboard.</p>
+        </div>
+        <button type="button" data-close-dialog="reject-listing-dialog" aria-label="Close dialog" class="inline-flex items-center justify-center h-8 w-8 rounded-lg text-neutral-500 hover:bg-neutral-100 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-reject-preset="Photos are blurry or do not show the actual spare part." class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 cursor-pointer">Blurry / missing photos</button>
+        <button type="button" data-reject-preset="Part details or vehicle fitment information is incomplete." class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 cursor-pointer">Incomplete details</button>
+        <button type="button" data-reject-preset="Duplicate listing already published in the marketplace." class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 cursor-pointer">Duplicate listing</button>
+        <button type="button" data-reject-preset="Price or condition does not match marketplace policy." class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100 cursor-pointer">Policy mismatch</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="reject-reason-textarea" class="block text-xs font-semibold text-neutral-700">Rejection Reason</label>
+        <textarea id="reject-reason-textarea" rows="3" required minlength="4" maxlength="500" placeholder="Explain why this listing was rejected and how the seller can fix it..." class="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close-dialog="reject-listing-dialog" class="min-h-[40px] px-4 py-2 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">Cancel</button>
+        <button id="confirm-reject-listing-btn" type="submit" class="min-h-[40px] px-4 py-2 rounded-lg bg-red-700 text-white text-xs font-semibold hover:bg-red-800 cursor-pointer">Confirm Rejection</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Edit Listing Modal -->
+  <dialog id="edit-listing-dialog" class="m-auto w-[calc(100%-2rem)] max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="edit-dialog-title">
+    <form id="edit-listing-form" class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-neutral-200 pb-3">
+        <div>
+          <h3 id="edit-dialog-title" class="text-base font-bold text-neutral-900">Edit Listing</h3>
+          <p class="text-xs text-neutral-500">Update listing metadata, price, inventory, or moderation status</p>
+        </div>
+        <button type="button" data-close-dialog="edit-listing-dialog" aria-label="Close dialog" class="inline-flex items-center justify-center h-8 w-8 rounded-lg text-neutral-500 hover:bg-neutral-100 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <input id="edit-listing-id" type="hidden">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="sm:col-span-2 space-y-1">
+          <label for="edit-part-name" class="block text-xs font-semibold text-neutral-700">Part Name</label>
+          <input id="edit-part-name" type="text" required maxlength="200" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+        </div>
+
+        <div class="space-y-1">
+          <label for="edit-part-number" class="block text-xs font-semibold text-neutral-700">OEM Part Number</label>
+          <input id="edit-part-number" type="text" maxlength="100" class="w-full min-h-[40px] px-3 py-1.5 text-sm font-mono rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+        </div>
+
+        <div class="space-y-1">
+          <label for="edit-year" class="block text-xs font-semibold text-neutral-700">Model Year</label>
+          <input id="edit-year" type="text" maxlength="40" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+        </div>
+
+        <div class="space-y-1">
+          <label for="edit-make" class="block text-xs font-semibold text-neutral-700">Make</label>
+          <input id="edit-make" type="text" required maxlength="100" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+        </div>
+
+        <div class="space-y-1">
+          <label for="edit-model" class="block text-xs font-semibold text-neutral-700">Model</label>
+          <input id="edit-model" type="text" required maxlength="100" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+        </div>
+
+        <div class="space-y-1">
+          <label for="edit-price" class="block text-xs font-semibold text-neutral-700">Price (EGP)</label>
+          <input id="edit-price" type="number" min="0" max="100000000" step="1" required class="w-full min-h-[40px] px-3 py-1.5 text-sm tabular-nums rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+        </div>
+
+        <div class="space-y-1">
+          <label for="edit-quantity" class="block text-xs font-semibold text-neutral-700">Quantity</label>
+          <input id="edit-quantity" type="number" min="0" max="100000" step="1" required class="w-full min-h-[40px] px-3 py-1.5 text-sm tabular-nums rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+        </div>
+
+        <div class="space-y-1">
+          <label for="edit-status" class="block text-xs font-semibold text-neutral-700">Moderation Status</label>
+          <select id="edit-status" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+
+        <div class="flex items-end pb-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="edit-is-available" type="checkbox" class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-4 w-4 cursor-pointer">
+            <span class="text-xs font-semibold text-neutral-800">Available on Storefront</span>
+          </label>
+        </div>
+
+        <div class="sm:col-span-2 space-y-1">
+          <label for="edit-rejection-reason" class="block text-xs font-semibold text-neutral-700">Rejection Reason (optional unless Rejected)</label>
+          <input id="edit-rejection-reason" type="text" maxlength="500" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-neutral-200">
+        <button type="button" data-close-dialog="edit-listing-dialog" class="min-h-[40px] px-4 py-2 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">Cancel</button>
+        <button id="save-edit-listing-btn" type="submit" class="min-h-[40px] px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer">Save Changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Generic Confirmation Modal -->
+  <dialog id="confirm-action-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="confirm-dialog-title">
+    <div class="p-5 sm:p-6 space-y-4">
+      <div class="space-y-1">
+        <h3 id="confirm-dialog-title" class="text-base font-bold text-neutral-900">Confirm Action</h3>
+        <p id="confirm-dialog-message" class="text-sm text-neutral-600 leading-relaxed"></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-dialog="confirm-action-dialog" class="min-h-[40px] px-4 py-2 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">Cancel</button>
+        <button id="confirm-dialog-submit" type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-red-700 text-white text-xs font-semibold hover:bg-red-800 cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification Container -->
+  <div id="admin-toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <script type="module" src="/admin-dashboard.js"></script>
+</body>
+</html>

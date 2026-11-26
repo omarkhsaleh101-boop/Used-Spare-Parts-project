@@ -347,6 +347,10 @@ async function getAccessToken() {
   }
 }
 
+export async function getSessionAccessToken() {
+  return getAccessToken();
+}
+
 export function mapSupabaseError(error, fallbackMessage = 'حدث خطأ أثناء الاتصال بقاعدة البيانات.') {
   if (!error) return new Error(fallbackMessage);
   const msg = String(error.message || '').trim();
@@ -392,6 +396,7 @@ export function mapBuyerProfileRowToClient(row) {
     id: row.id,
     buyerName: row.buyer_name || '',
     phone: row.phone || '',
+    isSuspended: Boolean(row.is_suspended),
     createdAt: row.created_at || null,
     updatedAt: row.updated_at || null
   };
@@ -409,6 +414,8 @@ export function mapSellerProfileRowToClient(row) {
     addressDetails: row.address_details || '',
     address: row.address || '',
     trackInventory: Boolean(row.track_inventory),
+    isVerified: Boolean(row.is_verified),
+    isSuspended: Boolean(row.is_suspended),
     createdAt: row.created_at || null,
     updatedAt: row.updated_at || null
   };
@@ -453,7 +460,9 @@ export function mapListingRowToClient(row) {
     sellerStoreName: joinedSeller?.store_name || row.seller_name || '',
     sellerContact: row.seller_contact || joinedSeller?.phone || '',
     sellerLocation,
+    sellerIsVerified: Boolean(joinedSeller?.is_verified),
     status: row.status || 'pending',
+    rejectionReason: row.rejection_reason || '',
     isAvailable: row.is_available !== false,
     lastVerifiedDate: row.last_verified_date || '',
     createdAt: row.created_at || null,
@@ -2105,3 +2114,72 @@ export async function submitCustomRequest(input) {
     ...payload
   };
 }
+
+// ---------------------------------------------------------------------------
+// Public Platform Settings (Announcement Banner, Trending Chips, Maintenance)
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_PLATFORM_SETTINGS = Object.freeze({
+  id: 1,
+  bannerEnabled: false,
+  bannerTextAr: '',
+  bannerTextEn: '',
+  autoApproveListings: false,
+  maintenanceMode: false,
+  trendingChips: [
+    'اسكترا كورولا 2015',
+    'كباس تكييف كيا سيراتو',
+    'فتيس نيسان صني سوبر صالون',
+    'مساعدين هيونداي MD'
+  ],
+  updatedAt: null
+});
+
+export function mapPlatformSettingsRowToClient(row) {
+  if (!row || typeof row !== 'object') {
+    return { ...DEFAULT_PLATFORM_SETTINGS, trendingChips: [...DEFAULT_PLATFORM_SETTINGS.trendingChips] };
+  }
+  const rawChips = Array.isArray(row.trending_chips) ? row.trending_chips : DEFAULT_PLATFORM_SETTINGS.trendingChips;
+  const trendingChips = rawChips
+    .map(item => String(item || '').trim())
+    .filter(Boolean)
+    .slice(0, 12);
+
+  return {
+    id: Number(row.id || 1),
+    bannerEnabled: Boolean(row.banner_enabled),
+    bannerTextAr: String(row.banner_text_ar || '').trim(),
+    bannerTextEn: String(row.banner_text_en || '').trim(),
+    autoApproveListings: Boolean(row.auto_approve_listings),
+    maintenanceMode: Boolean(row.maintenance_mode),
+    trendingChips,
+    updatedAt: row.updated_at || null
+  };
+}
+
+const PLATFORM_SETTINGS_TTL_MS = 60 * 1000;
+
+export async function fetchPlatformSettings({ forceRefresh = false } = {}) {
+  if (!forceRefresh) {
+    const cached = clientCache.get('platform_settings');
+    if (cached) return cached;
+  }
+
+  return dedupeInFlight('platform_settings', async () => {
+    try {
+      const { data, error } = await runDbOperation(
+        () => supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
+        { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:platform-settings' }
+      );
+      if (error || !data) {
+        return mapPlatformSettingsRowToClient(null);
+      }
+      const mapped = mapPlatformSettingsRowToClient(data);
+      clientCache.set('platform_settings', mapped, PLATFORM_SETTINGS_TTL_MS);
+      return mapped;
+    } catch {
+      return mapPlatformSettingsRowToClient(null);
+    }
+  });
+}
+

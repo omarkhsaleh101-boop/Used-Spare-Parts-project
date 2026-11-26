@@ -180,6 +180,7 @@ test('pure relational row mappers convert PostgreSQL snake_case rows and joined 
     id: buyerId,
     buyerName: 'أحمد علي',
     phone: '01012345678',
+    isSuspended: false,
     createdAt: '2026-11-24T10:00:00Z',
     updatedAt: null
   });

@@ -21,9 +21,14 @@ import {
   verifySupabaseAccessToken
 } from './stateless-media.js';
 import {
+  LISTING_PHOTOS_BUCKET,
+  SUPER_ADMIN_EMAIL,
+  extractListingPhotoStoragePaths,
   getSupabaseAdminClient,
   isBuyerProfileMember,
-  resolvePublicSupabaseEnv
+  resolveAdminAccess,
+  resolvePublicSupabaseEnv,
+  writeAdminAuditLog
 } from './src/lib/supabase-server.js';
 import { buildCustomRequestPayload } from './custom-requests.js';
 import { createErrorMonitor } from './error-monitoring.js';
@@ -138,6 +143,7 @@ export function isAllowedRequestOrigin(req, env = process.env) {
 }
 
 const PRIVATE_PAGE_DIRS = new Set([
+  'admin',
   'login',
   'account_access',
   'buyer_account',
@@ -507,6 +513,12 @@ export function createRateLimiters(overrides = {}) {
       limit: cfg.customRequestMax,
       message: { error: 'تم إرسال طلبات كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.' }
     })),
+    adminLimiter: rateLimit(withOptionalStore('admin', {
+      ...shared,
+      windowMs: cfg.adminWindowMs ?? 60 * 1000,
+      limit: cfg.adminMax ?? 120,
+      message: { error: 'Too many admin API requests. Please wait a moment and try again.' }
+    })),
     generalLimiter: rateLimit(withOptionalStore('general', {
       ...shared,
       windowMs: cfg.generalWindowMs,
@@ -529,6 +541,9 @@ function sendStaticFile(res, filePath, next) {
 // Explicitly allowlisted public assets (do not expose repository root or internal backend files)
 const PUBLIC_ROOT_FILES = [
   'app.css',
+  'admin-dashboard.js',
+  'admin-helpers.js',
+  'platform-settings-ui.js',
   'client-cache.js',
   'limits-and-guards.js',
   'network-guards.js',
@@ -563,6 +578,7 @@ const PUBLIC_ROOT_FILES = [
 ];
 
 const PUBLIC_PAGE_DIRS = [
+  'admin',
   'home_page',
   'listing_page',
   'product_info_page',
@@ -575,6 +591,9 @@ const PUBLIC_PAGE_DIRS = [
   'seller_product_import'
 ];
 
+const ADMIN_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ADMIN_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export function createApp({
   rateLimitOverrides = {},
   jsonBodyLimit = MAX_JSON_BODY_SIZE,
@@ -585,6 +604,8 @@ export function createApp({
   verifyIdToken = verifySupabaseAccessToken,
   checkBuyerProfile = (uid, opts) => isBuyerProfileMember(uid, opts),
   insertCustomRequest = null,
+  resolveAdmin = resolveAdminAccess,
+  getAdminClient = getSupabaseAdminClient,
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
   const instance = express();
@@ -608,6 +629,7 @@ export function createApp({
     listingWriteLimiter,
     clientErrorLimiter,
     customRequestLimiter,
+    adminLimiter,
     generalLimiter
   } = createRateLimiters(effectiveRateLimitOverrides);
   const sellerPresignQuota = createClientRateLimiter({
@@ -678,6 +700,7 @@ export function createApp({
   );
   instance.use(['/api/monitoring', '/api/monitoring/*'], clientErrorLimiter);
   instance.use(['/api/custom-requests', '/api/custom-requests/*'], customRequestLimiter);
+  instance.use(['/api/admin', '/api/admin/*'], adminLimiter);
 
   // Non-blocking client error ingestion endpoint (immediately acknowledges 202 and dispatches asynchronously)
   instance.post('/api/monitoring/client-error', (req, res) => {
@@ -924,6 +947,516 @@ export function createApp({
     res.status(200).json(signed);
   }));
 
+  // ---------------------------------------------------------------------------
+  // Protected Admin Control Center APIs (/api/admin/*)
+  // ---------------------------------------------------------------------------
+
+  async function authenticateAdminRequest(req, res, { requireAdmin = true, requireSuperAdmin = false } = {}) {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'Request origin is not allowed.' });
+      return null;
+    }
+
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (!authHeader.toLowerCase().startsWith('bearer ')) {
+      res.status(401).json({ error: 'Authentication required. Please sign in.' });
+      return null;
+    }
+
+    const token = authHeader.slice(7).trim();
+    let claims;
+    try {
+      claims = await verifyIdToken(token, { env, signal: req.abortSignal });
+    } catch {
+      if (req.timedOut || res.headersSent) return null;
+      res.status(401).json({ error: 'Your session has expired or is invalid. Please sign in again.' });
+      return null;
+    }
+    if (req.timedOut || res.headersSent) return null;
+
+    if (!claims?.uid || claims.isAnonymous) {
+      res.status(401).json({ error: 'Anonymous sessions cannot access admin APIs.' });
+      return null;
+    }
+    req.userId = claims.uid;
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    const access = await resolveAdmin(claims, { env, adminClient });
+    if (req.timedOut || res.headersSent) return null;
+
+    if (requireAdmin && !access.isAdmin) {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'admin_api_forbidden',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: claims.uid,
+        path: req.originalUrl || req.path
+      }));
+      res.status(403).json({ error: 'Administrator privileges are required for this action.' });
+      return null;
+    }
+
+    if (requireSuperAdmin && access.role !== 'super_admin') {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'admin_team_super_admin_required',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: claims.uid,
+        email: access.email
+      }));
+      res.status(403).json({ error: 'Only the super administrator can manage the admin team.' });
+      return null;
+    }
+
+    return { claims, access, adminClient };
+  }
+
+  function requireConfiguredAdminClient(ctx, res) {
+    if (ctx.adminClient) return ctx.adminClient;
+    res.status(503).json({
+      error: 'Server admin operations require SUPABASE_SECRET_KEY to be configured in environment variables.'
+    });
+    return null;
+  }
+
+  // GET /api/admin/me — returns { isAdmin, role, email } for UI route guard & header Admin Panel link
+  instance.get('/api/admin/me', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    res.status(200).json({
+      isAdmin: Boolean(ctx.access.isAdmin),
+      role: ctx.access.role || null,
+      email: ctx.access.email || null
+    });
+  }));
+
+  // GET /api/admin/users — lists sellers (with auth ban status & listing counts), buyers (with order counts), and admin team
+  instance.get('/api/admin/users', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const [sellersRes, buyersRes, listingsRes, ordersRes, adminsRes, authUsersRes] = await Promise.all([
+      adminClient.from('seller_profiles').select('*').order('created_at', { ascending: false }).limit(500),
+      adminClient.from('buyer_profiles').select('*').order('created_at', { ascending: false }).limit(500),
+      adminClient.from('listings').select('id, seller_id, status').limit(5000),
+      adminClient.from('orders').select('id, buyer_id, seller_id, status').limit(5000),
+      adminClient.from('admins').select('user_id, email, role, created_at').order('created_at', { ascending: true }),
+      adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 })
+    ]);
+
+    if (req.timedOut || res.headersSent) return;
+
+    if (sellersRes.error || buyersRes.error) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_users_query_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        sellerError: sellersRes.error?.message || null,
+        buyerError: buyersRes.error?.message || null
+      }));
+      res.status(500).json({ error: 'Failed to load marketplace user directories.' });
+      return;
+    }
+
+    const authById = new Map();
+    const authUsers = authUsersRes?.data?.users || [];
+    for (const u of authUsers) {
+      const bannedUntil = u.banned_until || null;
+      const isBanned = Boolean(bannedUntil && new Date(bannedUntil).getTime() > Date.now());
+      authById.set(u.id, {
+        email: u.email || null,
+        lastSignInAt: u.last_sign_in_at || null,
+        createdAt: u.created_at || null,
+        bannedUntil,
+        isBanned
+      });
+    }
+
+    const listingCounts = new Map();
+    for (const row of listingsRes.data || []) {
+      const key = row.seller_id;
+      const current = listingCounts.get(key) || { total: 0, approved: 0, pending: 0, rejected: 0 };
+      current.total += 1;
+      const st = String(row.status || 'pending').toLowerCase();
+      if (st === 'approved') current.approved += 1;
+      else if (st === 'rejected') current.rejected += 1;
+      else current.pending += 1;
+      listingCounts.set(key, current);
+    }
+
+    const buyerOrderCounts = new Map();
+    for (const row of ordersRes.data || []) {
+      buyerOrderCounts.set(row.buyer_id, (buyerOrderCounts.get(row.buyer_id) || 0) + 1);
+    }
+
+    const sellers = (sellersRes.data || []).map(row => {
+      const authMeta = authById.get(row.id) || {};
+      const counts = listingCounts.get(row.id) || { total: 0, approved: 0, pending: 0, rejected: 0 };
+      return {
+        id: row.id,
+        sellerName: row.seller_name || '',
+        storeName: row.store_name || '',
+        phone: row.phone || '',
+        governorate: row.governorate || '',
+        area: row.area || '',
+        address: row.address || '',
+        trackInventory: Boolean(row.track_inventory),
+        isVerified: Boolean(row.is_verified),
+        isSuspended: Boolean(row.is_suspended || authMeta.isBanned),
+        bannedUntil: authMeta.bannedUntil || null,
+        email: authMeta.email || null,
+        lastSignInAt: authMeta.lastSignInAt || null,
+        listingCount: counts.total,
+        approvedListings: counts.approved,
+        pendingListings: counts.pending,
+        rejectedListings: counts.rejected,
+        createdAt: row.created_at || null
+      };
+    });
+
+    const buyers = (buyersRes.data || []).map(row => {
+      const authMeta = authById.get(row.id) || {};
+      return {
+        id: row.id,
+        buyerName: row.buyer_name || '',
+        phone: row.phone || '',
+        isSuspended: Boolean(row.is_suspended || authMeta.isBanned),
+        bannedUntil: authMeta.bannedUntil || null,
+        email: authMeta.email || null,
+        lastSignInAt: authMeta.lastSignInAt || null,
+        orderCount: buyerOrderCounts.get(row.id) || 0,
+        createdAt: row.created_at || null
+      };
+    });
+
+    const admins = (adminsRes.data || []).map(row => ({
+      userId: row.user_id,
+      email: String(row.email || '').trim().toLowerCase(),
+      role: row.role || 'admin',
+      createdAt: row.created_at || null
+    }));
+
+    res.status(200).json({ sellers, buyers, admins });
+  }));
+
+  // POST /api/admin/users/:userId/suspend — bans/unbans user in Supabase Auth + updates profile is_suspended + audit log
+  instance.post('/api/admin/users/:userId/suspend', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const userId = String(req.params.userId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(userId)) {
+      res.status(400).json({ error: 'Invalid user ID format.' });
+      return;
+    }
+
+    if (typeof req.body?.suspended !== 'boolean') {
+      res.status(400).json({ error: 'Field "suspended" must be a boolean.' });
+      return;
+    }
+    const suspended = req.body.suspended;
+    const accountRole = String(req.body?.accountType || 'user').trim().toLowerCase();
+
+    if (userId === ctx.claims.uid) {
+      res.status(400).json({ error: 'You cannot suspend your own administrator account.' });
+      return;
+    }
+
+    // Never allow suspending the super administrator
+    const targetUserLookup = await adminClient.auth.admin.getUserById(userId);
+    const targetEmail = String(targetUserLookup?.data?.user?.email || '').trim().toLowerCase();
+    if (targetEmail === SUPER_ADMIN_EMAIL) {
+      res.status(403).json({ error: 'The super administrator account cannot be suspended.' });
+      return;
+    }
+
+    const { error: banError } = await adminClient.auth.admin.updateUserById(userId, {
+      ban_duration: suspended ? '876000h' : 'none'
+    });
+    if (req.timedOut || res.headersSent) return;
+
+    if (banError) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_user_suspend_auth_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        targetUserId: userId,
+        message: banError.message || 'Auth update failed'
+      }));
+      res.status(500).json({ error: 'Failed to update user authentication status.' });
+      return;
+    }
+
+    // Update profile tables where rows exist (seller_profiles and/or buyer_profiles)
+    await Promise.all([
+      adminClient.from('seller_profiles').update({ is_suspended: suspended }).eq('id', userId),
+      adminClient.from('buyer_profiles').update({ is_suspended: suspended }).eq('id', userId)
+    ]);
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: suspended ? 'user.suspend' : 'user.activate',
+        targetType: accountRole === 'seller' || accountRole === 'buyer' ? accountRole : 'user',
+        targetId: userId,
+        details: { suspended, targetEmail: targetEmail || null }
+      },
+      { logger }
+    );
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json({
+      userId,
+      suspended,
+      message: suspended ? 'User account suspended.' : 'User account reactivated.'
+    });
+  }));
+
+  // POST /api/admin/team — super_admin only: grant or revoke admin access in public.admins + audit log
+  instance.post('/api/admin/team', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true, requireSuperAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const action = String(req.body?.action || '').trim().toLowerCase();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+
+    if (action !== 'add' && action !== 'remove') {
+      res.status(400).json({ error: 'Action must be either "add" or "remove".' });
+      return;
+    }
+    if (!ADMIN_EMAIL_REGEX.test(email) || email.length > 254) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (email === SUPER_ADMIN_EMAIL) {
+      res.status(400).json({ error: 'The primary super administrator cannot be modified here.' });
+      return;
+    }
+
+    if (action === 'add') {
+      const { data: usersData, error: listErr } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (listErr) {
+        res.status(500).json({ error: 'Failed to look up user accounts.' });
+        return;
+      }
+      const matchedUser = (usersData?.users || []).find(
+        u => String(u.email || '').trim().toLowerCase() === email
+      );
+      if (!matchedUser?.id) {
+        res.status(404).json({
+          error: 'No registered account found for that email. Ask the user to sign in once first.'
+        });
+        return;
+      }
+
+      const { data: inserted, error: upsertErr } = await adminClient
+        .from('admins')
+        .upsert(
+          { user_id: matchedUser.id, email, role: 'admin' },
+          { onConflict: 'user_id' }
+        )
+        .select('user_id, email, role, created_at')
+        .single();
+
+      if (upsertErr) {
+        logger?.error?.(JSON.stringify({
+          level: 'error',
+          event: 'admin_team_grant_failed',
+          timestamp: new Date().toISOString(),
+          requestId: req.requestId || null,
+          userId: ctx.claims.uid,
+          message: upsertErr.message || 'Upsert failed'
+        }));
+        res.status(500).json({ error: 'Failed to grant administrator privileges.' });
+        return;
+      }
+
+      await writeAdminAuditLog(
+        adminClient,
+        {
+          adminId: ctx.claims.uid,
+          adminEmail: ctx.access.email,
+          action: 'admin.grant',
+          targetType: 'admin',
+          targetId: matchedUser.id,
+          details: { email, role: 'admin' }
+        },
+        { logger }
+      );
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        action: 'add',
+        admin: {
+          userId: inserted?.user_id || matchedUser.id,
+          email: inserted?.email || email,
+          role: inserted?.role || 'admin',
+          createdAt: inserted?.created_at || new Date().toISOString()
+        }
+      });
+      return;
+    }
+
+    // action === 'remove'
+    const { data: existingRows, error: findErr } = await adminClient
+      .from('admins')
+      .select('user_id, email')
+      .eq('email', email)
+      .limit(1);
+
+    if (findErr) {
+      res.status(500).json({ error: 'Failed to query admin team.' });
+      return;
+    }
+    const existing = existingRows?.[0];
+    if (!existing) {
+      res.status(404).json({ error: 'That email is not currently in the admin team.' });
+      return;
+    }
+
+    const { error: deleteErr } = await adminClient
+      .from('admins')
+      .delete()
+      .eq('user_id', existing.user_id);
+
+    if (deleteErr) {
+      res.status(500).json({ error: 'Failed to remove administrator.' });
+      return;
+    }
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: 'admin.revoke',
+        targetType: 'admin',
+        targetId: existing.user_id,
+        details: { email }
+      },
+      { logger }
+    );
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json({ action: 'remove', email, userId: existing.user_id });
+  }));
+
+  // DELETE /api/admin/listings/:listingId — removes photos from listing-photos bucket, deletes row, logs audit entry
+  instance.delete('/api/admin/listings/:listingId', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const listingId = String(req.params.listingId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(listingId)) {
+      res.status(400).json({ error: 'Invalid listing ID format.' });
+      return;
+    }
+
+    const { data: listing, error: fetchErr } = await adminClient
+      .from('listings')
+      .select('id, part_name, seller_id, photo_urls')
+      .eq('id', listingId)
+      .maybeSingle();
+
+    if (fetchErr) {
+      res.status(500).json({ error: 'Failed to look up listing.' });
+      return;
+    }
+    if (!listing) {
+      res.status(404).json({ error: 'Listing not found.' });
+      return;
+    }
+
+    const { error: deleteErr } = await adminClient
+      .from('listings')
+      .delete()
+      .eq('id', listingId);
+
+    if (deleteErr) {
+      if (deleteErr.code === '23503') {
+        res.status(409).json({
+          error: 'Cannot delete this listing because it has linked orders. Reject or disable it instead.'
+        });
+        return;
+      }
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_listing_delete_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        listingId,
+        code: deleteErr.code || null,
+        message: deleteErr.message || 'Delete failed'
+      }));
+      res.status(500).json({ error: 'Failed to delete listing.' });
+      return;
+    }
+
+    // Best-effort storage photo cleanup after database row deletion succeeds
+    const storagePaths = extractListingPhotoStoragePaths(listing.photo_urls, LISTING_PHOTOS_BUCKET);
+    let removedPhotosCount = 0;
+    if (storagePaths.length > 0 && adminClient.storage?.from) {
+      try {
+        const { error: storageErr } = await adminClient.storage
+          .from(LISTING_PHOTOS_BUCKET)
+          .remove(storagePaths);
+        if (!storageErr) {
+          removedPhotosCount = storagePaths.length;
+        }
+      } catch {
+        // Non-fatal: listing row is already deleted
+      }
+    }
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: 'listing.delete',
+        targetType: 'listing',
+        targetId: listingId,
+        details: {
+          partName: listing.part_name || '',
+          sellerId: listing.seller_id || null,
+          removedPhotosCount
+        }
+      },
+      { logger }
+    );
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json({
+      deleted: true,
+      listingId,
+      removedPhotosCount
+    });
+  }));
+
   // SEO crawl directives and XML sitemap
   instance.get('/robots.txt', (req, res) => {
     const origin = resolveSiteOrigin(req, env);
@@ -931,6 +1464,7 @@ export function createApp({
     res.status(200).type('text/plain; charset=utf-8').send([
       'User-agent: *',
       'Allow: /',
+      'Disallow: /admin',
       'Disallow: /api/',
       'Disallow: /auth/',
       'Disallow: /login',
@@ -982,6 +1516,11 @@ export function createApp({
   instance.get(['/product', '/product/', '/product_info_page', '/product_info_page/'], (req, res, next) => {
     setCanonicalLink(req, res, '/product_info_page');
     sendStaticFile(res, path.join(__dirname, 'product_info_page', 'code.html'), next);
+  });
+
+  instance.get(['/admin', '/admin/'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    sendStaticFile(res, path.join(__dirname, 'admin', 'code.html'), next);
   });
 
   instance.get(['/login', '/login/'], (req, res, next) => {

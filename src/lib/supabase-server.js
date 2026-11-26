@@ -236,3 +236,120 @@ export async function isBuyerProfileMember(
     return false;
   }
 }
+
+export const SUPER_ADMIN_EMAIL = 'o.saleh.se@gmail.com';
+export const LISTING_PHOTOS_BUCKET = 'listing-photos';
+
+/**
+ * Authoritatively verifies whether a verified JWT user is a platform admin
+ * (either super_admin o.saleh.se@gmail.com or a row in public.admins).
+ */
+export async function resolveAdminAccess(
+  claims,
+  { env = process.env, adminClient = null } = {}
+) {
+  if (!claims || !claims.uid || claims.isAnonymous) {
+    return { isAdmin: false, role: null, email: claims?.email || null };
+  }
+
+  const normalizedEmail = String(claims.email || '').trim().toLowerCase();
+  if (normalizedEmail === SUPER_ADMIN_EMAIL) {
+    return { isAdmin: true, role: 'super_admin', email: normalizedEmail };
+  }
+
+  const secretKey = String(env.SUPABASE_SECRET_KEY || '').trim();
+  if (!adminClient && !secretKey) {
+    return { isAdmin: false, role: null, email: normalizedEmail || null };
+  }
+
+  try {
+    const client = adminClient || getSupabaseAdminClient(env);
+    const { data, error } = await client
+      .from('admins')
+      .select('user_id, email, role')
+      .eq('user_id', claims.uid)
+      .maybeSingle();
+
+    if (error || !data?.user_id) {
+      return { isAdmin: false, role: null, email: normalizedEmail || null };
+    }
+
+    const role = data.role === 'super_admin' ? 'super_admin' : 'admin';
+    return {
+      isAdmin: true,
+      role,
+      email: normalizedEmail || String(data.email || '').trim().toLowerCase() || null
+    };
+  } catch {
+    return { isAdmin: false, role: null, email: normalizedEmail || null };
+  }
+}
+
+/**
+ * Extracts Supabase Storage object paths inside the listing-photos bucket
+ * from stored public photo URLs so admins can clean up storage on deletion.
+ */
+export function extractListingPhotoStoragePaths(photoUrls, bucket = LISTING_PHOTOS_BUCKET) {
+  if (!Array.isArray(photoUrls) || photoUrls.length === 0) return [];
+  const marker = `/storage/v1/object/public/${bucket}/`;
+  const paths = [];
+  for (const rawUrl of photoUrls) {
+    const urlStr = String(rawUrl || '').trim();
+    if (!urlStr) continue;
+    if (/(^|[\\/])\.\.([\\/]|$)/i.test(urlStr) || /%2e%2e/i.test(urlStr)) continue;
+    try {
+      const parsed = new URL(urlStr);
+      const idx = parsed.pathname.indexOf(marker);
+      if (idx === -1) continue;
+      const relativePath = decodeURIComponent(parsed.pathname.slice(idx + marker.length)).replace(/^\/+/, '');
+      if (relativePath && !relativePath.includes('..')) {
+        paths.push(relativePath);
+      }
+    } catch {
+      // Ignore non-URL or external image links
+    }
+  }
+  return [...new Set(paths)];
+}
+
+/**
+ * Writes an audit entry to public.admin_audit_logs using the admin client.
+ * Fails silently with structured server log if audit table isn't migrated yet.
+ */
+export async function writeAdminAuditLog(
+  adminClient,
+  { adminId, adminEmail, action, targetType, targetId, details = {} },
+  { logger = console } = {}
+) {
+  if (!adminClient || !action || !targetType || !targetId) return false;
+  try {
+    const { error } = await adminClient.from('admin_audit_logs').insert({
+      admin_id: adminId || null,
+      admin_email: String(adminEmail || '').trim().toLowerCase(),
+      action: String(action).trim().slice(0, 100),
+      target_type: String(targetType).trim().slice(0, 60),
+      target_id: String(targetId).trim().slice(0, 120),
+      details: details && typeof details === 'object' ? details : {}
+    });
+    if (error) {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'admin_audit_log_write_failed',
+        action,
+        code: error.code || null,
+        message: error.message || 'Unknown error'
+      }));
+      return false;
+    }
+    return true;
+  } catch (err) {
+    logger?.warn?.(JSON.stringify({
+      level: 'warn',
+      event: 'admin_audit_log_write_exception',
+      action,
+      message: err?.message || String(err)
+    }));
+    return false;
+  }
+}
+

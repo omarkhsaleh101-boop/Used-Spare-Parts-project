@@ -4,6 +4,7 @@ module.exports = {
   content: [
     './index.html',
     './seller-app-offline.html',
+    './admin/**/*.html',
     './home_page/**/*.html',
     './listing_page/**/*.html',
     './product_info_page/**/*.html',
@@ -118,9 +119,10 @@ module.exports = {
         body: ['Inter'],
         label: ['Space Grotesk'],
         'code-technical': ['JetBrains Mono'],
+        admin: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
         sans: ['Tajawal', 'sans-serif'],
         heading: ['Cairo', 'sans-serif'],
-        mono: ['ui-monospace', 'monospace']
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
       },
       fontSize: {
         'headline-xl': ['3.5rem', { lineHeight: '3.75rem', letterSpacing: '-0.03em', fontWeight: '700' }],

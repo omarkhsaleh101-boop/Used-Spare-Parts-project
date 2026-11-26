@@ -364,7 +364,8 @@ test('server.js remains stateless with zero local disk writes, zero server sessi
       };
     }
   });
-  assert.deepEqual(requestedLimiterNames.sort(), ['auth', 'clientError', 'customRequest', 'general', 'listingWrite', 'search']);
+  assert.deepEqual(requestedLimiterNames.sort(), ['admin', 'auth', 'clientError', 'customRequest', 'general', 'listingWrite', 'search']);
+  assert.equal(typeof limiters.adminLimiter, 'function');
   assert.equal(typeof limiters.authLimiter, 'function');
   assert.equal(typeof limiters.listingWriteLimiter, 'function');
   assert.equal(typeof limiters.clientErrorLimiter, 'function');
