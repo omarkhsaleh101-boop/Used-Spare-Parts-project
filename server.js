@@ -25,7 +25,9 @@ import {
   SUPER_ADMIN_EMAIL,
   extractListingPhotoStoragePaths,
   getSupabaseAdminClient,
+  isAuthorizedAdminEmail,
   isBuyerProfileMember,
+  requestSupabaseEmailOtp,
   resolveAdminAccess,
   resolvePublicSupabaseEnv,
   writeAdminAuditLog
@@ -33,6 +35,7 @@ import {
 import { buildCustomRequestPayload } from './custom-requests.js';
 import { createErrorMonitor } from './error-monitoring.js';
 import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from './rate-limit-store.js';
+import { ADMIN_MAX_BULK_ITEMS, validateAdminListingDraft } from './admin-helpers.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -55,7 +58,11 @@ export function resolvePort(env = process.env) {
 
 export function resolveCacheControl(reqPath = '/') {
   const cleanPath = String(reqPath || '/').split('?')[0];
-  if (cleanPath === '/sw.js') {
+  if (
+    cleanPath === '/sw.js' ||
+    cleanPath === '/admin-dashboard.js' ||
+    cleanPath === '/admin-helpers.js'
+  ) {
     return 'no-cache';
   }
   if (/\.(png|svg|jpe?g|webp|ico)$/i.test(cleanPath)) {
@@ -592,7 +599,7 @@ const PUBLIC_PAGE_DIRS = [
 ];
 
 const ADMIN_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ADMIN_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const ADMIN_EMAIL_REGEX = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
 
 export function createApp({
   rateLimitOverrides = {},
@@ -606,6 +613,7 @@ export function createApp({
   insertCustomRequest = null,
   resolveAdmin = resolveAdminAccess,
   getAdminClient = getSupabaseAdminClient,
+  sendAdminOtp = requestSupabaseEmailOtp,
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
   const instance = express();
@@ -1007,13 +1015,14 @@ export function createApp({
     if (requireSuperAdmin && access.role !== 'super_admin') {
       logger?.warn?.(JSON.stringify({
         level: 'warn',
-        event: 'admin_team_super_admin_required',
+        event: 'admin_super_admin_required',
         timestamp: new Date().toISOString(),
         requestId: req.requestId || null,
         userId: claims.uid,
-        email: access.email
+        email: access.email,
+        path: req.originalUrl || req.path
       }));
-      res.status(403).json({ error: 'Only the super administrator can manage the admin team.' });
+      res.status(403).json({ error: 'Super administrator privileges are required for this action.' });
       return null;
     }
 
@@ -1027,6 +1036,78 @@ export function createApp({
     });
     return null;
   }
+
+  // POST /api/admin/auth/send-otp — verifies email is an authorized admin before requesting a Supabase Email OTP
+  instance.post('/api/admin/auth/send-otp', authLimiter, asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'Request origin is not allowed.' });
+      return;
+    }
+
+    const rawEmail = String(req.body?.email || '').trim().toLowerCase();
+    if (!rawEmail) {
+      res.status(400).json({ error: 'Enter a valid administrator email address.' });
+      return;
+    }
+    if (rawEmail.includes(',')) {
+      res.status(400).json({ error: 'Your email address contains a comma (,). Did you mean a period (.) instead?' });
+      return;
+    }
+    if (!ADMIN_EMAIL_REGEX.test(rawEmail)) {
+      res.status(400).json({ error: 'Enter a valid administrator email address.' });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    const authorized = await isAuthorizedAdminEmail(rawEmail, { env, adminClient });
+    if (req.timedOut || res.headersSent) return;
+
+    if (!authorized) {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'admin_otp_denied_unauthorized_email',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null
+      }));
+      res.status(403).json({ error: 'No administrator account was found for that email address.' });
+      return;
+    }
+
+    try {
+      const redirectTo = `${resolveSiteOrigin(req, env)}/admin`;
+      await sendAdminOtp(rawEmail, {
+        env,
+        createUser: true,
+        redirectTo,
+        signal: req.abortSignal
+      });
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({ sent: true, email: rawEmail });
+    } catch (err) {
+      if (req.timedOut || res.headersSent) return;
+      const msg = String(err?.message || '').toLowerCase();
+      if (err?.status === 429 || msg.includes('rate limit') || msg.includes('security purposes')) {
+        res.status(429).json({ error: 'Too many sign-in attempts. Please wait a minute and try again.' });
+        return;
+      }
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_otp_send_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        status: err?.status || null,
+        message: err?.message || 'Unknown error'
+      }));
+      res.status(502).json({ error: 'Could not send verification email right now. Please try again shortly.' });
+    }
+  }));
 
   // GET /api/admin/me — returns { isAdmin, role, email } for UI route guard & header Admin Panel link
   instance.get('/api/admin/me', asyncHandler(async (req, res) => {
@@ -1360,6 +1441,239 @@ export function createApp({
 
     if (req.timedOut || res.headersSent) return;
     res.status(200).json({ action: 'remove', email, userId: existing.user_id });
+  }));
+
+  function buildSellerListingRow(validatedListing, sellerProfile) {
+    const sellerLocation = [sellerProfile.governorate, sellerProfile.area].filter(Boolean).join(' - ')
+      || sellerProfile.address
+      || '';
+    const nowIso = new Date().toISOString();
+    return {
+      ...validatedListing,
+      seller_id: sellerProfile.id,
+      seller_profile_id: sellerProfile.id,
+      seller_name: String(sellerProfile.store_name || sellerProfile.seller_name || 'Seller').trim().slice(0, 200),
+      seller_contact: String(sellerProfile.phone || '').trim().slice(0, 60),
+      seller_location: String(sellerLocation).trim().slice(0, 200),
+      track_inventory: Boolean(sellerProfile.track_inventory),
+      reserved_quantity: 0,
+      rejection_reason: null,
+      created_at: nowIso,
+      updated_at: nowIso
+    };
+  }
+
+  // POST /api/admin/listings — super_admin only: create a single product on behalf of a target seller
+  instance.post('/api/admin/listings', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true, requireSuperAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const sellerId = String(req.body?.sellerId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(sellerId)) {
+      res.status(400).json({ error: 'Please select a valid seller account.' });
+      return;
+    }
+
+    const { data: sellerProfile, error: sellerErr } = await adminClient
+      .from('seller_profiles')
+      .select('id, seller_name, store_name, phone, governorate, area, address, track_inventory, is_suspended')
+      .eq('id', sellerId)
+      .maybeSingle();
+
+    if (req.timedOut || res.headersSent) return;
+    if (sellerErr) {
+      res.status(500).json({ error: 'Failed to look up target seller profile.' });
+      return;
+    }
+    if (!sellerProfile) {
+      res.status(404).json({ error: 'Target seller profile was not found.' });
+      return;
+    }
+
+    const defaultStatus = String(req.body?.status || 'approved').trim().toLowerCase() === 'pending'
+      ? 'pending'
+      : 'approved';
+    const validated = validateAdminListingDraft(req.body || {}, { defaultStatus });
+    if (!validated.ok) {
+      res.status(400).json({ error: validated.error });
+      return;
+    }
+
+    const rowPayload = buildSellerListingRow(validated.listing, sellerProfile);
+    const { data: created, error: insertErr } = await adminClient
+      .from('listings')
+      .insert(rowPayload)
+      .select('*')
+      .single();
+
+    if (req.timedOut || res.headersSent) return;
+    if (insertErr) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_listing_create_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        sellerId,
+        code: insertErr.code || null,
+        message: insertErr.message || 'Insert failed'
+      }));
+      res.status(500).json({ error: 'Failed to create listing on behalf of the seller.' });
+      return;
+    }
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: 'listing.admin_create',
+        targetType: 'listing',
+        targetId: String(created?.id || sellerId),
+        details: {
+          sellerId,
+          storeName: sellerProfile.store_name || sellerProfile.seller_name || '',
+          partName: rowPayload.part_name,
+          status: rowPayload.status,
+          price: rowPayload.price
+        }
+      },
+      { logger }
+    );
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(201).json({ listing: created || rowPayload });
+  }));
+
+  // POST /api/admin/listings/bulk — super_admin only: bulk import up to 500 products on behalf of a target seller
+  instance.post('/api/admin/listings/bulk', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true, requireSuperAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const sellerId = String(req.body?.sellerId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(sellerId)) {
+      res.status(400).json({ error: 'Please select a valid seller account.' });
+      return;
+    }
+
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : null;
+    if (!rawItems || rawItems.length === 0) {
+      res.status(400).json({ error: 'Provide at least one product item to import.' });
+      return;
+    }
+    if (rawItems.length > ADMIN_MAX_BULK_ITEMS) {
+      res.status(400).json({ error: `A maximum of ${ADMIN_MAX_BULK_ITEMS} products can be imported per batch.` });
+      return;
+    }
+
+    const { data: sellerProfile, error: sellerErr } = await adminClient
+      .from('seller_profiles')
+      .select('id, seller_name, store_name, phone, governorate, area, address, track_inventory, is_suspended')
+      .eq('id', sellerId)
+      .maybeSingle();
+
+    if (req.timedOut || res.headersSent) return;
+    if (sellerErr) {
+      res.status(500).json({ error: 'Failed to look up target seller profile.' });
+      return;
+    }
+    if (!sellerProfile) {
+      res.status(404).json({ error: 'Target seller profile was not found.' });
+      return;
+    }
+
+    const defaultStatus = String(req.body?.status || 'approved').trim().toLowerCase() === 'pending'
+      ? 'pending'
+      : 'approved';
+
+    const validRows = [];
+    const errors = [];
+    rawItems.forEach((rawItem, idx) => {
+      const validated = validateAdminListingDraft(rawItem, { defaultStatus });
+      if (!validated.ok) {
+        errors.push({ index: idx, rowNumber: idx + 1, error: validated.error });
+      } else {
+        validRows.push(buildSellerListingRow(validated.listing, sellerProfile));
+      }
+    });
+
+    if (validRows.length === 0) {
+      res.status(400).json({
+        error: 'None of the submitted rows passed validation.',
+        importedCount: 0,
+        skippedCount: errors.length,
+        errors: errors.slice(0, 50)
+      });
+      return;
+    }
+
+    const CHUNK_SIZE = 100;
+    const insertedListings = [];
+    for (let offset = 0; offset < validRows.length; offset += CHUNK_SIZE) {
+      const chunk = validRows.slice(offset, offset + CHUNK_SIZE);
+      const { data: chunkData, error: chunkErr } = await adminClient
+        .from('listings')
+        .insert(chunk)
+        .select('*');
+
+      if (req.timedOut || res.headersSent) return;
+      if (chunkErr) {
+        logger?.error?.(JSON.stringify({
+          level: 'error',
+          event: 'admin_listing_bulk_insert_failed',
+          timestamp: new Date().toISOString(),
+          requestId: req.requestId || null,
+          userId: ctx.claims.uid,
+          sellerId,
+          offset,
+          chunkSize: chunk.length,
+          code: chunkErr.code || null,
+          message: chunkErr.message || 'Bulk insert failed'
+        }));
+        res.status(500).json({
+          error: 'Bulk product import failed partway through.',
+          importedCount: insertedListings.length,
+          errors: errors.slice(0, 50)
+        });
+        return;
+      }
+      if (Array.isArray(chunkData)) {
+        insertedListings.push(...chunkData);
+      } else {
+        insertedListings.push(...chunk);
+      }
+    }
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: 'listing.admin_bulk_import',
+        targetType: 'seller',
+        targetId: sellerId,
+        details: {
+          sellerId,
+          storeName: sellerProfile.store_name || sellerProfile.seller_name || '',
+          importedCount: insertedListings.length,
+          skippedCount: errors.length,
+          status: defaultStatus
+        }
+      },
+      { logger }
+    );
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(201).json({
+      importedCount: insertedListings.length,
+      skippedCount: errors.length,
+      errors: errors.slice(0, 50),
+      listings: insertedListings
+    });
   }));
 
   // DELETE /api/admin/listings/:listingId — removes photos from listing-photos bucket, deletes row, logs audit entry

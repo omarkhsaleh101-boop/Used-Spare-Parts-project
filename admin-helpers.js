@@ -172,3 +172,630 @@ export function sanitizeTrendingChips(rawChips) {
   }
   return out;
 }
+
+const ADMIN_EMAIL_REGEX = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
+
+function validateAdminEmailAddress(rawEmail = '') {
+  const normalizedEmail = String(rawEmail || '').trim().toLowerCase();
+  if (!normalizedEmail) {
+    return { ok: false, error: 'Enter a valid administrator email address.' };
+  }
+  if (normalizedEmail.includes(',')) {
+    return { ok: false, error: 'Your email address contains a comma (,). Did you mean a period (.) instead?' };
+  }
+  if (!ADMIN_EMAIL_REGEX.test(normalizedEmail)) {
+    return { ok: false, error: 'Enter a valid administrator email address.' };
+  }
+  return { ok: true, email: normalizedEmail };
+}
+
+/**
+ * Validates administrator email/password form inputs before calling Supabase Auth.
+ */
+export function validateAdminLoginInput({ email = '', password = '' } = {}) {
+  const emailCheck = validateAdminEmailAddress(email);
+  if (!emailCheck.ok) return emailCheck;
+  const rawPassword = String(password || '');
+  if (!rawPassword || rawPassword.length < 6) {
+    return { ok: false, error: 'Enter your administrator password (at least 6 characters).' };
+  }
+  return { ok: true, email: emailCheck.email, password: rawPassword };
+}
+
+/**
+ * Validates administrator email before requesting a one-time sign-in code.
+ */
+export function validateAdminOtpRequest({ email = '' } = {}) {
+  return validateAdminEmailAddress(email);
+}
+
+/**
+ * Validates administrator email and 6-to-8 digit one-time sign-in code before verification.
+ */
+export function validateAdminOtpVerify({ email = '', token = '' } = {}) {
+  const emailCheck = validateAdminOtpRequest({ email });
+  if (!emailCheck.ok) return emailCheck;
+  const normalizedToken = String(token || '').replace(/\s+/g, '');
+  if (!/^\d{6,8}$/.test(normalizedToken)) {
+    return { ok: false, error: 'Enter the 6-digit verification code sent to your email.' };
+  }
+  return { ok: true, email: emailCheck.email, token: normalizedToken };
+}
+
+/**
+ * Detects whether /admin is running inside an embedded AI Studio preview iframe
+ * where third-party OAuth popups hit Google's applet-auth-bridge 403 restriction.
+ */
+export function isEmbeddedPreviewHost(hostname = '', isInIframe = false) {
+  const host = String(hostname || '').trim().toLowerCase();
+  if (!host) return false;
+  if (/^ais-(dev|pre)-[a-z0-9-]+\.[a-z0-9.-]+\.run\.app$/i.test(host)) {
+    return true;
+  }
+  return Boolean(isInIframe && /\.run\.app$/i.test(host));
+}
+
+/**
+ * Maps Supabase Auth / OAuth / OTP / network errors to safe, plain-English messages
+ * without exposing raw provider internals or stack traces.
+ */
+export function formatAdminAuthError(error, { embeddedPreview = false } = {}) {
+  const code = String(error?.code || '').toLowerCase();
+  const msg = String(error?.message || '').toLowerCase();
+
+  if (code === 'auth/popup-blocked' || msg.includes('popup')) {
+    if (embeddedPreview) {
+      return 'Google Sign-In cannot complete inside the embedded preview (Google returns 403 on the preview bridge). Use Email Code or Password below, or open your published /admin URL directly.';
+    }
+    if (code === 'auth/popup-closed-by-user' || msg.includes('closed') || msg.includes('إغلاق')) {
+      return 'Google sign-in was cancelled before completion.';
+    }
+    return 'Your browser blocked the Google sign-in window. Please allow popups and try again.';
+  }
+  if (msg.includes('signups not allowed') || msg.includes('user not found') || msg.includes('signup_disabled')) {
+    return 'No administrator account was found for that email address.';
+  }
+  if (msg.includes('otp_expired') || msg.includes('token has expired') || msg.includes('expired')) {
+    return 'That verification code has expired. Request a new code and try again.';
+  }
+  if (msg.includes('invalid token') || msg.includes('token is invalid') || msg.includes('otp_disabled')) {
+    return 'Invalid verification code. Double-check the digits from your email and try again.';
+  }
+  if (msg.includes('invalid login credentials') || msg.includes('invalid_credentials')) {
+    return 'Invalid email or password.';
+  }
+  if (msg.includes('email not confirmed')) {
+    return 'This email address has not been confirmed yet.';
+  }
+  if (msg.includes('user is banned') || msg.includes('banned')) {
+    return 'This account has been suspended. Contact the primary administrator.';
+  }
+  if (msg.includes('rate limit') || msg.includes('too many') || msg.includes('security purposes') || error?.status === 429) {
+    return 'Too many sign-in attempts. Please wait a moment and try again.';
+  }
+  if (msg.includes('network') || msg.includes('fetch') || msg.includes('timeout')) {
+    return 'Network error while signing in. Check your connection and try again.';
+  }
+  return 'Unable to sign in. Please verify your credentials and try again.';
+}
+
+// ---------------------------------------------------------------------------
+// Pagination Helpers (Listings, Sellers, Buyers)
+// ---------------------------------------------------------------------------
+
+/**
+ * Slices an array into a safe, clamped page slice with display offsets.
+ */
+export function paginateItems(items = [], page = 1, pageSize = 20) {
+  const list = Array.isArray(items) ? items : [];
+  const totalItems = list.length;
+  const safePageSize = Math.max(1, Math.min(200, Math.floor(Number(pageSize) || 20)));
+  const totalPages = Math.max(1, Math.ceil(totalItems / safePageSize));
+  const currentPage = Math.max(1, Math.min(totalPages, Math.floor(Number(page) || 1)));
+  const startIndex = (currentPage - 1) * safePageSize;
+  const endIndex = Math.min(totalItems, startIndex + safePageSize);
+  const pageItems = list.slice(startIndex, endIndex);
+
+  return {
+    items: pageItems,
+    totalItems,
+    totalPages,
+    currentPage,
+    pageSize: safePageSize,
+    startItem: totalItems === 0 ? 0 : startIndex + 1,
+    endItem: totalItems === 0 ? 0 : endIndex,
+    hasPrev: currentPage > 1,
+    hasNext: currentPage < totalPages
+  };
+}
+
+/**
+ * Produces a compact list of page numbers and 'ellipsis' markers for pagination controls.
+ */
+export function buildPageWindow(currentPage = 1, totalPages = 1, maxButtons = 5) {
+  const total = Math.max(1, Math.floor(Number(totalPages) || 1));
+  const current = Math.max(1, Math.min(total, Math.floor(Number(currentPage) || 1)));
+  const limit = Math.max(3, Math.floor(Number(maxButtons) || 5));
+
+  if (total <= limit + 2) {
+    return Array.from({ length: total }, (_, idx) => idx + 1);
+  }
+
+  const pages = [1];
+  const half = Math.floor(limit / 2);
+  let start = Math.max(2, current - half);
+  let end = Math.min(total - 1, current + half);
+
+  if (current <= half + 1) {
+    start = 2;
+    end = Math.min(total - 1, limit);
+  } else if (current >= total - half) {
+    start = Math.max(2, total - limit + 1);
+    end = total - 1;
+  }
+
+  if (start > 2) pages.push('ellipsis');
+  for (let p = start; p <= end; p += 1) {
+    pages.push(p);
+  }
+  if (end < total - 1) pages.push('ellipsis');
+  pages.push(total);
+  return pages;
+}
+
+// ---------------------------------------------------------------------------
+// Super Admin Product Upload Validation & Bulk CSV Parsing
+// ---------------------------------------------------------------------------
+
+export const ADMIN_MAX_BULK_ITEMS = 500;
+export const ADMIN_MAX_LISTING_PHOTOS = 5;
+
+/**
+ * Maps canonical storefront category keys (stored in public.listings.category)
+ * to clean English labels for the LTR English Admin Console.
+ */
+export const ADMIN_CATEGORY_OPTIONS = Object.freeze([
+  { value: 'محرك', label: 'Engine' },
+  { value: 'عفشة', label: 'Suspension & Steering' },
+  { value: 'كهرباء', label: 'Electrical' },
+  { value: 'فرامل', label: 'Brakes' },
+  { value: 'زيوت وفلاتر', label: 'Oils & Filters' },
+  { value: 'تكييف', label: 'Air Conditioning' },
+  { value: 'فوانيس وكشافات', label: 'Lights & Headlamps' },
+  { value: 'رديتير وتبريد', label: 'Radiator & Cooling' },
+  { value: 'صاج ودوكو', label: 'Body & Exterior' },
+  { value: 'إكسسوارات وقطع بلاستيك', label: 'Accessories & Trim' },
+  { value: 'زجاج ومرايات', label: 'Glass & Mirrors' },
+  { value: 'كمبيوتر سيارات', label: 'ECU & Sensors' },
+  { value: 'إطارات', label: 'Tires & Rims' },
+  { value: 'بطاريات', label: 'Batteries' },
+  { value: 'مفاتيح وريموتات', label: 'Keys & Remotes' },
+  { value: 'ناقل الحركة (جير)', label: 'Transmission & Gearbox' },
+  { value: 'عادم', label: 'Exhaust' },
+  { value: 'داخلية وتابلوه', label: 'Interior & Dashboard' },
+  { value: 'أبواب وأقفال', label: 'Doors & Locks' },
+  { value: 'نظام الوقود', label: 'Fuel System' },
+  { value: 'سيور وجنازير', label: 'Belts & Chains' }
+]);
+
+const CATEGORY_ALIAS_MAP = new Map();
+for (const entry of ADMIN_CATEGORY_OPTIONS) {
+  CATEGORY_ALIAS_MAP.set(entry.value.toLowerCase(), entry.value);
+  CATEGORY_ALIAS_MAP.set(entry.label.toLowerCase(), entry.value);
+  for (const token of entry.label.toLowerCase().split(/[&,/]/)) {
+    const cleanToken = token.trim();
+    if (cleanToken.length >= 4 && !CATEGORY_ALIAS_MAP.has(cleanToken)) {
+      CATEGORY_ALIAS_MAP.set(cleanToken, entry.value);
+    }
+  }
+}
+
+/**
+ * Resolves either an English category label or canonical Arabic category key
+ * to the canonical database value (or preserves a trimmed custom category up to 100 chars).
+ */
+export function resolveAdminCategoryValue(rawCategory = '') {
+  const trimmed = String(rawCategory || '').trim();
+  if (!trimmed) return '';
+  const exact = CATEGORY_ALIAS_MAP.get(trimmed.toLowerCase());
+  if (exact) return exact;
+  return trimmed.slice(0, 100);
+}
+
+/**
+ * Validates and sanitizes up to 5 image URLs (https:, http:, or safe inline image data URLs).
+ */
+export function sanitizeListingPhotoUrls(rawUrls) {
+  let candidates = [];
+  if (Array.isArray(rawUrls)) {
+    candidates = rawUrls;
+  } else if (typeof rawUrls === 'string') {
+    const trimmed = rawUrls.trim();
+    if (trimmed) {
+      candidates = trimmed.split(/[\n|,]+/);
+    }
+  }
+
+  const out = [];
+  const seen = new Set();
+  for (const entry of candidates) {
+    const raw = String(entry || '').trim();
+    if (!raw || raw.length > 500_000) continue;
+    let safe = '';
+    if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-z0-9+/=\s]+$/i.test(raw)) {
+      safe = raw;
+    } else {
+      try {
+        const parsed = new URL(raw);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          safe = parsed.href;
+        }
+      } catch {
+        safe = '';
+      }
+    }
+    if (!safe || seen.has(safe)) continue;
+    seen.add(safe);
+    out.push(safe);
+    if (out.length >= ADMIN_MAX_LISTING_PHOTOS) break;
+  }
+  return out;
+}
+
+function parseNumericField(rawValue, { fallback = 0, min = 0, max = 100_000_000, integer = false } = {}) {
+  if (rawValue === null || rawValue === undefined || String(rawValue).trim() === '') {
+    return { ok: true, value: fallback };
+  }
+  const normalized = String(rawValue)
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/,/g, '')
+    .replace(/\s*(egp|le|ج\.?م\.?|جنيه)$/i, '')
+    .trim();
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed)) {
+    return { ok: false, value: fallback };
+  }
+  const value = integer ? Math.floor(parsed) : parsed;
+  if (value < min || value > max) {
+    return { ok: false, value: fallback };
+  }
+  return { ok: true, value };
+}
+
+/**
+ * Validates and normalizes a single listing payload submitted by a super admin
+ * on behalf of a seller. Enforces public.listings DB column constraints.
+ */
+export function validateAdminListingDraft(raw = {}, { defaultStatus = 'approved' } = {}) {
+  if (!raw || typeof raw !== 'object') {
+    return { ok: false, error: 'Listing payload must be an object.' };
+  }
+
+  const partName = String(raw.partName ?? raw.part_name ?? '').trim();
+  const make = String(raw.make ?? '').trim();
+  const model = String(raw.model ?? '').trim();
+
+  if (!partName || partName.length > 200) {
+    return { ok: false, error: 'Part name is required (1 to 200 characters).' };
+  }
+  if (!make || make.length > 100) {
+    return { ok: false, error: 'Vehicle make is required (1 to 100 characters).' };
+  }
+  if (!model || model.length > 100) {
+    return { ok: false, error: 'Vehicle model is required (1 to 100 characters).' };
+  }
+
+  const priceCheck = parseNumericField(raw.price, { fallback: 0, min: 0, max: 100_000_000 });
+  if (!priceCheck.ok) {
+    return { ok: false, error: 'Price must be a valid number between 0 and 100,000,000 EGP.' };
+  }
+
+  const qtyCheck = parseNumericField(raw.quantity, { fallback: 1, min: 0, max: 100_000, integer: true });
+  if (!qtyCheck.ok) {
+    return { ok: false, error: 'Quantity must be a whole number between 0 and 100,000.' };
+  }
+
+  const warrantyCheck = parseNumericField(raw.warrantyDays ?? raw.warranty_days, {
+    fallback: 14,
+    min: 0,
+    max: 999,
+    integer: true
+  });
+  if (!warrantyCheck.ok) {
+    return { ok: false, error: 'Warranty days must be a whole number between 0 and 999.' };
+  }
+
+  const rawStatus = String(raw.status || defaultStatus || 'approved').trim().toLowerCase();
+  const status = rawStatus === 'pending' ? 'pending' : 'approved';
+
+  const photoUrls = sanitizeListingPhotoUrls(
+    raw.photoUrls ?? raw.photo_urls ?? raw.photoUrl ?? raw.photo_url ?? []
+  );
+
+  const partNumber = String(raw.partNumber ?? raw.part_number ?? '').trim().slice(0, 100);
+  const year = String(raw.year ?? '').trim().slice(0, 40);
+  const category = resolveAdminCategoryValue(raw.category ?? '');
+  const subcategory = String(raw.subcategory ?? '').trim().slice(0, 100);
+  const source = String(raw.source ?? raw.condition ?? 'Used Original Import').trim().slice(0, 150);
+  const condition = String(raw.condition ?? raw.source ?? 'Tested Original').trim().slice(0, 150);
+  const fitmentEvidence = String(raw.fitmentEvidence ?? raw.fitment_evidence ?? '').trim().slice(0, 500);
+  const deliveryTerms = String(raw.deliveryTerms ?? raw.delivery_terms ?? '').trim().slice(0, 300);
+  const returnTerms = String(raw.returnTerms ?? raw.return_terms ?? '').trim().slice(0, 300);
+  const isAvailable = raw.isAvailable !== undefined
+    ? Boolean(raw.isAvailable)
+    : raw.is_available !== undefined
+      ? Boolean(raw.is_available)
+      : qtyCheck.value > 0;
+
+  return {
+    ok: true,
+    listing: {
+      part_name: partName,
+      part_number: partNumber,
+      make,
+      model,
+      year,
+      category,
+      subcategory,
+      source,
+      condition,
+      fitment_evidence: fitmentEvidence,
+      price: priceCheck.value,
+      quantity: qtyCheck.value,
+      warranty_days: warrantyCheck.value,
+      photo_urls: photoUrls,
+      delivery_terms: deliveryTerms,
+      return_terms: returnTerms,
+      status,
+      is_available: isAvailable
+    }
+  };
+}
+
+const CSV_HEADER_ALIASES = Object.freeze({
+  partname: 'partName',
+  part_name: 'partName',
+  part: 'partName',
+  title: 'partName',
+  name: 'partName',
+  partnumber: 'partNumber',
+  part_number: 'partNumber',
+  oem: 'partNumber',
+  oemnumber: 'partNumber',
+  sku: 'partNumber',
+  make: 'make',
+  brand: 'make',
+  carmake: 'make',
+  model: 'model',
+  carmodel: 'model',
+  year: 'year',
+  modelyear: 'year',
+  years: 'year',
+  category: 'category',
+  subcategory: 'subcategory',
+  sub_category: 'subcategory',
+  source: 'source',
+  origin: 'source',
+  condition: 'condition',
+  price: 'price',
+  priceegp: 'price',
+  price_egp: 'price',
+  warrantydays: 'warrantyDays',
+  warranty_days: 'warrantyDays',
+  warranty: 'warrantyDays',
+  quantity: 'quantity',
+  qty: 'quantity',
+  stock: 'quantity',
+  photourl: 'photoUrls',
+  photo_url: 'photoUrls',
+  photourls: 'photoUrls',
+  photo_urls: 'photoUrls',
+  image: 'photoUrls',
+  imageurl: 'photoUrls',
+  deliveryterms: 'deliveryTerms',
+  delivery_terms: 'deliveryTerms',
+  returnterms: 'returnTerms',
+  return_terms: 'returnTerms',
+  fitmentevidence: 'fitmentEvidence',
+  fitment_evidence: 'fitmentEvidence'
+});
+
+function parseDelimitedMatrix(rawText, delimiter) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < rawText.length; i += 1) {
+    const ch = rawText[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (rawText[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(field.trim());
+      field = '';
+    } else if (ch === '\r') {
+      if (rawText[i + 1] === '\n') i += 1;
+      row.push(field.trim());
+      if (row.some(cell => cell !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field.trim());
+      if (row.some(cell => cell !== '')) rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+
+  row.push(field.trim());
+  if (row.some(cell => cell !== '')) rows.push(row);
+  return rows;
+}
+
+/**
+ * Parses a CSV or TSV spreadsheet uploaded/pasted by a super admin into validated listing drafts.
+ */
+export function parseAdminBulkCsv(rawText = '', { defaultStatus = 'approved' } = {}) {
+  const cleaned = String(rawText || '').replace(/^\uFEFF/, '').trim();
+  if (!cleaned) {
+    return { validItems: [], errors: [], totalRows: 0 };
+  }
+
+  const firstLine = cleaned.split(/\r?\n/, 1)[0] || '';
+  const tabCount = (firstLine.match(/\t/g) || []).length;
+  const commaCount = (firstLine.match(/,/g) || []).length;
+  const semicolonCount = (firstLine.match(/;/g) || []).length;
+  let delimiter = ',';
+  if (tabCount > commaCount && tabCount >= semicolonCount) delimiter = '\t';
+  else if (semicolonCount > commaCount) delimiter = ';';
+
+  const matrix = parseDelimitedMatrix(cleaned, delimiter);
+  if (matrix.length < 2) {
+    return {
+      validItems: [],
+      errors: [{ rowNumber: 1, error: 'Include a header row followed by at least one product row.' }],
+      totalRows: 0
+    };
+  }
+
+  const headerCells = matrix[0].map(cell => {
+    const key = String(cell || '').trim().toLowerCase().replace(/[\s-]+/g, '');
+    return CSV_HEADER_ALIASES[key] || CSV_HEADER_ALIASES[String(cell || '').trim().toLowerCase()] || '';
+  });
+
+  if (!headerCells.includes('partName') || !headerCells.includes('make') || !headerCells.includes('model')) {
+    return {
+      validItems: [],
+      errors: [{
+        rowNumber: 1,
+        error: 'Header row must include at least partName, make, and model columns.'
+      }],
+      totalRows: matrix.length - 1
+    };
+  }
+
+  const validItems = [];
+  const errors = [];
+  const dataRows = matrix.slice(1);
+
+  if (dataRows.length > ADMIN_MAX_BULK_ITEMS) {
+    errors.push({
+      rowNumber: ADMIN_MAX_BULK_ITEMS + 2,
+      error: `Only the first ${ADMIN_MAX_BULK_ITEMS} rows can be imported per batch (${dataRows.length} rows provided).`
+    });
+  }
+
+  const boundedRows = dataRows.slice(0, ADMIN_MAX_BULK_ITEMS);
+  boundedRows.forEach((cells, idx) => {
+    const rowNumber = idx + 2;
+    const rawObj = {};
+    headerCells.forEach((fieldKey, colIdx) => {
+      if (!fieldKey) return;
+      rawObj[fieldKey] = cells[colIdx] ?? '';
+    });
+
+    const validated = validateAdminListingDraft(rawObj, { defaultStatus });
+    if (!validated.ok) {
+      errors.push({ rowNumber, error: validated.error });
+    } else {
+      validItems.push({
+        rowNumber,
+        draft: {
+          partName: validated.listing.part_name,
+          partNumber: validated.listing.part_number,
+          make: validated.listing.make,
+          model: validated.listing.model,
+          year: validated.listing.year,
+          category: validated.listing.category,
+          subcategory: validated.listing.subcategory,
+          source: validated.listing.source,
+          condition: validated.listing.condition,
+          fitmentEvidence: validated.listing.fitment_evidence,
+          price: validated.listing.price,
+          quantity: validated.listing.quantity,
+          warrantyDays: validated.listing.warranty_days,
+          photoUrls: validated.listing.photo_urls,
+          deliveryTerms: validated.listing.delivery_terms,
+          returnTerms: validated.listing.return_terms,
+          status: validated.listing.status,
+          isAvailable: validated.listing.is_available
+        }
+      });
+    }
+  });
+
+  return {
+    validItems,
+    errors,
+    totalRows: dataRows.length
+  };
+}
+
+/**
+ * Generates an English-only downloadable CSV template for super-admin bulk product upload.
+ */
+export function buildAdminBulkTemplateCsv() {
+  const headers = [
+    'partName',
+    'partNumber',
+    'make',
+    'model',
+    'year',
+    'category',
+    'subcategory',
+    'source',
+    'price',
+    'warrantyDays',
+    'quantity',
+    'photoUrl'
+  ];
+  const sampleRows = [
+    [
+      'Electric Power Steering Rack',
+      '45510-02200',
+      'Toyota',
+      'Corolla',
+      '2015-2019',
+      'Suspension & Steering',
+      '',
+      'Used Original Import',
+      '6850',
+      '14',
+      '2',
+      ''
+    ],
+    [
+      'AC Compressor Assembly',
+      '97701-A7000',
+      'Kia',
+      'Cerato',
+      '2014-2018',
+      'Air Conditioning',
+      '',
+      'Used Original Import',
+      '5400',
+      '14',
+      '3',
+      ''
+    ]
+  ];
+  return `\uFEFF${headers.join(',')}\n${sampleRows.map(r => r.map(escapeCsvCell).join(',')).join('\n')}\n`;
+}
+
+

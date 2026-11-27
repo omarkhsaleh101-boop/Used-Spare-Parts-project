@@ -149,10 +149,6 @@
 <span class="font-label-md text-label-md">المنتجات</span>
 <span id="sidebar-inventory-count" class="mr-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-bold">0</span>
 </a>
-<a data-admin-panel-link data-preserve-language class="hidden items-center gap-3 min-h-[48px] px-4 py-3 bg-primary text-white hover:bg-inverse-surface rounded-lg transition-colors duration-150 font-bold" href="/admin">
-<span class="material-symbols-outlined">admin_panel_settings</span>
-<span class="font-label-md text-label-md">Admin Panel</span>
-</a>
 <a class="lg:hidden flex items-center gap-3 min-h-[48px] px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150" href="/seller_account">
 <span class="material-symbols-outlined">account_circle</span>
 <span class="font-label-md text-label-md">بيانات المتجر</span>
@@ -670,10 +666,6 @@
         // Ignore admin probe errors on seller dashboard
       }
     }
-    document.querySelectorAll('[data-admin-panel-link]').forEach(el => {
-      el.classList.toggle('hidden', !isCurrentUserAdmin);
-      el.classList.toggle('flex', isCurrentUserAdmin);
-    });
     document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
     loadOrders(seller.uid);
     const profilePromise = loadSellerIdentity(seller);

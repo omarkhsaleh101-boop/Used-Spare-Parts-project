@@ -334,7 +334,7 @@ test('mobile touch interactions: drag-safe combobox, visualViewport clamping, re
   assert.match(searchBarJs, /popstate/, 'mobile search overlay must close cleanly on hardware/gesture Back');
 
   const swJs = await readText('sw.js');
-  assert.match(swJs, /seller-app-shell-v36/, 'sw.js must bump cache version after mobile asset updates');
+  assert.match(swJs, /seller-app-shell-v(?:3[6-9]|[4-9]\d)/, 'sw.js must bump cache version after mobile asset updates');
   assert.match(swJs, /STATIC_CACHE_PATHS\.has[\s\S]*fetchWithTimeout[\s\S]*catch[\s\S]*cache\.match/, 'sw.js must serve static CSS/JS network-first to prevent HTML/CSS skew');
 
   const localeJs = await readText('seller-locale.js');

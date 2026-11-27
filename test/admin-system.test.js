@@ -2,19 +2,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { createApp } from '../server.js';
+import { createApp, resolveCacheControl } from '../server.js';
 import {
   SUPER_ADMIN_EMAIL,
   extractListingPhotoStoragePaths,
   resolveAdminAccess
 } from '../src/lib/supabase-server.js';
 import {
+  ADMIN_CATEGORY_OPTIONS,
+  ADMIN_MAX_BULK_ITEMS,
+  buildAdminBulkTemplateCsv,
   buildAdminWhatsAppLink,
   buildOrdersCsv,
+  buildPageWindow,
   computeAdminOverviewKpis,
   escapeCsvCell,
+  formatAdminAuthError,
+  isEmbeddedPreviewHost,
   normalizeWhatsAppDigits,
-  sanitizeTrendingChips
+  paginateItems,
+  parseAdminBulkCsv,
+  resolveAdminCategoryValue,
+  sanitizeListingPhotoUrls,
+  sanitizeTrendingChips,
+  validateAdminListingDraft,
+  validateAdminLoginInput,
+  validateAdminOtpRequest,
+  validateAdminOtpVerify
 } from '../admin-helpers.js';
 
 function startTestServer(app) {
@@ -49,14 +63,17 @@ function createMockAdminClient(state) {
       }
 
       if (tableName === 'seller_profiles') {
+        const idFilter = filters.find(f => f.col === 'id');
         if (op === 'update') {
-          const idFilter = filters.find(f => f.col === 'id');
           for (const row of state.seller_profiles) {
             if (!idFilter || row.id === idFilter.val) Object.assign(row, payload);
           }
           return { data: null, error: null };
         }
-        return { data: [...state.seller_profiles], error: null };
+        const matched = idFilter
+          ? state.seller_profiles.filter(r => r.id === idFilter.val)
+          : [...state.seller_profiles];
+        return { data: matched, error: null };
       }
 
       if (tableName === 'buyer_profiles') {
@@ -72,6 +89,16 @@ function createMockAdminClient(state) {
 
       if (tableName === 'listings') {
         const idFilter = filters.find(f => f.col === 'id');
+        if (op === 'insert') {
+          const rowsToInsert = Array.isArray(payload) ? payload : [payload];
+          const inserted = rowsToInsert.map((item, idx) => ({
+            id: item.id || `99999999-9999-4999-8999-${String(state.listings.length + idx + 1).padStart(12, '0')}`,
+            created_at: item.created_at || '2026-11-27T10:00:00Z',
+            ...item
+          }));
+          state.listings.push(...inserted);
+          return { data: inserted, error: null };
+        }
         if (op === 'delete') {
           state.listings = state.listings.filter(r => r.id !== idFilter?.val);
           return { data: null, error: null };
@@ -337,6 +364,7 @@ test('/api/admin/* endpoints enforce JWT auth, admin role, super_admin team cont
     'seller-token': { uid: SELLER_ID, email: '1012345678@phone-login.souqalasli.com', isAnonymous: false }
   };
 
+  const otpCalls = [];
   const app = createApp({
     env: { SUPABASE_SECRET_KEY: 'test-secret-key' },
     logger: { error() {}, warn() {}, info() {} },
@@ -346,11 +374,50 @@ test('/api/admin/* endpoints enforce JWT auth, admin role, super_admin team cont
       err.status = 401;
       throw err;
     },
-    getAdminClient: () => mock.client
+    getAdminClient: () => mock.client,
+    sendAdminOtp: async (email, opts) => {
+      otpCalls.push({ email, createUser: opts?.createUser, redirectTo: opts?.redirectTo });
+      return { sent: true, email };
+    }
   });
 
   const { baseUrl, close } = await startTestServer(app);
   try {
+    // 0. POST /api/admin/auth/send-otp guards comma typos, strangers, and allows authorized admins
+    const commaOtp = await fetch(`${baseUrl}/api/admin/auth/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'o,saleh.se@gmail.com' })
+    });
+    assert.equal(commaOtp.status, 400);
+    assert.match((await commaOtp.json()).error, /comma/i);
+
+    const strangerOtp = await fetch(`${baseUrl}/api/admin/auth/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'random-stranger@example.com' })
+    });
+    assert.equal(strangerOtp.status, 403);
+    assert.equal(otpCalls.length, 0);
+
+    const superOtp = await fetch(`${baseUrl}/api/admin/auth/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: SUPER_ADMIN_EMAIL })
+    });
+    assert.equal(superOtp.status, 200);
+    assert.equal(otpCalls.length, 1);
+    assert.equal(otpCalls[0].email, SUPER_ADMIN_EMAIL);
+    assert.equal(otpCalls[0].createUser, true);
+
+    const delegatedOtp = await fetch(`${baseUrl}/api/admin/auth/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'ops@souqalasli.com' })
+    });
+    assert.equal(delegatedOtp.status, 200);
+    assert.equal(otpCalls.length, 2);
+
     // 1. Unauthenticated -> 401
     const unauthMe = await fetch(`${baseUrl}/api/admin/me`);
     assert.equal(unauthMe.status, 401);
@@ -452,7 +519,115 @@ test('/api/admin/* endpoints enforce JWT auth, admin role, super_admin team cont
     });
     assert.ok(mock.auditInserts.some(a => a.action === 'listing.delete' && a.target_id === LISTING_ID));
 
-    // 7. /admin route & /robots.txt
+    // 6b. Super-admin single & bulk listing upload on behalf of sellers
+    const regularSingleCreate = await fetch(`${baseUrl}/api/admin/listings`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer admin-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sellerId: SELLER_ID,
+        part_name: 'Regular Admin Should Be Blocked',
+        price: 1500,
+        quantity: 2,
+        category: 'Brakes'
+      })
+    });
+    assert.equal(regularSingleCreate.status, 403);
+
+    const regularBulkCreate = await fetch(`${baseUrl}/api/admin/listings/bulk`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer admin-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sellerId: SELLER_ID,
+        items: [{ part_name: 'Blocked Bulk', price: 900, quantity: 1 }]
+      })
+    });
+    assert.equal(regularBulkCreate.status, 403);
+
+    const badSellerUuid = await fetch(`${baseUrl}/api/admin/listings`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer super-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sellerId: 'not-a-uuid',
+        part_name: 'Front Bumper',
+        price: 2500
+      })
+    });
+    assert.equal(badSellerUuid.status, 400);
+
+    const missingSeller = await fetch(`${baseUrl}/api/admin/listings`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer super-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sellerId: '88888888-8888-4888-8888-888888888888',
+        part_name: 'Front Bumper',
+        price: 2500
+      })
+    });
+    assert.equal(missingSeller.status, 404);
+
+    const singleCreate = await fetch(`${baseUrl}/api/admin/listings`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer super-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sellerId: SELLER_ID,
+        part_name: 'Toyota Corolla Front Brake Caliper',
+        part_number: '47730-02400',
+        category: 'Brakes',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2018,
+        condition: 'used',
+        price: 3400,
+        quantity: 3,
+        status: 'approved',
+        photo_urls: ['https://example.com/caliper.jpg', 'javascript:alert(1)']
+      })
+    });
+    assert.equal(singleCreate.status, 201);
+    const singleCreateJson = await singleCreate.json();
+    assert.equal(singleCreateJson.listing.seller_id, SELLER_ID);
+    assert.equal(singleCreateJson.listing.seller_profile_id, SELLER_ID);
+    assert.equal(singleCreateJson.listing.seller_name, 'Al-Fursan Auto');
+    assert.equal(singleCreateJson.listing.seller_contact, '01012345678');
+    assert.equal(singleCreateJson.listing.status, 'approved');
+    assert.deepEqual(singleCreateJson.listing.photo_urls, ['https://example.com/caliper.jpg']);
+    assert.ok(mock.auditInserts.some(a => a.action === 'listing.admin_create' && a.target_id === singleCreateJson.listing.id));
+
+    const oversizedBulk = await fetch(`${baseUrl}/api/admin/listings/bulk`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer super-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sellerId: SELLER_ID,
+        items: Array.from({ length: ADMIN_MAX_BULK_ITEMS + 1 }, (_, i) => ({
+          part_name: `Part ${i}`,
+          price: 100
+        }))
+      })
+    });
+    assert.equal(oversizedBulk.status, 400);
+
+    const bulkCreate = await fetch(`${baseUrl}/api/admin/listings/bulk`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer super-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sellerId: SELLER_ID,
+        defaultStatus: 'approved',
+        items: [
+          { part_name: 'Hyundai Elantra Alternator', price: 4200, quantity: 2, category: 'Electrical', make: 'Hyundai', model: 'Elantra', year: 2019 },
+          { part_name: 'Kia Cerato Radiator', price: 2900, quantity: 1, category: 'Cooling & A/C', make: 'Kia', model: 'Cerato', year: 2017 },
+          { part_name: 'X', price: -50, quantity: 1 }
+        ]
+      })
+    });
+    assert.equal(bulkCreate.status, 201);
+    const bulkCreateJson = await bulkCreate.json();
+    assert.equal(bulkCreateJson.importedCount, 2);
+    assert.equal(bulkCreateJson.skippedCount, 1);
+    assert.equal(bulkCreateJson.errors.length, 1);
+    assert.equal(bulkCreateJson.listings.length, 2);
+    assert.ok(mock.auditInserts.some(a => a.action === 'listing.admin_bulk_import' && a.target_id === SELLER_ID));
+
+    // 7. /admin route & /robots.txt (independent Admin Sign-In screen, strictly English LTR)
     const adminPageRes = await fetch(`${baseUrl}/admin`);
     assert.equal(adminPageRes.status, 200);
     assert.equal(adminPageRes.headers.get('x-robots-tag'), 'noindex, nofollow');
@@ -460,13 +635,178 @@ test('/api/admin/* endpoints enforce JWT auth, admin role, super_admin team cont
     assert.match(adminHtml, /<html dir="ltr" lang="en">/);
     assert.doesNotMatch(adminHtml, /seller-locale\.js/);
     assert.doesNotMatch(adminHtml, /[\u0600-\u06FF]/);
+    assert.match(adminHtml, /href="\/app\.css\?v=/);
+    assert.match(adminHtml, /id="admin-login-screen"/);
+    assert.match(adminHtml, /id="admin-login-form"/);
+    assert.match(adminHtml, /id="admin-otp-form"/);
+    assert.match(adminHtml, /id="admin-google-signin-btn"/);
+    assert.match(adminHtml, /id="admin-access-denied-panel"/);
+    assert.match(adminHtml, /id="admin-workspace-shell"/);
+    assert.match(adminHtml, /data-admin-panel="sellers"/);
+    assert.match(adminHtml, /data-admin-panel="buyers"/);
+    assert.doesNotMatch(adminHtml, /data-admin-panel="users"/);
+    assert.match(adminHtml, /id="admin-listings-pagination"/);
+    assert.match(adminHtml, /id="admin-sellers-pagination"/);
+    assert.match(adminHtml, /id="admin-buyers-pagination"/);
+    assert.match(adminHtml, /id="listings-seller-filter"/);
+    assert.match(adminHtml, /id="open-admin-upload-btn"/);
+    assert.match(adminHtml, /id="admin-upload-dialog"/);
+    assert.match(adminHtml, /id="admin-single-upload-form"/);
+    assert.match(adminHtml, /id="admin-bulk-upload-form"/);
+    assert.doesNotMatch(adminHtml, /id="admin-login-error"[^>]*\bflex\b/);
+    assert.doesNotMatch(adminHtml, /id="admin-login-screen"[^>]*\blg:grid\b/);
+
+    const adminJs = await readFile(new URL('../admin-dashboard.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(adminJs, /location\.(replace|assign)\(['"]\/login/);
+    assert.match(adminJs, /from ['"]\/admin-helpers\.js\?v=/);
+    assert.equal(resolveCacheControl('/admin-dashboard.js'), 'no-cache');
+    assert.equal(resolveCacheControl('/admin-helpers.js'), 'no-cache');
 
     const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+    assert.equal(robotsRes.status, 200);
     const robotsTxt = await robotsRes.text();
     assert.match(robotsTxt, /Disallow:\s*\/admin/);
   } finally {
     await close();
   }
+});
+
+test('validateAdminLoginInput, OTP validators, preview detection, and formatAdminAuthError enforce safe English admin sign-in UX', () => {
+  assert.equal(validateAdminLoginInput({ email: 'not-an-email', password: 'secretpassword' }).ok, false);
+  assert.equal(validateAdminLoginInput({ email: 'admin@souqalasli.com', password: '123' }).ok, false);
+  const valid = validateAdminLoginInput({ email: '  O.Saleh.SE@Gmail.com ', password: 'strongpassword' });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.email, 'o.saleh.se@gmail.com');
+
+  assert.equal(validateAdminOtpRequest({ email: 'bad' }).ok, false);
+  const commaCheck = validateAdminOtpRequest({ email: 'o,saleh.se@gmail.com' });
+  assert.equal(commaCheck.ok, false);
+  assert.match(commaCheck.error, /comma/i);
+  assert.deepEqual(validateAdminOtpRequest({ email: ' O.Saleh.SE@Gmail.com ' }), {
+    ok: true,
+    email: 'o.saleh.se@gmail.com'
+  });
+
+  assert.equal(validateAdminOtpVerify({ email: 'o.saleh.se@gmail.com', token: '123' }).ok, false);
+  assert.equal(validateAdminOtpVerify({ email: 'o.saleh.se@gmail.com', token: 'abcdef' }).ok, false);
+  assert.deepEqual(validateAdminOtpVerify({ email: 'o.saleh.se@gmail.com', token: ' 123 456 ' }), {
+    ok: true,
+    email: 'o.saleh.se@gmail.com',
+    token: '123456'
+  });
+
+  assert.equal(isEmbeddedPreviewHost('ais-dev-abc123.us-west2.run.app', false), true);
+  assert.equal(isEmbeddedPreviewHost('spare-souq.ai.studio', false), false);
+  assert.equal(isEmbeddedPreviewHost('localhost', false), false);
+
+  assert.equal(formatAdminAuthError({ message: 'Invalid login credentials' }), 'Invalid email or password.');
+  assert.equal(formatAdminAuthError({ code: 'auth/popup-blocked', message: 'popup blocked' }), 'Your browser blocked the Google sign-in window. Please allow popups and try again.');
+  assert.equal(formatAdminAuthError({ code: 'auth/popup-closed-by-user', message: 'popup closed' }), 'Google sign-in was cancelled before completion.');
+  assert.match(formatAdminAuthError({ code: 'auth/popup-closed-by-user', message: 'popup closed' }, { embeddedPreview: true }), /403|Email Code/i);
+  assert.equal(formatAdminAuthError({ message: 'Signups not allowed for otp' }), 'No administrator account was found for that email address.');
+  assert.equal(formatAdminAuthError({ message: 'Token has expired or is invalid' }), 'That verification code has expired. Request a new code and try again.');
+  assert.equal(formatAdminAuthError({ status: 429, message: 'rate limit exceeded' }), 'Too many sign-in attempts. Please wait a moment and try again.');
+  assert.equal(formatAdminAuthError({ message: 'internal postgres syntax error xyz' }), 'Unable to sign in. Please verify your credentials and try again.');
+});
+
+test('paginateItems and buildPageWindow clamp pages and generate compact windows', () => {
+  const items = Array.from({ length: 45 }, (_, i) => i + 1);
+  const page2 = paginateItems(items, 2, 20);
+  assert.equal(page2.currentPage, 2);
+  assert.equal(page2.totalPages, 3);
+  assert.equal(page2.startItem, 21);
+  assert.equal(page2.endItem, 40);
+  assert.equal(page2.hasPrev, true);
+  assert.equal(page2.hasNext, true);
+  assert.equal(page2.items.length, 20);
+  assert.equal(page2.items[0], 21);
+
+  const clampedHigh = paginateItems(items, 99, 20);
+  assert.equal(clampedHigh.currentPage, 3);
+  assert.equal(clampedHigh.startItem, 41);
+  assert.equal(clampedHigh.endItem, 45);
+  assert.equal(clampedHigh.hasNext, false);
+  assert.equal(clampedHigh.items.length, 5);
+
+  const empty = paginateItems([], 3, 20);
+  assert.equal(empty.currentPage, 1);
+  assert.equal(empty.totalPages, 1);
+  assert.equal(empty.startItem, 0);
+  assert.equal(empty.endItem, 0);
+
+  assert.deepEqual(buildPageWindow(1, 5, 5), [1, 2, 3, 4, 5]);
+  assert.deepEqual(buildPageWindow(6, 12, 5), [1, 'ellipsis', 4, 5, 6, 7, 8, 'ellipsis', 12]);
+  assert.deepEqual(buildPageWindow(1, 12, 5), [1, 2, 3, 4, 5, 'ellipsis', 12]);
+  assert.deepEqual(buildPageWindow(12, 12, 5), [1, 'ellipsis', 8, 9, 10, 11, 12]);
+});
+
+test('admin upload helpers resolve categories, sanitize photo URLs, validate drafts, and parse CSV/TSV', () => {
+  const brakesKey = ADMIN_CATEGORY_OPTIONS.find(o => o.label === 'Brakes').value;
+  assert.equal(resolveAdminCategoryValue('Brakes'), brakesKey);
+  assert.equal(resolveAdminCategoryValue(brakesKey), brakesKey);
+
+  const cleanPhotos = sanitizeListingPhotoUrls([
+    'https://cdn.example.com/1.jpg',
+    'javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'data:image/jpeg;base64,AAAA',
+    'https://cdn.example.com/1.jpg',
+    'https://cdn.example.com/2.jpg',
+    'https://cdn.example.com/3.jpg',
+    'https://cdn.example.com/4.jpg',
+    'https://cdn.example.com/5.jpg'
+  ]);
+  assert.equal(cleanPhotos.length, 5);
+  assert.ok(!cleanPhotos.some(u => u.startsWith('javascript:') || u.startsWith('data:text/html')));
+
+  const badDraft = validateAdminListingDraft({ part_name: '', price: -5 });
+  assert.equal(badDraft.ok, false);
+  assert.match(badDraft.error, /Part name/i);
+
+  const missingModel = validateAdminListingDraft({ part_name: 'AC Compressor', make: 'Toyota', model: '' });
+  assert.equal(missingModel.ok, false);
+  assert.match(missingModel.error, /model/i);
+
+  const goodDraft = validateAdminListingDraft(
+    {
+      part_name: 'Corolla AC Compressor',
+      price: '3,250',
+      quantity: 4,
+      category: 'Air Conditioning',
+      condition: 'new',
+      make: 'Toyota',
+      model: 'Corolla',
+      year: '2020'
+    },
+    { defaultStatus: 'approved' }
+  );
+  assert.equal(goodDraft.ok, true);
+  assert.equal(goodDraft.listing.price, 3250);
+  assert.equal(goodDraft.listing.quantity, 4);
+  assert.equal(goodDraft.listing.status, 'approved');
+  assert.equal(goodDraft.listing.condition, 'new');
+  assert.equal(goodDraft.listing.year, '2020');
+
+  const templateCsv = buildAdminBulkTemplateCsv();
+  const parsedTemplate = parseAdminBulkCsv(templateCsv, { defaultStatus: 'approved' });
+  assert.equal(parsedTemplate.validItems.length, 2);
+  assert.equal(parsedTemplate.errors.length, 0);
+
+  const tsvInput = [
+    'Name\tPrice\tQty\tCategory\tMake\tModel\tYear\tPhotoUrl',
+    'Steering Rack\t4500\t2\tSteering\tToyota\tCorolla\t2016\thttps://example.com/a.jpg|https://example.com/b.jpg',
+    'Bad Row\t-10\t1\tBrakes\tKia\tCerato\t2018\t'
+  ].join('\n');
+  const parsedTsv = parseAdminBulkCsv(tsvInput, { defaultStatus: 'pending' });
+  assert.equal(parsedTsv.validItems.length, 1);
+  assert.equal(parsedTsv.validItems[0].draft.status, 'pending');
+  assert.deepEqual(parsedTsv.validItems[0].draft.photoUrls, ['https://example.com/a.jpg', 'https://example.com/b.jpg']);
+  assert.equal(parsedTsv.errors.length, 1);
+  assert.equal(parsedTsv.errors[0].rowNumber, 3);
+
+  const missingHeaders = parseAdminBulkCsv('foo,bar\n1,2');
+  assert.equal(missingHeaders.validItems.length, 0);
+  assert.equal(missingHeaders.errors.length, 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -509,3 +849,21 @@ test('007_admin_control_center.sql defines required columns, singleton settings,
   assert.match(sql, /ALTER TABLE public\.platform_settings ENABLE ROW LEVEL SECURITY/i);
   assert.match(sql, /ALTER TABLE public\.admin_audit_logs ENABLE ROW LEVEL SECURITY/i);
 });
+
+test('storefront and merchant pages do not expose an Admin Panel button or /admin link', async () => {
+  const files = [
+    '../home_page/code.html',
+    '../listing_page/code.html',
+    '../product_info_page/code.html',
+    '../seller_dashboard/code.html',
+    '../buyer-navigation.js'
+  ];
+
+  for (const relPath of files) {
+    const content = await readFile(new URL(relPath, import.meta.url), 'utf8');
+    assert.doesNotMatch(content, /data-admin-panel-link/, `${relPath} should not contain data-admin-panel-link`);
+    assert.doesNotMatch(content, /href=["']\/admin["']/, `${relPath} should not link to /admin`);
+    assert.doesNotMatch(content, />Admin Panel</, `${relPath} should not render Admin Panel button`);
+  }
+});
+

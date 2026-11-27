@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/app.css?v=20261127-admin6">
   <style>
     .material-symbols-outlined {
       font-family: 'Material Symbols Outlined';
@@ -38,6 +38,35 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .admin-grid-surface {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    /* Defensive obsidian theme fallbacks so the admin sign-in surface stays high-contrast even if a proxy caches CSS */
+    #admin-auth-gate {
+      background-color: #0a0a0a;
+      color: #f5f5f5;
+    }
+    #admin-auth-gate #admin-login-form-panel,
+    #admin-auth-gate #admin-access-denied-panel {
+      background-color: #171717;
+      border-color: #262626;
+    }
+    #admin-auth-gate label {
+      color: #d4d4d4;
+    }
+    #admin-auth-gate input[type="email"],
+    #admin-auth-gate input[type="password"],
+    #admin-auth-gate input[type="text"] {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      border-color: #262626;
+    }
+    #admin-auth-gate input::placeholder {
+      color: #737373;
+    }
   </style>
   <script>
     (function () {
@@ -78,13 +107,245 @@
     })();
   </script>
 </head>
-<body class="font-admin bg-neutral-50 text-neutral-900 antialiased min-h-screen flex flex-col lg:flex-row selection:bg-neutral-900 selection:text-white">
-  <!-- Full-screen Access Guard Overlay -->
-  <div id="admin-auth-gate" role="status" aria-live="polite" aria-busy="true" class="fixed inset-0 z-[100] flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-neutral-50 p-6 text-center text-neutral-900">
-    <span class="h-9 w-9 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-900" aria-hidden="true"></span>
-    <p id="admin-auth-gate-message" class="text-sm font-semibold text-neutral-700">Verifying administrator access...</p>
+<body class="font-admin bg-neutral-50 text-neutral-900 antialiased min-h-screen selection:bg-neutral-900 selection:text-white">
+  <!-- Full-screen Independent Admin Auth & Sign-In Screen -->
+  <div id="admin-auth-gate" aria-live="polite" aria-busy="true" class="fixed inset-0 z-[100] min-h-screen w-full overflow-y-auto bg-neutral-950 text-neutral-100">
+    <!-- State 1: Session Verification Loading -->
+    <div id="admin-auth-loading-panel" role="status" class="min-h-screen w-full">
+      <div class="flex min-h-screen w-full flex-col items-center justify-center gap-3.5 p-6 text-center">
+        <div class="w-11 h-11 rounded-xl bg-white text-neutral-950 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">admin_panel_settings</span>
+        </div>
+        <span class="h-6 w-6 animate-spin rounded-full border-2 border-neutral-700 border-t-white mt-1" aria-hidden="true"></span>
+        <p id="admin-auth-gate-message" class="text-sm font-medium text-neutral-400">Verifying administrator session...</p>
+      </div>
+    </div>
+
+    <!-- State 2 & 3: Independent Dark Admin Sign-In / Access Denied Split Screen -->
+    <div id="admin-login-screen" class="hidden min-h-screen w-full">
+      <div class="min-h-screen w-full lg:grid lg:grid-cols-12">
+        <!-- Left Operations Identity Panel -->
+        <section aria-label="Operations Console Overview" class="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-neutral-800/80 bg-neutral-950 admin-grid-surface p-10 xl:p-14">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-white text-neutral-950 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">admin_panel_settings</span>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold tracking-tight text-white">Souq Al-Asli</p>
+              <p class="text-xs font-medium text-neutral-400">Operations Console</p>
+            </div>
+          </div>
+
+          <div class="space-y-8 max-w-md">
+            <div class="space-y-3">
+              <p class="font-mono text-xs font-medium text-neutral-400">Restricted Administration Portal</p>
+              <h1 class="text-3xl xl:text-4xl font-bold tracking-tight text-white leading-tight [text-wrap:balance]">
+                Marketplace Operations &amp; Moderation Console
+              </h1>
+              <p class="text-sm text-neutral-400 leading-relaxed">
+                Dedicated internal workspace for listing approvals, buyer sourcing requests, order oversight, account governance, and storefront configuration.
+              </p>
+            </div>
+
+            <dl class="divide-y divide-neutral-800/90 border-t border-b border-neutral-800/90">
+              <div class="py-4 flex items-baseline gap-4">
+                <dt class="font-mono text-xs font-semibold text-neutral-500 shrink-0 tabular-nums">01</dt>
+                <dd class="space-y-0.5">
+                  <p class="text-sm font-semibold text-neutral-100">Authorized Personnel Only</p>
+                  <p class="text-xs text-neutral-400 leading-relaxed">Separate from customer and merchant accounts. Self-registration is disabled.</p>
+                </dd>
+              </div>
+              <div class="py-4 flex items-baseline gap-4">
+                <dt class="font-mono text-xs font-semibold text-neutral-500 shrink-0 tabular-nums">02</dt>
+                <dd class="space-y-0.5">
+                  <p class="text-sm font-semibold text-neutral-100">Server-Verified Privileges</p>
+                  <p class="text-xs text-neutral-400 leading-relaxed">Every sign-in token and administrative mutation is validated server-side.</p>
+                </dd>
+              </div>
+              <div class="py-4 flex items-baseline gap-4">
+                <dt class="font-mono text-xs font-semibold text-neutral-500 shrink-0 tabular-nums">03</dt>
+                <dd class="space-y-0.5">
+                  <p class="text-sm font-semibold text-neutral-100">Chronological Audit Trail</p>
+                  <p class="text-xs text-neutral-400 leading-relaxed">Approvals, rejections, account suspensions, and site settings changes are logged.</p>
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="flex items-center justify-between gap-4 text-xs text-neutral-500">
+            <a href="/" class="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors whitespace-nowrap">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+              <span>Return to Storefront</span>
+            </a>
+            <span class="font-mono text-[11px] text-neutral-500">Souq Al-Asli Internal</span>
+          </div>
+        </section>
+
+        <!-- Right Authentication Surface -->
+        <section aria-label="Administrator Sign In" class="lg:col-span-7 flex min-h-screen flex-col justify-between bg-neutral-950 p-6 sm:p-10">
+          <!-- Mobile Compact Brand Header -->
+          <div class="flex lg:hidden items-center justify-between gap-3 pb-6 border-b border-neutral-800/80">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-white text-neutral-950 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold tracking-tight text-white truncate">Souq Al-Asli</p>
+                <p class="text-xs text-neutral-400 truncate">Admin Console</p>
+              </div>
+            </div>
+            <a href="/" class="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-lg border border-neutral-800 text-xs font-medium text-neutral-300 hover:text-white hover:border-neutral-700 whitespace-nowrap shrink-0">
+              <span>Storefront</span>
+            </a>
+          </div>
+
+          <div class="my-auto py-8 w-full max-w-[420px] mx-auto">
+            <!-- Sign-In Form Panel -->
+            <div id="admin-login-form-panel" class="rounded-xl border border-neutral-800 bg-neutral-900 p-6 sm:p-8 space-y-6">
+              <div class="space-y-1.5">
+                <h2 class="text-xl font-bold tracking-tight text-white">Administrator Sign In</h2>
+                <p class="text-sm text-neutral-400 leading-relaxed">
+                  Authenticate with an authorized Souq Al-Asli administrator account to enter the console.
+                </p>
+              </div>
+
+              <!-- Inline Auth Error Alert (no flex on outer hidden container) -->
+              <div id="admin-login-error" role="alert" class="hidden rounded-lg border border-red-900/70 bg-red-950/60 px-3.5 py-3 text-xs font-medium text-red-200">
+                <div class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-[18px] text-red-400 shrink-0 mt-0.5" aria-hidden="true">error</span>
+                  <span id="admin-login-error-text" class="leading-relaxed"></span>
+                </div>
+              </div>
+
+              <!-- Inline Auth Success / Info Notice -->
+              <div id="admin-login-success" role="status" class="hidden rounded-lg border border-emerald-900/70 bg-emerald-950/60 px-3.5 py-3 text-xs font-medium text-emerald-200">
+                <div class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-[18px] text-emerald-400 shrink-0 mt-0.5" aria-hidden="true">mark_email_read</span>
+                  <span id="admin-login-success-text" class="leading-relaxed"></span>
+                </div>
+              </div>
+
+              <!-- Auth Method Segmented Switcher -->
+              <div class="grid grid-cols-2 gap-1 rounded-lg border border-neutral-800 bg-neutral-950 p-1" role="tablist" aria-label="Email sign-in method">
+                <button id="admin-auth-mode-password" type="button" role="tab" aria-selected="true" aria-controls="admin-login-form" class="min-h-[36px] rounded-md px-3 py-1.5 text-xs font-semibold bg-neutral-800 text-white transition-colors cursor-pointer">
+                  Password
+                </button>
+                <button id="admin-auth-mode-otp" type="button" role="tab" aria-selected="false" aria-controls="admin-otp-form" class="min-h-[36px] rounded-md px-3 py-1.5 text-xs font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer">
+                  Email Code
+                </button>
+              </div>
+
+              <!-- Email & Password Form (Primary — works inside AI Studio preview and standalone domains) -->
+              <form id="admin-login-form" class="space-y-4" novalidate>
+                <div class="space-y-1.5">
+                  <label for="admin-login-email" class="block text-xs font-semibold text-neutral-300">Administrator Email</label>
+                  <input id="admin-login-email" name="email" type="email" autocomplete="username" required placeholder="o.saleh.se@gmail.com" class="w-full min-h-[44px] px-3.5 py-2.5 text-sm rounded-lg border border-neutral-800 bg-neutral-950 text-white placeholder:text-neutral-500 focus:border-white focus:outline-none focus:ring-0">
+                </div>
+
+                <div class="space-y-1.5">
+                  <label for="admin-login-password" class="block text-xs font-semibold text-neutral-300">Password</label>
+                  <div class="relative">
+                    <input id="admin-login-password" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Enter your password" class="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-sm rounded-lg border border-neutral-800 bg-neutral-950 text-white placeholder:text-neutral-500 focus:border-white focus:outline-none focus:ring-0">
+                    <button id="admin-password-toggle" type="button" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center justify-center w-11 text-neutral-400 hover:text-white cursor-pointer">
+                      <span class="material-symbols-outlined text-[19px]" aria-hidden="true">visibility</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button id="admin-login-submit-btn" type="submit" class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-white text-neutral-950 text-sm font-bold hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                  <span id="admin-login-submit-label">Sign In to Console</span>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </button>
+              </form>
+
+              <!-- Email One-Time Code (OTP) Form -->
+              <form id="admin-otp-form" class="hidden space-y-4" novalidate>
+                <div class="space-y-1.5">
+                  <label for="admin-otp-email" class="block text-xs font-semibold text-neutral-300">Administrator Email</label>
+                  <input id="admin-otp-email" name="otpEmail" type="email" autocomplete="email" required placeholder="o.saleh.se@gmail.com" class="w-full min-h-[44px] px-3.5 py-2.5 text-sm rounded-lg border border-neutral-800 bg-neutral-950 text-white placeholder:text-neutral-500 focus:border-white focus:outline-none focus:ring-0">
+                  <p class="text-[11px] text-neutral-500 leading-relaxed">
+                    Uses Supabase email delivery (check Spam; free built-in SMTP is limited to 2 emails/hour and requires <span class="font-mono text-neutral-400">{{ .Token }}</span> in the Magic Link template for a 6-digit code).
+                  </p>
+                </div>
+
+                <div id="admin-otp-code-group" class="hidden space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="admin-otp-code" class="block text-xs font-semibold text-neutral-300">6-Digit Verification Code</label>
+                    <button id="admin-otp-resend-btn" type="button" class="text-xs font-medium text-neutral-400 hover:text-white underline underline-offset-2 cursor-pointer disabled:opacity-50">
+                      Resend code
+                    </button>
+                  </div>
+                  <input id="admin-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000" class="w-full min-h-[44px] px-3.5 py-2.5 font-mono text-base tracking-[0.25em] rounded-lg border border-neutral-800 bg-neutral-950 text-white placeholder:text-neutral-600 focus:border-white focus:outline-none focus:ring-0">
+                </div>
+
+                <button id="admin-otp-submit-btn" type="submit" class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-white text-neutral-950 text-sm font-bold hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                  <span id="admin-otp-submit-label">Send 6-Digit Code</span>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </button>
+              </form>
+
+              <div class="relative flex items-center py-0.5">
+                <div class="flex-grow border-t border-neutral-800"></div>
+                <span class="px-3 text-xs font-medium text-neutral-500">or continue with</span>
+                <div class="flex-grow border-t border-neutral-800"></div>
+              </div>
+
+              <!-- Google SSO Button -->
+              <div class="space-y-2.5">
+                <button id="admin-google-signin-btn" type="button" class="w-full inline-flex items-center justify-center gap-2.5 min-h-[44px] px-4 py-2.5 rounded-lg border border-neutral-700 bg-neutral-950 text-sm font-semibold text-white hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                  <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                  </svg>
+                  <span id="admin-google-signin-label">Continue with Google</span>
+                </button>
+
+                <!-- Shown automatically only inside AI Studio embedded host -->
+                <div id="admin-preview-google-notice" class="hidden rounded-lg border border-amber-900/60 bg-amber-950/40 px-3 py-2.5 text-xs text-amber-200/90 leading-relaxed">
+                  Google Sign-In is blocked by Google AI Studio&apos;s auth bridge (403) inside embedded hosts. Use <strong class="text-white">Password</strong> sign-in above (always works immediately with no popups or email delays).
+                </div>
+              </div>
+
+              <p class="text-xs text-neutral-500 leading-relaxed pt-1 border-t border-neutral-800/80">
+                Looking for a buyer or seller account? Use the <a href="/login" class="text-neutral-300 hover:text-white underline underline-offset-4">public storefront sign-in</a> instead.
+              </p>
+            </div>
+
+            <!-- Access Denied Panel (for signed-in non-admin users) -->
+            <div id="admin-access-denied-panel" class="hidden rounded-xl border border-neutral-800 bg-neutral-900 p-6 sm:p-8 space-y-5">
+              <div class="w-11 h-11 rounded-lg border border-red-900/70 bg-red-950/60 text-red-400 flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">gpp_bad</span>
+              </div>
+              <div class="space-y-1.5">
+                <h2 class="text-xl font-bold tracking-tight text-white">Administrator Access Required</h2>
+                <p class="text-sm text-neutral-400 leading-relaxed">
+                  You are currently signed in as <span id="admin-denied-email" class="font-mono text-neutral-200"></span>, which does not have administrator permissions for this console.
+                </p>
+              </div>
+              <div class="flex flex-col gap-2.5 pt-1">
+                <button id="admin-switch-account-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-white text-neutral-950 text-sm font-bold hover:bg-neutral-200 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">switch_account</span>
+                  <span>Sign In with Administrator Account</span>
+                </button>
+                <a href="/" class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-neutral-700 bg-neutral-950 text-sm font-semibold text-neutral-200 hover:bg-neutral-800 transition-colors">
+                  <span>Return to Storefront</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="hidden lg:block text-right text-xs text-neutral-600 font-mono">
+            Restricted Access &middot; Authorized Administrators Only
+          </div>
+        </section>
+      </div>
+    </div>
   </div>
 
+  <!-- Authenticated Admin Workspace Shell (hidden until server-verified) -->
+  <div id="admin-workspace-shell" class="hidden min-h-screen w-full flex-col lg:flex-row">
   <!-- Desktop Sidebar (256px) -->
   <aside aria-label="Admin Navigation" class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-white border-r border-neutral-200 select-none">
     <div class="px-5 py-5 border-b border-neutral-200 flex items-center gap-3">
@@ -129,11 +390,20 @@
         <span id="nav-badge-total-orders" class="font-mono text-xs font-semibold tabular-nums text-neutral-500">0</span>
       </button>
 
-      <button type="button" role="tab" data-admin-tab="users" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+      <button type="button" role="tab" data-admin-tab="sellers" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">storefront</span>
+          <span class="truncate">Sellers</span>
+        </span>
+        <span id="nav-badge-total-sellers" class="font-mono text-xs font-semibold tabular-nums text-neutral-500">0</span>
+      </button>
+
+      <button type="button" role="tab" data-admin-tab="buyers" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
         <span class="flex items-center gap-2.5 min-w-0">
           <span class="material-symbols-outlined text-[19px]" aria-hidden="true">group</span>
-          <span class="truncate">Sellers &amp; Buyers</span>
+          <span class="truncate">Buyers</span>
         </span>
+        <span id="nav-badge-total-buyers" class="font-mono text-xs font-semibold tabular-nums text-neutral-500">0</span>
       </button>
 
       <button type="button" role="tab" data-admin-tab="settings" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
@@ -198,16 +468,19 @@
           <button type="button" role="tab" data-admin-tab="listings" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Listings</button>
           <button type="button" role="tab" data-admin-tab="requests" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Custom Requests</button>
           <button type="button" role="tab" data-admin-tab="orders" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">All Orders</button>
-          <button type="button" role="tab" data-admin-tab="users" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Sellers &amp; Buyers</button>
+          <button type="button" role="tab" data-admin-tab="sellers" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Sellers</button>
+          <button type="button" role="tab" data-admin-tab="buyers" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Buyers</button>
           <button type="button" role="tab" data-admin-tab="settings" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Site Settings</button>
         </div>
       </nav>
     </header>
 
-    <!-- Non-blocking Setup Warning Banner (shown only if SUPABASE_SECRET_KEY or 006 migration is pending) -->
-    <div id="admin-system-notice" class="hidden mx-4 sm:mx-6 lg:mx-8 mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5" role="alert">
-      <span class="material-symbols-outlined text-amber-700 shrink-0 mt-0.5" aria-hidden="true">info</span>
-      <div id="admin-system-notice-text" class="leading-relaxed"></div>
+    <!-- Non-blocking Setup Warning Banner (shown only if SUPABASE_SECRET_KEY or 007 migration is pending) -->
+    <div id="admin-system-notice" class="hidden mx-4 sm:mx-6 lg:mx-8 mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950" role="alert">
+      <div class="flex items-start gap-2.5">
+        <span class="material-symbols-outlined text-amber-700 shrink-0 mt-0.5" aria-hidden="true">info</span>
+        <div id="admin-system-notice-text" class="leading-relaxed"></div>
+      </div>
     </div>
 
     <!-- Main Content Panels -->
@@ -267,7 +540,7 @@
             </div>
             <div class="flex items-end justify-between gap-2">
               <p id="kpi-total-sellers" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
-              <button type="button" data-jump-tab="users" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Manage sellers</button>
+              <button type="button" data-jump-tab="sellers" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Manage sellers</button>
             </div>
           </div>
 
@@ -276,7 +549,10 @@
               <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Total Buyers</span>
               <span class="material-symbols-outlined text-neutral-600 text-[20px]" aria-hidden="true">person</span>
             </div>
-            <p id="kpi-total-buyers" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+            <div class="flex items-end justify-between gap-2">
+              <p id="kpi-total-buyers" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+              <button type="button" data-jump-tab="buyers" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Manage buyers</button>
+            </div>
           </div>
         </div>
 
@@ -323,25 +599,42 @@
       <!-- TAB 2: LISTINGS MODERATION                                   -->
       <!-- ============================================================ -->
       <section data-admin-panel="listings" class="hidden space-y-4">
-        <div class="bg-white border border-neutral-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter listings by status">
-            <button type="button" data-listing-filter="all" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer">All (<span data-count-listings="all">0</span>)</button>
-            <button type="button" data-listing-filter="pending" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Pending (<span data-count-listings="pending">0</span>)</button>
-            <button type="button" data-listing-filter="approved" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Approved (<span data-count-listings="approved">0</span>)</button>
-            <button type="button" data-listing-filter="rejected" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Rejected (<span data-count-listings="rejected">0</span>)</button>
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter listings by status">
+              <button type="button" data-listing-filter="all" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer whitespace-nowrap">All (<span data-count-listings="all" class="tabular-nums">0</span>)</button>
+              <button type="button" data-listing-filter="pending" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Pending (<span data-count-listings="pending" class="tabular-nums">0</span>)</button>
+              <button type="button" data-listing-filter="approved" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Approved (<span data-count-listings="approved" class="tabular-nums">0</span>)</button>
+              <button type="button" data-listing-filter="rejected" class="listing-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Rejected (<span data-count-listings="rejected" class="tabular-nums">0</span>)</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="open-admin-upload-btn" type="button" class="hidden items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span>Upload for Seller</span>
+              </button>
+              <button id="bulk-approve-listings-btn" type="button" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">
+                Bulk Approve (<span id="selected-listings-count" class="tabular-nums">0</span>)
+              </button>
+              <button id="bulk-reject-listings-btn" type="button" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">
+                Bulk Reject
+              </button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="relative flex-1 sm:w-64">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-neutral-100">
+            <div class="relative flex-1">
               <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
               <input id="listings-search-input" type="search" placeholder="Search part, OEM #, vehicle, seller..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
             </div>
-            <button id="bulk-approve-listings-btn" type="button" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
-              Bulk Approve (<span id="selected-listings-count">0</span>)
-            </button>
-            <button id="bulk-reject-listings-btn" type="button" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
-              Bulk Reject
-            </button>
+            <div class="flex items-center gap-2 sm:w-auto">
+              <select id="listings-seller-filter" aria-label="Filter listings by seller" class="flex-1 sm:w-56 min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                <option value="all">All Sellers</option>
+              </select>
+              <button id="clear-listings-seller-filter-btn" type="button" class="hidden min-h-[38px] px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
+                Clear seller
+              </button>
+            </div>
           </div>
         </div>
 
@@ -351,7 +644,7 @@
               <thead>
                 <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                   <th class="px-4 py-3 w-10 text-center">
-                    <input id="select-all-admin-listings" type="checkbox" aria-label="Select all visible listings" class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 cursor-pointer">
+                    <input id="select-all-admin-listings" type="checkbox" aria-label="Select all listings on current page" class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 cursor-pointer">
                   </th>
                   <th class="px-4 py-3">Part &amp; Vehicle</th>
                   <th class="px-4 py-3">Seller</th>
@@ -367,6 +660,7 @@
               </tbody>
             </table>
           </div>
+          <div id="admin-listings-pagination" class="px-4 py-3 border-t border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"></div>
         </div>
       </section>
 
@@ -460,23 +754,38 @@
       </section>
 
       <!-- ============================================================ -->
-      <!-- TAB 5: SELLERS & BUYERS                                      -->
+      <!-- TAB 5: SELLERS DIRECTORY (SEPARATE PAGINATED SCREEN)         -->
       <!-- ============================================================ -->
-      <section data-admin-panel="users" class="hidden space-y-6">
-        <!-- Sellers Directory -->
-        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h2 class="text-sm font-bold text-neutral-900">Sellers Directory (<span id="sellers-directory-count" class="tabular-nums">0</span>)</h2>
-              <p class="text-xs text-neutral-500">Verify trusted merchant storefronts or suspend violating accounts</p>
-            </div>
-            <div class="relative w-full sm:w-72">
+      <section data-admin-panel="sellers" class="hidden space-y-4">
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter sellers by status">
+            <button type="button" data-seller-filter="all" class="seller-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer whitespace-nowrap">All (<span data-count-sellers="all" class="tabular-nums">0</span>)</button>
+            <button type="button" data-seller-filter="verified" class="seller-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Verified (<span data-count-sellers="verified" class="tabular-nums">0</span>)</button>
+            <button type="button" data-seller-filter="unverified" class="seller-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Unverified (<span data-count-sellers="unverified" class="tabular-nums">0</span>)</button>
+            <button type="button" data-seller-filter="suspended" class="seller-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Suspended (<span data-count-sellers="suspended" class="tabular-nums">0</span>)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:w-64">
               <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
               <input id="sellers-search-input" type="search" placeholder="Search store, seller, phone, area..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
             </div>
+            <button id="sellers-open-upload-btn" type="button" class="hidden items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+              <span>Upload for Seller</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-neutral-200 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Registered Sellers (<span id="sellers-directory-count" class="tabular-nums">0</span>)</h2>
+              <p class="text-xs text-neutral-500">Verify storefronts, inspect seller catalogs, upload inventory on their behalf, or suspend violating accounts</p>
+            </div>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm min-w-[880px]">
+            <table class="w-full text-left border-collapse text-sm min-w-[940px]">
               <thead>
                 <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                   <th class="px-4 py-3">Store &amp; Owner</th>
@@ -494,80 +803,58 @@
               </tbody>
             </table>
           </div>
+          <div id="admin-sellers-pagination" class="px-4 py-3 border-t border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 6: BUYERS DIRECTORY (SEPARATE PAGINATED SCREEN)          -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="buyers" class="hidden space-y-4">
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter buyers by status">
+            <button type="button" data-buyer-filter="all" class="buyer-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer whitespace-nowrap">All (<span data-count-buyers="all" class="tabular-nums">0</span>)</button>
+            <button type="button" data-buyer-filter="active" class="buyer-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Active (<span data-count-buyers="active" class="tabular-nums">0</span>)</button>
+            <button type="button" data-buyer-filter="suspended" class="buyer-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Suspended (<span data-count-buyers="suspended" class="tabular-nums">0</span>)</button>
+            <button type="button" data-buyer-filter="with_orders" class="buyer-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">With Orders (<span data-count-buyers="with_orders" class="tabular-nums">0</span>)</button>
+          </div>
+
+          <div class="relative w-full lg:w-72">
+            <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="buyers-search-input" type="search" placeholder="Search buyer name, phone, email..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
         </div>
 
-        <!-- Buyers Directory -->
         <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h2 class="text-sm font-bold text-neutral-900">Buyers Directory (<span id="buyers-directory-count" class="tabular-nums">0</span>)</h2>
-              <p class="text-xs text-neutral-500">Review buyer accounts, order activity, and suspension status</p>
-            </div>
-            <div class="relative w-full sm:w-72">
-              <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
-              <input id="buyers-search-input" type="search" placeholder="Search buyer name, phone, email..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
-            </div>
+          <div class="px-5 py-3.5 border-b border-neutral-200">
+            <h2 class="text-sm font-bold text-neutral-900">Registered Buyers (<span id="buyers-directory-count" class="tabular-nums">0</span>)</h2>
+            <p class="text-xs text-neutral-500">Review buyer accounts, order activity, and suspension status</p>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm min-w-[720px]">
+            <table class="w-full text-left border-collapse text-sm min-w-[740px]">
               <thead>
                 <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                   <th class="px-4 py-3">Buyer</th>
                   <th class="px-4 py-3">Phone</th>
                   <th class="px-4 py-3">Orders</th>
+                  <th class="px-4 py-3">Joined</th>
                   <th class="px-4 py-3">Account Status</th>
                   <th class="px-4 py-3 text-right">Controls</th>
                 </tr>
               </thead>
               <tbody id="admin-buyers-tbody" class="divide-y divide-neutral-200">
                 <tr>
-                  <td colspan="5" class="px-5 py-8 text-center text-xs text-neutral-500">Loading buyers...</td>
+                  <td colspan="6" class="px-5 py-8 text-center text-xs text-neutral-500">Loading buyers...</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
-
-        <!-- Super Admin Team Card (visible only for super_admin) -->
-        <div id="admin-team-card" class="hidden bg-white border border-neutral-200 rounded-xl p-5 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-neutral-200 pb-4">
-            <div>
-              <h2 class="text-sm font-bold text-neutral-900">Admin Team Management</h2>
-              <p class="text-xs text-neutral-500">Super-admin control: grant or revoke dashboard access by registered account email</p>
-            </div>
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Super Admin Only</span>
-          </div>
-
-          <form id="admin-team-add-form" class="flex flex-col sm:flex-row gap-2">
-            <input id="admin-team-email-input" type="email" required placeholder="teammate@example.com" aria-label="New administrator email" class="flex-1 min-h-[42px] px-3.5 py-2 text-sm rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
-            <button id="admin-team-add-btn" type="submit" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer whitespace-nowrap">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
-              <span>Grant Admin Access</span>
-            </button>
-          </form>
-
-          <div class="overflow-x-auto border border-neutral-200 rounded-lg">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                  <th class="px-4 py-2.5">Email</th>
-                  <th class="px-4 py-2.5">Role</th>
-                  <th class="px-4 py-2.5">Added</th>
-                  <th class="px-4 py-2.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody id="admin-team-tbody" class="divide-y divide-neutral-200">
-                <tr>
-                  <td colspan="4" class="px-4 py-6 text-center text-xs text-neutral-500">No delegated administrators yet.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <div id="admin-buyers-pagination" class="px-4 py-3 border-t border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"></div>
         </div>
       </section>
 
       <!-- ============================================================ -->
-      <!-- TAB 6: SITE SETTINGS                                         -->
+      <!-- TAB 7: SITE SETTINGS & ADMIN TEAM                            -->
       <!-- ============================================================ -->
       <section data-admin-panel="settings" class="hidden space-y-6">
         <form id="platform-settings-form" class="space-y-6">
@@ -652,9 +939,47 @@
             </button>
           </div>
         </form>
+
+        <!-- Super Admin Team Card (visible only for super_admin) -->
+        <div id="admin-team-card" class="hidden bg-white border border-neutral-200 rounded-xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-neutral-200 pb-4">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Admin Team Management</h2>
+              <p class="text-xs text-neutral-500">Super-admin control: grant or revoke dashboard access by registered account email</p>
+            </div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Super Admin Only</span>
+          </div>
+
+          <form id="admin-team-add-form" class="flex flex-col sm:flex-row gap-2">
+            <input id="admin-team-email-input" type="email" required placeholder="teammate@example.com" aria-label="New administrator email" class="flex-1 min-h-[42px] px-3.5 py-2 text-sm rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            <button id="admin-team-add-btn" type="submit" class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer whitespace-nowrap">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+              <span>Grant Admin Access</span>
+            </button>
+          </form>
+
+          <div class="overflow-x-auto border border-neutral-200 rounded-lg">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-2.5">Email</th>
+                  <th class="px-4 py-2.5">Role</th>
+                  <th class="px-4 py-2.5">Added</th>
+                  <th class="px-4 py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-team-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="4" class="px-4 py-6 text-center text-xs text-neutral-500">No delegated administrators yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
+  </div><!-- /#admin-workspace-shell -->
 
   <!-- ============================================================ -->
   <!-- MODALS                                                       -->
@@ -772,6 +1097,197 @@
     </form>
   </dialog>
 
+  <!-- Super Admin Upload Products on Behalf of Seller Modal -->
+  <dialog id="admin-upload-dialog" class="m-auto w-[calc(100%-2rem)] max-w-3xl max-h-[92dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="admin-upload-dialog-title">
+    <div class="p-5 sm:p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3 border-b border-neutral-200 pb-4">
+        <div>
+          <h3 id="admin-upload-dialog-title" class="text-base font-bold text-neutral-900">Upload Products on Behalf of Seller</h3>
+          <p class="text-xs text-neutral-500 mt-0.5">Super-admin tool: publish a single spare part or bulk-import up to 500 parts directly into a seller catalog</p>
+        </div>
+        <button type="button" data-close-dialog="admin-upload-dialog" aria-label="Close upload dialog" class="inline-flex items-center justify-center h-8 w-8 rounded-lg text-neutral-500 hover:bg-neutral-100 cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Shared Target Seller & Publish Status Bar -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-lg border border-neutral-200 bg-neutral-50">
+        <div class="sm:col-span-2 space-y-1">
+          <label for="admin-upload-seller-select" class="block text-xs font-semibold text-neutral-700">Target Seller Account</label>
+          <select id="admin-upload-seller-select" required class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-0">
+            <option value="">Select a seller...</option>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label for="admin-upload-status" class="block text-xs font-semibold text-neutral-700">Initial Status</label>
+          <select id="admin-upload-status" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-0">
+            <option value="approved">Approved (Live Now)</option>
+            <option value="pending">Pending Review</option>
+          </select>
+        </div>
+        <p id="admin-upload-seller-warning" class="hidden sm:col-span-3 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+          This seller account is currently suspended. Products uploaded by a super admin will be attached to their catalog, but the seller cannot edit or publish until reactivated.
+        </p>
+      </div>
+
+      <!-- Mode Switcher (Single Product | Bulk CSV / Sheet) -->
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-neutral-100 border border-neutral-200" role="tablist" aria-label="Upload mode">
+        <button id="admin-upload-mode-single" type="button" role="tab" aria-selected="true" class="min-h-[38px] px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-neutral-900 shadow-sm cursor-pointer">
+          Single Product
+        </button>
+        <button id="admin-upload-mode-bulk" type="button" role="tab" aria-selected="false" class="min-h-[38px] px-3 py-1.5 rounded-md text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer">
+          Bulk CSV / Sheet (up to 500)
+        </button>
+      </div>
+
+      <!-- MODE 1: SINGLE PRODUCT FORM -->
+      <form id="admin-single-upload-form" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2 space-y-1">
+            <label for="admin-single-part-name" class="block text-xs font-semibold text-neutral-700">Part Name *</label>
+            <input id="admin-single-part-name" type="text" required maxlength="200" placeholder="e.g. Electric Power Steering Rack" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-part-number" class="block text-xs font-semibold text-neutral-700">OEM Part Number</label>
+            <input id="admin-single-part-number" type="text" maxlength="100" placeholder="e.g. 45510-02200" class="w-full min-h-[40px] px-3 py-1.5 text-sm font-mono rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-year" class="block text-xs font-semibold text-neutral-700">Model Year / Range</label>
+            <input id="admin-single-year" type="text" maxlength="40" placeholder="e.g. 2015-2019" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-make" class="block text-xs font-semibold text-neutral-700">Vehicle Make *</label>
+            <input id="admin-single-make" list="admin-upload-makes-list" type="text" required maxlength="100" placeholder="Select or type make (e.g. Toyota)" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            <datalist id="admin-upload-makes-list"></datalist>
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-model" class="block text-xs font-semibold text-neutral-700">Vehicle Model *</label>
+            <input id="admin-single-model" list="admin-upload-models-list" type="text" required maxlength="100" placeholder="Select or type model (e.g. Corolla)" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            <datalist id="admin-upload-models-list"></datalist>
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-category" class="block text-xs font-semibold text-neutral-700">Category</label>
+            <select id="admin-single-category" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+              <option value="">Select category...</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-subcategory" class="block text-xs font-semibold text-neutral-700">Subcategory (optional)</label>
+            <input id="admin-single-subcategory" type="text" maxlength="100" placeholder="e.g. Steering Rack" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-price" class="block text-xs font-semibold text-neutral-700">Price (EGP) *</label>
+            <input id="admin-single-price" type="number" min="0" max="100000000" step="1" required placeholder="e.g. 6850" class="w-full min-h-[40px] px-3 py-1.5 text-sm tabular-nums rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <label for="admin-single-quantity" class="block text-xs font-semibold text-neutral-700">Stock Qty *</label>
+              <input id="admin-single-quantity" type="number" min="0" max="100000" step="1" value="1" required class="w-full min-h-[40px] px-3 py-1.5 text-sm tabular-nums rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            </div>
+            <div class="space-y-1">
+              <label for="admin-single-warranty" class="block text-xs font-semibold text-neutral-700">Warranty (Days)</label>
+              <input id="admin-single-warranty" type="number" min="0" max="999" step="1" value="14" class="w-full min-h-[40px] px-3 py-1.5 text-sm tabular-nums rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-source" class="block text-xs font-semibold text-neutral-700">Part Origin / Condition</label>
+            <input id="admin-single-source" type="text" maxlength="150" value="Used Original Import" placeholder="e.g. Used Original Import" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-single-delivery" class="block text-xs font-semibold text-neutral-700">Delivery Terms (optional)</label>
+            <input id="admin-single-delivery" type="text" maxlength="300" placeholder="e.g. Same-day courier across Cairo" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+
+          <div class="sm:col-span-2 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="admin-upload-photo-files" class="block text-xs font-semibold text-neutral-700">Product Photos (up to 5)</label>
+              <span id="admin-upload-photo-status" class="text-[11px] text-neutral-500">Upload image files or paste image URLs below</span>
+            </div>
+            <input id="admin-upload-photo-files" type="file" accept="image/jpeg,image/png,image/webp" multiple class="block w-full text-xs text-neutral-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-neutral-200 file:bg-neutral-50 file:text-xs file:font-semibold file:text-neutral-800 hover:file:bg-neutral-100 cursor-pointer">
+            <div id="admin-upload-photo-previews" class="hidden flex-wrap gap-2 pt-1"></div>
+            <textarea id="admin-upload-photo-urls" rows="2" placeholder="Optional: paste https:// image URLs (one per line or comma-separated)" class="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-2.5 text-xs font-mono text-neutral-800 focus:bg-white focus:border-neutral-900 focus:ring-0"></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+          <button type="button" data-close-dialog="admin-upload-dialog" class="min-h-[40px] px-4 py-2 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">Cancel</button>
+          <button id="admin-single-submit-btn" type="submit" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-50 cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">publish</span>
+            <span>Publish Product for Seller</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- MODE 2: BULK CSV / SPREADSHEET FORM -->
+      <form id="admin-bulk-upload-form" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-neutral-600">
+            Required columns: <span class="font-mono font-semibold text-neutral-900">partName</span>, <span class="font-mono font-semibold text-neutral-900">make</span>, <span class="font-mono font-semibold text-neutral-900">model</span>. Optional: <span class="font-mono">partNumber, year, category, subcategory, source, price, warrantyDays, quantity, photoUrl</span>.
+          </p>
+          <button id="admin-download-csv-template-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
+            <span>Download CSV Template</span>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <label for="admin-bulk-csv-file" class="block text-xs font-semibold text-neutral-700">Upload CSV / TSV File</label>
+          <input id="admin-bulk-csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" class="block w-full text-xs text-neutral-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-neutral-200 file:bg-neutral-50 file:text-xs file:font-semibold file:text-neutral-800 hover:file:bg-neutral-100 cursor-pointer">
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="admin-bulk-csv-text" class="block text-xs font-semibold text-neutral-700">Or Paste CSV / Spreadsheet Rows Directly</label>
+          <textarea id="admin-bulk-csv-text" rows="5" placeholder="partName,partNumber,make,model,year,category,price,quantity&#10;Electric Steering Rack,45510-02200,Toyota,Corolla,2015-2019,Suspension &amp; Steering,6850,2" class="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs font-mono text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0"></textarea>
+        </div>
+
+        <div id="admin-bulk-summary" class="hidden flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border border-neutral-200 bg-neutral-50 text-xs">
+          <span id="admin-bulk-summary-text" class="font-semibold text-neutral-900 tabular-nums"></span>
+          <button id="admin-bulk-clear-btn" type="button" class="text-xs font-semibold text-neutral-600 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Clear input</button>
+        </div>
+
+        <div id="admin-bulk-errors-box" class="hidden rounded-lg border border-red-200 bg-red-50 p-3 space-y-1 max-h-32 overflow-y-auto">
+          <p class="text-xs font-bold text-red-900">Rows skipped due to validation errors:</p>
+          <ul id="admin-bulk-errors-list" class="text-xs text-red-800 space-y-0.5 list-disc pl-4"></ul>
+        </div>
+
+        <div id="admin-bulk-preview-wrap" class="hidden border border-neutral-200 rounded-lg overflow-hidden">
+          <div class="overflow-x-auto max-h-48">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-3 py-2">Row</th>
+                  <th class="px-3 py-2">Part Name</th>
+                  <th class="px-3 py-2">Vehicle</th>
+                  <th class="px-3 py-2">Price</th>
+                  <th class="px-3 py-2">Qty</th>
+                </tr>
+              </thead>
+              <tbody id="admin-bulk-preview-tbody" class="divide-y divide-neutral-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+          <button type="button" data-close-dialog="admin-upload-dialog" class="min-h-[40px] px-4 py-2 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">Cancel</button>
+          <button id="admin-bulk-submit-btn" type="submit" disabled class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">cloud_upload</span>
+            <span id="admin-bulk-submit-label">Import Valid Products</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <!-- Generic Confirmation Modal -->
   <dialog id="confirm-action-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="confirm-dialog-title">
     <div class="p-5 sm:p-6 space-y-4">
@@ -789,6 +1305,6 @@
   <!-- Toast Notification Container -->
   <div id="admin-toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
-  <script type="module" src="/admin-dashboard.js"></script>
+  <script type="module" src="/admin-dashboard.js?v=20261127-admin6"></script>
 </body>
 </html>

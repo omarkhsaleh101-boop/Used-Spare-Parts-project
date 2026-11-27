@@ -286,6 +286,90 @@ export async function resolveAdminAccess(
 }
 
 /**
+ * Checks whether an email address belongs to the super_admin or an entry in public.admins.
+ * Used before issuing a first-time admin OTP so non-admins can never self-register.
+ */
+export async function isAuthorizedAdminEmail(
+  email,
+  { env = process.env, adminClient = null } = {}
+) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!normalizedEmail) return false;
+  if (normalizedEmail === SUPER_ADMIN_EMAIL) return true;
+
+  const secretKey = String(env.SUPABASE_SECRET_KEY || '').trim();
+  if (!adminClient && !secretKey) {
+    return false;
+  }
+
+  try {
+    const client = adminClient || getSupabaseAdminClient(env);
+    const { data, error } = await client
+      .from('admins')
+      .select('email')
+      .eq('email', normalizedEmail)
+      .maybeSingle();
+    return Boolean(!error && data?.email);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Requests a Supabase email OTP / magic link for an already-authorized administrator email.
+ * Allows create_user=true safely because the caller has already verified admin allowlist membership.
+ */
+export async function requestSupabaseEmailOtp(
+  email,
+  {
+    env = process.env,
+    redirectTo = '',
+    createUser = true,
+    fetchImpl = globalThis.fetch,
+    signal = undefined
+  } = {}
+) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const { supabaseUrl, supabasePublishableKey } = resolvePublicSupabaseEnv(env);
+  if (!supabaseUrl || !supabasePublishableKey) {
+    const err = new Error('Supabase configuration is incomplete on the server.');
+    err.status = 500;
+    throw err;
+  }
+
+  const query = redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : '';
+  const response = await fetchWithTimeout(
+    `${supabaseUrl}/auth/v1/otp${query}`,
+    {
+      method: 'POST',
+      timeoutMs: DEFAULT_TIMEOUTS.fetchMs,
+      signal,
+      headers: {
+        apikey: supabasePublishableKey,
+        Authorization: `Bearer ${supabasePublishableKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({
+        email: normalizedEmail,
+        create_user: Boolean(createUser),
+        data: {}
+      })
+    },
+    fetchImpl
+  );
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    const err = new Error(payload?.msg || payload?.error_description || payload?.message || `OTP request failed (${response.status}).`);
+    err.status = response.status;
+    err.code = payload?.error_code || payload?.code || '';
+    throw err;
+  }
+  return { sent: true, email: normalizedEmail };
+}
+
+/**
  * Extracts Supabase Storage object paths inside the listing-photos bucket
  * from stored public photo URLs so admins can clean up storage on deletion.
  */

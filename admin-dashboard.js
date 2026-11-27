@@ -1,21 +1,44 @@
 import {
   auth,
   clearAuthLocalStorage,
+  completeOAuthCallback,
   getSessionAccessToken,
   onAuthStateChanged,
+  signInWithGoogle,
   signOut,
-  supabase
+  supabase,
+  uploadListingPhoto
 } from '/supabase-client.js';
 import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+import { DEFAULT_RATE_LIMITS, createClientRateLimiter } from '/limits-and-guards.js';
+import { getAllMakes, getModelsForMake } from '/src/lib/vehicle-catalog.js';
 import {
+  ADMIN_CATEGORY_OPTIONS,
+  ADMIN_MAX_LISTING_PHOTOS,
   DEFAULT_TRENDING_CHIPS,
+  buildAdminBulkTemplateCsv,
   buildAdminWhatsAppLink,
   buildOrdersCsv,
+  buildPageWindow,
   computeAdminOverviewKpis,
+  formatAdminAuthError,
   formatAdminTimestamp,
   formatEgpAmount,
-  sanitizeTrendingChips
-} from '/admin-helpers.js';
+  isEmbeddedPreviewHost,
+  paginateItems,
+  parseAdminBulkCsv,
+  sanitizeListingPhotoUrls,
+  sanitizeTrendingChips,
+  validateAdminListingDraft,
+  validateAdminLoginInput,
+  validateAdminOtpRequest,
+  validateAdminOtpVerify
+} from '/admin-helpers.js?v=20261127-admin6';
+
+const adminLoginLimiter = createClientRateLimiter({
+  windowMs: DEFAULT_RATE_LIMITS.authWindowMs,
+  maxAttempts: DEFAULT_RATE_LIMITS.authMax
+});
 
 const TAB_META = Object.freeze({
   overview: {
@@ -24,7 +47,7 @@ const TAB_META = Object.freeze({
   },
   listings: {
     title: 'Listings Moderation',
-    subtitle: 'Review, approve, reject with seller feedback, edit, or delete marketplace listings'
+    subtitle: 'Review, paginate, approve, reject, edit, delete, or upload listings on behalf of sellers'
   },
   requests: {
     title: 'Custom Requests',
@@ -34,13 +57,17 @@ const TAB_META = Object.freeze({
     title: 'All Orders',
     subtitle: 'Monitor marketplace orders, force-cancel active orders safely, and export CSV reports'
   },
-  users: {
-    title: 'Sellers & Buyers',
-    subtitle: 'Verify storefronts, manage account suspensions, and administer team access'
+  sellers: {
+    title: 'Sellers',
+    subtitle: 'Verify merchant storefronts, inspect catalogs, upload inventory for sellers, and manage status'
+  },
+  buyers: {
+    title: 'Buyers',
+    subtitle: 'Browse registered buyer accounts, review order activity, and manage suspensions'
   },
   settings: {
     title: 'Site Settings',
-    subtitle: 'Control storefront announcements, auto-approval rules, maintenance banner, and trending chips'
+    subtitle: 'Control storefront announcements, auto-approval rules, trending chips, and admin team access'
   }
 });
 
@@ -51,7 +78,10 @@ const state = {
   activeTab: 'overview',
   listings: [],
   listingFilter: 'all',
+  listingSellerFilter: 'all',
   listingSearch: '',
+  listingsPage: 1,
+  listingsPageSize: 20,
   selectedListingIds: new Set(),
   customRequests: [],
   requestFilter: 'all',
@@ -60,9 +90,15 @@ const state = {
   orderFilter: 'all',
   orderSearch: '',
   sellers: [],
+  sellerFilter: 'all',
   sellerSearch: '',
+  sellersPage: 1,
+  sellersPageSize: 15,
   buyers: [],
+  buyerFilter: 'all',
   buyerSearch: '',
+  buyersPage: 1,
+  buyersPageSize: 15,
   admins: [],
   auditLogs: [],
   auditFilter: 'all',
@@ -77,7 +113,10 @@ const state = {
   },
   pendingRejectIds: [],
   pendingConfirmCallback: null,
-  usersApiAvailable: true
+  usersApiAvailable: true,
+  uploadMode: 'single',
+  uploadPhotoUrls: [],
+  bulkParsed: { validItems: [], errors: [], totalRows: 0 }
 };
 
 // ---------------------------------------------------------------------------
@@ -119,8 +158,8 @@ function showSystemNotice(htmlMessage) {
 // Authenticated Server API Helper
 // ---------------------------------------------------------------------------
 
-async function adminApiFetch(path, { method = 'GET', body = undefined } = {}) {
-  const token = await getSessionAccessToken();
+async function adminApiFetch(path, { method = 'GET', body = undefined, accessToken = '' } = {}) {
+  const token = accessToken || (await getSessionAccessToken());
   if (!token) {
     throw new Error('Authentication token is missing. Please sign in again.');
   }
@@ -163,54 +202,300 @@ async function logAuditAction(action, targetType, targetId, details = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Access Guard
+// Independent Admin Sign-In & Access Guard State Machine
 // ---------------------------------------------------------------------------
+
+const IS_EMBEDDED_PREVIEW = isEmbeddedPreviewHost(
+  window.location.hostname,
+  (() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })()
+);
+
+let adminAuthMode = 'password';
+let adminOtpCodeSent = false;
+
+function setAdminLoginBusy(busy) {
+  const submitBtn = document.getElementById('admin-login-submit-btn');
+  const submitLabel = document.getElementById('admin-login-submit-label');
+  const otpSubmitBtn = document.getElementById('admin-otp-submit-btn');
+  const otpSubmitLabel = document.getElementById('admin-otp-submit-label');
+  const otpResendBtn = document.getElementById('admin-otp-resend-btn');
+  const googleBtn = document.getElementById('admin-google-signin-btn');
+  const googleLabel = document.getElementById('admin-google-signin-label');
+  if (submitBtn) submitBtn.disabled = busy;
+  if (otpSubmitBtn) otpSubmitBtn.disabled = busy;
+  if (otpResendBtn) otpResendBtn.disabled = busy;
+  if (googleBtn) googleBtn.disabled = busy || IS_EMBEDDED_PREVIEW;
+  if (googleLabel) {
+    googleLabel.textContent = IS_EMBEDDED_PREVIEW
+      ? 'Continue with Google (Unavailable in Preview)'
+      : 'Continue with Google';
+  }
+  if (submitLabel) submitLabel.textContent = busy ? 'Signing in...' : 'Sign In to Console';
+  if (otpSubmitLabel) {
+    if (busy) {
+      otpSubmitLabel.textContent = adminOtpCodeSent ? 'Verifying code...' : 'Sending code...';
+    } else {
+      otpSubmitLabel.textContent = adminOtpCodeSent ? 'Verify & Sign In' : 'Send 6-Digit Code';
+    }
+  }
+}
+
+function setAdminLoginError(message = '') {
+  const box = document.getElementById('admin-login-error');
+  const textEl = document.getElementById('admin-login-error-text');
+  if (!box || !textEl) return;
+  if (!message) {
+    box.classList.add('hidden');
+    textEl.textContent = '';
+    return;
+  }
+  setAdminLoginSuccess('');
+  textEl.textContent = message;
+  box.classList.remove('hidden');
+}
+
+function setAdminLoginSuccess(message = '') {
+  const box = document.getElementById('admin-login-success');
+  const textEl = document.getElementById('admin-login-success-text');
+  if (!box || !textEl) return;
+  if (!message) {
+    box.classList.add('hidden');
+    textEl.textContent = '';
+    return;
+  }
+  textEl.textContent = message;
+  box.classList.remove('hidden');
+}
+
+function setAdminAuthMode(mode = 'password', { focusEmail = false } = {}) {
+  const nextMode = mode === 'otp' ? 'otp' : 'password';
+  const prevEmailInput = document.getElementById(adminAuthMode === 'otp' ? 'admin-otp-email' : 'admin-login-email');
+  const nextEmailInput = document.getElementById(nextMode === 'otp' ? 'admin-otp-email' : 'admin-login-email');
+  if (prevEmailInput?.value && nextEmailInput && !nextEmailInput.value) {
+    nextEmailInput.value = prevEmailInput.value;
+  }
+
+  adminAuthMode = nextMode;
+  setAdminLoginError('');
+  if (nextMode === 'password') {
+    setAdminLoginSuccess('');
+  }
+
+  const passwordTab = document.getElementById('admin-auth-mode-password');
+  const otpTab = document.getElementById('admin-auth-mode-otp');
+  const passwordForm = document.getElementById('admin-login-form');
+  const otpForm = document.getElementById('admin-otp-form');
+
+  const isOtp = nextMode === 'otp';
+  passwordForm?.classList.toggle('hidden', isOtp);
+  otpForm?.classList.toggle('hidden', !isOtp);
+
+  if (passwordTab) {
+    passwordTab.setAttribute('aria-selected', String(!isOtp));
+    passwordTab.classList.toggle('bg-neutral-800', !isOtp);
+    passwordTab.classList.toggle('text-white', !isOtp);
+    passwordTab.classList.toggle('font-semibold', !isOtp);
+    passwordTab.classList.toggle('text-neutral-400', isOtp);
+    passwordTab.classList.toggle('font-medium', isOtp);
+  }
+  if (otpTab) {
+    otpTab.setAttribute('aria-selected', String(isOtp));
+    otpTab.classList.toggle('bg-neutral-800', isOtp);
+    otpTab.classList.toggle('text-white', isOtp);
+    otpTab.classList.toggle('font-semibold', isOtp);
+    otpTab.classList.toggle('text-neutral-400', !isOtp);
+    otpTab.classList.toggle('font-medium', !isOtp);
+  }
+
+  if (focusEmail && nextEmailInput) {
+    nextEmailInput.focus();
+  }
+}
+
+function resetAdminOtpStep() {
+  adminOtpCodeSent = false;
+  const codeGroup = document.getElementById('admin-otp-code-group');
+  const codeInput = document.getElementById('admin-otp-code');
+  const otpSubmitLabel = document.getElementById('admin-otp-submit-label');
+  if (codeInput) codeInput.value = '';
+  codeGroup?.classList.add('hidden');
+  if (otpSubmitLabel) otpSubmitLabel.textContent = 'Send 6-Digit Code';
+}
+
+function hideWorkspaceShell() {
+  const shell = document.getElementById('admin-workspace-shell');
+  if (shell) {
+    shell.classList.add('hidden');
+    shell.classList.remove('flex');
+  }
+}
+
+function showAuthLoading(message = 'Verifying administrator session...') {
+  const gate = document.getElementById('admin-auth-gate');
+  const loadingPanel = document.getElementById('admin-auth-loading-panel');
+  const loginScreen = document.getElementById('admin-login-screen');
+  const gateMsg = document.getElementById('admin-auth-gate-message');
+  if (gateMsg) gateMsg.textContent = message;
+  if (gate) {
+    gate.classList.remove('hidden');
+    gate.setAttribute('aria-busy', 'true');
+  }
+  loadingPanel?.classList.remove('hidden');
+  loginScreen?.classList.add('hidden');
+  hideWorkspaceShell();
+}
+
+function showAdminLoginScreen(errorMessage = '') {
+  const gate = document.getElementById('admin-auth-gate');
+  const loadingPanel = document.getElementById('admin-auth-loading-panel');
+  const loginScreen = document.getElementById('admin-login-screen');
+  const formPanel = document.getElementById('admin-login-form-panel');
+  const deniedPanel = document.getElementById('admin-access-denied-panel');
+  const previewNotice = document.getElementById('admin-preview-google-notice');
+  const passwordInput = document.getElementById('admin-login-password');
+  if (passwordInput) passwordInput.value = '';
+  resetAdminOtpStep();
+  setAdminLoginBusy(false);
+  setAdminLoginSuccess('');
+  setAdminLoginError(errorMessage);
+  previewNotice?.classList.toggle('hidden', !IS_EMBEDDED_PREVIEW);
+  if (gate) {
+    gate.classList.remove('hidden');
+    gate.setAttribute('aria-busy', 'false');
+  }
+  loadingPanel?.classList.add('hidden');
+  loginScreen?.classList.remove('hidden');
+  formPanel?.classList.remove('hidden');
+  deniedPanel?.classList.add('hidden');
+  hideWorkspaceShell();
+}
+
+function showAccessDeniedScreen(email = '') {
+  const gate = document.getElementById('admin-auth-gate');
+  const loadingPanel = document.getElementById('admin-auth-loading-panel');
+  const loginScreen = document.getElementById('admin-login-screen');
+  const formPanel = document.getElementById('admin-login-form-panel');
+  const deniedPanel = document.getElementById('admin-access-denied-panel');
+  const deniedEmailEl = document.getElementById('admin-denied-email');
+  if (deniedEmailEl) deniedEmailEl.textContent = email || 'this account';
+  setAdminLoginBusy(false);
+  setAdminLoginSuccess('');
+  setAdminLoginError('');
+  if (gate) {
+    gate.classList.remove('hidden');
+    gate.setAttribute('aria-busy', 'false');
+  }
+  loadingPanel?.classList.add('hidden');
+  loginScreen?.classList.remove('hidden');
+  formPanel?.classList.add('hidden');
+  deniedPanel?.classList.remove('hidden');
+  hideWorkspaceShell();
+}
 
 function revealAdminWorkspace() {
   const gate = document.getElementById('admin-auth-gate');
+  const shell = document.getElementById('admin-workspace-shell');
   if (gate) {
     gate.setAttribute('aria-busy', 'false');
     gate.classList.add('hidden');
   }
+  if (shell) {
+    shell.classList.remove('hidden');
+    shell.classList.add('flex');
+  }
 }
 
-async function verifyAdminAccessAndBoot(user) {
-  const gateMsg = document.getElementById('admin-auth-gate-message');
+function resetAdminMemoryState() {
+  state.user = null;
+  state.adminRole = null;
+  state.adminEmail = '';
+  state.listings = [];
+  state.listingSellerFilter = 'all';
+  state.listingsPage = 1;
+  state.selectedListingIds.clear();
+  state.customRequests = [];
+  state.orders = [];
+  state.sellers = [];
+  state.sellersPage = 1;
+  state.buyers = [];
+  state.buyersPage = 1;
+  state.admins = [];
+  state.auditLogs = [];
+  state.uploadPhotoUrls = [];
+  state.bulkParsed = { validItems: [], errors: [], totalRows: 0 };
+  showSystemNotice('');
+}
+
+let isVerifyingAdmin = false;
+let isManualSignInActive = false;
+
+async function verifyAdminAccessAndBoot(user, explicitAccessToken = '') {
   if (!user || user.isAnonymous) {
-    window.location.replace('/login?returnTo=%2Fadmin');
-    return;
+    resetAdminMemoryState();
+    showAdminLoginScreen();
+    return false;
   }
 
+  if (isVerifyingAdmin) {
+    return false;
+  }
+
+  isVerifyingAdmin = true;
   try {
-    if (gateMsg) gateMsg.textContent = 'Checking administrator permissions...';
-    const me = await adminApiFetch('/api/admin/me');
+    showAuthLoading('Checking administrator permissions...');
+    const me = await adminApiFetch('/api/admin/me', { accessToken: explicitAccessToken });
     if (!me?.isAdmin) {
-      window.location.replace('/');
-      return;
+      resetAdminMemoryState();
+      showAccessDeniedScreen(user.email || '');
+      return false;
     }
 
     state.user = user;
     state.adminRole = me.role || 'admin';
     state.adminEmail = me.email || user.email || '';
 
+    const isSuperAdmin = state.adminRole === 'super_admin';
     const emailEl = document.getElementById('admin-identity-email');
     const roleEl = document.getElementById('admin-identity-role');
     if (emailEl) emailEl.textContent = state.adminEmail || 'Administrator';
-    if (roleEl) roleEl.textContent = state.adminRole === 'super_admin' ? 'Super Admin' : 'Admin';
+    if (roleEl) roleEl.textContent = isSuperAdmin ? 'Super Admin' : 'Admin';
 
     const teamCard = document.getElementById('admin-team-card');
     if (teamCard) {
-      teamCard.classList.toggle('hidden', state.adminRole !== 'super_admin');
+      teamCard.classList.toggle('hidden', !isSuperAdmin);
+    }
+
+    for (const uploadBtnId of ['open-admin-upload-btn', 'sellers-open-upload-btn']) {
+      const btn = document.getElementById(uploadBtnId);
+      if (btn) {
+        btn.classList.toggle('hidden', !isSuperAdmin);
+        btn.classList.toggle('inline-flex', isSuperAdmin);
+      }
     }
 
     revealAdminWorkspace();
     await loadAllAdminData();
+    return true;
   } catch (err) {
+    resetAdminMemoryState();
     if (err?.status === 401) {
-      window.location.replace('/login?returnTo=%2Fadmin');
-      return;
+      showAdminLoginScreen('Your administrator session expired. Please sign in again.');
+      return false;
     }
-    window.location.replace('/');
+    if (err?.status === 403) {
+      showAccessDeniedScreen(user.email || '');
+      return false;
+    }
+    showAdminLoginScreen('Could not verify administrator access right now. Please try again.');
+    return false;
+  } finally {
+    isVerifyingAdmin = false;
   }
 }
 
@@ -223,7 +508,7 @@ async function loadListings() {
     .from('listings')
     .select('*')
     .order('created_at', { ascending: false })
-    .limit(500);
+    .limit(2000);
   if (error) throw new Error('Could not load listings.');
   state.listings = Array.isArray(data) ? data : [];
 }
@@ -399,6 +684,8 @@ function renderOverview() {
   setText('nav-badge-pending-listings', kpis.pendingListings);
   setText('nav-badge-pending-requests', kpis.pendingRequests);
   setText('nav-badge-total-orders', kpis.totalOrders);
+  setText('nav-badge-total-sellers', kpis.totalSellers);
+  setText('nav-badge-total-buyers', kpis.totalBuyers);
 }
 
 function renderAuditLogTable() {
@@ -445,11 +732,62 @@ function renderAuditLogTable() {
   }).join('');
 }
 
+function renderPaginationBar(containerId, pagination, { target, itemLabel = 'items', pageSizeOptions = [10, 20, 50, 100] } = {}) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const { totalItems, totalPages, currentPage, pageSize, startItem, endItem, hasPrev, hasNext } = pagination;
+  const pageWindow = buildPageWindow(currentPage, totalPages, 5);
+  const summaryText = totalItems === 0
+    ? `Showing 0 ${itemLabel}`
+    : `Showing ${startItem.toLocaleString('en-US')}–${endItem.toLocaleString('en-US')} of ${totalItems.toLocaleString('en-US')} ${itemLabel}`;
+
+  const pageSizeSelectHtml = `
+    <label class="inline-flex items-center gap-1.5 text-xs text-neutral-600 whitespace-nowrap">
+      <span>Per page</span>
+      <select data-page-size-target="${escapeHtml(target)}" aria-label="${escapeHtml(itemLabel)} per page" class="min-h-[34px] px-2 py-1 text-xs font-semibold rounded-md border border-neutral-200 bg-white text-neutral-900 tabular-nums focus:border-neutral-900 focus:ring-0 cursor-pointer">
+        ${pageSizeOptions.map(opt => `<option value="${opt}" ${opt === pageSize ? 'selected' : ''}>${opt}</option>`).join('')}
+      </select>
+    </label>
+  `;
+
+  const buttonsHtml = pageWindow.map(entry => {
+    if (entry === 'ellipsis') {
+      return '<span class="px-1.5 text-xs text-neutral-400 select-none" aria-hidden="true">&hellip;</span>';
+    }
+    const isCurrent = entry === currentPage;
+    return `
+      <button type="button" data-page-target="${escapeHtml(target)}" data-page-number="${entry}" ${isCurrent ? 'aria-current="page"' : ''} class="min-h-[34px] min-w-[34px] px-2.5 py-1 rounded-md text-xs tabular-nums transition-colors cursor-pointer ${isCurrent ? 'bg-neutral-900 text-white font-semibold' : 'border border-neutral-200 bg-white text-neutral-700 font-medium hover:bg-neutral-100'}">
+        ${entry}
+      </button>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="flex flex-wrap items-center gap-3">
+      <p class="text-xs font-medium text-neutral-600 tabular-nums">${escapeHtml(summaryText)}</p>
+      ${pageSizeSelectHtml}
+    </div>
+    <div class="flex items-center gap-1.5" role="navigation" aria-label="${escapeHtml(itemLabel)} pagination">
+      <button type="button" data-page-target="${escapeHtml(target)}" data-page-number="${Math.max(1, currentPage - 1)}" ${hasPrev ? '' : 'disabled'} class="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">
+        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_left</span>
+        <span>Prev</span>
+      </button>
+      <div class="flex items-center gap-1">${buttonsHtml}</div>
+      <button type="button" data-page-target="${escapeHtml(target)}" data-page-number="${Math.min(totalPages, currentPage + 1)}" ${hasNext ? '' : 'disabled'} class="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap">
+        <span>Next</span>
+        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_right</span>
+      </button>
+    </div>
+  `;
+}
+
 function getFilteredListings() {
   const q = state.listingSearch.trim().toLowerCase();
   return state.listings.filter(item => {
     const status = String(item.status || 'pending').toLowerCase();
     if (state.listingFilter !== 'all' && status !== state.listingFilter) return false;
+    if (state.listingSellerFilter !== 'all' && item.seller_id !== state.listingSellerFilter) return false;
     if (!q) return true;
     const haystack = [
       item.part_name,
@@ -464,7 +802,14 @@ function getFilteredListings() {
   });
 }
 
-function syncListingBulkControls(visibleItems) {
+function getCurrentListingsPage() {
+  const filtered = getFilteredListings();
+  const pageData = paginateItems(filtered, state.listingsPage, state.listingsPageSize);
+  state.listingsPage = pageData.currentPage;
+  return pageData;
+}
+
+function syncListingBulkControls(visiblePageItems) {
   const validIds = new Set(state.listings.map(l => l.id));
   for (const id of [...state.selectedListingIds]) {
     if (!validIds.has(id)) state.selectedListingIds.delete(id);
@@ -479,9 +824,9 @@ function syncListingBulkControls(visibleItems) {
 
   const selectAll = document.getElementById('select-all-admin-listings');
   if (selectAll) {
-    const visibleSelected = visibleItems.filter(i => state.selectedListingIds.has(i.id)).length;
-    selectAll.checked = visibleItems.length > 0 && visibleSelected === visibleItems.length;
-    selectAll.indeterminate = visibleSelected > 0 && visibleSelected < visibleItems.length;
+    const visibleSelected = visiblePageItems.filter(i => state.selectedListingIds.has(i.id)).length;
+    selectAll.checked = visiblePageItems.length > 0 && visibleSelected === visiblePageItems.length;
+    selectAll.indeterminate = visibleSelected > 0 && visibleSelected < visiblePageItems.length;
   }
 }
 
@@ -503,8 +848,12 @@ function renderStatusDot(status) {
 }
 
 function renderListingsTable() {
-  const counts = { all: state.listings.length, pending: 0, approved: 0, rejected: 0 };
-  for (const item of state.listings) {
+  const sellerScoped = state.listingSellerFilter === 'all'
+    ? state.listings
+    : state.listings.filter(item => item.seller_id === state.listingSellerFilter);
+
+  const counts = { all: sellerScoped.length, pending: 0, approved: 0, rejected: 0 };
+  for (const item of sellerScoped) {
     const st = String(item.status || 'pending').toLowerCase();
     if (st === 'approved') counts.approved += 1;
     else if (st === 'rejected') counts.rejected += 1;
@@ -515,10 +864,25 @@ function renderListingsTable() {
     if (el) el.textContent = String(counts[key]);
   }
 
+  const clearSellerBtn = document.getElementById('clear-listings-seller-filter-btn');
+  if (clearSellerBtn) {
+    clearSellerBtn.classList.toggle('hidden', state.listingSellerFilter === 'all');
+  }
+  const sellerFilterSelect = document.getElementById('listings-seller-filter');
+  if (sellerFilterSelect && sellerFilterSelect.value !== state.listingSellerFilter) {
+    sellerFilterSelect.value = state.listingSellerFilter;
+  }
+
   const tbody = document.getElementById('admin-listings-tbody');
   if (!tbody) return;
-  const visible = getFilteredListings();
+  const pageData = getCurrentListingsPage();
+  const visible = pageData.items;
   syncListingBulkControls(visible);
+  renderPaginationBar('admin-listings-pagination', pageData, {
+    target: 'listings',
+    itemLabel: 'listings',
+    pageSizeOptions: [10, 20, 50, 100]
+  });
 
   if (visible.length === 0) {
     tbody.innerHTML = `
@@ -744,98 +1108,206 @@ function renderOrdersTable() {
   }).join('');
 }
 
-function renderUsersDirectory() {
+function populateSellerSelectors() {
+  const sortedSellers = [...state.sellers].sort((a, b) =>
+    String(a.storeName || a.sellerName || '').localeCompare(String(b.storeName || b.sellerName || ''))
+  );
+
+  const filterSelect = document.getElementById('listings-seller-filter');
+  if (filterSelect) {
+    const prevValue = state.listingSellerFilter;
+    filterSelect.innerHTML = [
+      '<option value="all">All Sellers</option>',
+      ...sortedSellers.map(s => {
+        const label = s.storeName
+          ? `${s.storeName}${s.sellerName ? ` (${s.sellerName})` : ''}`
+          : (s.sellerName || s.phone || s.id.slice(0, 8));
+        return `<option value="${escapeHtml(s.id)}">${escapeHtml(label)}</option>`;
+      })
+    ].join('');
+    if (prevValue !== 'all' && sortedSellers.some(s => s.id === prevValue)) {
+      filterSelect.value = prevValue;
+    } else {
+      state.listingSellerFilter = 'all';
+      filterSelect.value = 'all';
+    }
+  }
+
+  const uploadSelect = document.getElementById('admin-upload-seller-select');
+  if (uploadSelect) {
+    const prevSelected = uploadSelect.value;
+    uploadSelect.innerHTML = [
+      '<option value="">Select a seller...</option>',
+      ...sortedSellers.map(s => {
+        const store = s.storeName || s.sellerName || 'Unnamed Seller';
+        const phone = s.phone ? ` · ${s.phone}` : '';
+        const flag = s.isSuspended ? ' [Suspended]' : '';
+        return `<option value="${escapeHtml(s.id)}">${escapeHtml(`${store}${phone}${flag}`)}</option>`;
+      })
+    ].join('');
+    if (prevSelected && sortedSellers.some(s => s.id === prevSelected)) {
+      uploadSelect.value = prevSelected;
+    }
+    syncUploadSellerWarning();
+  }
+}
+
+function renderSellersDirectory() {
+  const counts = { all: state.sellers.length, verified: 0, unverified: 0, suspended: 0 };
+  for (const s of state.sellers) {
+    if (s.isVerified) counts.verified += 1;
+    else counts.unverified += 1;
+    if (s.isSuspended) counts.suspended += 1;
+  }
+  for (const key of Object.keys(counts)) {
+    const el = document.querySelector(`[data-count-sellers="${key}"]`);
+    if (el) el.textContent = String(counts[key]);
+  }
   const sellerCountEl = document.getElementById('sellers-directory-count');
-  const buyerCountEl = document.getElementById('buyers-directory-count');
   if (sellerCountEl) sellerCountEl.textContent = String(state.sellers.length);
-  if (buyerCountEl) buyerCountEl.textContent = String(state.buyers.length);
 
   const sellersTbody = document.getElementById('admin-sellers-tbody');
-  if (sellersTbody) {
-    const sq = state.sellerSearch.trim().toLowerCase();
-    const visibleSellers = state.sellers.filter(s => {
-      if (!sq) return true;
-      return [s.storeName, s.sellerName, s.phone, s.governorate, s.area, s.email]
-        .join(' ')
-        .toLowerCase()
-        .includes(sq);
-    });
+  if (!sellersTbody) return;
 
-    if (visibleSellers.length === 0) {
-      sellersTbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-xs text-neutral-500">No sellers found.</td></tr>`;
-    } else {
-      sellersTbody.innerHTML = visibleSellers.map(s => {
-        const location = [s.governorate, s.area].filter(Boolean).join(', ') || s.address || '—';
-        return `
-          <tr class="hover:bg-neutral-50">
-            <td class="px-4 py-3.5 align-top">
-              <p class="text-sm font-semibold text-neutral-900">${escapeHtml(s.storeName || 'Unnamed store')}</p>
-              <p class="text-xs text-neutral-500">${escapeHtml(s.sellerName || '—')}</p>
-            </td>
-            <td class="px-4 py-3.5 align-top">
-              <p class="text-xs font-mono text-neutral-800">${escapeHtml(s.phone || '—')}</p>
-              <p class="text-xs text-neutral-500 mt-0.5">${escapeHtml(location)}</p>
-            </td>
-            <td class="px-4 py-3.5 align-top whitespace-nowrap">
-              <p class="text-xs font-bold text-neutral-900 tabular-nums">${escapeHtml(String(s.listingCount ?? 0))} total</p>
-              ${s.pendingListings !== undefined ? `<p class="text-[11px] text-neutral-500 tabular-nums">${escapeHtml(String(s.approvedListings || 0))} approved · ${escapeHtml(String(s.pendingListings || 0))} pending</p>` : ''}
-            </td>
-            <td class="px-4 py-3.5 align-top whitespace-nowrap">
-              <button type="button" data-toggle-verify-seller="${escapeHtml(s.id)}" data-current-verified="${s.isVerified ? 'true' : 'false'}" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer ${s.isVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100'}">
-                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">${s.isVerified ? 'verified' : 'verified_user'}</span>
-                <span>${s.isVerified ? 'Verified' : 'Verify Seller'}</span>
-              </button>
-            </td>
-            <td class="px-4 py-3.5 align-top whitespace-nowrap">
-              ${s.isSuspended
-                ? '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-800"><span class="h-2 w-2 rounded-full bg-red-600" aria-hidden="true"></span>Suspended</span>'
-                : '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800"><span class="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true"></span>Active</span>'}
-            </td>
-            <td class="px-4 py-3.5 align-top text-right whitespace-nowrap">
-              <button type="button" data-suspend-user="${escapeHtml(s.id)}" data-account-type="seller" data-next-suspended="${s.isSuspended ? 'false' : 'true'}" data-user-label="${escapeHtml(s.storeName || s.sellerName || s.id)}" class="min-h-[34px] px-3 py-1 rounded-md border text-xs font-semibold cursor-pointer ${s.isSuspended ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'}">
-                ${s.isSuspended ? 'Activate' : 'Suspend'}
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
+  const sq = state.sellerSearch.trim().toLowerCase();
+  const filteredSellers = state.sellers.filter(s => {
+    if (state.sellerFilter === 'verified' && !s.isVerified) return false;
+    if (state.sellerFilter === 'unverified' && s.isVerified) return false;
+    if (state.sellerFilter === 'suspended' && !s.isSuspended) return false;
+    if (!sq) return true;
+    return [s.storeName, s.sellerName, s.phone, s.governorate, s.area, s.email]
+      .join(' ')
+      .toLowerCase()
+      .includes(sq);
+  });
+
+  const pageData = paginateItems(filteredSellers, state.sellersPage, state.sellersPageSize);
+  state.sellersPage = pageData.currentPage;
+  renderPaginationBar('admin-sellers-pagination', pageData, {
+    target: 'sellers',
+    itemLabel: 'sellers',
+    pageSizeOptions: [10, 15, 25, 50]
+  });
+
+  const isSuperAdmin = state.adminRole === 'super_admin';
+  if (pageData.items.length === 0) {
+    sellersTbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-xs text-neutral-500">No sellers match the current filter.</td></tr>';
+    return;
   }
+
+  sellersTbody.innerHTML = pageData.items.map(s => {
+    const location = [s.governorate, s.area].filter(Boolean).join(', ') || s.address || '—';
+    return `
+      <tr class="hover:bg-neutral-50">
+        <td class="px-4 py-3.5 align-top">
+          <p class="text-sm font-semibold text-neutral-900">${escapeHtml(s.storeName || 'Unnamed store')}</p>
+          <p class="text-xs text-neutral-500">${escapeHtml(s.sellerName || '—')}</p>
+        </td>
+        <td class="px-4 py-3.5 align-top">
+          <p class="text-xs font-mono text-neutral-800">${escapeHtml(s.phone || '—')}</p>
+          <p class="text-xs text-neutral-500 mt-0.5">${escapeHtml(location)}</p>
+        </td>
+        <td class="px-4 py-3.5 align-top whitespace-nowrap">
+          <button type="button" data-view-seller-listings="${escapeHtml(s.id)}" class="text-left group cursor-pointer" title="View this seller's listings">
+            <p class="text-xs font-bold text-neutral-900 group-hover:underline underline-offset-2 tabular-nums">${escapeHtml(String(s.listingCount ?? 0))} listings</p>
+            ${s.pendingListings !== undefined ? `<p class="text-[11px] text-neutral-500 tabular-nums">${escapeHtml(String(s.approvedListings || 0))} approved · ${escapeHtml(String(s.pendingListings || 0))} pending</p>` : ''}
+          </button>
+        </td>
+        <td class="px-4 py-3.5 align-top whitespace-nowrap">
+          <button type="button" data-toggle-verify-seller="${escapeHtml(s.id)}" data-current-verified="${s.isVerified ? 'true' : 'false'}" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer ${s.isVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100'}">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">${s.isVerified ? 'verified' : 'verified_user'}</span>
+            <span>${s.isVerified ? 'Verified' : 'Verify Seller'}</span>
+          </button>
+        </td>
+        <td class="px-4 py-3.5 align-top whitespace-nowrap">
+          ${s.isSuspended
+            ? '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-800"><span class="h-2 w-2 rounded-full bg-red-600" aria-hidden="true"></span>Suspended</span>'
+            : '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800"><span class="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true"></span>Active</span>'}
+        </td>
+        <td class="px-4 py-3.5 align-top text-right whitespace-nowrap">
+          <div class="inline-flex items-center justify-end gap-1.5">
+            ${isSuperAdmin ? `
+              <button type="button" data-upload-for-seller="${escapeHtml(s.id)}" class="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-md bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer" title="Upload single or bulk products for this seller">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">upload_file</span>
+                <span>Upload</span>
+              </button>
+            ` : ''}
+            <button type="button" data-suspend-user="${escapeHtml(s.id)}" data-account-type="seller" data-next-suspended="${s.isSuspended ? 'false' : 'true'}" data-user-label="${escapeHtml(s.storeName || s.sellerName || s.id)}" class="min-h-[34px] px-3 py-1 rounded-md border text-xs font-semibold cursor-pointer ${s.isSuspended ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'}">
+              ${s.isSuspended ? 'Activate' : 'Suspend'}
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderBuyersDirectory() {
+  const counts = { all: state.buyers.length, active: 0, suspended: 0, with_orders: 0 };
+  for (const b of state.buyers) {
+    if (b.isSuspended) counts.suspended += 1;
+    else counts.active += 1;
+    if (Number(b.orderCount || 0) > 0) counts.with_orders += 1;
+  }
+  for (const key of Object.keys(counts)) {
+    const el = document.querySelector(`[data-count-buyers="${key}"]`);
+    if (el) el.textContent = String(counts[key]);
+  }
+  const buyerCountEl = document.getElementById('buyers-directory-count');
+  if (buyerCountEl) buyerCountEl.textContent = String(state.buyers.length);
 
   const buyersTbody = document.getElementById('admin-buyers-tbody');
-  if (buyersTbody) {
-    const bq = state.buyerSearch.trim().toLowerCase();
-    const visibleBuyers = state.buyers.filter(b => {
-      if (!bq) return true;
-      return [b.buyerName, b.phone, b.email].join(' ').toLowerCase().includes(bq);
-    });
+  if (!buyersTbody) return;
 
-    if (visibleBuyers.length === 0) {
-      buyersTbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-xs text-neutral-500">No buyers found.</td></tr>`;
-    } else {
-      buyersTbody.innerHTML = visibleBuyers.map(b => `
-        <tr class="hover:bg-neutral-50">
-          <td class="px-4 py-3.5 align-top">
-            <p class="text-sm font-semibold text-neutral-900">${escapeHtml(b.buyerName || 'Unnamed buyer')}</p>
-            <p class="text-xs text-neutral-500">${escapeHtml(b.email || '—')}</p>
-          </td>
-          <td class="px-4 py-3.5 align-top font-mono text-xs text-neutral-800 whitespace-nowrap">${escapeHtml(b.phone || '—')}</td>
-          <td class="px-4 py-3.5 align-top text-xs font-bold text-neutral-900 tabular-nums whitespace-nowrap">${escapeHtml(String(b.orderCount ?? 0))}</td>
-          <td class="px-4 py-3.5 align-top whitespace-nowrap">
-            ${b.isSuspended
-              ? '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-800"><span class="h-2 w-2 rounded-full bg-red-600" aria-hidden="true"></span>Suspended</span>'
-              : '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800"><span class="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true"></span>Active</span>'}
-          </td>
-          <td class="px-4 py-3.5 align-top text-right whitespace-nowrap">
-            <button type="button" data-suspend-user="${escapeHtml(b.id)}" data-account-type="buyer" data-next-suspended="${b.isSuspended ? 'false' : 'true'}" data-user-label="${escapeHtml(b.buyerName || b.phone || b.id)}" class="min-h-[34px] px-3 py-1 rounded-md border text-xs font-semibold cursor-pointer ${b.isSuspended ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'}">
-              ${b.isSuspended ? 'Activate' : 'Suspend'}
-            </button>
-          </td>
-        </tr>
-      `).join('');
-    }
+  const bq = state.buyerSearch.trim().toLowerCase();
+  const filteredBuyers = state.buyers.filter(b => {
+    if (state.buyerFilter === 'active' && b.isSuspended) return false;
+    if (state.buyerFilter === 'suspended' && !b.isSuspended) return false;
+    if (state.buyerFilter === 'with_orders' && Number(b.orderCount || 0) <= 0) return false;
+    if (!bq) return true;
+    return [b.buyerName, b.phone, b.email].join(' ').toLowerCase().includes(bq);
+  });
+
+  const pageData = paginateItems(filteredBuyers, state.buyersPage, state.buyersPageSize);
+  state.buyersPage = pageData.currentPage;
+  renderPaginationBar('admin-buyers-pagination', pageData, {
+    target: 'buyers',
+    itemLabel: 'buyers',
+    pageSizeOptions: [10, 15, 25, 50]
+  });
+
+  if (pageData.items.length === 0) {
+    buyersTbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-xs text-neutral-500">No buyers match the current filter.</td></tr>';
+    return;
   }
 
+  buyersTbody.innerHTML = pageData.items.map(b => `
+    <tr class="hover:bg-neutral-50">
+      <td class="px-4 py-3.5 align-top">
+        <p class="text-sm font-semibold text-neutral-900">${escapeHtml(b.buyerName || 'Unnamed buyer')}</p>
+        <p class="text-xs text-neutral-500">${escapeHtml(b.email || '—')}</p>
+      </td>
+      <td class="px-4 py-3.5 align-top font-mono text-xs text-neutral-800 whitespace-nowrap">${escapeHtml(b.phone || '—')}</td>
+      <td class="px-4 py-3.5 align-top text-xs font-bold text-neutral-900 tabular-nums whitespace-nowrap">${escapeHtml(String(b.orderCount ?? 0))}</td>
+      <td class="px-4 py-3.5 align-top text-xs text-neutral-500 tabular-nums whitespace-nowrap">${escapeHtml(formatAdminTimestamp(b.createdAt))}</td>
+      <td class="px-4 py-3.5 align-top whitespace-nowrap">
+        ${b.isSuspended
+          ? '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-800"><span class="h-2 w-2 rounded-full bg-red-600" aria-hidden="true"></span>Suspended</span>'
+          : '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800"><span class="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true"></span>Active</span>'}
+      </td>
+      <td class="px-4 py-3.5 align-top text-right whitespace-nowrap">
+        <button type="button" data-suspend-user="${escapeHtml(b.id)}" data-account-type="buyer" data-next-suspended="${b.isSuspended ? 'false' : 'true'}" data-user-label="${escapeHtml(b.buyerName || b.phone || b.id)}" class="min-h-[34px] px-3 py-1 rounded-md border text-xs font-semibold cursor-pointer ${b.isSuspended ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'}">
+          ${b.isSuspended ? 'Activate' : 'Suspend'}
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderUsersDirectory() {
+  populateSellerSelectors();
+  renderSellersDirectory();
+  renderBuyersDirectory();
   renderAdminTeamTable();
 }
 
@@ -907,10 +1379,13 @@ function renderSettingsForm() {
 function renderAll() {
   renderOverview();
   renderAuditLogTable();
+  populateSellerSelectors();
   renderListingsTable();
   renderCustomRequestsTable();
   renderOrdersTable();
-  renderUsersDirectory();
+  renderSellersDirectory();
+  renderBuyersDirectory();
+  renderAdminTeamTable();
   renderSettingsForm();
 }
 
@@ -1334,6 +1809,436 @@ async function savePlatformSettings() {
 }
 
 // ---------------------------------------------------------------------------
+// Super Admin Product Upload (Single & Bulk CSV on Behalf of Seller)
+// ---------------------------------------------------------------------------
+
+function initAdminUploadCatalogOptions() {
+  const categorySelect = document.getElementById('admin-single-category');
+  if (categorySelect) {
+    categorySelect.innerHTML = [
+      '<option value="">Select category...</option>',
+      ...ADMIN_CATEGORY_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
+    ].join('');
+  }
+
+  const makesList = document.getElementById('admin-upload-makes-list');
+  if (makesList) {
+    try {
+      const makes = getAllMakes() || [];
+      makesList.innerHTML = makes
+        .map(m => `<option value="${escapeHtml(m.name_en || m.name || m.slug || '')}"></option>`)
+        .join('');
+    } catch {
+      // Non-fatal if vehicle catalog fails to hydrate
+    }
+  }
+}
+
+function updateAdminUploadModelsList(makeQuery) {
+  const modelsList = document.getElementById('admin-upload-models-list');
+  if (!modelsList) return;
+  try {
+    const models = getModelsForMake(makeQuery) || [];
+    modelsList.innerHTML = models
+      .map(m => `<option value="${escapeHtml(m.name_en || m.name || m.slug || '')}"></option>`)
+      .join('');
+  } catch {
+    modelsList.innerHTML = '';
+  }
+}
+
+function syncUploadSellerWarning() {
+  const select = document.getElementById('admin-upload-seller-select');
+  const warning = document.getElementById('admin-upload-seller-warning');
+  if (!select || !warning) return;
+  const seller = state.sellers.find(s => s.id === select.value);
+  warning.classList.toggle('hidden', !seller?.isSuspended);
+}
+
+function setAdminUploadMode(mode = 'single') {
+  const next = mode === 'bulk' ? 'bulk' : 'single';
+  state.uploadMode = next;
+  const isBulk = next === 'bulk';
+  const singleTab = document.getElementById('admin-upload-mode-single');
+  const bulkTab = document.getElementById('admin-upload-mode-bulk');
+  const singleForm = document.getElementById('admin-single-upload-form');
+  const bulkForm = document.getElementById('admin-bulk-upload-form');
+
+  singleForm?.classList.toggle('hidden', isBulk);
+  bulkForm?.classList.toggle('hidden', !isBulk);
+
+  if (singleTab) {
+    singleTab.setAttribute('aria-selected', String(!isBulk));
+    singleTab.classList.toggle('bg-white', !isBulk);
+    singleTab.classList.toggle('text-neutral-900', !isBulk);
+    singleTab.classList.toggle('font-semibold', !isBulk);
+    singleTab.classList.toggle('shadow-sm', !isBulk);
+    singleTab.classList.toggle('text-neutral-600', isBulk);
+    singleTab.classList.toggle('font-medium', isBulk);
+  }
+  if (bulkTab) {
+    bulkTab.setAttribute('aria-selected', String(isBulk));
+    bulkTab.classList.toggle('bg-white', isBulk);
+    bulkTab.classList.toggle('text-neutral-900', isBulk);
+    bulkTab.classList.toggle('font-semibold', isBulk);
+    bulkTab.classList.toggle('shadow-sm', isBulk);
+    bulkTab.classList.toggle('text-neutral-600', !isBulk);
+    bulkTab.classList.toggle('font-medium', !isBulk);
+  }
+}
+
+function renderUploadPhotoPreviews() {
+  const container = document.getElementById('admin-upload-photo-previews');
+  if (!container) return;
+  if (state.uploadPhotoUrls.length === 0) {
+    container.innerHTML = '';
+    container.classList.add('hidden');
+    container.classList.remove('flex');
+    return;
+  }
+  container.classList.remove('hidden');
+  container.classList.add('flex');
+  container.innerHTML = state.uploadPhotoUrls.map((url, idx) => `
+    <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-neutral-200 bg-neutral-100">
+      <img src="${escapeHtml(sanitizeImageUrl(url, '/seller-app-icon.svg'))}" alt="Uploaded part photo ${idx + 1}" class="w-full h-full object-cover">
+      <button type="button" data-remove-upload-photo="${idx}" aria-label="Remove photo ${idx + 1}" class="absolute top-0.5 right-0.5 h-5 w-5 rounded bg-black/75 text-white flex items-center justify-center hover:bg-red-700 cursor-pointer">
+        <span class="material-symbols-outlined text-[13px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  `).join('');
+}
+
+function openAdminUploadModal({ sellerId = '', mode = 'single' } = {}) {
+  if (state.adminRole !== 'super_admin') {
+    showToast('Only the super administrator can upload products on behalf of sellers.', 'error');
+    return;
+  }
+  populateSellerSelectors();
+
+  const singleForm = document.getElementById('admin-single-upload-form');
+  singleForm?.reset();
+  const bulkForm = document.getElementById('admin-bulk-upload-form');
+  bulkForm?.reset();
+
+  state.uploadPhotoUrls = [];
+  renderUploadPhotoPreviews();
+  const photoStatus = document.getElementById('admin-upload-photo-status');
+  if (photoStatus) photoStatus.textContent = 'Upload image files or paste image URLs below';
+
+  state.bulkParsed = { validItems: [], errors: [], totalRows: 0 };
+  renderBulkPreview();
+
+  const sellerSelect = document.getElementById('admin-upload-seller-select');
+  if (sellerSelect) {
+    if (sellerId && state.sellers.some(s => s.id === sellerId)) {
+      sellerSelect.value = sellerId;
+    } else if (!sellerSelect.value && state.listingSellerFilter !== 'all') {
+      sellerSelect.value = state.listingSellerFilter;
+    }
+    syncUploadSellerWarning();
+  }
+
+  const statusSelect = document.getElementById('admin-upload-status');
+  if (statusSelect) statusSelect.value = 'approved';
+
+  setAdminUploadMode(mode);
+  openDialog('admin-upload-dialog');
+}
+
+function renderBulkPreview() {
+  const summaryBox = document.getElementById('admin-bulk-summary');
+  const summaryText = document.getElementById('admin-bulk-summary-text');
+  const errorsBox = document.getElementById('admin-bulk-errors-box');
+  const errorsList = document.getElementById('admin-bulk-errors-list');
+  const previewWrap = document.getElementById('admin-bulk-preview-wrap');
+  const previewTbody = document.getElementById('admin-bulk-preview-tbody');
+  const submitBtn = document.getElementById('admin-bulk-submit-btn');
+  const submitLabel = document.getElementById('admin-bulk-submit-label');
+
+  const { validItems, errors, totalRows } = state.bulkParsed;
+  const hasInput = totalRows > 0 || errors.length > 0;
+
+  if (summaryBox) {
+    summaryBox.classList.toggle('hidden', !hasInput);
+    summaryBox.classList.toggle('flex', hasInput);
+  }
+  if (summaryText) {
+    summaryText.textContent = `${validItems.length} valid product(s) ready · ${errors.length} error(s) · ${totalRows} row(s) scanned`;
+  }
+
+  if (errorsBox && errorsList) {
+    errorsBox.classList.toggle('hidden', errors.length === 0);
+    if (errors.length > 0) {
+      const shown = errors.slice(0, 15).map(e => `<li>Row ${escapeHtml(String(e.rowNumber))}: ${escapeHtml(e.error)}</li>`);
+      if (errors.length > 15) {
+        shown.push(`<li class="font-semibold">...and ${errors.length - 15} more validation error(s).</li>`);
+      }
+      errorsList.innerHTML = shown.join('');
+    } else {
+      errorsList.innerHTML = '';
+    }
+  }
+
+  if (previewWrap && previewTbody) {
+    previewWrap.classList.toggle('hidden', validItems.length === 0);
+    if (validItems.length > 0) {
+      previewTbody.innerHTML = validItems.slice(0, 15).map(entry => {
+        const d = entry.draft;
+        const vehicle = [d.make, d.model, d.year].filter(Boolean).join(' · ');
+        return `
+          <tr>
+            <td class="px-3 py-1.5 font-mono text-neutral-500 tabular-nums">${escapeHtml(String(entry.rowNumber))}</td>
+            <td class="px-3 py-1.5 font-semibold text-neutral-900">${escapeHtml(d.partName)}</td>
+            <td class="px-3 py-1.5 text-neutral-600">${escapeHtml(vehicle)}</td>
+            <td class="px-3 py-1.5 font-semibold text-neutral-900 tabular-nums">${escapeHtml(formatEgpAmount(d.price))}</td>
+            <td class="px-3 py-1.5 text-neutral-600 tabular-nums">${escapeHtml(String(d.quantity))}</td>
+          </tr>
+        `;
+      }).join('');
+      if (validItems.length > 15) {
+        previewTbody.innerHTML += `
+          <tr class="bg-neutral-50">
+            <td colspan="5" class="px-3 py-2 text-center text-[11px] font-medium text-neutral-500">
+              Showing first 15 of ${validItems.length} valid products...
+            </td>
+          </tr>
+        `;
+      }
+    } else {
+      previewTbody.innerHTML = '';
+    }
+  }
+
+  if (submitBtn) submitBtn.disabled = validItems.length === 0;
+  if (submitLabel) {
+    submitLabel.textContent = validItems.length > 0
+      ? `Import ${validItems.length} Product${validItems.length === 1 ? '' : 's'} for Seller`
+      : 'Import Valid Products';
+  }
+}
+
+function updateBulkCsvPreview() {
+  const rawText = document.getElementById('admin-bulk-csv-text')?.value || '';
+  const defaultStatus = document.getElementById('admin-upload-status')?.value || 'approved';
+  state.bulkParsed = parseAdminBulkCsv(rawText, { defaultStatus });
+  renderBulkPreview();
+}
+
+function buildClientFallbackSellerRow(validatedListing, seller) {
+  const location = [seller.governorate, seller.area].filter(Boolean).join(' - ') || seller.address || '';
+  const nowIso = new Date().toISOString();
+  return {
+    ...validatedListing,
+    seller_id: seller.id,
+    seller_profile_id: seller.id,
+    seller_name: String(seller.storeName || seller.sellerName || 'Seller').trim().slice(0, 200),
+    seller_contact: String(seller.phone || '').trim().slice(0, 60),
+    seller_location: String(location).trim().slice(0, 200),
+    track_inventory: Boolean(seller.trackInventory),
+    reserved_quantity: 0,
+    rejection_reason: null,
+    created_at: nowIso,
+    updated_at: nowIso
+  };
+}
+
+function bumpSellerListingCounts(sellerId, insertedListings) {
+  const seller = state.sellers.find(s => s.id === sellerId);
+  if (!seller || !Array.isArray(insertedListings)) return;
+  for (const item of insertedListings) {
+    seller.listingCount = Number(seller.listingCount || 0) + 1;
+    const st = String(item.status || 'pending').toLowerCase();
+    if (st === 'approved') seller.approvedListings = Number(seller.approvedListings || 0) + 1;
+    else if (st === 'rejected') seller.rejectedListings = Number(seller.rejectedListings || 0) + 1;
+    else seller.pendingListings = Number(seller.pendingListings || 0) + 1;
+  }
+}
+
+async function submitAdminSingleUpload() {
+  if (state.adminRole !== 'super_admin') {
+    showToast('Super administrator privileges are required.', 'error');
+    return;
+  }
+  const sellerId = document.getElementById('admin-upload-seller-select')?.value || '';
+  const seller = state.sellers.find(s => s.id === sellerId);
+  if (!seller) {
+    showToast('Please select a target seller account first.', 'error');
+    document.getElementById('admin-upload-seller-select')?.focus();
+    return;
+  }
+
+  const status = document.getElementById('admin-upload-status')?.value === 'pending' ? 'pending' : 'approved';
+  const pastedUrls = sanitizeListingPhotoUrls(document.getElementById('admin-upload-photo-urls')?.value || '');
+  const mergedPhotos = sanitizeListingPhotoUrls([...state.uploadPhotoUrls, ...pastedUrls]);
+
+  const draftPayload = {
+    sellerId,
+    status,
+    partName: document.getElementById('admin-single-part-name')?.value || '',
+    partNumber: document.getElementById('admin-single-part-number')?.value || '',
+    make: document.getElementById('admin-single-make')?.value || '',
+    model: document.getElementById('admin-single-model')?.value || '',
+    year: document.getElementById('admin-single-year')?.value || '',
+    category: document.getElementById('admin-single-category')?.value || '',
+    subcategory: document.getElementById('admin-single-subcategory')?.value || '',
+    source: document.getElementById('admin-single-source')?.value || '',
+    price: document.getElementById('admin-single-price')?.value || '0',
+    quantity: document.getElementById('admin-single-quantity')?.value || '1',
+    warrantyDays: document.getElementById('admin-single-warranty')?.value || '14',
+    deliveryTerms: document.getElementById('admin-single-delivery')?.value || '',
+    photoUrls: mergedPhotos
+  };
+
+  const validated = validateAdminListingDraft(draftPayload, { defaultStatus: status });
+  if (!validated.ok) {
+    showToast(validated.error, 'error');
+    return;
+  }
+
+  const submitBtn = document.getElementById('admin-single-submit-btn');
+  if (submitBtn) submitBtn.disabled = true;
+
+  try {
+    let createdListing = null;
+    try {
+      const res = await adminApiFetch('/api/admin/listings', {
+        method: 'POST',
+        body: draftPayload
+      });
+      createdListing = res?.listing || null;
+      await loadAuditLogs();
+      renderAuditLogTable();
+    } catch (apiErr) {
+      if (apiErr?.status !== 503) throw apiErr;
+      const fallbackRow = buildClientFallbackSellerRow(validated.listing, seller);
+      const { data: inserted, error: rlsErr } = await supabase
+        .from('listings')
+        .insert(fallbackRow)
+        .select('*')
+        .single();
+      if (rlsErr) throw new Error(rlsErr.message || 'Could not insert listing.');
+      createdListing = inserted || fallbackRow;
+      await logAuditAction('listing.admin_create', 'listing', createdListing.id || sellerId, {
+        sellerId,
+        storeName: seller.storeName || seller.sellerName || '',
+        partName: createdListing.part_name,
+        status: createdListing.status
+      });
+    }
+
+    if (createdListing) {
+      state.listings.unshift(createdListing);
+      bumpSellerListingCounts(sellerId, [createdListing]);
+    }
+    state.listingsPage = 1;
+    closeDialog('admin-upload-dialog');
+    renderOverview();
+    renderListingsTable();
+    renderSellersDirectory();
+    showToast(`Published "${validated.listing.part_name}" for ${seller.storeName || seller.sellerName || 'seller'}.`, 'success');
+  } catch (err) {
+    showToast(err?.message || 'Failed to upload product.', 'error');
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
+
+async function submitAdminBulkUpload() {
+  if (state.adminRole !== 'super_admin') {
+    showToast('Super administrator privileges are required.', 'error');
+    return;
+  }
+  const sellerId = document.getElementById('admin-upload-seller-select')?.value || '';
+  const seller = state.sellers.find(s => s.id === sellerId);
+  if (!seller) {
+    showToast('Please select a target seller account first.', 'error');
+    document.getElementById('admin-upload-seller-select')?.focus();
+    return;
+  }
+
+  updateBulkCsvPreview();
+  const { validItems } = state.bulkParsed;
+  if (validItems.length === 0) {
+    showToast('Add at least one valid CSV row before importing.', 'error');
+    return;
+  }
+
+  const status = document.getElementById('admin-upload-status')?.value === 'pending' ? 'pending' : 'approved';
+  const itemsPayload = validItems.map(entry => ({ ...entry.draft, status }));
+
+  const submitBtn = document.getElementById('admin-bulk-submit-btn');
+  const submitLabel = document.getElementById('admin-bulk-submit-label');
+  if (submitBtn) submitBtn.disabled = true;
+  if (submitLabel) submitLabel.textContent = `Importing ${itemsPayload.length} products...`;
+
+  try {
+    let insertedListings = [];
+    try {
+      const res = await adminApiFetch('/api/admin/listings/bulk', {
+        method: 'POST',
+        body: { sellerId, status, items: itemsPayload }
+      });
+      insertedListings = Array.isArray(res?.listings) ? res.listings : [];
+      await loadAuditLogs();
+      renderAuditLogTable();
+    } catch (apiErr) {
+      if (apiErr?.status !== 503) throw apiErr;
+      const rows = itemsPayload.map(draft => {
+        const checked = validateAdminListingDraft(draft, { defaultStatus: status });
+        return buildClientFallbackSellerRow(checked.listing, seller);
+      });
+      for (let offset = 0; offset < rows.length; offset += 100) {
+        const chunk = rows.slice(offset, offset + 100);
+        const { data: chunkData, error: chunkErr } = await supabase
+          .from('listings')
+          .insert(chunk)
+          .select('*');
+        if (chunkErr) throw new Error(chunkErr.message || 'Bulk insert failed.');
+        insertedListings.push(...(Array.isArray(chunkData) ? chunkData : chunk));
+      }
+      await logAuditAction('listing.admin_bulk_import', 'seller', sellerId, {
+        sellerId,
+        storeName: seller.storeName || seller.sellerName || '',
+        importedCount: insertedListings.length,
+        status
+      });
+    }
+
+    if (insertedListings.length > 0) {
+      state.listings = [...insertedListings, ...state.listings];
+      bumpSellerListingCounts(sellerId, insertedListings);
+    }
+    state.listingsPage = 1;
+    closeDialog('admin-upload-dialog');
+    renderOverview();
+    renderListingsTable();
+    renderSellersDirectory();
+    showToast(
+      `Imported ${insertedListings.length} product(s) for ${seller.storeName || seller.sellerName || 'seller'}.`,
+      'success'
+    );
+  } catch (err) {
+    showToast(err?.message || 'Bulk product import failed.', 'error');
+  } finally {
+    if (submitBtn) submitBtn.disabled = state.bulkParsed.validItems.length === 0;
+    renderBulkPreview();
+  }
+}
+
+function downloadAdminBulkTemplate() {
+  const csv = buildAdminBulkTemplateCsv();
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'souq-al-asli-bulk-template.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+// ---------------------------------------------------------------------------
 // Event Wiring
 // ---------------------------------------------------------------------------
 
@@ -1357,13 +2262,244 @@ function wireEventListeners() {
     });
   });
 
-  // Global refresh & sign-out
+  // Independent Admin Sign-In form, password toggle, Google SSO & Switch Account
+  document.getElementById('admin-password-toggle')?.addEventListener('click', () => {
+    const input = document.getElementById('admin-login-password');
+    const toggleBtn = document.getElementById('admin-password-toggle');
+    if (!input || !toggleBtn) return;
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    toggleBtn.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+    const icon = toggleBtn.querySelector('.material-symbols-outlined');
+    if (icon) icon.textContent = reveal ? 'visibility_off' : 'visibility';
+  });
+
+  document.getElementById('admin-login-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    setAdminLoginError('');
+
+    const emailInput = document.getElementById('admin-login-email');
+    const passwordInput = document.getElementById('admin-login-password');
+    const validated = validateAdminLoginInput({
+      email: emailInput?.value || '',
+      password: passwordInput?.value || ''
+    });
+    if (!validated.ok) {
+      setAdminLoginError(validated.error);
+      return;
+    }
+
+    const limitResult = adminLoginLimiter.check('admin_login');
+    if (!limitResult.allowed) {
+      setAdminLoginError('Too many sign-in attempts. Please wait a moment and try again.');
+      return;
+    }
+
+    setAdminLoginBusy(true);
+    isManualSignInActive = true;
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: validated.email,
+        password: validated.password
+      });
+      if (error) {
+        setAdminLoginBusy(false);
+        setAdminLoginError(formatAdminAuthError(error));
+        return;
+      }
+      const signedInUser = data?.user || auth.currentUser;
+      if (!signedInUser) {
+        setAdminLoginBusy(false);
+        setAdminLoginError('Unable to establish an administrator session. Please try again.');
+        return;
+      }
+      await verifyAdminAccessAndBoot(
+        {
+          ...signedInUser,
+          uid: signedInUser.id
+        },
+        data?.session?.access_token || ''
+      );
+    } catch (err) {
+      setAdminLoginBusy(false);
+      setAdminLoginError(formatAdminAuthError(err));
+    } finally {
+      isManualSignInActive = false;
+    }
+  });
+
+  // Auth mode switcher (Password | Email Code)
+  document.getElementById('admin-auth-mode-password')?.addEventListener('click', () => {
+    setAdminAuthMode('password');
+  });
+  document.getElementById('admin-auth-mode-otp')?.addEventListener('click', () => {
+    setAdminAuthMode('otp', { focusEmail: true });
+  });
+  document.getElementById('admin-preview-use-otp-btn')?.addEventListener('click', () => {
+    setAdminAuthMode('otp', { focusEmail: true });
+  });
+
+  async function requestAdminOtpCode() {
+    setAdminLoginError('');
+    setAdminLoginSuccess('');
+    const emailInput = document.getElementById('admin-otp-email');
+    const validated = validateAdminOtpRequest({ email: emailInput?.value || '' });
+    if (!validated.ok) {
+      setAdminLoginError(validated.error);
+      return;
+    }
+
+    const limitResult = adminLoginLimiter.check('admin_otp_send');
+    if (!limitResult.allowed) {
+      setAdminLoginError('Too many sign-in attempts. Please wait a moment and try again.');
+      return;
+    }
+
+    setAdminLoginBusy(true);
+    try {
+      const response = await fetch('/api/admin/auth/send-otp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({ email: validated.email })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setAdminLoginError(payload?.error || formatAdminAuthError({ status: response.status }, { embeddedPreview: IS_EMBEDDED_PREVIEW }));
+        return;
+      }
+      adminOtpCodeSent = true;
+      document.getElementById('admin-otp-code-group')?.classList.remove('hidden');
+      setAdminLoginSuccess(`Verification request accepted for ${validated.email}. Check Inbox and Spam for a 6-digit code or sign-in link. If nothing arrives, Supabase's free mailer may be throttled (2 emails/hr) — use Password sign-in instead.`);
+      document.getElementById('admin-otp-code')?.focus();
+    } catch (err) {
+      setAdminLoginError(formatAdminAuthError(err, { embeddedPreview: IS_EMBEDDED_PREVIEW }));
+    } finally {
+      setAdminLoginBusy(false);
+    }
+  }
+
+  document.getElementById('admin-otp-email')?.addEventListener('input', () => {
+    if (adminOtpCodeSent) {
+      resetAdminOtpStep();
+      setAdminLoginSuccess('');
+    }
+  });
+
+  document.getElementById('admin-otp-resend-btn')?.addEventListener('click', () => {
+    requestAdminOtpCode();
+  });
+
+  document.getElementById('admin-otp-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!adminOtpCodeSent) {
+      await requestAdminOtpCode();
+      return;
+    }
+
+    setAdminLoginError('');
+    const emailInput = document.getElementById('admin-otp-email');
+    const codeInput = document.getElementById('admin-otp-code');
+    const validated = validateAdminOtpVerify({
+      email: emailInput?.value || '',
+      token: codeInput?.value || ''
+    });
+    if (!validated.ok) {
+      setAdminLoginError(validated.error);
+      return;
+    }
+
+    const limitResult = adminLoginLimiter.check('admin_otp_verify');
+    if (!limitResult.allowed) {
+      setAdminLoginError('Too many sign-in attempts. Please wait a moment and try again.');
+      return;
+    }
+
+    setAdminLoginBusy(true);
+    isManualSignInActive = true;
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: validated.email,
+        token: validated.token,
+        type: 'email'
+      });
+      if (error) {
+        setAdminLoginBusy(false);
+        setAdminLoginError(formatAdminAuthError(error, { embeddedPreview: IS_EMBEDDED_PREVIEW }));
+        return;
+      }
+      const signedInUser = data?.user || auth.currentUser;
+      if (!signedInUser) {
+        setAdminLoginBusy(false);
+        setAdminLoginError('Unable to establish an administrator session. Please try again.');
+        return;
+      }
+      await verifyAdminAccessAndBoot(
+        {
+          ...signedInUser,
+          uid: signedInUser.id
+        },
+        data?.session?.access_token || ''
+      );
+    } catch (err) {
+      setAdminLoginBusy(false);
+      setAdminLoginError(formatAdminAuthError(err, { embeddedPreview: IS_EMBEDDED_PREVIEW }));
+    } finally {
+      isManualSignInActive = false;
+    }
+  });
+
+  document.getElementById('admin-google-signin-btn')?.addEventListener('click', async () => {
+    setAdminLoginError('');
+    setAdminLoginSuccess('');
+    if (IS_EMBEDDED_PREVIEW) {
+      setAdminLoginError('Google Sign-In is blocked by Google AI Studio\'s auth bridge (403) inside embedded hosts. Use Password sign-in above instead.');
+      return;
+    }
+    setAdminLoginBusy(true);
+    isManualSignInActive = true;
+    try {
+      const result = await signInWithGoogle({
+        redirectTo: `${window.location.origin}/admin`
+      });
+      if (result?.user) {
+        await verifyAdminAccessAndBoot(result.user);
+      }
+    } catch (err) {
+      setAdminLoginBusy(false);
+      setAdminLoginError(formatAdminAuthError(err, { embeddedPreview: IS_EMBEDDED_PREVIEW }));
+    } finally {
+      isManualSignInActive = false;
+    }
+  });
+
+  document.getElementById('admin-switch-account-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('admin-switch-account-btn');
+    if (btn) btn.disabled = true;
+    try {
+      await signOut(auth);
+      clearAuthLocalStorage();
+    } catch {
+      clearAuthLocalStorage();
+    } finally {
+      if (btn) btn.disabled = false;
+      resetAdminMemoryState();
+      showAdminLoginScreen();
+      document.getElementById('admin-login-email')?.focus();
+    }
+  });
+
+  // Global refresh & sign-out (stays on independent /admin sign-in screen)
   document.getElementById('admin-refresh-btn')?.addEventListener('click', () => loadAllAdminData());
   const handleSignOut = async () => {
     try {
       await signOut(auth);
       clearAuthLocalStorage();
-      window.location.assign('/login');
+      resetAdminMemoryState();
+      showAdminLoginScreen();
+      document.getElementById('admin-login-email')?.focus();
     } catch {
       showToast('Could not sign out. Please try again.', 'error');
     }
@@ -1377,9 +2513,10 @@ function wireEventListeners() {
     renderAuditLogTable();
   });
 
-  // Listings filters, search, checkboxes, bulk & row actions
+  // Listings filters, seller filter, search, checkboxes, pagination, bulk & row actions
   function setListingFilter(filter) {
     state.listingFilter = filter;
+    state.listingsPage = 1;
     document.querySelectorAll('.listing-filter-btn').forEach(btn => {
       const active = btn.dataset.listingFilter === filter;
       btn.classList.toggle('bg-neutral-900', active);
@@ -1397,15 +2534,28 @@ function wireEventListeners() {
 
   document.getElementById('listings-search-input')?.addEventListener('input', e => {
     state.listingSearch = e.target.value;
+    state.listingsPage = 1;
+    renderListingsTable();
+  });
+
+  document.getElementById('listings-seller-filter')?.addEventListener('change', e => {
+    state.listingSellerFilter = e.target.value || 'all';
+    state.listingsPage = 1;
+    renderListingsTable();
+  });
+
+  document.getElementById('clear-listings-seller-filter-btn')?.addEventListener('click', () => {
+    state.listingSellerFilter = 'all';
+    state.listingsPage = 1;
     renderListingsTable();
   });
 
   document.getElementById('select-all-admin-listings')?.addEventListener('change', e => {
-    const visible = getFilteredListings();
+    const visiblePage = getCurrentListingsPage().items;
     if (e.target.checked) {
-      visible.forEach(item => state.selectedListingIds.add(item.id));
+      visiblePage.forEach(item => state.selectedListingIds.add(item.id));
     } else {
-      visible.forEach(item => state.selectedListingIds.delete(item.id));
+      visiblePage.forEach(item => state.selectedListingIds.delete(item.id));
     }
     renderListingsTable();
   });
@@ -1424,7 +2574,7 @@ function wireEventListeners() {
     const id = box.dataset.id;
     if (box.checked) state.selectedListingIds.add(id);
     else state.selectedListingIds.delete(id);
-    syncListingBulkControls(getFilteredListings());
+    syncListingBulkControls(getCurrentListingsPage().items);
   });
 
   document.getElementById('admin-listings-tbody')?.addEventListener('click', e => {
@@ -1521,18 +2671,112 @@ function wireEventListeners() {
     });
   });
 
-  // Users search, verify toggle, suspend/activate, Admin Team
+  // Shared Pagination Event Delegation (Listings, Sellers, Buyers)
+  const handlePaginationInteraction = e => {
+    const pageBtn = e.target.closest('[data-page-target][data-page-number]');
+    if (pageBtn && !pageBtn.disabled) {
+      const target = pageBtn.dataset.pageTarget;
+      const nextPage = Math.max(1, Number(pageBtn.dataset.pageNumber || 1));
+      if (target === 'listings') {
+        state.listingsPage = nextPage;
+        renderListingsTable();
+      } else if (target === 'sellers') {
+        state.sellersPage = nextPage;
+        renderSellersDirectory();
+      } else if (target === 'buyers') {
+        state.buyersPage = nextPage;
+        renderBuyersDirectory();
+      }
+    }
+  };
+  const handlePageSizeChange = e => {
+    const select = e.target.closest('[data-page-size-target]');
+    if (!select) return;
+    const target = select.dataset.pageSizeTarget;
+    const nextSize = Math.max(5, Math.min(200, Number(select.value || 20)));
+    if (target === 'listings') {
+      state.listingsPageSize = nextSize;
+      state.listingsPage = 1;
+      renderListingsTable();
+    } else if (target === 'sellers') {
+      state.sellersPageSize = nextSize;
+      state.sellersPage = 1;
+      renderSellersDirectory();
+    } else if (target === 'buyers') {
+      state.buyersPageSize = nextSize;
+      state.buyersPage = 1;
+      renderBuyersDirectory();
+    }
+  };
+  for (const pagId of ['admin-listings-pagination', 'admin-sellers-pagination', 'admin-buyers-pagination']) {
+    const el = document.getElementById(pagId);
+    el?.addEventListener('click', handlePaginationInteraction);
+    el?.addEventListener('change', handlePageSizeChange);
+  }
+
+  // Sellers filters, search, verify toggle, quick upload, view catalog, suspend/activate
+  document.querySelectorAll('.seller-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const filter = btn.dataset.sellerFilter;
+      state.sellerFilter = filter;
+      state.sellersPage = 1;
+      document.querySelectorAll('.seller-filter-btn').forEach(b => {
+        const active = b.dataset.sellerFilter === filter;
+        b.classList.toggle('bg-neutral-900', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('font-semibold', active);
+        b.classList.toggle('text-neutral-600', !active);
+        b.classList.toggle('hover:bg-neutral-100', !active);
+      });
+      renderSellersDirectory();
+    });
+  });
+
   document.getElementById('sellers-search-input')?.addEventListener('input', e => {
     state.sellerSearch = e.target.value;
-    renderUsersDirectory();
+    state.sellersPage = 1;
+    renderSellersDirectory();
+  });
+
+  // Buyers filters, search
+  document.querySelectorAll('.buyer-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const filter = btn.dataset.buyerFilter;
+      state.buyerFilter = filter;
+      state.buyersPage = 1;
+      document.querySelectorAll('.buyer-filter-btn').forEach(b => {
+        const active = b.dataset.buyerFilter === filter;
+        b.classList.toggle('bg-neutral-900', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('font-semibold', active);
+        b.classList.toggle('text-neutral-600', !active);
+        b.classList.toggle('hover:bg-neutral-100', !active);
+      });
+      renderBuyersDirectory();
+    });
   });
 
   document.getElementById('buyers-search-input')?.addEventListener('input', e => {
     state.buyerSearch = e.target.value;
-    renderUsersDirectory();
+    state.buyersPage = 1;
+    renderBuyersDirectory();
   });
 
   const handleUserTableClick = e => {
+    const viewListingsBtn = e.target.closest('[data-view-seller-listings]');
+    if (viewListingsBtn) {
+      const sellerId = viewListingsBtn.dataset.viewSellerListings;
+      state.listingSellerFilter = sellerId;
+      state.listingsPage = 1;
+      setListingFilter('all');
+      setActiveTab('listings');
+      return;
+    }
+    const uploadForSellerBtn = e.target.closest('[data-upload-for-seller]');
+    if (uploadForSellerBtn) {
+      openAdminUploadModal({ sellerId: uploadForSellerBtn.dataset.uploadForSeller, mode: 'single' });
+      return;
+    }
     const verifyBtn = e.target.closest('[data-toggle-verify-seller]');
     if (verifyBtn) {
       const sellerId = verifyBtn.dataset.toggleVerifySeller;
@@ -1559,6 +2803,106 @@ function wireEventListeners() {
 
   document.getElementById('admin-sellers-tbody')?.addEventListener('click', handleUserTableClick);
   document.getElementById('admin-buyers-tbody')?.addEventListener('click', handleUserTableClick);
+
+  // Super Admin Upload Modal Triggers, Mode Switch, Photo Upload, Single & Bulk Forms
+  initAdminUploadCatalogOptions();
+
+  document.getElementById('open-admin-upload-btn')?.addEventListener('click', () => {
+    openAdminUploadModal({ mode: 'single' });
+  });
+  document.getElementById('sellers-open-upload-btn')?.addEventListener('click', () => {
+    openAdminUploadModal({ mode: 'single' });
+  });
+  document.getElementById('admin-upload-seller-select')?.addEventListener('change', syncUploadSellerWarning);
+  document.getElementById('admin-upload-status')?.addEventListener('change', () => {
+    if (state.uploadMode === 'bulk') updateBulkCsvPreview();
+  });
+  document.getElementById('admin-upload-mode-single')?.addEventListener('click', () => setAdminUploadMode('single'));
+  document.getElementById('admin-upload-mode-bulk')?.addEventListener('click', () => {
+    setAdminUploadMode('bulk');
+    updateBulkCsvPreview();
+  });
+  document.getElementById('admin-single-make')?.addEventListener('input', e => {
+    updateAdminUploadModelsList(e.target.value);
+  });
+
+  document.getElementById('admin-upload-photo-files')?.addEventListener('change', async e => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    const remaining = Math.max(0, ADMIN_MAX_LISTING_PHOTOS - state.uploadPhotoUrls.length);
+    if (remaining === 0) {
+      showToast(`Maximum of ${ADMIN_MAX_LISTING_PHOTOS} photos allowed per listing.`, 'error');
+      e.target.value = '';
+      return;
+    }
+    const batch = files.slice(0, remaining);
+    const statusEl = document.getElementById('admin-upload-photo-status');
+    if (statusEl) statusEl.textContent = `Uploading ${batch.length} photo(s)...`;
+    try {
+      const results = await Promise.allSettled(batch.map(file => uploadListingPhoto(file)));
+      let added = 0;
+      for (const res of results) {
+        if (res.status === 'fulfilled' && typeof res.value === 'string' && res.value) {
+          state.uploadPhotoUrls.push(res.value);
+          added += 1;
+        }
+      }
+      renderUploadPhotoPreviews();
+      if (statusEl) {
+        statusEl.textContent = added > 0
+          ? `${state.uploadPhotoUrls.length}/${ADMIN_MAX_LISTING_PHOTOS} photo(s) attached`
+          : 'Could not upload selected image(s). You can paste https:// URLs below.';
+      }
+    } catch {
+      if (statusEl) statusEl.textContent = 'Photo upload failed. You can paste https:// URLs below.';
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  document.getElementById('admin-upload-photo-previews')?.addEventListener('click', e => {
+    const removeBtn = e.target.closest('[data-remove-upload-photo]');
+    if (!removeBtn) return;
+    const idx = Number(removeBtn.dataset.removeUploadPhoto);
+    if (!Number.isInteger(idx)) return;
+    state.uploadPhotoUrls = state.uploadPhotoUrls.filter((_, i) => i !== idx);
+    renderUploadPhotoPreviews();
+  });
+
+  document.getElementById('admin-single-upload-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    submitAdminSingleUpload();
+  });
+
+  document.getElementById('admin-download-csv-template-btn')?.addEventListener('click', downloadAdminBulkTemplate);
+
+  document.getElementById('admin-bulk-csv-file')?.addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const textarea = document.getElementById('admin-bulk-csv-text');
+      if (textarea) textarea.value = text;
+      updateBulkCsvPreview();
+    } catch {
+      showToast('Could not read the selected CSV file.', 'error');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  document.getElementById('admin-bulk-csv-text')?.addEventListener('input', updateBulkCsvPreview);
+
+  document.getElementById('admin-bulk-clear-btn')?.addEventListener('click', () => {
+    const textarea = document.getElementById('admin-bulk-csv-text');
+    if (textarea) textarea.value = '';
+    updateBulkCsvPreview();
+  });
+
+  document.getElementById('admin-bulk-upload-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    submitAdminBulkUpload();
+  });
 
   document.getElementById('admin-team-add-form')?.addEventListener('submit', async e => {
     e.preventDefault();
@@ -1665,19 +3009,70 @@ function wireEventListeners() {
 }
 
 // ---------------------------------------------------------------------------
-// Bootstrap
+// Bootstrap (handles direct OAuth callback back to /admin + session state)
 // ---------------------------------------------------------------------------
 
 wireEventListeners();
 
-let booted = false;
-onAuthStateChanged(auth, user => {
-  if (booted) {
-    if (!user || user.isAnonymous) {
-      window.location.replace('/login?returnTo=%2Fadmin');
+async function bootstrapAdminConsole() {
+  const searchParams = new URLSearchParams(window.location.search);
+  const tokenHash = searchParams.get('token_hash');
+  const tokenType = searchParams.get('type') || 'magiclink';
+  const hasOAuthParams =
+    Boolean(tokenHash) ||
+    window.location.search.includes('code=') ||
+    window.location.hash.includes('access_token=') ||
+    window.location.search.includes('error=') ||
+    window.location.hash.includes('error=');
+
+  if (hasOAuthParams) {
+    showAuthLoading('Completing administrator sign-in...');
+    try {
+      let signedInUser = null;
+      let explicitToken = '';
+      if (tokenHash) {
+        const { data, error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: tokenType
+        });
+        if (error) throw error;
+        if (data?.user) {
+          signedInUser = { ...data.user, uid: data.user.id };
+          explicitToken = data?.session?.access_token || '';
+        }
+      } else {
+        signedInUser = await completeOAuthCallback({
+          hash: window.location.hash,
+          search: window.location.search
+        });
+      }
+      window.history.replaceState({}, '', '/admin');
+      await verifyAdminAccessAndBoot(signedInUser, explicitToken);
+    } catch (err) {
+      window.history.replaceState({}, '', '/admin');
+      showAdminLoginScreen(formatAdminAuthError(err, { embeddedPreview: IS_EMBEDDED_PREVIEW }));
     }
-    return;
   }
-  booted = true;
-  verifyAdminAccessAndBoot(user);
-});
+
+  let initialHandled = hasOAuthParams;
+  onAuthStateChanged(auth, user => {
+    if (!initialHandled) {
+      initialHandled = true;
+      setTimeout(() => verifyAdminAccessAndBoot(user), 0);
+      return;
+    }
+    if (isManualSignInActive) {
+      return;
+    }
+    if (!user || user.isAnonymous) {
+      resetAdminMemoryState();
+      showAdminLoginScreen();
+      return;
+    }
+    if (!state.user && !isVerifyingAdmin) {
+      setTimeout(() => verifyAdminAccessAndBoot(user), 0);
+    }
+  });
+}
+
+bootstrapAdminConsole();
