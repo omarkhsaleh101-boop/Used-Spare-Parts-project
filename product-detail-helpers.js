@@ -175,6 +175,7 @@ export function buildAlternativeOfferCardData(item) {
     partNumber,
     oemDisplay: partNumber ? formatOemCode(partNumber, { prefixHash: true }) : '',
     sellerName,
+    sellerIsVerified: Boolean(item?.sellerIsVerified),
     sellerLocation,
     price: hasPrice ? numericPrice : 0,
     hasPrice,

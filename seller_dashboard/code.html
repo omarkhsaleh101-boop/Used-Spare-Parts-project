@@ -130,6 +130,7 @@
 </a>
 <div class="flex flex-col min-w-0 flex-1">
 <a id="seller-store-name" href="/seller_account" class="font-headline-sm text-headline-sm font-bold text-on-surface truncate hover:text-secondary">بيانات المتجر</a>
+<span id="seller-verified-badge" data-verified-seller-badge class="hidden mt-1 w-fit items-center gap-1 rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700"><span class="material-symbols-outlined text-[14px]" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span><span>تاجر موثق • نشر تلقائي</span></span>
 <span id="seller-store-address" data-preserve-language class="font-body-sm text-body-sm text-on-surface-variant truncate"></span>
 <span id="seller-profile-error" role="alert" class="hidden text-xs text-error">تعذر تحميل بيانات المتجر</span>
 </div>
@@ -615,6 +616,12 @@
       if (profile?.storeName?.trim()) {
         storeName.setAttribute('data-preserve-language', '');
         storeName.textContent = profile.storeName.trim();
+      }
+      const verifiedBadge = document.getElementById('seller-verified-badge');
+      if (verifiedBadge) {
+        const isVerified = Boolean(profile?.isVerified);
+        verifiedBadge.classList.toggle('hidden', !isVerified);
+        verifiedBadge.classList.toggle('inline-flex', isVerified);
       }
       document.getElementById('seller-store-address').textContent = profile?.address?.trim() || '';
       return profile || null;

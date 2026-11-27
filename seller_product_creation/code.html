@@ -977,7 +977,11 @@
       if (source) newListing.source = source;
 
       await createListing(newListing);
-      showCreationToast('تم حفظ القطعة بنجاح بحالة: قيد المراجعة. ستظهر للزبائن بعد اعتماد الإدارة.');
+      showCreationToast(
+        profile?.isVerified
+          ? 'تم حفظ القطعة ونشرها تلقائياً في المتجر (حساب تاجر موثق).'
+          : 'تم حفظ القطعة بنجاح بحالة: قيد المراجعة. ستظهر للزبائن بعد اعتماد الإدارة.'
+      );
       setTimeout(() => {
         window.location.href = '/seller_dashboard?view=products';
       }, 900);

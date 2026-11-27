@@ -1105,11 +1105,61 @@ const LISTING_WITH_SELLER_SELECT = `
     address,
     governorate,
     area,
+    track_inventory,
+    is_verified
+  )
+`;
+
+const LISTING_WITH_SELLER_LEGACY_SELECT = `
+  *,
+  seller_profile:seller_profiles (
+    store_name,
+    phone,
+    address,
+    governorate,
+    area,
     track_inventory
   )
 `;
 
 const LISTING_CARD_SELECT = `
+  id,
+  seller_id,
+  seller_profile_id,
+  part_name,
+  part_number,
+  make,
+  model,
+  year,
+  category,
+  subcategory,
+  fitment_evidence,
+  condition,
+  price,
+  quantity,
+  reserved_quantity,
+  track_inventory,
+  warranty_days,
+  photo_urls,
+  seller_name,
+  seller_contact,
+  seller_location,
+  status,
+  is_available,
+  last_verified_date,
+  created_at,
+  seller_profile:seller_profiles (
+    store_name,
+    phone,
+    address,
+    governorate,
+    area,
+    track_inventory,
+    is_verified
+  )
+`;
+
+const LISTING_CARD_LEGACY_SELECT = `
   id,
   seller_id,
   seller_profile_id,
@@ -1154,6 +1204,13 @@ function isSchemaPendingError(error) {
   return code === 'PGRST205' || code === '42P01' || code === 'PGRST202' || code === '42883' || msg.includes('schema cache');
 }
 
+function isMissingVerifiedColumnError(error) {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const msg = String(error.message || '').toLowerCase();
+  return (code === '42703' || code === 'PGRST204' || code === '42501') && msg.includes('is_verified');
+}
+
 async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
   if (!forceRefresh) {
     const cached = clientCache.get('approved_listings');
@@ -1163,7 +1220,7 @@ async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
   }
 
   return dedupeInFlight('approved-listings', async () => {
-    const { data, error } = await runDbOperation(
+    let { data, error } = await runDbOperation(
       () => supabase
         .from('listings')
         .select(LISTING_CARD_SELECT)
@@ -1173,6 +1230,19 @@ async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
         .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit),
       { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-approved-listings' }
     );
+
+    if (error && isMissingVerifiedColumnError(error)) {
+      ({ data, error } = await runDbOperation(
+        () => supabase
+          .from('listings')
+          .select(LISTING_CARD_LEGACY_SELECT)
+          .eq('status', 'approved')
+          .eq('is_available', true)
+          .order('created_at', { ascending: false })
+          .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit),
+        { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-approved-listings-legacy' }
+      ));
+    }
 
     if (error) {
       if (isSchemaPendingError(error)) {
@@ -1263,27 +1333,36 @@ export async function fetchApprovedListings(filters = {}) {
   if (hasMakeFilter) {
     const cacheKey = `approved-listings-sql:${rawMake.toLowerCase()}:${modelOrClause ? rawModel.toLowerCase() : '*'}`;
     const narrowed = await dedupeInFlight(cacheKey, async () => {
-      const { data, error } = await runDbOperation(
-        () => {
-          let query = supabase
-            .from('listings')
-            .select(LISTING_CARD_SELECT)
-            .eq('status', 'approved')
-            .eq('is_available', true);
-          if (makeOrClause) {
-            query = query.or(makeOrClause);
-          } else {
-            query = query.ilike('make', rawMake);
-          }
-          if (modelOrClause) {
-            query = query.or(modelOrClause);
-          }
-          return query
-            .order('created_at', { ascending: false })
-            .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit);
-        },
+      const buildFilteredQuery = (selectClause) => {
+        let query = supabase
+          .from('listings')
+          .select(selectClause)
+          .eq('status', 'approved')
+          .eq('is_available', true);
+        if (makeOrClause) {
+          query = query.or(makeOrClause);
+        } else {
+          query = query.ilike('make', rawMake);
+        }
+        if (modelOrClause) {
+          query = query.or(modelOrClause);
+        }
+        return query
+          .order('created_at', { ascending: false })
+          .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit);
+      };
+
+      let { data, error } = await runDbOperation(
+        () => buildFilteredQuery(LISTING_CARD_SELECT),
         { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-filtered-approved-listings' }
       );
+
+      if (error && isMissingVerifiedColumnError(error)) {
+        ({ data, error } = await runDbOperation(
+          () => buildFilteredQuery(LISTING_CARD_LEGACY_SELECT),
+          { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-filtered-approved-listings-legacy' }
+        ));
+      }
 
       if (error) {
         if (isSchemaPendingError(error)) {
@@ -1325,7 +1404,7 @@ export async function fetchListingById(id) {
     return demo || null;
   }
 
-  const { data, error } = await runDbOperation(
+  let { data, error } = await runDbOperation(
     () => supabase
       .from('listings')
       .select(LISTING_WITH_SELLER_SELECT)
@@ -1333,6 +1412,17 @@ export async function fetchListingById(id) {
       .maybeSingle(),
     { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-listing-by-id' }
   );
+
+  if (error && isMissingVerifiedColumnError(error)) {
+    ({ data, error } = await runDbOperation(
+      () => supabase
+        .from('listings')
+        .select(LISTING_WITH_SELLER_LEGACY_SELECT)
+        .eq('id', id)
+        .maybeSingle(),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-listing-by-id-legacy' }
+    ));
+  }
 
   if (error) {
     throw mapSupabaseError(error, 'تعذر تحميل تفاصيل القطعة.');
@@ -1346,20 +1436,29 @@ export async function fetchListingById(id) {
 
 export async function fetchSellerListings(sellerId, isAdmin = false) {
   if (!sellerId && !isAdmin) return [];
-  const { data, error } = await runDbOperation(
-    () => {
-      let query = supabase
-        .from('listings')
-        .select(LISTING_WITH_SELLER_SELECT)
-        .order('created_at', { ascending: false })
-        .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit);
-      if (!isAdmin) {
-        query = query.eq('seller_id', sellerId);
-      }
-      return query;
-    },
+  const buildSellerQuery = (selectClause) => {
+    let query = supabase
+      .from('listings')
+      .select(selectClause)
+      .order('created_at', { ascending: false })
+      .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit);
+    if (!isAdmin) {
+      query = query.eq('seller_id', sellerId);
+    }
+    return query;
+  };
+
+  let { data, error } = await runDbOperation(
+    () => buildSellerQuery(LISTING_WITH_SELLER_SELECT),
     { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-seller-listings' }
   );
+
+  if (error && isMissingVerifiedColumnError(error)) {
+    ({ data, error } = await runDbOperation(
+      () => buildSellerQuery(LISTING_WITH_SELLER_LEGACY_SELECT),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-seller-listings-legacy' }
+    ));
+  }
 
   if (error) {
     throw mapSupabaseError(error, 'تعذر تحميل مخزن القطع من Supabase.');
@@ -1398,10 +1497,16 @@ export async function createListing(listingData) {
   const seller = await ensureSellerAuth();
   const { row } = buildListingDocument(listingData, seller.uid);
 
-  const { data, error } = await runDbOperation(
+  let { data, error } = await runDbOperation(
     () => supabase.from('listings').insert(row).select(LISTING_WITH_SELLER_SELECT).single(),
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-listing' }
   );
+  if (error && isMissingVerifiedColumnError(error)) {
+    ({ data, error } = await runDbOperation(
+      () => supabase.from('listings').insert(row).select(LISTING_WITH_SELLER_LEGACY_SELECT).single(),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-listing-legacy' }
+    ));
+  }
   if (error) {
     throw mapSupabaseError(error, 'تعذر حفظ القطعة.');
   }
@@ -2082,11 +2187,11 @@ export async function submitCustomRequest(input) {
       if (response.status === 429 || response.status === 400 || response.status === 403) {
         throw new Error(data?.error || 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.');
       }
-      if (!(response.status === 503 && data?.fallbackAllowed)) {
+      if (response.status !== 503) {
         throw new Error(data?.error || 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.');
       }
     } catch (apiErr) {
-      // Only fall back to direct Supabase insert on static hosts or when server explicitly signals fallbackAllowed
+      // Only fall back to direct Supabase insert on static hosts or when server returns 503
       if (apiErr && apiErr.name !== 'TypeError') {
         throw apiErr;
       }
@@ -2094,23 +2199,71 @@ export async function submitCustomRequest(input) {
   }
 
   const row = mapCustomRequestToRow(payload);
-  // Generate UUID client-side so anonymous users (who only have INSERT grant, not SELECT)
-  // don't need `.select()` after `.insert()` to get a reference code.
+  // Generate UUID client-side so users who only have INSERT/RPC access don't need `.select()`.
   const requestId = generateProductUuid();
   row.id = requestId;
 
-  const { error } = await runDbOperation(
-    () => supabase.from('custom_requests').insert(row),
-    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-custom-request' }
+  const isSignedInUser = Boolean(auth.currentUser && !auth.currentUser.isAnonymous);
+  let savedId = requestId;
+
+  if (isSignedInUser) {
+    const { error } = await runDbOperation(
+      () => supabase.from('custom_requests').insert(row),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-custom-request' }
+    );
+    if (!error) {
+      return {
+        id: savedId,
+        referenceCode: savedId.replace(/-/g, '').slice(0, 8).toUpperCase(),
+        ...payload
+      };
+    }
+    // If direct insert was rejected by RLS/permissions, try the rate-limited public RPC below
+    if (String(error.code || '') !== '42501') {
+      throw mapSupabaseError(error, 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.');
+    }
+  }
+
+  // Try the rate-limited SQL RPC (works for both guests and signed-in users when 008 is applied)
+  const { data: rpcId, error: rpcError } = await runDbOperation(
+    () => supabase.rpc('submit_public_custom_request', {
+      p_car_details: payload.carDetails,
+      p_part_description: payload.partDescription,
+      p_whatsapp_phone: payload.whatsappPhone,
+      p_vin: payload.vin || null,
+      p_requester_name: payload.requesterName || null,
+      p_source: payload.source || 'home_page'
+    }),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:rpc-submit-custom-request' }
   );
 
-  if (error) {
-    throw mapSupabaseError(error, 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.');
+  if (!rpcError && rpcId) {
+    savedId = String(rpcId);
+    return {
+      id: savedId,
+      referenceCode: savedId.replace(/-/g, '').slice(0, 8).toUpperCase(),
+      ...payload
+    };
+  }
+
+  // Legacy fallback for pre-006 databases where direct anon INSERT is still permitted
+  const { error: directErr } = await runDbOperation(
+    () => supabase.from('custom_requests').insert(row),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-custom-request-legacy' }
+  );
+  if (directErr) {
+    if (String(rpcError?.code || '') === 'P0001') {
+      throw new Error('تم إرسال طلبات كثيرة خلال وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.');
+    }
+    if (String(directErr.code || '') === '42501' && !isSignedInUser) {
+      throw new Error('تعذر إرسال الطلب كزائر حالياً. يرجى تسجيل الدخول وإعادة المحاولة (أو تشغيل ملف الترحيل 008 في Supabase).');
+    }
+    throw mapSupabaseError(directErr, 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.');
   }
 
   return {
-    id: requestId,
-    referenceCode: requestId.replace(/-/g, '').slice(0, 8).toUpperCase(),
+    id: savedId,
+    referenceCode: savedId.replace(/-/g, '').slice(0, 8).toUpperCase(),
     ...payload
   };
 }

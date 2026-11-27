@@ -60,6 +60,7 @@ export function resolveCacheControl(reqPath = '/') {
   const cleanPath = String(reqPath || '/').split('?')[0];
   if (
     cleanPath === '/sw.js' ||
+    cleanPath === '/supabase-client.js' ||
     cleanPath === '/admin-dashboard.js' ||
     cleanPath === '/admin-helpers.js'
   ) {
@@ -135,14 +136,39 @@ export function isAllowedRequestOrigin(req, env = process.env) {
     return true;
   }
 
-  const appUrl = typeof env?.APP_URL === 'string' ? env.APP_URL.trim() : '';
-  if (appUrl) {
+  for (const candidateUrl of [env?.APP_URL, env?.SHARED_APP_URL, env?.PUBLIC_APP_URL]) {
+    const trimmedUrl = typeof candidateUrl === 'string' ? candidateUrl.trim() : '';
+    if (!trimmedUrl) continue;
     try {
-      if (parsedOrigin.origin.toLowerCase() === new URL(appUrl).origin.toLowerCase()) {
+      if (parsedOrigin.origin.toLowerCase() === new URL(trimmedUrl).origin.toLowerCase()) {
         return true;
       }
     } catch {
-      // ignore invalid APP_URL
+      // ignore invalid URL env value
+    }
+  }
+
+  // Modern browsers send the forbidden header "Sec-Fetch-Site: same-origin" on same-origin
+  // requests even behind custom-domain reverse proxies (e.g. *.ai.studio -> Cloud Run) where
+  // the upstream Host header differs from the public Origin. Cross-site pages cannot spoof it.
+  const secFetchSite = String(req?.headers?.['sec-fetch-site'] || '').trim().toLowerCase();
+  if (secFetchSite === 'same-origin') {
+    const isSafeScheme =
+      parsedOrigin.protocol === 'https:' ||
+      (parsedOrigin.protocol === 'http:' &&
+        (parsedOrigin.hostname === 'localhost' || parsedOrigin.hostname === '127.0.0.1'));
+    if (isSafeScheme) {
+      const refererHeader = String(req?.headers?.referer || '').trim();
+      if (!refererHeader) {
+        return true;
+      }
+      try {
+        if (new URL(refererHeader).origin.toLowerCase() === parsedOrigin.origin.toLowerCase()) {
+          return true;
+        }
+      } catch {
+        return false;
+      }
     }
   }
 
@@ -811,13 +837,103 @@ export function createApp({
       const adminClient = getSupabaseAdminClient(env);
       const { error } = await adminClient.from('custom_requests').insert(row);
       if (error) {
+        const errCode = String(error.code || '');
+        const errMsg = String(error.message || '').toLowerCase();
+        const isServerGrantOrKeyError =
+          errCode === '42501' ||
+          errCode === 'PGRST301' ||
+          errMsg.includes('permission denied') ||
+          errMsg.includes('invalid api key') ||
+          errMsg.includes('jwt');
+
+        if (isServerGrantOrKeyError && publicSupabaseConfig?.supabaseUrl && publicSupabaseConfig?.supabasePublishableKey) {
+          // 1. If the caller is signed in, insert using their own authenticated JWT (permitted by 006 RLS)
+          if (verifiedUser && authHeader.toLowerCase().startsWith('bearer ')) {
+            try {
+              const userRes = await fetch(`${publicSupabaseConfig.supabaseUrl}/rest/v1/custom_requests`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  apikey: publicSupabaseConfig.supabasePublishableKey,
+                  Authorization: authHeader,
+                  Prefer: 'return=minimal'
+                },
+                body: JSON.stringify(row),
+                signal: req.abortSignal
+              });
+              if (userRes.ok) {
+                if (req.timedOut || res.headersSent) return;
+                res.status(201).json({
+                  id: requestId,
+                  referenceCode: requestId.replace(/-/g, '').slice(0, 8).toUpperCase()
+                });
+                return;
+              }
+            } catch {
+              // continue to RPC fallback
+            }
+          }
+
+          // 2. Try the rate-limited public RPC from migration 008 (works for guests too)
+          try {
+            const rpcHeaders = {
+              'Content-Type': 'application/json',
+              apikey: publicSupabaseConfig.supabasePublishableKey
+            };
+            if (verifiedUser && authHeader.toLowerCase().startsWith('bearer ')) {
+              rpcHeaders.Authorization = authHeader;
+            }
+            const rpcRes = await fetch(`${publicSupabaseConfig.supabaseUrl}/rest/v1/rpc/submit_public_custom_request`, {
+              method: 'POST',
+              headers: rpcHeaders,
+              body: JSON.stringify({
+                p_car_details: payload.carDetails,
+                p_part_description: payload.partDescription,
+                p_whatsapp_phone: payload.whatsappPhone,
+                p_vin: payload.vin || null,
+                p_requester_name: payload.requesterName || null,
+                p_source: payload.source || 'home_page'
+              }),
+              signal: req.abortSignal
+            });
+            if (rpcRes.ok) {
+              const rpcIdRaw = await rpcRes.json().catch(() => requestId);
+              const savedId = typeof rpcIdRaw === 'string' && rpcIdRaw.trim() ? rpcIdRaw.trim() : requestId;
+              if (req.timedOut || res.headersSent) return;
+              res.status(201).json({
+                id: savedId,
+                referenceCode: savedId.replace(/-/g, '').slice(0, 8).toUpperCase()
+              });
+              return;
+            }
+          } catch {
+            // continue to 503 fallback response
+          }
+
+          logger?.warn?.(JSON.stringify({
+            level: 'warn',
+            event: 'custom_request_service_role_grant_missing',
+            timestamp: new Date().toISOString(),
+            requestId: req.requestId || null,
+            userId: req.userId || null,
+            code: errCode || null,
+            hint: 'Run supabase/migrations/008_verified_seller_auto_approve.sql in Supabase SQL Editor to grant service_role privileges and enable guest custom requests.'
+          }));
+          res.status(503).json({
+            error: 'خدمة حفظ الطلبات للزوار تحتاج تفعيل صلاحيات قاعدة البيانات (ملف 008) أو تسجيل الدخول أولاً.',
+            code: 'migration_008_required',
+            fallbackAllowed: true
+          });
+          return;
+        }
+
         logger?.error?.(JSON.stringify({
           level: 'error',
           event: 'custom_request_insert_failed',
           timestamp: new Date().toISOString(),
           requestId: req.requestId || null,
           userId: req.userId || null,
-          code: error.code || null,
+          code: errCode || null,
           message: error.message || 'Database insert failed'
         }));
         res.status(500).json({ error: 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى.' });
@@ -1309,6 +1425,87 @@ export function createApp({
       userId,
       suspended,
       message: suspended ? 'User account suspended.' : 'User account reactivated.'
+    });
+  }));
+
+  // POST /api/admin/sellers/:sellerId/verify — admin only: toggle seller_profiles.is_verified + audit log
+  instance.post('/api/admin/sellers/:sellerId/verify', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const sellerId = String(req.params.sellerId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(sellerId)) {
+      res.status(400).json({ error: 'Invalid seller ID format.' });
+      return;
+    }
+
+    if (typeof req.body?.verified !== 'boolean') {
+      res.status(400).json({ error: 'Field "verified" must be a boolean.' });
+      return;
+    }
+    const verified = req.body.verified;
+
+    const { data: existingSeller, error: lookupErr } = await adminClient
+      .from('seller_profiles')
+      .select('id, store_name, seller_name, is_verified')
+      .eq('id', sellerId)
+      .maybeSingle();
+
+    if (req.timedOut || res.headersSent) return;
+    if (lookupErr) {
+      res.status(500).json({ error: 'Failed to look up seller profile.' });
+      return;
+    }
+    if (!existingSeller) {
+      res.status(404).json({ error: 'Seller profile was not found.' });
+      return;
+    }
+
+    const { error: updateErr } = await adminClient
+      .from('seller_profiles')
+      .update({ is_verified: verified, updated_at: new Date().toISOString() })
+      .eq('id', sellerId);
+
+    if (req.timedOut || res.headersSent) return;
+    if (updateErr) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_seller_verify_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        sellerId,
+        message: updateErr.message || 'Verification update failed'
+      }));
+      res.status(500).json({ error: 'Failed to update seller verification status.' });
+      return;
+    }
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: verified ? 'seller.verify' : 'seller.unverify',
+        targetType: 'seller',
+        targetId: sellerId,
+        details: {
+          storeName: existingSeller.store_name || existingSeller.seller_name || '',
+          isVerified: verified
+        }
+      },
+      { logger }
+    );
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json({
+      sellerId,
+      isVerified: verified,
+      message: verified
+        ? 'Seller verified. Verified badge is now active and new listings auto-approve.'
+        : 'Seller verification removed.'
     });
   }));
 

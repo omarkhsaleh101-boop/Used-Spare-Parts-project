@@ -480,9 +480,8 @@
 <img alt="الأسطى محمد نجم - مركز النجم" width="56" height="56" loading="lazy" decoding="async" class="w-full h-full object-cover" data-alt="Authentic portrait photo of an Egyptian automotive spare parts master merchant with friendly demeanor in front of organized shelves of imported Japanese car parts, wearing clean work clothes" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwkFEe1tYimW3PA1Hr8mY98-6GfuCefG4H0pz9YBiAu6wriKfsQOlMdoi6t2Mn0bZ0Won0lr5LnTDCGYDlNqa-oQUL7oIsN_qXQaieZOb1w2KRaUKHyRTvU5lNv3fj_92p30eJ0uzx3w335QmongZG1_JT6lZuK4vJBZD_cCYbu-g_MAwPOKlHUVnTDsOdCBFQ9N_n0PKamaleNsH8V_mNlydbqkRp8hF0gBJCMvM">
 </div>
 <div class="min-w-0">
-<div class="flex flex-wrap items-center gap-1.5"><h3 id="detail-seller-name" class="font-headline-sm text-headline-sm font-bold text-on-surface">الأسطى محمد نجم</h3><span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-xs font-bold"><span class="material-symbols-outlined text-xs" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span>تاجر موثق ومفحوص</span></div>
-<p class="text-body-sm text-on-surface-variant font-medium">مركز النجم لاستيراد قطع غيار تويوتا وهوندا</p>
-<p class="text-xs text-outline mt-0.5">تاجر معتمد بالسجل التجاري والضريبي منذ 2011</p>
+<div class="flex flex-wrap items-center gap-1.5"><h3 id="detail-seller-name" class="font-headline-sm text-headline-sm font-bold text-on-surface">الأسطى محمد نجم</h3><span id="detail-seller-verified-badge" data-verified-seller-badge class="hidden items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-xs font-bold"><span class="material-symbols-outlined text-xs" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span><span>تاجر موثق</span></span></div>
+<p id="detail-seller-verified-note" class="text-xs text-outline mt-0.5">تاجر قطع غيار مسجل على سوق الأصلي</p>
 </div>
 </div>
 <!-- Rating Chip -->
@@ -902,6 +901,19 @@
       const sellerEl = document.getElementById("detail-seller-name");
       if (sellerEl && item.sellerName) sellerEl.textContent = item.sellerName;
 
+      const verifiedBadgeEl = document.getElementById("detail-seller-verified-badge");
+      const verifiedNoteEl = document.getElementById("detail-seller-verified-note");
+      const isSellerVerified = Boolean(item.sellerIsVerified);
+      if (verifiedBadgeEl) {
+        verifiedBadgeEl.classList.toggle("hidden", !isSellerVerified);
+        verifiedBadgeEl.classList.toggle("inline-flex", isSellerVerified);
+      }
+      if (verifiedNoteEl) {
+        verifiedNoteEl.textContent = isSellerVerified
+          ? "تاجر موثق ومعتمد من إدارة سوق الأصلي"
+          : "تاجر قطع غيار مسجل على سوق الأصلي";
+      }
+
       const locEl = document.getElementById("detail-seller-location");
       if (locEl && item.sellerLocation) locEl.textContent = item.sellerLocation;
 
@@ -1028,7 +1040,10 @@
                 <img alt="${escapeHtml(card.partName)}" width="48" height="48" loading="lazy" decoding="async" class="w-full h-full object-cover" src="${escapeHtml(safePhoto)}" data-preserve-language>
               </div>
               <div class="min-w-0">
-                <h4 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug" data-preserve-language>${escapeHtml(card.sellerName)}</h4>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <h4 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug" data-preserve-language>${escapeHtml(card.sellerName)}</h4>
+                  ${card.sellerIsVerified ? `<span data-verified-seller-badge class="inline-flex items-center gap-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded text-[10px] font-bold"><span class="material-symbols-outlined text-[13px]" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span><span>تاجر موثق</span></span>` : ""}
+                </div>
                 <p class="text-xs text-on-surface-variant font-medium truncate" data-preserve-language>${escapeHtml(card.partName)}</p>
                 <p class="text-xs text-outline flex items-center gap-1 mt-0.5">
                   <span class="material-symbols-outlined text-sm shrink-0">location_on</span>

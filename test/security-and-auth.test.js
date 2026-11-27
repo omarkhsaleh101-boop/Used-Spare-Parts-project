@@ -304,6 +304,40 @@ test('Server hardening: X-Forwarded-Host spoof rejection, ALLOWED_ORIGINS, DB bu
     }, {}),
     false
   );
+  // Reverse-proxied custom domain with browser-enforced Sec-Fetch-Site: same-origin is allowed
+  assert.equal(
+    isAllowedRequestOrigin({
+      headers: {
+        origin: 'https://spare-souq.ai.studio',
+        host: 'ais-pre-internal.run.app',
+        'sec-fetch-site': 'same-origin',
+        referer: 'https://spare-souq.ai.studio/'
+      }
+    }, {}),
+    true
+  );
+  // Cross-site or mismatched referer must still be rejected
+  assert.equal(
+    isAllowedRequestOrigin({
+      headers: {
+        origin: 'https://evil.example',
+        host: 'ais-pre-internal.run.app',
+        'sec-fetch-site': 'cross-site'
+      }
+    }, {}),
+    false
+  );
+  assert.equal(
+    isAllowedRequestOrigin({
+      headers: {
+        origin: 'https://spare-souq.ai.studio',
+        host: 'ais-pre-internal.run.app',
+        'sec-fetch-site': 'same-origin',
+        referer: 'https://evil.example/'
+      }
+    }, {}),
+    false
+  );
   // Explicit ALLOWED_ORIGINS requires matching Origin
   assert.equal(
     isAllowedRequestOrigin({ headers: { origin: 'https://souqalasli.com', host: 'internal:3000' } }, { ALLOWED_ORIGINS: 'https://souqalasli.com' }),

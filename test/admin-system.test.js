@@ -477,6 +477,39 @@ test('/api/admin/* endpoints enforce JWT auth, admin role, super_admin team cont
     assert.equal(mock.authUpdates[0].attrs.ban_duration, '876000h');
     assert.ok(mock.auditInserts.some(a => a.action === 'user.suspend' && a.target_id === SELLER_ID));
 
+    // 4b. Verify / Unverify seller via /api/admin/sellers/:sellerId/verify
+    const unauthVerify = await fetch(`${baseUrl}/api/admin/sellers/${SELLER_ID}/verify`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer seller-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verified: true })
+    });
+    assert.equal(unauthVerify.status, 403);
+
+    const missingVerify = await fetch(`${baseUrl}/api/admin/sellers/88888888-8888-4888-8888-888888888888/verify`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer admin-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verified: true })
+    });
+    assert.equal(missingVerify.status, 404);
+
+    const verifyRes = await fetch(`${baseUrl}/api/admin/sellers/${SELLER_ID}/verify`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer admin-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verified: false })
+    });
+    assert.equal(verifyRes.status, 200);
+    assert.equal(dbState.seller_profiles[0].is_verified, false);
+    assert.ok(mock.auditInserts.some(a => a.action === 'seller.unverify' && a.target_id === SELLER_ID));
+
+    const reVerifyRes = await fetch(`${baseUrl}/api/admin/sellers/${SELLER_ID}/verify`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer admin-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verified: true })
+    });
+    assert.equal(reVerifyRes.status, 200);
+    assert.equal(dbState.seller_profiles[0].is_verified, true);
+    assert.ok(mock.auditInserts.some(a => a.action === 'seller.verify' && a.target_id === SELLER_ID));
+
     // 5. Team management: regular admin blocked (403); super_admin can add & remove
     const regularTeam = await fetch(`${baseUrl}/api/admin/team`, {
       method: 'POST',
@@ -865,5 +898,34 @@ test('storefront and merchant pages do not expose an Admin Panel button or /admi
     assert.doesNotMatch(content, /href=["']\/admin["']/, `${relPath} should not link to /admin`);
     assert.doesNotMatch(content, />Admin Panel</, `${relPath} should not render Admin Panel button`);
   }
+});
+
+test('008_verified_seller_auto_approve.sql and storefront pages wire Verified Seller badges, auto-approve, and public custom request RPC', async () => {
+  const sql = await readFile(new URL('../supabase/migrations/008_verified_seller_auto_approve.sql', import.meta.url), 'utf8');
+  assert.match(sql, /v_seller_verified/i);
+  assert.match(sql, /sp\.is_verified = true/i);
+  assert.match(sql, /NEW\.status := 'approved'/i);
+  assert.match(sql, /GRANT SELECT \(is_verified\) ON TABLE public\.seller_profiles TO anon/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.submit_public_custom_request/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.submit_public_custom_request/i);
+  assert.match(sql, /GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role/i);
+
+  const [supabaseClient, listingHtml, productHtml, sellerDashHtml, creationHtml] = await Promise.all([
+    readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
+    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')
+  ]);
+
+  assert.match(supabaseClient, /seller_profile:seller_profiles\s*\([\s\S]*?is_verified/);
+  assert.match(supabaseClient, /submit_public_custom_request/);
+  assert.match(listingHtml, /item\.sellerIsVerified[\s\S]*?data-verified-seller-badge/);
+  assert.match(productHtml, /id="detail-seller-verified-badge"/);
+  assert.match(productHtml, /item\.sellerIsVerified/);
+  assert.match(productHtml, /card\.sellerIsVerified/);
+  assert.match(sellerDashHtml, /id="seller-verified-badge"/);
+  assert.match(sellerDashHtml, /profile\?\.isVerified/);
+  assert.match(creationHtml, /profile\?\.isVerified/);
 });
 

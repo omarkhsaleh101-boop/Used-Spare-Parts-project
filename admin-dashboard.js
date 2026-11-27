@@ -1699,25 +1699,56 @@ function exportOrdersCsv() {
 }
 
 async function toggleSellerVerification(sellerId, nextVerified) {
-  const { error } = await supabase
-    .from('seller_profiles')
-    .update({ is_verified: nextVerified, updated_at: new Date().toISOString() })
-    .eq('id', sellerId);
+  let updatedViaApi = false;
+  let apiMessage = '';
 
-  if (error) {
-    showToast('Failed to update seller verification status.', 'error');
-    return;
+  try {
+    const res = await adminApiFetch(`/api/admin/sellers/${encodeURIComponent(sellerId)}/verify`, {
+      method: 'POST',
+      body: { verified: Boolean(nextVerified) }
+    });
+    updatedViaApi = true;
+    apiMessage = res?.message || '';
+  } catch (err) {
+    if (err?.status === 503) {
+      const { data: updatedRow, error } = await supabase
+        .from('seller_profiles')
+        .update({ is_verified: nextVerified, updated_at: new Date().toISOString() })
+        .eq('id', sellerId)
+        .select('id, is_verified')
+        .maybeSingle();
+
+      if (error || !updatedRow) {
+        showToast(error?.message || 'Failed to update seller verification status. Check database migration and admin permissions.', 'error');
+        return;
+      }
+    } else {
+      showToast(err?.message || 'Failed to update seller verification status.', 'error');
+      return;
+    }
   }
+
   const seller = state.sellers.find(s => s.id === sellerId);
   if (seller) seller.isVerified = nextVerified;
   renderUsersDirectory();
-  showToast(nextVerified ? 'Seller marked as verified.' : 'Seller verification removed.', 'success');
-  await logAuditAction(
-    nextVerified ? 'seller.verify' : 'seller.unverify',
-    'seller',
-    sellerId,
-    { storeName: seller?.storeName || '', isVerified: nextVerified }
+  showToast(
+    apiMessage || (nextVerified
+      ? 'Seller verified. Verified badge is now active and new listings auto-approve.'
+      : 'Seller verification removed.'),
+    'success'
   );
+
+  if (updatedViaApi) {
+    await loadAuditLogs();
+    renderAuditLogTable();
+  } else {
+    await logAuditAction(
+      nextVerified ? 'seller.verify' : 'seller.unverify',
+      'seller',
+      sellerId,
+      { storeName: seller?.storeName || '', isVerified: nextVerified }
+    );
+  }
 }
 
 async function toggleUserSuspension(userId, accountType, suspended) {

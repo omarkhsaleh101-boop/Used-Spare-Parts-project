@@ -722,7 +722,7 @@
         );
         reqForm.reset();
       } catch (err) {
-        console.error('Failed to submit custom request:', err);
+        console.warn('Custom request submission did not complete:', err?.message || err);
         showRequestFeedback(
           err?.message || 'تعذر حفظ طلبك حالياً. يرجى المحاولة مرة أخرى بعد قليل.',
           true

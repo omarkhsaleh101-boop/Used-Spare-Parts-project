@@ -975,12 +975,15 @@
 
               <!-- Merchant -->
               <div class="pt-2 border-t border-outline-variant flex items-center gap-2 text-xs">
-                <span class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center font-bold text-[10px] text-primary">
+                <span class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center font-bold text-[10px] text-primary shrink-0">
                   ${escapeHtml((item.sellerName || "ت")[0])}
                 </span>
-                <div>
-                  <span class="font-bold text-primary" data-preserve-language>${escapeHtml(item.sellerName || "مركز الفرسان للاستيراد")}</span>
-                  <span class="text-outline text-[11px] block"><span data-preserve-language>${escapeHtml(item.sellerLocation || "القاهرة الكبرى")}</span> • <span>تاجر موثق</span></span>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-primary" data-preserve-language>${escapeHtml(item.sellerName || "مركز الفرسان للاستيراد")}</span>
+                    ${item.sellerIsVerified ? `<span data-verified-seller-badge class="inline-flex items-center gap-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded text-[10px] font-bold"><span class="material-symbols-outlined text-[13px]" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span><span>تاجر موثق</span></span>` : ""}
+                  </div>
+                  <span class="text-outline text-[11px] block"><span data-preserve-language>${escapeHtml(item.sellerLocation || "القاهرة الكبرى")}</span></span>
                 </div>
               </div>
             </div>
