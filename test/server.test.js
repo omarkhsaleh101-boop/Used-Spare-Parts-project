@@ -145,3 +145,57 @@ test('application routes serve the canonical pages and shared assets', async t =
   const missingBody = await missingRes.text();
   assert.match(missingBody, /404/);
 });
+
+test('GET /architecture serves interactive architecture explorer with scoped CSP and onboarding docs contain no secrets', async t => {
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve, reject) => {
+    server.once('listening', resolve);
+    server.once('error', reject);
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  for (const route of ['/architecture', '/architecture/']) {
+    const res = await fetch(base + route);
+    assert.equal(res.status, 200, `${route} must return HTTP 200`);
+    assert.match(res.headers.get('content-type') || '', /text\/html/i);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.equal(res.headers.get('cache-control'), 'no-cache');
+    const csp = res.headers.get('content-security-policy') || '';
+    assert.match(csp, /https:\/\/cdn\.jsdelivr\.net/);
+    assert.match(csp, /object-src 'none'/);
+    const html = await res.text();
+    assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/mermaid@12\.3\.0\/dist\/mermaid\.min\.js/);
+    assert.match(html, /System Architecture Map/);
+    assert.match(html, /Database Schema/);
+    assert.match(html, /Auth, Moderation/);
+    assert.match(html, /File &amp; API Reference/);
+    assert.match(html, /data-zoom="in"/);
+    assert.match(html, /data-zoom="reset"/);
+  }
+
+  // Markdown docs must remain blocked over HTTP
+  const mdRes = await fetch(base + '/docs/ARCHITECTURE_AND_ONBOARDING.md');
+  assert.equal(mdRes.status, 404);
+
+  // Verify onboarding files exist, contain Mermaid diagrams, and never leak real keys or project refs
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const handoff = await readFile(new URL('../docs/ARCHITECTURE_AND_ONBOARDING.md', import.meta.url), 'utf8');
+  const archHtml = await readFile(new URL('../docs/architecture.html', import.meta.url), 'utf8');
+
+  assert.match(handoff, /```mermaid[\s\S]*flowchart TD/);
+  assert.match(handoff, /```mermaid[\s\S]*erDiagram/);
+  assert.match(handoff, /```mermaid[\s\S]*sequenceDiagram/);
+  assert.match(handoff, /NOTIFY pgrst, 'reload schema'/);
+
+  for (const [label, content] of [
+    ['README.md', readme],
+    ['docs/ARCHITECTURE_AND_ONBOARDING.md', handoff],
+    ['docs/architecture.html', archHtml]
+  ]) {
+    assert.doesNotMatch(content, /bnmkyitgqwlmndhjxncp/, `${label} must not embed live Supabase project ref`);
+    assert.doesNotMatch(content, /sb_publishable_pwahq/i, `${label} must not embed live publishable key`);
+    assert.doesNotMatch(content, /sb_secret_(?!your_)[A-Za-z0-9_-]{8,}/, `${label} must not embed a real secret key`);
+  }
+});
+

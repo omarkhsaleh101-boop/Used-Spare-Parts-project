@@ -1976,6 +1976,7 @@ export function createApp({
       'User-agent: *',
       'Allow: /',
       'Disallow: /admin',
+      'Disallow: /architecture',
       'Disallow: /api/',
       'Disallow: /auth/',
       'Disallow: /login',
@@ -2032,6 +2033,21 @@ export function createApp({
   instance.get(['/admin', '/admin/'], (req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'admin', 'code.html'), next);
+  });
+
+  // Standalone interactive architecture explorer (route-scoped CSP for Mermaid CDN + inline scripts/styles)
+  instance.get(['/architecture', '/architecture/'], (req, res, next) => {
+    const configuredCsp = typeof env.CSP_HEADER_VALUE === 'string' ? env.CSP_HEADER_VALUE.trim() : '';
+    const frameDirective = /^frame-ancestors\s+/i.test(configuredCsp)
+      ? configuredCsp.replace(/;?\s*$/, ';')
+      : "frame-ancestors 'none';";
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    res.set('Cache-Control', 'no-cache');
+    res.set(
+      'Content-Security-Policy',
+      `${frameDirective} default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self';`
+    );
+    sendStaticFile(res, path.join(__dirname, 'docs', 'architecture.html'), next);
   });
 
   instance.get(['/login', '/login/'], (req, res, next) => {

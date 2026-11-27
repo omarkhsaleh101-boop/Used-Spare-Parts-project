@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Souq Al-Asli — Interactive System Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0e16;
+      --bg-elev: #111827;
+      --bg-card: #141c2b;
+      --bg-muted: #1b2436;
+      --border: #243047;
+      --border-strong: #334566;
+      --text: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --canvas-grid: rgba(148, 163, 184, 0.07);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.1);
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
+      --canvas-grid: rgba(15, 23, 42, 0.05);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre, .mono {
+      font-family: var(--font-mono);
+    }
+
+    a { color: var(--sky); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--sky));
+      color: #061019;
+      font-weight: 800;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-muted);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #04130d;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Navigation Tabs */
+    .tabs-bar {
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      position: relative;
+      padding: 13px 16px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--text);
+    }
+
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    /* Main Container */
+    .main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Summary Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+    }
+
+    .kpi-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Split Workspace */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .split-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg-elev);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 2px 0 0;
+    }
+
+    /* Diagram Viewport + Zoom Controls */
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .zoom-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .zoom-btn:hover { background: var(--bg-card); }
+
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .diagram-viewport {
+      position: relative;
+      height: 560px;
+      overflow: auto;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--canvas-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--canvas-grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      cursor: grab;
+      padding: 20px;
+    }
+
+    .diagram-viewport.dragging { cursor: grabbing; user-select: none; }
+
+    .diagram-stage {
+      display: inline-block;
+      min-width: 100%;
+      transform-origin: 0 0;
+      transition: transform 0.12s ease-out;
+    }
+
+    .diagram-stage svg {
+      max-width: none !important;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .diagram-stage .node {
+      cursor: pointer;
+    }
+
+    .diagram-stage .node:hover rect,
+    .diagram-stage .node:hover polygon,
+    .diagram-stage .node:hover path {
+      filter: brightness(1.18);
+    }
+
+    .diagram-hint {
+      padding: 9px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-elev);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Inspector Sidebar */
+    .inspector-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .node-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-muted);
+    }
+
+    .node-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .node-chip:hover { color: var(--text); border-color: var(--border-strong); }
+
+    .node-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .tag-emerald { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+    .tag-sky { background: var(--sky-soft); color: var(--sky); border-color: color-mix(in srgb, var(--sky) 35%, transparent); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); border-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+    .tag-rose { background: var(--rose-soft); color: var(--rose); border-color: color-mix(in srgb, var(--rose) 35%, transparent); }
+    .tag-neutral { background: var(--bg-muted); color: var(--text-secondary); border-color: var(--border); }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 6px;
+    }
+
+    .file-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .file-item {
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* Alert Callout */
+    .callout {
+      border-radius: 10px;
+      padding: 12px 15px;
+      border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+      background: var(--amber-soft);
+      font-size: 12.5px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .callout strong { color: var(--amber); }
+
+    /* Sub-tabs (Flow selector) */
+    .subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .subtab-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .subtab-btn.active {
+      background: var(--sky-soft);
+      border-color: var(--sky);
+      color: var(--sky);
+    }
+
+    /* Schema Explorer Table Buttons & Details */
+    .table-grid {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .table-grid { grid-template-columns: 1fr; }
+    }
+
+    .table-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .table-nav-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .table-nav-btn:hover { border-color: var(--border-strong); }
+    .table-nav-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .data-table th, .data-table td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .data-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: var(--bg-elev);
+    }
+
+    /* Search & Reference */
+    .search-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1 1 280px;
+      padding: 9px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--sky); }
+
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .ref-grid { grid-template-columns: 1fr; }
+      .main { padding: 14px; }
+      .diagram-viewport { height: 420px; }
+    }
+
+    .method-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      display: inline-block;
+      min-width: 54px;
+      text-align: center;
+    }
+
+    .m-GET { background: var(--sky-soft); color: var(--sky); }
+    .m-POST { background: var(--accent-soft); color: var(--accent); }
+    .m-DELETE { background: var(--rose-soft); color: var(--rose); }
+
+    .empty-state {
+      padding: 28px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">SA</div>
+        <div>
+          <h1 class="brand-title">Souq Al-Asli (سوق الأصلي) — Architecture Explorer</h1>
+          <p class="brand-sub">CTO &amp; Senior Engineer Onboarding · Express + Modular JS + Supabase PostgreSQL</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn" href="/">Storefront</a>
+        <a class="btn" href="/seller_dashboard">Seller Portal</a>
+        <a class="btn" href="/admin">Admin Center</a>
+        <button id="themeToggleBtn" type="button" class="btn" aria-label="Toggle dark or light theme">Light Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar" role="tablist" aria-label="Architecture sections">
+    <div class="tabs-inner">
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="topology">1. System Architecture Map</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="schema">2. Database Schema &amp; RLS Explorer</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="flows">3. Auth, Moderation &amp; Order Flows</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="reference">4. File &amp; API Reference</button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <!-- TAB 1: SYSTEM ARCHITECTURE MAP -->
+    <section id="panel-topology" class="panel active" role="tabpanel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Runtime Stack</div>
+          <div class="kpi-value">Node 20 + Express 4</div>
+          <div class="kpi-note">Stateless ESM server + Tailwind CLI CSS</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Database Schema</div>
+          <div class="kpi-value">8 Tables · 8 Migrations</div>
+          <div class="kpi-note">Migrations 001–008 (Next prefix: 009_)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Data API Policy</div>
+          <div class="kpi-value">Auto-Expose OFF</div>
+          <div class="kpi-note">Explicit GRANTs + Strict RLS + NOTIFY pgrst</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Realtime &amp; Offline</div>
+          <div class="kpi-value">WS + sw.js v37</div>
+          <div class="kpi-note">Live orders stream + network-first PWA shell</div>
+        </div>
+      </div>
+
+      <div class="split-layout">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">System Topology Map</h2>
+              <p class="card-subtitle">Click any component node (or chip on the right) to inspect owning files and security boundaries.</p>
+            </div>
+            <div class="zoom-controls" data-zoom-target="topology">
+              <button type="button" class="zoom-btn" data-zoom="out" title="Zoom Out">−</button>
+              <span class="zoom-readout" data-zoom-readout="topology">100%</span>
+              <button type="button" class="zoom-btn" data-zoom="in" title="Zoom In">+</button>
+              <button type="button" class="zoom-btn" data-zoom="reset" title="Reset Zoom">Reset</button>
+            </div>
+          </div>
+          <div class="diagram-viewport" id="viewport-topology">
+            <div class="diagram-stage" id="stage-topology"></div>
+          </div>
+          <div class="diagram-hint">
+            <span>Tip: Drag the canvas to pan, or use + / − / Reset for screen-sharing.</span>
+            <span class="mono">Mermaid v12.3.0</span>
+          </div>
+        </div>
+
+        <aside class="card" aria-live="polite">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Layer &amp; Component Inspector</h2>
+              <p class="card-subtitle">Select a layer to view responsibilities, files, and invariants.</p>
+            </div>
+          </div>
+          <div class="node-chips" id="topologyNodeChips"></div>
+          <div class="inspector-body" id="topologyInspector"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: DATABASE SCHEMA & RLS EXPLORER -->
+    <section id="panel-schema" class="panel" role="tabpanel">
+      <div class="callout">
+        <div>
+          <strong>Critical PostgREST Guardrail ("Automatically expose new tables" = DISABLED):</strong>
+          Every new table, column, or RPC in migration <code>009_+</code> must include explicit <code>GRANT</code> statements for <code>anon</code>, <code>authenticated</code>, and <code>service_role</code>, followed by <code>NOTIFY pgrst, 'reload schema';</code>. Never reuse migration prefixes <code>001</code>–<code>008</code>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Entity-Relationship Diagram (All 8 Public Tables + auth.users)</h2>
+            <p class="card-subtitle">Primary keys, foreign keys, unique constraints, and cardinalities across migrations 001–008.</p>
+          </div>
+          <div class="zoom-controls" data-zoom-target="schema">
+            <button type="button" class="zoom-btn" data-zoom="out" title="Zoom Out">−</button>
+            <span class="zoom-readout" data-zoom-readout="schema">100%</span>
+            <button type="button" class="zoom-btn" data-zoom="in" title="Zoom In">+</button>
+            <button type="button" class="zoom-btn" data-zoom="reset" title="Reset Zoom">Reset</button>
+          </div>
+        </div>
+        <div class="diagram-viewport" id="viewport-schema">
+          <div class="diagram-stage" id="stage-schema"></div>
+        </div>
+      </div>
+
+      <div class="table-grid">
+        <div>
+          <p class="section-label">Public Schema Tables (8)</p>
+          <div class="table-nav" id="schemaTableNav"></div>
+        </div>
+        <div class="card" id="schemaTableInspector"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AUTH, MODERATION & ORDER FLOWS -->
+    <section id="panel-flows" class="panel" role="tabpanel">
+      <div class="subtabs" id="flowSubtabs">
+        <button type="button" class="subtab-btn active" data-flow="order">Order &amp; Atomic Stock Reservation</button>
+        <button type="button" class="subtab-btn" data-flow="auth">Auth, Synthetic Phone Email &amp; Role Guards</button>
+        <button type="button" class="subtab-btn" data-flow="moderation">Listing Moderation &amp; Verified Auto-Approve</button>
+      </div>
+
+      <div class="split-layout">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="flowDiagramTitle">Order &amp; Atomic Stock Reservation</h2>
+              <p class="card-subtitle" id="flowDiagramSubtitle">Race-free inventory locks via transition_order_status() RPC + Realtime broadcast.</p>
+            </div>
+            <div class="zoom-controls" data-zoom-target="flows">
+              <button type="button" class="zoom-btn" data-zoom="out" title="Zoom Out">−</button>
+              <span class="zoom-readout" data-zoom-readout="flows">100%</span>
+              <button type="button" class="zoom-btn" data-zoom="in" title="Zoom In">+</button>
+              <button type="button" class="zoom-btn" data-zoom="reset" title="Reset Zoom">Reset</button>
+            </div>
+          </div>
+          <div class="diagram-viewport" id="viewport-flows">
+            <div class="diagram-stage" id="stage-flows"></div>
+          </div>
+        </div>
+
+        <aside class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Flow Security &amp; Failure Notes</h2>
+              <p class="card-subtitle">Key implementation invariants enforced at runtime.</p>
+            </div>
+          </div>
+          <div class="inspector-body" id="flowNotes"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 4: FILE & API REFERENCE -->
+    <section id="panel-reference" class="panel" role="tabpanel">
+      <div class="search-toolbar">
+        <input id="refSearchInput" class="search-input" type="search" placeholder="Filter files, routes, /api/* endpoints, migrations, or modules (e.g. verify, custom-requests, sw.js)..." />
+        <div class="subtabs" style="margin-bottom:0;" id="refFilterBtns">
+          <button type="button" class="subtab-btn active" data-ref-filter="all">All</button>
+          <button type="button" class="subtab-btn" data-ref-filter="backend">Backend</button>
+          <button type="button" class="subtab-btn" data-ref-filter="frontend">Frontend</button>
+          <button type="button" class="subtab-btn" data-ref-filter="database">Database</button>
+          <button type="button" class="subtab-btn" data-ref-filter="tests">Tests</button>
+        </div>
+      </div>
+
+      <div class="ref-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Express API &amp; Route Inspector</h2>
+              <p class="card-subtitle" id="apiCountLabel">Loading routes...</p>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Method &amp; Route</th>
+                  <th>Auth / Scope</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody id="apiTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Repository Directory &amp; File Map</h2>
+              <p class="card-subtitle" id="fileCountLabel">Loading files...</p>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Path</th>
+                  <th>Layer</th>
+                  <th>Responsibility</th>
+                </tr>
+              </thead>
+              <tbody id="fileTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      function escapeHtml(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /* ------------------------------------------------------------------
+       * Data: Topology Nodes & Diagrams
+       * ------------------------------------------------------------------ */
+      var TOPOLOGY_MERMAID = [
+        'flowchart TD',
+        '  subgraph Clients["Browser Clients"]',
+        '    Buyer["Buyer Storefront<br/>AR RTL / EN LTR"]',
+        '    Seller["Seller Dashboard<br/>Orders, Inventory & CSV"]',
+        '    Admin["Admin Control Center<br/>/admin (English-Only)"]',
+        '  end',
+        '  SW["Service Worker (sw.js)<br/>seller-app-shell-v37"]',
+        '  Express["Express Server (server.js)<br/>Static, CSP, Rate Limits & /api/*"]',
+        '  PostgREST["Supabase Data API<br/>PostgREST (Auto-Expose OFF)"]',
+        '  Auth["Supabase Auth<br/>Phone-Email, Google OAuth, OTP"]',
+        '  Realtime["Supabase Realtime<br/>WebSockets (public.orders)"]',
+        '  Storage["Supabase Storage<br/>listing-photos (Public 5MB)"]',
+        '  PG[("PostgreSQL 15+<br/>8 Tables, RLS, Triggers, RPCs")]',
+        '  Infra["External Services (Optional)<br/>Upstash Redis · Sentry · S3/R2"]',
+        '  Buyer --> SW',
+        '  Seller --> SW',
+        '  SW --> Express',
+        '  Admin --> Express',
+        '  Buyer -->|Publishable Key + JWT| PostgREST',
+        '  Seller -->|Publishable Key + JWT| PostgREST',
+        '  Admin -->|Publishable Key + JWT| PostgREST',
+        '  Buyer --> Auth',
+        '  Seller --> Auth',
+        '  Admin --> Auth',
+        '  Buyer -.->|Live Order Status| Realtime',
+        '  Seller -.->|Live Order Queue| Realtime',
+        '  Seller -->|listings/uid/*| Storage',
+        '  Express -->|SUPABASE_SECRET_KEY| PostgREST',
+        '  Express -->|JWT Verify / Admin Auth| Auth',
+        '  Express -->|Photo Cleanup| Storage',
+        '  PostgREST --> PG',
+        '  Auth --> PG',
+        '  Realtime --> PG',
+        '  Express -.-> Infra'
+      ].join('\n');
+
+      var TOPOLOGY_NODES = [
+        {
+          id: 'Buyer',
+          label: 'Buyer Storefront',
+          badge: 'Browser · AR RTL / EN LTR',
+          badgeClass: 'tag-emerald',
+          summary: 'Public marketplace storefront serving Egyptian buyers. Supports bilingual vehicle filtering, category browsing, verified seller badges, special sourcing requests, and authenticated order checkout.',
+          files: [
+            'home_page/code.html',
+            'listing_page/code.html',
+            'product_info_page/code.html',
+            'buyer_account/code.html',
+            'parts-search.js',
+            'custom-requests.js'
+          ],
+          invariants: [
+            'Reads approved & available listings directly via PostgREST using SUPABASE_PUBLISHABLE_KEY.',
+            'Orders are hardened server-side by enforce_order_snapshot_integrity() BEFORE INSERT trigger.',
+            'Special part requests route through POST /api/custom-requests with submit_public_custom_request() RPC fallback.'
+          ]
+        },
+        {
+          id: 'Seller',
+          label: 'Seller Dashboard',
+          badge: 'Browser · Merchant PWA',
+          badgeClass: 'tag-sky',
+          summary: 'Merchant operations portal with live order queue (10/page), desktop notifications, atomic stock reservation, camera-assisted product entry, and CSV bulk inventory upload.',
+          files: [
+            'seller_dashboard/code.html',
+            'seller_product_creation/code.html',
+            'seller_product_import/code.html',
+            'csv-import.js',
+            'order-pagination.js',
+            'order-notifications.js'
+          ],
+          invariants: [
+            'Direct UPDATE on public.orders is revoked; all transitions call transition_order_status() RPC.',
+            'Verified sellers (is_verified=true) receive storefront badges and automatic listing approval (migration 008).',
+            'Suspended sellers are blocked from inserting listings at both RLS and BEFORE INSERT trigger levels.'
+          ]
+        },
+        {
+          id: 'Admin',
+          label: 'Admin Control Center',
+          badge: 'Browser · /admin Only',
+          badgeClass: 'tag-amber',
+          summary: 'English-only operations dashboard hidden from storefront navigation. Provides KPIs, paginated listing moderation, super-admin single/bulk upload on behalf of any seller, separate Sellers/Buyers tabs, platform settings, and audit logs.',
+          files: [
+            'admin/code.html',
+            'supabase-client.js',
+            'server.js (/api/admin/*)'
+          ],
+          invariants: [
+            'Authenticates via Google OAuth or admin-gated Email OTP (/api/admin/auth/send-otp).',
+            'Every privileged endpoint re-verifies Bearer JWT + public.admins membership server-side.',
+            'All admin mutations append structured records to public.admin_audit_logs.'
+          ]
+        },
+        {
+          id: 'SW',
+          label: 'Service Worker (sw.js)',
+          badge: 'Offline & Asset Cache',
+          badgeClass: 'tag-neutral',
+          summary: 'PWA shell cache (seller-app-shell-v37) engineered to prevent stale CSS/JS mismatches on mobile while preserving instant icon loads and graceful offline navigation.',
+          files: [
+            'sw.js',
+            'seller-app-offline.html',
+            'seller-app.webmanifest'
+          ],
+          invariants: [
+            'Network-first strategy (6s timeout) for app.css and JS modules so fresh HTML never pairs with stale bundles.',
+            'Cache-first for immutable app icons; 8s network-first with offline page fallback for page navigations.',
+            'Handles notificationclick events and enforces same-origin target URLs.'
+          ]
+        },
+        {
+          id: 'Express',
+          label: 'Express Server (server.js)',
+          badge: 'Node.js 20 · Stateless',
+          badgeClass: 'tag-emerald',
+          summary: 'Single-process ESM Express server handling clean HTML routes, pre-compiled Tailwind CSS, strict security headers/CSP, Gzip/Brotli compression, tiered rate limiting, and privileged /api/* endpoints.',
+          files: [
+            'server.js',
+            'src/lib/supabase-server.js',
+            'rate-limit-store.js',
+            'error-monitoring.js',
+            'stateless-media.js'
+          ],
+          invariants: [
+            'Strictly blocks browser access (404) to server.js, supabase-server.js, supabase/*, test/*, and .sql/.md/.json internals.',
+            'Enforces Origin/Referer/Sec-Fetch-Site checks on mutating API routes.',
+            'Exposes ONLY SUPABASE_PUBLISHABLE_KEY via /api/config/public; SUPABASE_SECRET_KEY never leaves the server.'
+          ]
+        },
+        {
+          id: 'PostgREST',
+          label: 'Supabase Data API & PG',
+          badge: 'PostgreSQL 15+ · RLS',
+          badgeClass: 'tag-sky',
+          summary: 'Relational source of truth with 8 public tables, 19+ B-tree/partial/unique indexes, InitPlan-optimized RLS policies, moderation triggers, and atomic SECURITY DEFINER RPCs.',
+          files: [
+            'supabase/migrations/001_initial_schema.sql',
+            'supabase/migrations/004_performance_and_security_hardening.sql',
+            'supabase/migrations/006_prelaunch_security_hardening.sql',
+            'supabase/migrations/007_admin_control_center.sql',
+            'supabase/migrations/008_verified_seller_auto_approve.sql'
+          ],
+          invariants: [
+            '"Automatically expose new tables" is DISABLED — every table/column/RPC requires explicit GRANT + NOTIFY pgrst, \'reload schema\'.',
+            'Column-level anon SELECT on seller_profiles hides personal seller_name & address_details.',
+            'Next SQL migration must use prefix 009_ to avoid schema_migrations_pkey collisions.'
+          ]
+        },
+        {
+          id: 'Auth',
+          label: 'Supabase Auth (GoTrue)',
+          badge: 'Identity & JWTs',
+          badgeClass: 'tag-amber',
+          summary: 'Unified identity layer supporting Egyptian phone-mapped synthetic email logins, Google OAuth popup callback bridge, and admin Email OTP.',
+          files: [
+            'login/code.html',
+            'account_access/code.html',
+            'src/lib/supabase.js',
+            'server.js (/auth/callback)'
+          ],
+          invariants: [
+            'Synthetic domains: @phone-login.souqalasli.com (sellers) and @buyer-login.souqalasli.com (buyers).',
+            'Confirm Email MUST stay disabled in Supabase Auth Dashboard so synthetic accounts activate immediately.',
+            'Role functions (is_buyer_user, is_seller_user, is_admin) ignore client-editable user_metadata and block anonymous sessions.'
+          ]
+        },
+        {
+          id: 'Realtime',
+          label: 'Supabase Realtime',
+          badge: 'WebSockets · WAL',
+          badgeClass: 'tag-emerald',
+          summary: 'Streams committed INSERT and UPDATE changes on public.orders over WebSockets so sellers receive instant order notifications and buyers see live status updates without polling.',
+          files: [
+            'supabase-client.js',
+            'order-notifications.js',
+            'supabase/migrations/001_initial_schema.sql'
+          ],
+          invariants: [
+            'Publication supabase_realtime includes public.orders and respects RLS row visibility.',
+            'Seller dashboard maintains full order counts across the subscribed list while rendering 10 rows per page.'
+          ]
+        },
+        {
+          id: 'Storage',
+          label: 'Storage & External Infra',
+          badge: 'Media · Redis · Sentry',
+          badgeClass: 'tag-rose',
+          summary: 'Listing photos default to Supabase Storage bucket listing-photos (public read, 5 MB limit, image MIME allowlist) with optional stateless presigned uploads to S3/R2 or Cloudinary, plus optional Upstash Redis & Sentry.',
+          files: [
+            'media-storage.js',
+            'stateless-media.js',
+            'camera-capture.js',
+            'rate-limit-store.js',
+            'error-monitoring.js'
+          ],
+          invariants: [
+            'Storage RLS restricts seller writes/deletes strictly to listings/{auth.uid()}/*.',
+            'Admin listing deletion cleans up orphaned photo objects via server service_role client.',
+            'Upstash Redis automatically upgrades express-rate-limit from in-memory to distributed counters when env vars are set.'
+          ]
+        }
+      ];
+
+      /* ------------------------------------------------------------------
+       * Data: Schema ER Diagram & 8 Tables
+       * ------------------------------------------------------------------ */
+      var SCHEMA_MERMAID = [
+        'erDiagram',
+        '  AUTH_USERS {',
+        '    uuid id PK',
+        '    text email',
+        '    jsonb raw_app_meta_data',
+        '  }',
+        '  ADMINS {',
+        '    uuid user_id PK,FK',
+        '    text email UK',
+        '    text role',
+        '    timestamptz created_at',
+        '  }',
+        '  BUYER_PROFILES {',
+        '    uuid id PK,FK',
+        '    text buyer_name',
+        '    text phone',
+        '    boolean is_suspended',
+        '  }',
+        '  SELLER_PROFILES {',
+        '    uuid id PK,FK',
+        '    text seller_name',
+        '    text store_name',
+        '    text phone',
+        '    text governorate',
+        '    boolean track_inventory',
+        '    boolean is_verified',
+        '    boolean is_suspended',
+        '  }',
+        '  LISTINGS {',
+        '    uuid id PK',
+        '    uuid seller_id FK',
+        '    uuid seller_profile_id FK',
+        '    text external_key',
+        '    text part_name',
+        '    text make',
+        '    text model',
+        '    numeric price',
+        '    int quantity',
+        '    int reserved_quantity',
+        '    text status',
+        '    boolean is_available',
+        '    text rejection_reason',
+        '  }',
+        '  ORDERS {',
+        '    uuid id PK',
+        '    text order_number UK',
+        '    uuid listing_id FK',
+        '    uuid seller_id FK',
+        '    uuid buyer_id FK',
+        '    numeric listing_price',
+        '    int quantity',
+        '    text status',
+        '    boolean stock_reserved',
+        '  }',
+        '  CUSTOM_REQUESTS {',
+        '    uuid id PK',
+        '    uuid user_id FK',
+        '    text car_details',
+        '    text vin',
+        '    text part_description',
+        '    text whatsapp_phone',
+        '    text status',
+        '    text admin_notes',
+        '  }',
+        '  PLATFORM_SETTINGS {',
+        '    int id PK',
+        '    boolean banner_enabled',
+        '    boolean auto_approve_listings',
+        '    boolean maintenance_mode',
+        '    jsonb trending_chips',
+        '    uuid updated_by FK',
+        '  }',
+        '  ADMIN_AUDIT_LOGS {',
+        '    uuid id PK',
+        '    uuid admin_id FK',
+        '    text admin_email',
+        '    text action',
+        '    text target_type',
+        '    text target_id',
+        '    jsonb details',
+        '  }',
+        '  AUTH_USERS ||--o| ADMINS : "admin role"',
+        '  AUTH_USERS ||--o| BUYER_PROFILES : "buyer profile"',
+        '  AUTH_USERS ||--o| SELLER_PROFILES : "store profile"',
+        '  AUTH_USERS ||--o{ LISTINGS : "publishes"',
+        '  SELLER_PROFILES ||--o{ LISTINGS : "links store"',
+        '  LISTINGS ||--o{ ORDERS : "ordered via"',
+        '  AUTH_USERS ||--o{ ORDERS : "buyer / seller"',
+        '  AUTH_USERS ||--o{ CUSTOM_REQUESTS : "optional user"',
+        '  AUTH_USERS ||--o{ PLATFORM_SETTINGS : "updated_by"',
+        '  AUTH_USERS ||--o{ ADMIN_AUDIT_LOGS : "admin_id"'
+      ].join('\n');
+
+      var SCHEMA_TABLES = [
+        {
+          name: 'admins',
+          migration: '001, 007',
+          purpose: 'Authorized admin & super_admin roster supplementing the primary super-admin bootstrap email.',
+          grants: {
+            anon: 'NONE',
+            authenticated: 'SELECT',
+            service_role: 'ALL PRIVILEGES'
+          },
+          rls: [
+            'SELECT (authenticated): user_id = (SELECT auth.uid()) OR (SELECT public.is_admin())',
+            'Writes: Restricted to service_role via /api/admin/team (super_admin only).'
+          ],
+          indexes: ['PRIMARY KEY (user_id)', 'UNIQUE (email)'],
+          triggers: ['Auto-populated on auth.users signup via on_auth_user_created for primary super admin.']
+        },
+        {
+          name: 'buyer_profiles',
+          migration: '001, 006, 007',
+          purpose: 'Private buyer contact profile (name, phone) plus admin-controlled suspension flag.',
+          grants: {
+            anon: 'NONE',
+            authenticated: 'SELECT, INSERT, UPDATE, DELETE',
+            service_role: 'ALL PRIVILEGES'
+          },
+          rls: [
+            'SELECT: id = (SELECT auth.uid()) OR is_admin()',
+            'INSERT/UPDATE: (id = auth.uid() AND is_buyer_user()) OR is_admin()',
+            'DELETE (006): is_admin() ONLY — prevents buyers from deleting profile to flip into seller role.'
+          ],
+          indexes: ['PRIMARY KEY (id)'],
+          triggers: [
+            'trg_buyer_profiles_updated_at (BEFORE UPDATE)',
+            'trg_buyer_profiles_admin_fields (007): locks is_suspended against non-admin edits.'
+          ]
+        },
+        {
+          name: 'seller_profiles',
+          migration: '001, 006, 007, 008',
+          purpose: 'Merchant store metadata, Greater Cairo location, inventory tracking preference, verification badge, and suspension flag.',
+          grants: {
+            anon: 'COLUMN SELECT ONLY: (id, store_name, phone, governorate, area, address, track_inventory, is_verified)',
+            authenticated: 'SELECT, INSERT, UPDATE, DELETE',
+            service_role: 'ALL PRIVILEGES'
+          },
+          rls: [
+            'SELECT (owner/admin): id = auth.uid() OR is_admin()',
+            'SELECT (public active sellers, 006): anon & authenticated may only read sellers with >= 1 approved & available listing.',
+            'INSERT/UPDATE: (id = auth.uid() AND is_seller_user()) OR is_admin()'
+          ],
+          indexes: ['PRIMARY KEY (id)', 'idx_seller_profiles_gov_area (governorate, area)'],
+          triggers: [
+            'trg_seller_profiles_updated_at',
+            'trg_seller_profile_link_listings (AFTER INSERT): backfills listings.seller_profile_id.',
+            'trg_seller_profiles_admin_fields (007): locks is_verified & is_suspended for non-admins.'
+          ]
+        },
+        {
+          name: 'listings',
+          migration: '001, 002, 004, 006, 007, 008',
+          purpose: 'Used spare part inventory records with pricing, stock reservation counters, photo URLs (max 5), and moderation status.',
+          grants: {
+            anon: 'SELECT',
+            authenticated: 'SELECT, INSERT, UPDATE, DELETE',
+            service_role: 'ALL PRIVILEGES'
+          },
+          rls: [
+            'SELECT (anon): status = \'approved\' AND is_available = true',
+            'SELECT (authenticated): public approved OR seller_id = auth.uid() OR is_admin()',
+            'INSERT (008): seller_id = auth.uid() AND is_seller_user() AND not suspended AND (pending OR verified/auto-approve)',
+            'UPDATE/DELETE: (is_seller_user() AND seller_id = auth.uid()) OR is_admin()'
+          ],
+          indexes: [
+            'idx_listings_public_browse (status, is_available, created_at DESC)',
+            'idx_listings_public_approved_created (partial WHERE approved & available)',
+            'idx_listings_seller_status_created',
+            'idx_listings_make_model_year',
+            'idx_listings_category_subcategory',
+            'idx_listings_price, idx_listings_part_number, idx_listings_created_at',
+            'UNIQUE idx_listings_seller_external_key (seller_id, external_key) WHERE external_key IS NOT NULL'
+          ],
+          triggers: [
+            'trg_listings_updated_at',
+            'trg_listings_moderation_guard: blocks suspended sellers, auto-approves verified sellers & global auto-approve, locks rejected status & reserved_quantity.'
+          ]
+        },
+        {
+          name: 'orders',
+          migration: '001, 004, 005, 006',
+          purpose: 'Buyer purchase requests linked to listings & sellers. Published to supabase_realtime for live streams.',
+          grants: {
+            anon: 'NONE',
+            authenticated: 'SELECT, INSERT (UPDATE REVOKED in 004 — RPC only!)',
+            service_role: 'ALL PRIVILEGES'
+          },
+          rls: [
+            'SELECT: buyer_id = auth.uid() OR seller_id = auth.uid() OR is_admin()',
+            'INSERT: is_buyer_user() AND buyer_id = auth.uid() AND status = \'pending\' AND stock_reserved = false AND listing approved/available',
+            'UPDATE: Revoked; must call transition_order_status(UUID, TEXT) SECURITY DEFINER RPC.'
+          ],
+          indexes: [
+            'PRIMARY KEY (id), UNIQUE (order_number)',
+            'idx_orders_seller_created (seller_id, created_at DESC)',
+            'idx_orders_buyer_created (buyer_id, created_at DESC)',
+            'idx_orders_listing_id, idx_orders_status'
+          ],
+          triggers: [
+            'trg_orders_updated_at',
+            'trg_orders_snapshot_integrity (005): overwrites client-supplied price & part metadata from listings table.'
+          ]
+        },
+        {
+          name: 'custom_requests',
+          migration: '001, 006, 007, 008',
+          purpose: 'Special spare-part sourcing requests submitted from storefront and triaged in /admin Custom Requests.',
+          grants: {
+            anon: 'NONE (INSERT revoked in 006; public intake via Express or submit_public_custom_request RPC)',
+            authenticated: 'SELECT, INSERT, UPDATE, DELETE',
+            service_role: 'ALL PRIVILEGES'
+          },
+          rls: [
+            'INSERT (authenticated): status = \'pending\', non-anonymous, user_id IS NULL OR user_id = auth.uid()',
+            'SELECT: user_id = auth.uid() OR is_admin()',
+            'UPDATE/DELETE: is_admin() ONLY'
+          ],
+          indexes: [
+            'idx_custom_requests_status_created (status, created_at DESC)',
+            'idx_custom_requests_user_id (user_id)'
+          ],
+          triggers: [
+            'trg_custom_requests_updated_at',
+            'RPC submit_public_custom_request() (008): SECURITY DEFINER with DB-side 5 req / 15 min per phone rate limit.'
+          ]
+        },
+        {
+          name: 'platform_settings',
+          migration: '007',
+          purpose: 'Singleton (id = 1) configuration table controlling announcement banner, global auto_approve_listings, maintenance_mode, and trending_chips.',
+          grants: {
+            anon: 'SELECT',
+            authenticated: 'SELECT, INSERT, UPDATE',
+            service_role: 'ALL PRIVILEGES'
+          },
+          rls: [
+            'SELECT (anon, authenticated): USING (true)',
+            'INSERT/UPDATE (authenticated): is_admin() ONLY'
+          ],
+          indexes: ['PRIMARY KEY (id) with CHECK (id = 1)'],
+          triggers: ['Seeded with default row id = 1 on migration 007.']
+        },
+        {
+          name: 'admin_audit_logs',
+          migration: '007',
+          purpose: 'Immutable append-only history of admin actions (verifications, suspensions, team changes, listing moderation/uploads/deletes).',
+          grants: {
+            anon: 'NONE',
+            authenticated: 'SELECT, INSERT',
+            service_role: 'ALL PRIVILEGES'
+          },
+          rls: [
+            'SELECT (authenticated): is_admin() ONLY',
+            'INSERT (authenticated): is_admin() ONLY',
+            'No UPDATE or DELETE policies (append-only by design).'
+          ],
+          indexes: [
+            'idx_admin_audit_logs_created_at (created_at DESC)',
+            'idx_admin_audit_logs_action (action)',
+            'idx_admin_audit_logs_target_type (target_type)'
+          ],
+          triggers: ['None — written by Express /api/admin/* handlers and admin client helpers.']
+        }
+      ];
+
+      /* ------------------------------------------------------------------
+       * Data: Flow Sequence Diagrams
+       * ------------------------------------------------------------------ */
+      var FLOWS = {
+        order: {
+          title: 'Order & Atomic Stock Reservation Lifecycle',
+          subtitle: 'Buyer checkout, server-enforced price snapshots, row-locked transition_order_status() RPC, and Realtime broadcasts.',
+          mermaid: [
+            'sequenceDiagram',
+            '  autonumber',
+            '  actor Buyer as Buyer (/product_info_page)',
+            '  participant PG as PostgREST + PostgreSQL',
+            '  participant Trig as Order Snapshot Trigger',
+            '  participant RPC as transition_order_status()',
+            '  participant RT as Supabase Realtime',
+            '  actor Seller as Seller (/seller_dashboard)',
+            '  actor Admin as Admin (/admin)',
+            '  Buyer->>PG: INSERT orders (listing_id, qty, contact)',
+            '  PG->>Trig: BEFORE INSERT enforce_order_snapshot_integrity()',
+            '  Trig-->>PG: Force listing_price & part metadata from listings; status=pending',
+            '  PG-->>RT: WAL INSERT on public.orders',
+            '  RT-->>Seller: Live notification + unread count update',
+            '  Seller->>RPC: rpc(transition_order_status, order_id, accepted)',
+            '  RPC->>PG: SELECT orders & listings FOR UPDATE',
+            '  RPC->>PG: Verify (quantity - reserved_quantity) >= order.qty',
+            '  RPC->>PG: reserved_quantity += qty; status=accepted; stock_reserved=true',
+            '  PG-->>RT: WAL UPDATE on public.orders',
+            '  RT-->>Buyer: Live status badge -> Accepted',
+            '  alt Delivered',
+            '    Seller->>RPC: transition_order_status(order_id, delivered)',
+            '    RPC->>PG: Decrement quantity & reserved_quantity; stock_reserved=false',
+            '    PG-->>RT: Broadcast delivered',
+            '  else Cancelled by Seller or Admin',
+            '    Admin->>RPC: transition_order_status(order_id, cancelled)',
+            '    RPC->>PG: Release reserved_quantity; restore is_available if stock > 0',
+            '    PG-->>RT: Broadcast cancelled',
+            '  end'
+          ].join('\n'),
+          notes: [
+            'Direct authenticated UPDATE on public.orders is revoked in migration 004 — preventing race conditions and client-side status forging.',
+            'SELECT ... FOR UPDATE locks both the order row and parent listing row inside one PostgreSQL transaction.',
+            'enforce_order_snapshot_integrity() (005) overwrites any tampered listing_price, seller_id, or part_name sent by a modified client.',
+            'CTO P0 Note: Reconcile souq.allow_reserved_qty_update GUC value between migration 006 (\'true\') and migration 008 (\'1\') in migration 009.'
+          ]
+        },
+        auth: {
+          title: 'Authentication, Synthetic Phone Email & Role Resolution',
+          subtitle: 'How Buyers, Sellers, and Admins authenticate across phone-mapped email, Google OAuth, and Admin OTP.',
+          mermaid: [
+            'sequenceDiagram',
+            '  autonumber',
+            '  actor User as User Browser',
+            '  participant Exp as Express (server.js)',
+            '  participant Auth as Supabase Auth (GoTrue)',
+            '  participant PG as PostgreSQL Role Helpers',
+            '  alt Seller or Buyer Phone Login',
+            '    User->>User: Normalize phone -> phone@phone-login.souqalasli.com or @buyer-login.souqalasli.com',
+            '    User->>Auth: signUp / signInWithPassword (Confirm Email DISABLED)',
+            '    Auth-->>User: Access + Refresh JWT',
+            '    Auth->>PG: Trigger on_auth_user_created() seeds buyer_profiles / super_admin',
+            '  else Google OAuth Popup',
+            '    User->>Auth: signInWithOAuth (redirectTo: /auth/callback)',
+            '    Auth->>Exp: GET /auth/callback#access_token=...',
+            '    Exp-->>User: postMessage(SUPABASE_OAUTH_CALLBACK) strictly to window.location.origin',
+            '  else Admin Email OTP',
+            '    User->>Exp: POST /api/admin/auth/send-otp (email)',
+            '    Exp->>PG: Verify email in public.admins via service_role',
+            '    Exp->>Auth: Trigger Email OTP only for verified admins',
+            '  end',
+            '  User->>PG: PostgREST request with Bearer JWT',
+            '  PG->>PG: Evaluate is_admin() / is_buyer_user() / is_seller_user() (no user_metadata trust)'
+          ].join('\n'),
+          notes: [
+            'Confirm Email MUST stay disabled in Supabase Auth Dashboard so synthetic phone-mapped accounts activate immediately without bouncing mail.',
+            'is_buyer_user() (006) checks @buyer-login.souqalasli.com, app_metadata.account_type, or buyer_profiles existence — never client-editable user_metadata.',
+            'buyer_profiles DELETE is restricted to admins only (006) so buyers cannot delete their profile to gain seller privileges.',
+            'server.js caches verified Bearer JWTs for up to 30s (max 500 entries, clamped to JWT exp) in src/lib/supabase-server.js.'
+          ]
+        },
+        moderation: {
+          title: 'Listing Moderation & Verified Seller Auto-Approve',
+          subtitle: 'How single listings, CSV bulk imports, and super-admin on-behalf uploads flow through moderation guards.',
+          mermaid: [
+            'sequenceDiagram',
+            '  autonumber',
+            '  actor Seller as Seller (/seller_product_creation or CSV)',
+            '  actor Admin as Super Admin (/admin)',
+            '  participant Exp as Express (/api/admin/listings*)',
+            '  participant PG as PostgreSQL (listings + trigger)',
+            '  alt Standard or Verified Seller Upload',
+            '    Seller->>PG: INSERT / UPSERT public.listings (external_key)',
+            '    PG->>PG: BEFORE INSERT enforce_listing_moderation_rules()',
+            '    PG->>PG: Check seller_profiles.is_suspended -> block if true (42501)',
+            '    PG->>PG: Check seller_profiles.is_verified OR platform_settings.auto_approve_listings',
+            '    PG-->>Seller: status = approved (if verified/auto) else pending',
+            '  else Admin Moderation (Approve / Reject)',
+            '    Admin->>PG: UPDATE listings SET status=rejected, rejection_reason=...',
+            '    PG-->>Admin: Locked (non-admins cannot override OLD.status = rejected)',
+            '  else Super-Admin On-Behalf Single / Bulk Upload',
+            '    Admin->>Exp: POST /api/admin/listings or /api/admin/listings/bulk',
+            '    Exp->>Exp: Verify Super Admin JWT + target seller profile',
+            '    Exp->>PG: service_role INSERT/UPSERT + append admin_audit_logs',
+            '    Exp-->>Admin: 201 Created (published for target seller)',
+            '  end'
+          ].join('\n'),
+          notes: [
+            'Verified sellers (seller_profiles.is_verified = true) get both the storefront Verified Badge and automatic listing approval (migration 008).',
+            'Once an admin sets status = \'rejected\', non-admins cannot move the listing back to pending or approved (closed 2-step bypass in migration 006).',
+            'Non-admins cannot modify listings.rejection_reason or listings.reserved_quantity directly.',
+            'CSV bulk upserts rely on the partial unique index idx_listings_seller_external_key (seller_id, external_key).'
+          ]
+        }
+      };
+
+      /* ------------------------------------------------------------------
+       * Data: API Endpoints & Repository File Reference
+       * ------------------------------------------------------------------ */
+      var API_ENDPOINTS = [
+        { method: 'GET', path: '/health, /healthz', auth: 'Public', layer: 'backend', desc: 'Health check returning uptime, media storage provider, rate-limit store, and monitoring status.' },
+        { method: 'GET', path: '/api/config/public', auth: 'Public', layer: 'backend', desc: 'Returns browser-safe supabaseUrl and supabasePublishableKey only.' },
+        { method: 'GET', path: '/api/media/config', auth: 'Public', layer: 'backend', desc: 'Exposes active media provider (supabase / s3 / cloudinary) and upload size/MIME limits.' },
+        { method: 'POST', path: '/api/media/presign', auth: 'Seller/Admin JWT', layer: 'backend', desc: 'Generates stateless presigned upload payloads for S3/R2 or Cloudinary.' },
+        { method: 'POST', path: '/api/monitoring/client-error', auth: 'Origin-checked', layer: 'backend', desc: 'Captures sanitized frontend errors into structured logs and optional Sentry/webhook.' },
+        { method: 'POST', path: '/api/custom-requests', auth: 'Origin + Rate Limit', layer: 'backend', desc: 'Validates and stores public special spare-part requests via service_role (with SQL RPC fallback).' },
+        { method: 'POST', path: '/api/admin/auth/send-otp', auth: 'Admin Email Gate', layer: 'backend', desc: 'Sends Supabase Email OTP strictly if email belongs to public.admins or super admin.' },
+        { method: 'GET', path: '/api/admin/me', auth: 'Admin JWT', layer: 'backend', desc: 'Resolves authenticated admin identity and role (admin vs super_admin) for /admin bootstrap.' },
+        { method: 'GET', path: '/api/admin/users', auth: 'Admin JWT', layer: 'backend', desc: 'Returns merged Auth + seller_profiles + buyer_profiles directory with counts.' },
+        { method: 'POST', path: '/api/admin/users/:userId/suspend', auth: 'Admin JWT', layer: 'backend', desc: 'Toggles is_suspended on a seller or buyer profile and writes an audit log entry.' },
+        { method: 'POST', path: '/api/admin/sellers/:sellerId/verify', auth: 'Admin JWT', layer: 'backend', desc: 'Toggles seller_profiles.is_verified (storefront badge + auto-approve) with audit log.' },
+        { method: 'POST', path: '/api/admin/team', auth: 'Super Admin JWT', layer: 'backend', desc: 'Adds or removes admin team members in public.admins with audit log.' },
+        { method: 'POST', path: '/api/admin/listings', auth: 'Super Admin JWT', layer: 'backend', desc: 'Creates a single listing on behalf of any selected seller via service_role.' },
+        { method: 'POST', path: '/api/admin/listings/bulk', auth: 'Super Admin JWT', layer: 'backend', desc: 'Bulk upserts parsed CSV listings on behalf of a selected seller via service_role.' },
+        { method: 'DELETE', path: '/api/admin/listings/:listingId', auth: 'Admin JWT', layer: 'backend', desc: 'Deletes a listing and removes orphaned photos from listing-photos storage.' },
+        { method: 'GET', path: '/architecture', auth: 'Public (noindex)', layer: 'backend', desc: 'Serves this standalone interactive explorer (docs/architecture.html) with route-scoped Mermaid CSP.' },
+        { method: 'GET', path: '/auth/callback', auth: 'Public (no-store)', layer: 'backend', desc: 'OAuth popup bridge posting SUPABASE_OAUTH_CALLBACK strictly to window.location.origin.' }
+      ];
+
+      var REPO_FILES = [
+        { path: 'server.js', layer: 'backend', desc: 'Express app, clean HTML routes, CSP/security headers, rate limiters, /api/* handlers, and internal file 404 blocklist.' },
+        { path: 'src/lib/supabase-server.js', layer: 'backend', desc: 'Server-only Supabase admin client reading SUPABASE_SECRET_KEY + bounded JWT verification cache.' },
+        { path: 'rate-limit-store.js', layer: 'backend', desc: 'Upstash Redis REST rate-limit store adapter with graceful in-memory fallback.' },
+        { path: 'error-monitoring.js', layer: 'backend', desc: 'Structured JSON error logger with optional Sentry envelope and alert webhook delivery.' },
+        { path: 'stateless-media.js', layer: 'backend', desc: 'SigV4 S3/R2 and Cloudinary upload signer for stateless external media storage.' },
+        { path: 'supabase-client.js', layer: 'frontend', desc: 'Primary browser data/auth/realtime/storage API layer used across buyer, seller, and admin pages.' },
+        { path: 'src/lib/supabase.js', layer: 'frontend', desc: 'Browser-safe Supabase singleton loading /api/config/public and /vendor/supabase.js (with SRI CDN fallback).' },
+        { path: 'home_page/code.html', layer: 'frontend', desc: 'Arabic RTL / English LTR storefront homepage, vehicle search bar, trending chips, and special sourcing request form.' },
+        { path: 'listing_page/code.html', layer: 'frontend', desc: 'Searchable, multi-facet catalog grid with verified seller badges and skeleton loading states.' },
+        { path: 'product_info_page/code.html', layer: 'frontend', desc: 'Part detail view, photo gallery, verified seller card, and purchase request checkout modal.' },
+        { path: 'seller_dashboard/code.html', layer: 'frontend', desc: 'Merchant portal (/seller_orders, /seller_products) with paginated orders, live notifications, and inventory management.' },
+        { path: 'seller_product_creation/code.html', layer: 'frontend', desc: 'Single spare-part entry form with camera capture (camera-capture.js) and vehicle combobox.' },
+        { path: 'seller_product_import/code.html', layer: 'frontend', desc: 'CSV bulk listing import preview, row-level validation, and batch upsert UI.' },
+        { path: 'admin/code.html', layer: 'frontend', desc: 'English-only /admin Control Center: KPIs, paginated moderation, super-admin uploads, Sellers/Buyers tabs, settings, audit logs.' },
+        { path: 'sw.js', layer: 'frontend', desc: 'Service Worker (seller-app-shell-v37): network-first JS/CSS, cache-first icons, offline fallback, notification routing.' },
+        { path: 'src/styles/input.css -> app.css', layer: 'frontend', desc: 'Tailwind CSS v3 CLI input and minified production stylesheet built via npm run build:css.' },
+        { path: 'csv-import.js', layer: 'frontend', desc: 'Shared RFC-4180 CSV parser and validator reused by sellers and super-admin bulk upload.' },
+        { path: 'parts-search.js & vehicle-catalog.js', layer: 'frontend', desc: 'Arabic diacritic folding, bilingual part search, and Egypt vehicle make/model/year dataset.' },
+        { path: 'supabase/migrations/001..008', layer: 'database', desc: 'Sequential PostgreSQL schema, RLS, triggers, atomic order RPC, admin tables, and verified auto-approve migrations.' },
+        { path: 'docs/ARCHITECTURE_AND_ONBOARDING.md', layer: 'database', desc: 'GitHub-renderable Markdown onboarding guide with Mermaid diagrams, guardrails, and CTO roadmap.' },
+        { path: 'test/syntax.test.js', layer: 'tests', desc: 'Runs node --check across every .js file and every inline <script> inside every .html file.' },
+        { path: 'test/server.test.js', layer: 'tests', desc: 'HTTP route, security header, CSP, SEO, blocked-file, and /architecture route verification suite.' },
+        { path: 'test/admin-system.test.js & security-and-auth.test.js', layer: 'tests', desc: 'Admin RBAC, role guard, origin check, rate limit, and migration security assertions.' }
+      ];
+
+      /* ------------------------------------------------------------------
+       * State & Mermaid Rendering + Zoom/Pan Engine
+       * ------------------------------------------------------------------ */
+      var state = {
+        theme: 'dark',
+        activeTab: 'topology',
+        selectedNode: 'Express',
+        selectedTable: 'listings',
+        activeFlow: 'order',
+        refQuery: '',
+        refFilter: 'all',
+        zoom: { topology: 1, schema: 1, flows: 1 },
+        rendered: { topology: false, schema: false, flows: false }
+      };
+
+      var renderSeq = 0;
+
+      function configureMermaid() {
+        if (!window.mermaid) return;
+        var isDark = state.theme === 'dark';
+        window.mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'loose',
+          theme: isDark ? 'dark' : 'default',
+          flowchart: { curve: 'basis', padding: 14, htmlLabels: true },
+          sequence: { mirrorActors: false, actorMargin: 44, messageMargin: 32 },
+          er: { useMaxWidth: false, layoutDirection: 'TB' },
+          themeVariables: isDark ? {
+            background: '#0a0e16',
+            primaryColor: '#162235',
+            primaryBorderColor: '#38bdf8',
+            primaryTextColor: '#f1f5f9',
+            secondaryColor: '#132a23',
+            secondaryBorderColor: '#10b981',
+            tertiaryColor: '#1f2937',
+            lineColor: '#64748b',
+            fontFamily: 'Inter, sans-serif'
+          } : {
+            background: '#f8fafc',
+            primaryColor: '#e0f2fe',
+            primaryBorderColor: '#0284c7',
+            primaryTextColor: '#0f172a',
+            secondaryColor: '#d1fae5',
+            secondaryBorderColor: '#059669',
+            lineColor: '#64748b',
+            fontFamily: 'Inter, sans-serif'
+          }
+        });
+      }
+
+      async function renderMermaidInto(stageId, definition, onRendered) {
+        var stage = document.getElementById(stageId);
+        if (!stage) return;
+        if (!window.mermaid) {
+          stage.innerHTML = '<div class="empty-state">Mermaid CDN failed to load. Check network access to cdn.jsdelivr.net.</div>';
+          return;
+        }
+        renderSeq += 1;
+        var svgId = 'mmd-' + stageId + '-' + renderSeq;
+        try {
+          var out = await window.mermaid.render(svgId, definition);
+          stage.innerHTML = out.svg;
+          if (typeof onRendered === 'function') {
+            onRendered(stage);
+          }
+        } catch (err) {
+          stage.innerHTML = '<div class="empty-state">Diagram render error: ' + escapeHtml(err && err.message ? err.message : String(err)) + '</div>';
+        }
+      }
+
+      function applyZoom(target) {
+        var scale = state.zoom[target] || 1;
+        var stage = document.getElementById('stage-' + target);
+        var readout = document.querySelector('[data-zoom-readout="' + target + '"]');
+        if (stage) {
+          stage.style.transform = 'scale(' + scale.toFixed(2) + ')';
+        }
+        if (readout) {
+          readout.textContent = Math.round(scale * 100) + '%';
+        }
+      }
+
+      function setupPanning(viewportId) {
+        var vp = document.getElementById(viewportId);
+        if (!vp) return;
+        var dragging = false;
+        var startX = 0;
+        var startY = 0;
+        var scrollLeft = 0;
+        var scrollTop = 0;
+
+        vp.addEventListener('mousedown', function (e) {
+          if (e.target && e.target.closest && e.target.closest('.node')) return;
+          dragging = true;
+          vp.classList.add('dragging');
+          startX = e.pageX - vp.offsetLeft;
+          startY = e.pageY - vp.offsetTop;
+          scrollLeft = vp.scrollLeft;
+          scrollTop = vp.scrollTop;
+        });
+
+        window.addEventListener('mouseup', function () {
+          if (!dragging) return;
+          dragging = false;
+          vp.classList.remove('dragging');
+        });
+
+        vp.addEventListener('mousemove', function (e) {
+          if (!dragging) return;
+          e.preventDefault();
+          var x = e.pageX - vp.offsetLeft;
+          var y = e.pageY - vp.offsetTop;
+          vp.scrollLeft = scrollLeft - (x - startX);
+          vp.scrollTop = scrollTop - (y - startY);
+        });
+      }
+
+      /* ------------------------------------------------------------------
+       * Renderers: Tab 1 (Topology), Tab 2 (Schema), Tab 3 (Flows), Tab 4 (Ref)
+       * ------------------------------------------------------------------ */
+      function renderTopologyInspector() {
+        var chipsEl = document.getElementById('topologyNodeChips');
+        var bodyEl = document.getElementById('topologyInspector');
+        var active = TOPOLOGY_NODES.find(function (n) { return n.id === state.selectedNode; }) || TOPOLOGY_NODES[0];
+
+        chipsEl.innerHTML = TOPOLOGY_NODES.map(function (node) {
+          var cls = node.id === active.id ? 'node-chip active' : 'node-chip';
+          return '<button type="button" class="' + cls + '" data-node-id="' + escapeHtml(node.id) + '">' + escapeHtml(node.label) + '</button>';
+        }).join('');
+
+        bodyEl.innerHTML = [
+          '<div>',
+          '  <span class="tag ' + escapeHtml(active.badgeClass) + '">' + escapeHtml(active.badge) + '</span>',
+          '  <h3 style="margin:8px 0 4px;font-size:17px;">' + escapeHtml(active.label) + '</h3>',
+          '  <p style="margin:0;font-size:13px;color:var(--text-secondary);">' + escapeHtml(active.summary) + '</p>',
+          '</div>',
+          '<div>',
+          '  <p class="section-label">Owning Files</p>',
+          '  <ul class="file-list">',
+          active.files.map(function (f) {
+            return '<li class="file-item"><code style="color:var(--sky);">' + escapeHtml(f) + '</code></li>';
+          }).join(''),
+          '  </ul>',
+          '</div>',
+          '<div>',
+          '  <p class="section-label">Key Architectural Invariants</p>',
+          '  <ul class="bullet-list">',
+          active.invariants.map(function (inv) {
+            return '<li>' + escapeHtml(inv) + '</li>';
+          }).join(''),
+          '  </ul>',
+          '</div>'
+        ].join('');
+      }
+
+      function bindTopologySvgClicks(stage) {
+        var nodes = stage.querySelectorAll('.node');
+        nodes.forEach(function (nodeEl) {
+          var rawId = nodeEl.id || '';
+          var matched = TOPOLOGY_NODES.find(function (item) {
+            return rawId.indexOf('-' + item.id + '-') !== -1 || rawId === item.id;
+          });
+          if (!matched) {
+            if (rawId.indexOf('-PG-') !== -1) matched = TOPOLOGY_NODES.find(function (i) { return i.id === 'PostgREST'; });
+            if (rawId.indexOf('-Infra-') !== -1) matched = TOPOLOGY_NODES.find(function (i) { return i.id === 'Storage'; });
+          }
+          if (matched) {
+            nodeEl.setAttribute('title', 'Inspect ' + matched.label);
+            nodeEl.addEventListener('click', function () {
+              state.selectedNode = matched.id;
+              renderTopologyInspector();
+            });
+          }
+        });
+      }
+
+      function renderSchemaExplorer() {
+        var navEl = document.getElementById('schemaTableNav');
+        var inspectorEl = document.getElementById('schemaTableInspector');
+        var active = SCHEMA_TABLES.find(function (t) { return t.name === state.selectedTable; }) || SCHEMA_TABLES[0];
+
+        navEl.innerHTML = SCHEMA_TABLES.map(function (tbl) {
+          var cls = tbl.name === active.name ? 'table-nav-btn active' : 'table-nav-btn';
+          return '<button type="button" class="' + cls + '" data-table-name="' + escapeHtml(tbl.name) + '"><span>public.' + escapeHtml(tbl.name) + '</span><span class="tag tag-neutral">' + escapeHtml(tbl.migration.split(',')[0]) + '</span></button>';
+        }).join('');
+
+        inspectorEl.innerHTML = [
+          '<div class="card-header">',
+          '  <div>',
+          '    <h3 class="card-title mono">public.' + escapeHtml(active.name) + '</h3>',
+          '    <p class="card-subtitle">' + escapeHtml(active.purpose) + '</p>',
+          '  </div>',
+          '  <span class="tag tag-sky">Migrations: ' + escapeHtml(active.migration) + '</span>',
+          '</div>',
+          '<div class="inspector-body">',
+          '  <div>',
+          '    <p class="section-label">Explicit Data API GRANTs</p>',
+          '    <table class="data-table">',
+          '      <thead><tr><th>Role</th><th>Privileges</th></tr></thead>',
+          '      <tbody>',
+          '        <tr><td class="mono">anon</td><td class="mono">' + escapeHtml(active.grants.anon) + '</td></tr>',
+          '        <tr><td class="mono">authenticated</td><td class="mono">' + escapeHtml(active.grants.authenticated) + '</td></tr>',
+          '        <tr><td class="mono">service_role</td><td class="mono">' + escapeHtml(active.grants.service_role) + '</td></tr>',
+          '      </tbody>',
+          '    </table>',
+          '  </div>',
+          '  <div>',
+          '    <p class="section-label">Row Level Security (RLS) Policies</p>',
+          '    <ul class="bullet-list">' + active.rls.map(function (r) { return '<li>' + escapeHtml(r) + '</li>'; }).join('') + '</ul>',
+          '  </div>',
+          '  <div>',
+          '    <p class="section-label">Indexes</p>',
+          '    <ul class="file-list">' + active.indexes.map(function (idx) { return '<li class="file-item"><code style="color:var(--accent);">' + escapeHtml(idx) + '</code></li>'; }).join('') + '</ul>',
+          '  </div>',
+          '  <div>',
+          '    <p class="section-label">Triggers &amp; RPC Enforcement</p>',
+          '    <ul class="bullet-list">' + active.triggers.map(function (tr) { return '<li>' + escapeHtml(tr) + '</li>'; }).join('') + '</ul>',
+          '  </div>',
+          '</div>'
+        ].join('');
+      }
+
+      async function renderActiveFlow() {
+        var flow = FLOWS[state.activeFlow] || FLOWS.order;
+        document.getElementById('flowDiagramTitle').textContent = flow.title;
+        document.getElementById('flowDiagramSubtitle').textContent = flow.subtitle;
+        document.getElementById('flowNotes').innerHTML = [
+          '<div>',
+          '  <p class="section-label">Runtime Guarantees</p>',
+          '  <ul class="bullet-list">' + flow.notes.map(function (n) { return '<li>' + escapeHtml(n) + '</li>'; }).join('') + '</ul>',
+          '</div>'
+        ].join('');
+
+        document.querySelectorAll('#flowSubtabs [data-flow]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-flow') === state.activeFlow);
+        });
+
+        await renderMermaidInto('stage-flows', flow.mermaid);
+        state.rendered.flows = true;
+        applyZoom('flows');
+      }
+
+      function renderReference() {
+        var q = state.refQuery.trim().toLowerCase();
+        var filter = state.refFilter;
+
+        var filteredApis = API_ENDPOINTS.filter(function (ep) {
+          var layerOk = filter === 'all' || filter === 'backend';
+          if (!layerOk) return false;
+          if (!q) return true;
+          return (ep.method + ' ' + ep.path + ' ' + ep.auth + ' ' + ep.desc).toLowerCase().indexOf(q) !== -1;
+        });
+
+        var filteredFiles = REPO_FILES.filter(function (f) {
+          var layerOk = filter === 'all' || f.layer === filter;
+          if (!layerOk) return false;
+          if (!q) return true;
+          return (f.path + ' ' + f.layer + ' ' + f.desc).toLowerCase().indexOf(q) !== -1;
+        });
+
+        document.getElementById('apiCountLabel').textContent = filteredApis.length + ' matching endpoint(s)';
+        document.getElementById('fileCountLabel').textContent = filteredFiles.length + ' matching file(s)';
+
+        var apiTbody = document.getElementById('apiTableBody');
+        apiTbody.innerHTML = filteredApis.length ? filteredApis.map(function (ep) {
+          return '<tr>' +
+            '<td class="mono" style="white-space:nowrap;"><span class="method-badge m-' + escapeHtml(ep.method) + '">' + escapeHtml(ep.method) + '</span> ' + escapeHtml(ep.path) + '</td>' +
+            '<td><span class="tag tag-neutral">' + escapeHtml(ep.auth) + '</span></td>' +
+            '<td style="color:var(--text-secondary);">' + escapeHtml(ep.desc) + '</td>' +
+            '</tr>';
+        }).join('') : '<tr><td colspan="3" class="empty-state">No endpoints match this filter.</td></tr>';
+
+        var fileTbody = document.getElementById('fileTableBody');
+        fileTbody.innerHTML = filteredFiles.length ? filteredFiles.map(function (f) {
+          var tagClass = f.layer === 'backend' ? 'tag-emerald' : f.layer === 'database' ? 'tag-amber' : f.layer === 'tests' ? 'tag-rose' : 'tag-sky';
+          return '<tr>' +
+            '<td class="mono" style="color:var(--sky);white-space:nowrap;">' + escapeHtml(f.path) + '</td>' +
+            '<td><span class="tag ' + tagClass + '">' + escapeHtml(f.layer) + '</span></td>' +
+            '<td style="color:var(--text-secondary);">' + escapeHtml(f.desc) + '</td>' +
+            '</tr>';
+        }).join('') : '<tr><td colspan="3" class="empty-state">No files match this filter.</td></tr>';
+      }
+
+      async function ensureTabDiagramRendered(tab) {
+        if (tab === 'topology' && !state.rendered.topology) {
+          await renderMermaidInto('stage-topology', TOPOLOGY_MERMAID, bindTopologySvgClicks);
+          state.rendered.topology = true;
+          applyZoom('topology');
+        } else if (tab === 'schema' && !state.rendered.schema) {
+          await renderMermaidInto('stage-schema', SCHEMA_MERMAID);
+          state.rendered.schema = true;
+          applyZoom('schema');
+        } else if (tab === 'flows' && !state.rendered.flows) {
+          await renderActiveFlow();
+        }
+      }
+
+      async function switchTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(function (btn) {
+          btn.setAttribute('aria-selected', btn.getAttribute('data-tab') === tab ? 'true' : 'false');
+        });
+        document.querySelectorAll('.panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'panel-' + tab);
+        });
+        await ensureTabDiagramRendered(tab);
+      }
+
+      /* ------------------------------------------------------------------
+       * Event Listeners & Boot
+       * ------------------------------------------------------------------ */
+      document.querySelectorAll('.tab-btn[data-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      document.getElementById('topologyNodeChips').addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-node-id]') : null;
+        if (!btn) return;
+        state.selectedNode = btn.getAttribute('data-node-id');
+        renderTopologyInspector();
+      });
+
+      document.getElementById('schemaTableNav').addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-table-name]') : null;
+        if (!btn) return;
+        state.selectedTable = btn.getAttribute('data-table-name');
+        renderSchemaExplorer();
+      });
+
+      document.getElementById('flowSubtabs').addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-flow]') : null;
+        if (!btn) return;
+        state.activeFlow = btn.getAttribute('data-flow');
+        renderActiveFlow();
+      });
+
+      document.querySelectorAll('.zoom-controls').forEach(function (group) {
+        var target = group.getAttribute('data-zoom-target');
+        group.addEventListener('click', function (e) {
+          var btn = e.target && e.target.closest ? e.target.closest('[data-zoom]') : null;
+          if (!btn) return;
+          var action = btn.getAttribute('data-zoom');
+          var cur = state.zoom[target] || 1;
+          if (action === 'in') cur = Math.min(2.2, cur + 0.15);
+          else if (action === 'out') cur = Math.max(0.5, cur - 0.15);
+          else cur = 1;
+          state.zoom[target] = Number(cur.toFixed(2));
+          applyZoom(target);
+        });
+      });
+
+      document.getElementById('refSearchInput').addEventListener('input', function (e) {
+        state.refQuery = e.target.value || '';
+        renderReference();
+      });
+
+      document.getElementById('refFilterBtns').addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('[data-ref-filter]') : null;
+        if (!btn) return;
+        state.refFilter = btn.getAttribute('data-ref-filter');
+        document.querySelectorAll('#refFilterBtns [data-ref-filter]').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        renderReference();
+      });
+
+      document.getElementById('themeToggleBtn').addEventListener('click', async function () {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        this.textContent = state.theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+        configureMermaid();
+        state.rendered = { topology: false, schema: false, flows: false };
+        await ensureTabDiagramRendered(state.activeTab);
+      });
+
+      setupPanning('viewport-topology');
+      setupPanning('viewport-schema');
+      setupPanning('viewport-flows');
+
+      renderTopologyInspector();
+      renderSchemaExplorer();
+      renderReference();
+      configureMermaid();
+      ensureTabDiagramRendered('topology');
+    })();
+  </script>
+</body>
+</html>
