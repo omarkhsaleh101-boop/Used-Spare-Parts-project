@@ -254,7 +254,7 @@ sequenceDiagram
     Buyer->>PG: INSERT INTO public.orders (listing_id, quantity, buyer_name, buyer_contact)
     PG->>Trigger: BEFORE INSERT enforce_order_snapshot_integrity()
     Trigger->>PG: Verify listing is approved & is_available = true
-    Trigger-->>PG: Overwrite buyer_id=auth.uid(), seller_id, listing_price, part metadata; force status='pending', stock_reserved=false
+    Trigger-->>PG: Overwrite buyer_id=auth.uid(), seller_id, listing_price, part metadata and force status='pending', stock_reserved=false
     PG-->>Buyer: 201 Created (order row)
     PG-->>RT: WAL event: INSERT on public.orders
     RT-->>Seller: Live notification + badge increment (order-notifications.js)
@@ -273,19 +273,19 @@ sequenceDiagram
     RT-->>Buyer: Live order status updates to "Accepted"
 
     Note over Seller,Admin: Phase 3 — Completion or Cancellation (Seller or Admin Override)
-    alt Delivered (accepted -> delivered)
+    alt Delivered (accepted to delivered)
         Seller->>RPC: rpc('transition_order_status', { p_order_id, p_new_status: 'delivered' })
         RPC->>PG: Lock order + listing FOR UPDATE
-        RPC->>PG: Decrement BOTH quantity & reserved_quantity; set stock_reserved=false
+        RPC->>PG: Decrement BOTH quantity & reserved_quantity and set stock_reserved=false
         PG-->>RT: Broadcast status='delivered' to Buyer & Seller
-    else Cancelled after Acceptance (accepted -> cancelled)
+    else Cancelled after Acceptance (accepted to cancelled)
         Admin->>RPC: rpc('transition_order_status', { p_order_id, p_new_status: 'cancelled' })
         RPC->>PG: Lock order + listing FOR UPDATE
-        RPC->>PG: Release reserved_quantity; restore is_available if approved & stock > 0
+        RPC->>PG: Release reserved_quantity and restore is_available if approved & stock > 0
         PG-->>RT: Broadcast status='cancelled' to Buyer & Seller
-    else Declined while Pending (pending -> declined)
+    else Declined while Pending (pending to declined)
         Seller->>RPC: rpc('transition_order_status', { p_order_id, p_new_status: 'declined' })
-        RPC->>PG: Lock order FOR UPDATE; set status='declined' (zero stock mutation)
+        RPC->>PG: Lock order FOR UPDATE and set status='declined' (zero stock mutation)
         PG-->>RT: Broadcast status='declined' to Buyer
     end
 ```

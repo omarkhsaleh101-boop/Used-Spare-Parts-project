@@ -188,6 +188,18 @@ test('GET /architecture serves interactive architecture explorer with scoped CSP
   assert.match(handoff, /```mermaid[\s\S]*sequenceDiagram/);
   assert.match(handoff, /NOTIFY pgrst, 'reload schema'/);
 
+  // Mermaid sequenceDiagram treats ';' as a statement separator; ensure none appear inside sequence diagrams
+  const mdSequenceBlocks = [...handoff.matchAll(/```mermaid\s*\n(sequenceDiagram[\s\S]*?)```/g)].map(m => m[1]);
+  assert.ok(mdSequenceBlocks.length >= 1);
+  for (const block of mdSequenceBlocks) {
+    assert.doesNotMatch(block, /;/, 'Markdown sequenceDiagram must not contain raw semicolons');
+  }
+  const htmlSequenceBlocks = [...archHtml.matchAll(/'sequenceDiagram'([\s\S]*?)\]\.join\('\\n'\)/g)].map(m => m[1]);
+  assert.equal(htmlSequenceBlocks.length, 3, 'docs/architecture.html should define 3 sequence diagrams');
+  for (const block of htmlSequenceBlocks) {
+    assert.doesNotMatch(block, /;/, 'HTML sequenceDiagram must not contain raw semicolons');
+  }
+
   for (const [label, content] of [
     ['README.md', readme],
     ['docs/ARCHITECTURE_AND_ONBOARDING.md', handoff],
