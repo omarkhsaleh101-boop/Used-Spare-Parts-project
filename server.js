@@ -2140,9 +2140,6 @@ export function createApp({
       }
       sendStaticFile(res, path.join(__dirname, dirName, 'code.html'), next);
     });
-    instance.get(`/${dirName}/screen.png`, (req, res, next) => {
-      sendStaticFile(res, path.join(__dirname, dirName, 'screen.png'), next);
-    });
   }
 
   // Block direct access to internal backend, configuration, migration SQL, and test files

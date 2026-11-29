@@ -7,4 +7,5 @@ node_modules
 *.log
 .DS_Store
 .playwright-cli/
+public/assets/aistudio/
 
