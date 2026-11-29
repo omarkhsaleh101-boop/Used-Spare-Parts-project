@@ -1315,23 +1315,30 @@ export function buildPostgrestIlikeOrFilter(column, variants = []) {
 
 export async function fetchApprovedListings(filters = {}) {
   const forceRefresh = Boolean(filters?.forceRefresh);
+  const rawMake = typeof filters?.make === 'string' ? filters.make.trim() : '';
+  const rawModel = typeof filters?.model === 'string' ? filters.model.trim() : '';
+  const rawCategory = typeof filters?.category === 'string' ? filters.category.trim() : '';
+  const rawPart = typeof filters?.part === 'string' ? filters.part.trim() : '';
+  const hasMakeFilter = Boolean(rawMake) && rawMake.toLowerCase() !== 'all';
+  const hasModelFilter = Boolean(rawModel) && rawModel.toLowerCase() !== 'all';
+  const hasCategoryFilter = Boolean(rawCategory) && rawCategory.toLowerCase() !== 'all';
+  const hasPartFilter = Boolean(rawPart) && rawPart.toLowerCase() !== 'all';
+  const hasSqlFilter = hasMakeFilter || hasCategoryFilter || hasPartFilter;
+
   if (!forceRefresh) {
     const cached = clientCache.get('approved_listings');
-    if (Array.isArray(cached)) {
+    const cacheMayBeTruncated = Array.isArray(cached) && cached.length >= DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit;
+    if (Array.isArray(cached) && (!hasSqlFilter || !cacheMayBeTruncated)) {
       return filterParts(cached, filters);
     }
   }
 
-  const rawMake = typeof filters?.make === 'string' ? filters.make.trim() : '';
-  const rawModel = typeof filters?.model === 'string' ? filters.model.trim() : '';
-  const hasMakeFilter = Boolean(rawMake) && rawMake.toLowerCase() !== 'all';
-  const hasModelFilter = Boolean(rawModel) && rawModel.toLowerCase() !== 'all';
   const makeVariants = hasMakeFilter ? getMakeQueryVariants(rawMake) : [];
   const makeOrClause = makeVariants.length > 1 ? buildPostgrestIlikeOrFilter('make', makeVariants) : '';
   const modelOrClause = hasModelFilter ? buildPostgrestIlikeOrFilter('model', getModelQueryVariants(rawMake, rawModel)) : '';
 
-  if (hasMakeFilter) {
-    const cacheKey = `approved-listings-sql:${rawMake.toLowerCase()}:${modelOrClause ? rawModel.toLowerCase() : '*'}`;
+  if (hasSqlFilter) {
+    const cacheKey = `approved-listings-sql:${rawMake.toLowerCase() || '*'}:${modelOrClause ? rawModel.toLowerCase() : '*'}:${rawCategory.toLowerCase() || '*'}:${rawPart.toLowerCase() || '*'}`;
     const narrowed = await dedupeInFlight(cacheKey, async () => {
       const buildFilteredQuery = (selectClause) => {
         let query = supabase
@@ -1339,13 +1346,21 @@ export async function fetchApprovedListings(filters = {}) {
           .select(selectClause)
           .eq('status', 'approved')
           .eq('is_available', true);
-        if (makeOrClause) {
-          query = query.or(makeOrClause);
-        } else {
-          query = query.ilike('make', rawMake);
+        if (hasMakeFilter) {
+          if (makeOrClause) {
+            query = query.or(makeOrClause);
+          } else {
+            query = query.ilike('make', rawMake);
+          }
+          if (modelOrClause) {
+            query = query.or(modelOrClause);
+          }
         }
-        if (modelOrClause) {
-          query = query.or(modelOrClause);
+        if (hasCategoryFilter) {
+          query = query.eq('category', rawCategory);
+        }
+        if (hasPartFilter) {
+          query = query.eq('subcategory', rawPart);
         }
         return query
           .order('created_at', { ascending: false })
