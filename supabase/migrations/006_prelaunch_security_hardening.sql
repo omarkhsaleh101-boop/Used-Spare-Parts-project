@@ -64,6 +64,7 @@ $$;
 
 -- Prevent buyers from deleting their own buyer_profiles row to flip into seller role
 DROP POLICY IF EXISTS "buyer_profiles_delete_own_or_admin" ON public.buyer_profiles;
+DROP POLICY IF EXISTS "buyer_profiles_delete_admin_only" ON public.buyer_profiles;
 CREATE POLICY "buyer_profiles_delete_admin_only"
   ON public.buyer_profiles FOR DELETE TO authenticated
   USING ((SELECT public.is_admin()));

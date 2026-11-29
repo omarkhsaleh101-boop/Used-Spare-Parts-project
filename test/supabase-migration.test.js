@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createApp } from '../server.js';
 import { getSupabaseAdminClient, resolvePublicSupabaseEnv } from '../src/lib/supabase-server.js';
@@ -298,5 +298,43 @@ test('batchImportListings returns imported/errors arrays matching seller_product
   assert.match(importHtml, /Array\.isArray\(importResult\?\.errors\)/);
   assert.doesNotMatch(importHtml, /\balert\s*\(/);
 });
+
+test('all SQL migrations use unique numeric prefixes and idempotent CREATE statements', async () => {
+  const migrationsDir = new URL('../supabase/migrations/', import.meta.url);
+  const files = (await readdir(migrationsDir)).filter(f => f.endsWith('.sql')).sort();
+  assert.ok(files.length >= 8, 'expected at least 8 SQL migrations');
+
+  const seenPrefixes = new Set();
+  for (const file of files) {
+    const prefixMatch = file.match(/^(\d+)_/);
+    assert.ok(prefixMatch, `${file} must start with a numeric prefix`);
+    assert.equal(seenPrefixes.has(prefixMatch[1]), false, `duplicate migration prefix ${prefixMatch[1]} in ${file}`);
+    seenPrefixes.add(prefixMatch[1]);
+
+    const sql = await readFile(new URL(file, migrationsDir), 'utf8');
+    const lines = sql.split('\n');
+    lines.forEach((line, idx) => {
+      const policyMatch = line.match(/CREATE POLICY\s+"([^"]+)"/i);
+      if (policyMatch) {
+        const context = lines.slice(Math.max(0, idx - 4), idx).join('\n');
+        assert.ok(
+          context.includes(`DROP POLICY IF EXISTS "${policyMatch[1]}"`),
+          `${file}:${idx + 1} CREATE POLICY "${policyMatch[1]}" must be preceded by DROP POLICY IF EXISTS "${policyMatch[1]}"`
+        );
+      }
+      const triggerMatch = line.match(/CREATE TRIGGER\s+(\S+)/i);
+      if (triggerMatch) {
+        const context = lines.slice(Math.max(0, idx - 3), idx).join('\n');
+        assert.ok(
+          context.includes(`DROP TRIGGER IF EXISTS ${triggerMatch[1]}`),
+          `${file}:${idx + 1} CREATE TRIGGER ${triggerMatch[1]} must be preceded by DROP TRIGGER IF EXISTS`
+        );
+      }
+      assert.doesNotMatch(line, /CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?!IF NOT EXISTS)/i, `${file}:${idx + 1} non-idempotent CREATE INDEX`);
+      assert.doesNotMatch(line, /CREATE TABLE\s+(?!IF NOT EXISTS)/i, `${file}:${idx + 1} non-idempotent CREATE TABLE`);
+    });
+  }
+});
+
 
 
