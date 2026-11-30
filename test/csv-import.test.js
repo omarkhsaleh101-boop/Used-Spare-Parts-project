@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv, findMatchingStockListing, findMatchingStockPrice } from '../csv-import.js';
+import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv, findMatchingStockListing, findMatchingStockPrice, parseYearField, formatCompactYearField, matchesYear } from '../csv-import.js';
 import { escapeHtml } from '../html-utils.js';
 
 test('parses quoted commas, escaped quotes, and multiline fields', () => {
@@ -293,4 +293,29 @@ test('normalizes Arabic and English make/model names in CSV imports to canonical
   assert.ok(match);
   assert.equal(match.price, 4200);
 });
+
+test('formatCompactYearField compacts long multi-year lists within the 40-char listings_year_check limit and parseYearField/matchesYear support mixed ranges', () => {
+  // Exact user scenario: 12 consecutive years (70 chars raw -> 9 chars compact)
+  const twelveYears = '2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027';
+  assert.equal(formatCompactYearField(twelveYears), '2016-2027');
+  assert.ok(formatCompactYearField(twelveYears).length <= 40);
+
+  // Multiple disjoint ranges stay compact and searchable
+  const splitRanges = formatCompactYearField(['2016', '2017', '2018', '2020', '2021', '2022']);
+  assert.equal(splitRanges, '2016-2018, 2020-2022');
+  const parsedSplit = parseYearField(splitRanges);
+  assert.equal(parsedSplit.isValid, true);
+  assert.deepEqual(parsedSplit.years, ['2016', '2017', '2018', '2020', '2021', '2022']);
+  assert.equal(matchesYear(splitRanges, '2017'), true);
+  assert.equal(matchesYear(splitRanges, '2019'), false);
+  assert.equal(matchesYear(splitRanges, '2021'), true);
+
+  // Highly fragmented selection exceeding 40 chars collapses safely to min-max span
+  const scattered = Array.from({ length: 15 }, (_, idx) => String(1990 + idx * 2));
+  const compactedScattered = formatCompactYearField(scattered);
+  assert.equal(compactedScattered, '1990-2018');
+  assert.ok(compactedScattered.length <= 40);
+  assert.equal(validateImportRow({ partName: 'إكصدام أمامي', make: 'toyota', model: 'yaris', year: compactedScattered }).isValid, true);
+});
+
 

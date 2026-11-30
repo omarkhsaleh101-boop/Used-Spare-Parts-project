@@ -2,17 +2,17 @@
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
 <title>سوق الأصلي - قطع الغيار المستوردة</title>
-<meta name="description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر من أكثر من 450 تاجر معتمد بضمان تجربة 14 يوماً ومعاينة بالفيديو قبل الشحن.">
+<meta name="description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر من أكثر من 450 تاجر معتمد بضمان تجربة من التاجر ومعاينة بالفيديو قبل الشحن.">
 <link rel="canonical" href="/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="سوق الأصلي">
 <meta property="og:locale" content="ar_EG">
 <meta property="og:title" content="سوق الأصلي - قطع الغيار المستوردة">
-<meta property="og:description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر من أكثر من 450 تاجر معتمد بضمان تجربة 14 يوماً ومعاينة بالفيديو قبل الشحن.">
+<meta property="og:description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر من أكثر من 450 تاجر معتمد بضمان تجربة من التاجر ومعاينة بالفيديو قبل الشحن.">
 <meta property="og:image" content="/seller-app-icon.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="سوق الأصلي - قطع الغيار المستوردة">
-<meta name="twitter:description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر بضمان تجربة 14 يوماً ومعاينة بالفيديو قبل الشحن.">
+<meta name="twitter:description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر بضمان تجربة من التاجر ومعاينة بالفيديو قبل الشحن.">
 <meta name="twitter:image" content="/seller-app-icon.png">
 <script type="application/ld+json">
 {
@@ -173,19 +173,26 @@
         </p>
 </div>
 <!-- Smart Fitment Filter Box (Chassis Selector) -->
-<div class="max-w-5xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-8 shadow-sm">
-<div class="flex items-center gap-2 mb-4 border-b border-surface-container pb-3">
-<span class="material-symbols-outlined text-secondary" data-icon="tune">tune</span>
-<span class="font-headline-sm text-headline-sm font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
+<div class="max-w-5xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-6 md:p-7 shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5 border-b border-surface-container pb-3.5">
+<div class="flex items-center gap-2.5">
+<span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" data-icon="tune" aria-hidden="true">tune</span>
+</span>
+<span class="font-heading text-base sm:text-lg font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
 </div>
-<form id="home-parts-search" data-parts-search class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" action="/listing_page" method="GET">
-<label class="text-sm font-bold">ماركة السيارة<select name="make" data-loading-select aria-busy="true" class="mt-1 w-full h-12 border border-outline-variant rounded-lg bg-surface-container-low animate-pulse" disabled><option value="">كل الماركات</option></select></label>
-<label class="text-sm font-bold">الموديل<select name="model" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الموديلات</option></select></label>
-<label class="text-sm font-bold">سنة الصنع<select name="year" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل السنوات</option></select></label>
-<label class="text-sm font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full h-12 border border-outline-variant rounded-lg"><option value="">كل التصنيفات</option></select></label>
-<label class="text-sm font-bold">نوع القطعة<select name="part" class="mt-1 w-full h-12 border border-outline-variant rounded-lg" disabled><option value="">كل الانواع</option></select></label>
+<p data-parts-search-hint class="text-xs text-on-surface-variant">يبدأ البحث تلقائياً عند إكمال الحقول أو بالضغط على زر البحث في أي وقت</p>
+</div>
+<form id="home-parts-search" data-parts-search class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end" action="/listing_page" method="GET">
+<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>ماركة السيارة</span><select name="make" data-loading-select aria-busy="true" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low animate-pulse" disabled><option value="">كل الماركات</option></select></label>
+<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>الموديل</span><select name="model" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low" disabled><option value="">كل الموديلات</option></select></label>
+<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>سنة الصنع</span><select name="year" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low focus:bg-surface-container-lowest focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none transition-colors" disabled><option value="">كل السنوات</option></select></label>
+<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>تصنيف القطعة</span><select name="category" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low focus:bg-surface-container-lowest focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none transition-colors"><option value="">كل التصنيفات</option></select></label>
+<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>نوع القطعة</span><select name="part" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low focus:bg-surface-container-lowest focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed" disabled><option value="">كل الأنواع</option></select></label>
+<div class="sm:col-span-2 lg:col-span-1">
+<button type="submit" data-parts-search-submit class="group w-full min-h-[52px] sm:min-h-[48px] sm:h-12 px-6 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-heading text-base font-bold rounded-lg border border-emerald-800/30 shadow-sm shadow-emerald-900/15 hover:shadow-md hover:shadow-emerald-900/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 transition-all duration-150 flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer"><span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">search</span><span data-parts-search-submit-label>ابحث الآن</span><span class="material-symbols-outlined text-[18px] leading-none opacity-85 transition-transform duration-150 group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5" aria-hidden="true">arrow_back</span></button>
+</div>
 <p data-search-error role="alert" class="hidden text-error text-sm col-span-full">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
-<button class="col-span-full w-full h-12 bg-primary hover:bg-inverse-surface text-on-primary font-label-lg rounded-lg flex items-center justify-center gap-2" type="submit"><span class="material-symbols-outlined">search_check</span><span>ابحث عن القطع المتاحة بالضمان الآن</span></button>
 </form>
 <!-- Quick Tags -->
 <div class="mt-4 pt-3 border-t border-surface-container flex flex-wrap items-center gap-2 text-xs">
@@ -212,8 +219,8 @@
 <div class="flex items-center justify-center gap-3">
 <div class="w-12 h-12 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600"><span class="material-symbols-outlined text-3xl" data-icon="published_with_changes">published_with_changes</span></div>
 <div class="text-right">
-<div class="font-headline-sm text-headline-sm font-bold text-on-surface">ضمان تجربة 14 يوم</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">حق استرجاع أو استبدال فوري</div>
+<div class="font-headline-sm text-headline-sm font-bold text-on-surface">ضمان تجربة من التاجر</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">مدة الضمان حسب القطعة والتاجر</div>
 </div>
 </div>
 <div class="flex items-center justify-center gap-3">
@@ -227,7 +234,7 @@
 <div class="w-12 h-12 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600"><span class="material-symbols-outlined text-3xl" data-icon="local_shipping">local_shipping</span></div>
 <div class="text-right">
 <div class="font-headline-sm text-headline-sm font-bold text-on-surface">توصيل داخل القاهرة الكبرى</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">الدفع عند الاستلام بعد المعاينة</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">دفع كامل مقدماً ومحمي بالضمان</div>
 </div>
 </div>
 </div>
@@ -386,9 +393,9 @@
 <!-- Pillar 1 -->
 <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6 shadow-sm relative overflow-hidden">
 <div class="w-12 h-12 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600 mb-4"><span class="material-symbols-outlined text-3xl" data-icon="policy">policy</span></div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">ضمان تجربة 14 يوماً حقيقي</h3>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">ضمان تجربة معتمد من التاجر</h3>
 <p class="font-body-md text-body-md text-on-surface-variant">
-            معاك أسبوعين كاملين تركب القطعة عند الميكانيكي أو العفشجي وتجربها على الطريق. لو ظهر فيها أي عيب أو مش مطابقة للمواصفات، ترجع وفلوسك ترجع فوراً.
+            كل القطع مشمولة بضمان تجربة حقيقي من التاجر، وتختلف مدة الضمان حسب نوع القطعة وسياسة التاجر الموضحة في الإعلان. لو ظهر أي عيب أو عدم مطابقة خلال فترة الضمان، ترجع القطعة وفلوسك ترجع فوراً.
           </p>
 </div>
 <!-- Pillar 2 -->
@@ -402,9 +409,9 @@
 <!-- Pillar 3 -->
 <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6 shadow-sm relative overflow-hidden">
 <div class="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center text-purple-600 mb-4"><span class="material-symbols-outlined text-3xl" data-icon="payments">payments</span></div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">رسوم الشحن مقدماً وثمن القطعة عند الاستلام</h3>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface mb-2">دفع كامل آمن ومحمي بالضمان</h3>
 <p class="font-body-md text-body-md text-on-surface-variant">
-            لو طلبت التوصيل، هتدفع رسوم الشحن مقدماً. وعند الاستلام، عاين القطعة وتأكد إنها مطابقة لطلبك وللصور والفيديو، وبعدها ادفع ثمن القطعة.
+            عند طلب التوصيل، يتم دفع قيمة القطعة ورسوم الشحن بالكامل مقدماً لتأكيد الطلب والشحن؛ وحقك محفوظ بالكامل بفضل ضمان التجربة والاسترجاع المعتمد من التاجر على كل قطعة.
           </p>
 </div>
 </div>
@@ -576,5 +583,5 @@
 
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/parts-search-ui.js?v=3"></script>
-<script src="/seller-locale.js?v=20261125-3"></script>
+<script src="/seller-locale.js?v=20261130-1"></script>
 </body></html>

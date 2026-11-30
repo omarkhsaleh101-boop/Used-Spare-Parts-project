@@ -431,17 +431,18 @@
 
 <!-- Supabase & Import Module -->
 <script type="module">
-  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField } from '/csv-import.js';
+  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261130-4';
   import { escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js?v=4';
   import { validateCsvFile } from '/limits-and-guards.js';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
-  import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261124-batchfix';
+  import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261130-4';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
   import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js?v=20261125-cam3';
   import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/lib/vehicle-catalog.js';
   import { createVehicleComboboxPair } from '/src/lib/vehicle-combobox.js';
+  import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
 
   const STAGING_PAGE_SIZE = 25;
   let parsedRows = [];
@@ -534,9 +535,7 @@
   }
 
   function getFormattedQuickYears() {
-    return Array.from(selectedQuickYears)
-      .sort((a, b) => Number(a) - Number(b))
-      .join(', ');
+    return formatCompactYearField(Array.from(selectedQuickYears));
   }
 
   function updateQuickYearHoverPreview() {
@@ -1127,8 +1126,6 @@
       </select>`;
     };
 
-    const defaultImportPhoto = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
-
     visibleRows.forEach(item => {
       const d = item.data;
       const v = item.validation;
@@ -1136,7 +1133,15 @@
       tr.className = `align-middle hover:bg-surface-container-low transition ${!v.isValid ? 'bg-red-50/50' : ''}`;
       if (!v.isValid) tr.title = v.errors.join(' • ');
 
-      const photoSrc = sanitizeImageUrl(item.imageDataUrl || d.photoUrl || '', defaultImportPhoto);
+      const thumbMeta = {
+        imageDataUrl: item.imageDataUrl,
+        photoUrl: d.photoUrl,
+        partName: d.partName,
+        category: d.category,
+        subcategory: d.subcategory
+      };
+      const photoSrc = resolveProductThumbnail(thumbMeta);
+      const fallbackPhoto = getPartPlaceholderUrl(thumbMeta);
 
       const yearModels = modelsForMake(d.make);
       const subcategories = getSubcategories(d.category);
@@ -1145,7 +1150,7 @@
         <td class="p-3 text-center font-mono font-bold">${item.index}</td>
         <td class="p-3">
           <div class="relative w-14">
-            <img src="${escapeHtml(photoSrc)}" data-full-src="${escapeHtml(photoSrc)}" class="row-photo-view w-14 h-11 object-cover rounded border ${item.imageDataUrl ? 'border-emerald-400 ring-1 ring-emerald-300' : 'border-outline-variant'} bg-surface cursor-zoom-in" alt="معاينة" title="اضغط لتكبير الصورة">
+            <img src="${escapeHtml(photoSrc)}" data-full-src="${escapeHtml(photoSrc)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';" class="row-photo-view w-14 h-11 object-cover rounded border ${item.imageDataUrl ? 'border-emerald-400 ring-1 ring-emerald-300' : 'border-outline-variant'} bg-surface-container-low cursor-zoom-in" alt="معاينة" title="اضغط لتكبير الصورة">
             <button data-id="${escapeHtml(item.id)}" class="row-photo-btn absolute -bottom-2 -left-2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow hover:bg-secondary transition" title="التقط صورة أو اخترها من الجهاز" aria-label="التقط صورة أو اخترها من الجهاز">
               <span class="material-symbols-outlined text-[16px]">photo_camera</span>
             </button>
@@ -1406,16 +1411,14 @@
           partNumber: d.partNumber ? d.partNumber.trim() : '',
           make: d.make.toLowerCase(),
           model: d.model.toLowerCase(),
-          year: String(d.year || ''),
+          year: formatCompactYearField(d.year || ''),
           category: d.category?.trim() || '',
           subcategory: d.subcategory?.trim() || '',
           // Empty price means the buyer should contact the seller for a quote
           price: d.price?.trim() ? Number(d.price) : 0,
           warrantyDays: warrantyDays,
           quantity: d.quantity ? Number(d.quantity) : 1,
-          photoUrls: item.imageDataUrl ? [item.imageDataUrl] : (d.photoUrl ? [d.photoUrl] : [
-            'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g'
-          ]),
+          photoUrls: item.imageDataUrl ? [item.imageDataUrl] : (d.photoUrl ? [d.photoUrl] : []),
           deliveryTerms: 'توصيل داخل القاهرة الكبرى والدفع بعد المعاينة',
           returnTerms: `ضمان تجربة ${warrantyDays} يوماً مع حق الاسترجاع`,
           sellerId: sellerId,

@@ -86,17 +86,17 @@ test('microphone and camera permissions are requested separately on demand', asy
     'camera capture modal should let the user re-initiate camera permission on retry'
   );
 
-  // metadata.json must NOT bundle camera and microphone together in the same preview dialog
+  // metadata.json must NOT request microphone or camera upfront on landing page (requested only on click)
   const metadata = JSON.parse(metadataRaw);
   assert.deepEqual(
     metadata.permissions,
     [],
-    'metadata.json permissions should remain empty to avoid upfront combined prompts'
+    'metadata.json permissions should remain empty to avoid upfront prompts'
   );
   assert.deepEqual(
     metadata.requestFramePermissions,
-    ['microphone'],
-    'metadata.json requestFramePermissions should not bundle camera with microphone'
+    [],
+    'metadata.json requestFramePermissions should be empty so microphone is only requested when clicking the search bar mic button'
   );
 
   // camera-capture.js is allowlisted by server.js, cached by sw.js, and wired into seller_product_import

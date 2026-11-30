@@ -461,10 +461,10 @@
 
 
 <script type="module">
-  import { createListing, ensureSellerAuth, getSellerProfile, uploadListingPhoto, auth, onAuthStateChanged } from "/supabase-client.js";
+  import { createListing, ensureSellerAuth, getSellerProfile, uploadListingPhoto, auth, onAuthStateChanged } from "/supabase-client.js?v=20261130-4";
   import { guardSellerPage } from "/seller-auth-guard.js";
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from "/product-categories.js";
-  import { parseYearField } from "/csv-import.js";
+  import { parseYearField, formatCompactYearField } from "/csv-import.js?v=20261130-4";
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js?v=4";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
   import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js?v=20261125-cam3";
@@ -510,9 +510,7 @@
   }
 
   function getFormattedCreateYears() {
-    return Array.from(selectedCreateYears)
-      .sort((a, b) => Number(a) - Number(b))
-      .join(', ');
+    return formatCompactYearField(Array.from(selectedCreateYears));
   }
 
   function updateCreateYearHoverPreview() {
@@ -940,10 +938,9 @@
       return;
     }
 
-    const defaultPhoto = 'https://lh3.googleusercontent.com/aida-public/AB6AXuATTSSD6pMKRhxxHNHIxPXkQ9F9BbvkHyNg5aE81-wStUn6J5MTxUrMW8HnXAM8p8uA2lH7kkGnP6iTlo-wPwFMFHP5lhJdT36TQjGc1MgBnfhxK5tsHHOOS2e6tbqtZ2VAb1geRlQd7uIbLvYv-YOOisIkn2yUGAszivF8klaCHadd3kjfoE6nVE6HS2wrMtwNBfSV8xRd3dRJq-xfPN8f0NwXBTnm35Od8wMzgck';
     const photoUrls = uploadedPhotos.length
       ? [...uploadedPhotos]
-      : [defaultPhoto];
+      : [];
 
     try {
       const seller = await ensureSellerAuth();

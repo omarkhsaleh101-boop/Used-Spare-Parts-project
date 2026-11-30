@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261127-admin6">
+  <link rel="stylesheet" href="/app.css?v=20261130-admin8">
   <style>
     .material-symbols-outlined {
       font-family: 'Material Symbols Outlined';
@@ -498,7 +498,15 @@
               <span class="material-symbols-outlined text-amber-600 text-[20px]" aria-hidden="true">pending_actions</span>
             </div>
             <div class="flex items-end justify-between gap-2">
-              <p id="kpi-pending-listings" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+              <div class="space-y-1">
+                <p id="kpi-pending-listings" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+                <p class="text-xs font-medium text-neutral-500 tabular-nums">
+                  <button type="button" data-jump-tab="listings" data-jump-filter="approved" class="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer">
+                    <span id="kpi-active-listings">—</span>
+                    <span>active products</span>
+                  </button>
+                </p>
+              </div>
               <button type="button" data-jump-tab="listings" data-jump-filter="pending" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Review queue</button>
             </div>
           </div>
@@ -553,44 +561,6 @@
               <p id="kpi-total-buyers" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
               <button type="button" data-jump-tab="buyers" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Manage buyers</button>
             </div>
-          </div>
-        </div>
-
-        <!-- Recent Audit Log Feed -->
-        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-sm font-bold text-neutral-900">Recent Admin Audit Log</h2>
-              <p class="text-xs text-neutral-500">Every moderation, account, team, and configuration change recorded chronologically</p>
-            </div>
-            <select id="audit-action-filter" aria-label="Filter audit actions" class="min-h-[38px] text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-neutral-800 focus:border-neutral-900 focus:ring-0">
-              <option value="all">All Actions</option>
-              <option value="listing">Listing Actions</option>
-              <option value="request">Custom Request Actions</option>
-              <option value="order">Order Actions</option>
-              <option value="seller">Seller Actions</option>
-              <option value="user">User Suspension Actions</option>
-              <option value="settings">Site Settings Actions</option>
-              <option value="admin">Admin Team Actions</option>
-            </select>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                  <th class="px-5 py-3">Timestamp</th>
-                  <th class="px-5 py-3">Admin</th>
-                  <th class="px-5 py-3">Action</th>
-                  <th class="px-5 py-3">Target</th>
-                  <th class="px-5 py-3">Details</th>
-                </tr>
-              </thead>
-              <tbody id="audit-log-tbody" class="divide-y divide-neutral-200">
-                <tr>
-                  <td colspan="5" class="px-5 py-8 text-center text-xs text-neutral-500">Loading audit logs...</td>
-                </tr>
-              </tbody>
-            </table>
           </div>
         </div>
       </section>
@@ -684,19 +654,20 @@
 
         <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm min-w-[980px]">
+            <table class="w-full text-left border-collapse text-sm min-w-[1160px]">
               <thead>
                 <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                   <th class="px-4 py-3">Car &amp; VIN</th>
                   <th class="px-4 py-3">Part Description</th>
                   <th class="px-4 py-3">Requester &amp; WhatsApp</th>
+                  <th class="px-4 py-3">Assigned Seller</th>
                   <th class="px-4 py-3">Status</th>
                   <th class="px-4 py-3">Internal Admin Notes</th>
                 </tr>
               </thead>
               <tbody id="admin-requests-tbody" class="divide-y divide-neutral-200">
                 <tr>
-                  <td colspan="5" class="px-5 py-10 text-center text-xs text-neutral-500">Loading custom requests...</td>
+                  <td colspan="6" class="px-5 py-10 text-center text-xs text-neutral-500">Loading custom requests...</td>
                 </tr>
               </tbody>
             </table>
@@ -768,7 +739,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative flex-1 sm:w-64">
               <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
-              <input id="sellers-search-input" type="search" placeholder="Search store, seller, phone, area..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+              <input id="sellers-search-input" type="search" placeholder="Search store, seller, phone, area, car makes..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
             </div>
             <button id="sellers-open-upload-btn" type="button" class="hidden items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
@@ -785,20 +756,22 @@
             </div>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm min-w-[940px]">
+            <table class="w-full text-left border-collapse text-sm min-w-[1080px]">
               <thead>
                 <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                   <th class="px-4 py-3">Store &amp; Owner</th>
                   <th class="px-4 py-3">Contact &amp; Location</th>
-                  <th class="px-4 py-3">Listings</th>
-                  <th class="px-4 py-3">Verification</th>
-                  <th class="px-4 py-3">Account Status</th>
+                  <th class="px-4 py-3">Stocked Vehicles</th>
+                  <th class="px-4 py-3">Products</th>
+                  <th class="px-4 py-3">Last Activity</th>
+                  <th class="px-4 py-3 text-center">Verified</th>
+                  <th class="px-4 py-3">Status</th>
                   <th class="px-4 py-3 text-right">Controls</th>
                 </tr>
               </thead>
               <tbody id="admin-sellers-tbody" class="divide-y divide-neutral-200">
                 <tr>
-                  <td colspan="6" class="px-5 py-8 text-center text-xs text-neutral-500">Loading sellers...</td>
+                  <td colspan="8" class="px-5 py-8 text-center text-xs text-neutral-500">Loading sellers...</td>
                 </tr>
               </tbody>
             </table>
@@ -971,6 +944,44 @@
               <tbody id="admin-team-tbody" class="divide-y divide-neutral-200">
                 <tr>
                   <td colspan="4" class="px-4 py-6 text-center text-xs text-neutral-500">No delegated administrators yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Recent Audit Log Feed -->
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Recent Admin Audit Log</h2>
+              <p class="text-xs text-neutral-500">Every moderation, account, team, and configuration change recorded chronologically</p>
+            </div>
+            <select id="audit-action-filter" aria-label="Filter audit actions" class="min-h-[38px] text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-neutral-800 focus:border-neutral-900 focus:ring-0">
+              <option value="all">All Actions</option>
+              <option value="listing">Listing Actions</option>
+              <option value="request">Custom Request Actions</option>
+              <option value="order">Order Actions</option>
+              <option value="seller">Seller Actions</option>
+              <option value="user">User Suspension Actions</option>
+              <option value="settings">Site Settings Actions</option>
+              <option value="admin">Admin Team Actions</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-5 py-3">Timestamp</th>
+                  <th class="px-5 py-3">Admin</th>
+                  <th class="px-5 py-3">Action</th>
+                  <th class="px-5 py-3">Target</th>
+                  <th class="px-5 py-3">Details</th>
+                </tr>
+              </thead>
+              <tbody id="audit-log-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="5" class="px-5 py-8 text-center text-xs text-neutral-500">Loading audit logs...</td>
                 </tr>
               </tbody>
             </table>
@@ -1305,6 +1316,6 @@
   <!-- Toast Notification Container -->
   <div id="admin-toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
-  <script type="module" src="/admin-dashboard.js?v=20261127-admin6"></script>
+  <script type="module" src="/admin-dashboard.js?v=20261130-admin11"></script>
 </body>
 </html>

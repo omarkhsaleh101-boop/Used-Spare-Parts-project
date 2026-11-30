@@ -107,3 +107,27 @@ test('seller-locale.js positions select dropdown arrows on the left in RTL to av
   assert.match(content, /background-position:\s*left 0\.5rem center\s*!important/);
   assert.match(content, /padding-left:\s*2\.5rem\s*!important/);
 });
+
+test('parts-search-ui.js auto-submits once all 5 search fields are filled and resets cleanly on pageshow', () => {
+  const content = readFileSync(new URL('../parts-search-ui.js', import.meta.url), 'utf-8');
+  assert.match(content, /function areAllFiveFieldsFilled\(\)/);
+  assert.match(content, /function triggerAutoSearchIfComplete\(\)/);
+  assert.match(content, /part\?\.addEventListener\('change',\s*\(\) => \{\s*triggerAutoSearchIfComplete\(\);/s);
+  assert.match(content, /form\.requestSubmit\(\)/);
+  assert.match(content, /window\.addEventListener\('pageshow'/);
+});
+
+test('home_page and listing_page render high-contrast emerald search CTA and inline search hint', () => {
+  const home = readFileSync(new URL('../home_page/code.html', import.meta.url), 'utf-8');
+  assert.match(home, /data-parts-search-hint/);
+  assert.match(home, /data-parts-search-submit/);
+  assert.match(home, /data-parts-search-submit-label/);
+  assert.match(home, /bg-emerald-700/);
+  assert.match(home, /ابحث الآن/);
+
+  const listing = readFileSync(new URL('../listing_page/code.html', import.meta.url), 'utf-8');
+  assert.match(listing, /data-parts-search-submit/);
+  assert.match(listing, /data-parts-search-submit-label/);
+  assert.match(listing, /bg-emerald-700/);
+});
+

@@ -805,6 +805,8 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
       make: item.make || '',
       model: item.model || '',
       year: item.year || '',
+      category: item.category || '',
+      subcategory: item.subcategory || '',
       price: Number(item.price) || 0,
       photoUrl: Array.isArray(item.photoUrls) && item.photoUrls[0] ? item.photoUrls[0] : '',
       matchedBy: matchedByOem ? 'oem' : 'text'

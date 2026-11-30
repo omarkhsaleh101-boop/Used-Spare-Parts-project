@@ -137,11 +137,30 @@ export function parseYearField(yearStr) {
     return result;
   }
 
-  // Check if comma, semicolon, or slash separated years e.g. "2014, 2015, 2016" or "2014/2015"
+  // Check if comma, semicolon, or slash separated years/ranges e.g. "2014, 2015, 2016", "2014/2015", or "2014-2016, 2018-2020"
   const parts = raw.split(/[,;/]+/).map(p => p.trim()).filter(Boolean);
   if (parts.length > 1) {
     const years = [];
     for (const part of parts) {
+      const subRange = part.match(/^(\d{4})\s*[-–—]\s*(\d{4})$/);
+      if (subRange) {
+        const startYear = parseInt(subRange[1], 10);
+        const endYear = parseInt(subRange[2], 10);
+        if (!isValidYearValue(startYear) || !isValidYearValue(endYear)) {
+          result = { isValid: false, years: [], error: 'سنوات الصنع يجب أن تكون أعوام صحيحة (year)' };
+          setYearCache(raw, result);
+          return result;
+        }
+        if (startYear > endYear) {
+          result = { isValid: false, years: [], error: 'بداية نطاق السنوات يجب أن تسبق نهايته (year)' };
+          setYearCache(raw, result);
+          return result;
+        }
+        for (let y = startYear; y <= endYear; y++) {
+          years.push(String(y));
+        }
+        continue;
+      }
       if (!/^\d{4}$/.test(part) || !isValidYearValue(parseInt(part, 10))) {
         result = { isValid: false, years: [], error: 'سنوات الصنع يجب أن تتكون من 4 أرقام لكل عام (year)' };
         setYearCache(raw, result);
@@ -149,7 +168,8 @@ export function parseYearField(yearStr) {
       }
       years.push(part);
     }
-    result = { isValid: true, years: [...new Set(years)], formatted: parts.join(', ') };
+    const uniqueSortedYears = [...new Set(years)].sort((a, b) => Number(a) - Number(b));
+    result = { isValid: true, years: uniqueSortedYears, formatted: formatCompactYearField(uniqueSortedYears) };
     setYearCache(raw, result);
     return result;
   }
@@ -164,6 +184,57 @@ export function parseYearField(yearStr) {
   result = { isValid: false, years: [], error: 'سنة الصنع غير صالحة. استخدم عامًا (مثل 2016) أو نطاقًا (مثل 2014-2019) أو قائمة سنوات (year)' };
   setYearCache(raw, result);
   return result;
+}
+
+export function formatCompactYearField(input, { maxLength = 40 } = {}) {
+  let numericYears = [];
+  if (Array.isArray(input) || input instanceof Set) {
+    numericYears = Array.from(input)
+      .map(y => parseInt(String(y ?? '').trim(), 10))
+      .filter(y => isValidYearValue(y));
+  } else {
+    const raw = String(input ?? '').trim();
+    if (!raw) return '';
+    const parsed = parseYearField(raw);
+    if (!parsed.isValid || !parsed.years.length) {
+      return raw.slice(0, maxLength);
+    }
+    numericYears = parsed.years
+      .map(y => parseInt(y, 10))
+      .filter(y => isValidYearValue(y));
+  }
+
+  const uniqueSorted = [...new Set(numericYears)].sort((a, b) => a - b);
+  if (!uniqueSorted.length) {
+    return typeof input === 'string' ? input.trim().slice(0, maxLength) : '';
+  }
+
+  const segments = [];
+  let rangeStart = uniqueSorted[0];
+  let rangeEnd = uniqueSorted[0];
+
+  for (let i = 1; i < uniqueSorted.length; i++) {
+    const curr = uniqueSorted[i];
+    if (curr === rangeEnd + 1) {
+      rangeEnd = curr;
+    } else {
+      segments.push(rangeStart === rangeEnd ? String(rangeStart) : `${rangeStart}-${rangeEnd}`);
+      rangeStart = curr;
+      rangeEnd = curr;
+    }
+  }
+  segments.push(rangeStart === rangeEnd ? String(rangeStart) : `${rangeStart}-${rangeEnd}`);
+
+  const compact = segments.join(', ');
+  if (compact.length <= maxLength) {
+    return compact;
+  }
+
+  // Fallback for very fragmented non-consecutive selections that still exceed maxLength
+  const minYear = uniqueSorted[0];
+  const maxYear = uniqueSorted[uniqueSorted.length - 1];
+  const span = minYear === maxYear ? String(minYear) : `${minYear}-${maxYear}`;
+  return span.slice(0, maxLength);
 }
 
 export function matchesYear(listingYear, searchYear) {

@@ -224,7 +224,7 @@
   </main>
 
   <script type="module">
-    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/supabase-client.js?v=20261124-batchfix";
+    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/supabase-client.js?v=20261130-3";
     import { formatOrderDate } from "/order-date.js";
     import { getOrderNumber } from "/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js?v=20261125-pagination";
@@ -245,6 +245,7 @@
     const ordersPanel = document.getElementById("buyer-orders-panel");
     const profilePanel = document.getElementById("buyer-profile-panel");
     let authMode = "login";
+    let authSubmitInProgress = false;
     let unsubscribeOrders;
     let currentProfile = null;
     let renderingUserId = null;
@@ -344,6 +345,8 @@
       submit.disabled = true;
       submit.textContent = authMode === "register" ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...";
       authMessage.classList.add("hidden");
+      authSubmitInProgress = true;
+      let redirecting = false;
       try {
         let user;
         if (authMode === "register") {
@@ -356,17 +359,24 @@
             password,
             buyerName: document.getElementById("buyer-register-name").value
           });
+          const returnUrl = safeReturnUrl();
+          if (returnUrl) {
+            redirecting = true;
+            showAuthMessage("تم إنشاء الحساب بنجاح. جارٍ العودة لإتمام طلب الشراء...", false);
+            window.location.assign(returnUrl);
+            return;
+          }
         } else {
           user = await signInBuyerAccount({
             phone: document.getElementById("buyer-auth-phone").value,
             password: document.getElementById("buyer-auth-password").value
           });
         }
-        if (renderingUserId !== user.uid) {
-          await showAccount(user);
-        }
+        authSubmitInProgress = false;
+        await showAccount(user, { forceRefresh: true });
         showAuthMessage("تم تسجيل الدخول بنجاح.", false);
       } catch (error) {
+        authSubmitInProgress = false;
         if (authMode === "register" && error?.code === "auth/phone-already-in-use") {
           setAuthMode("login");
           showAuthMessage("هذا الرقم مسجل بالفعل. تم التبديل إلى «تسجيل الدخول» — اضغط تسجيل الدخول للمتابعة.");
@@ -379,8 +389,11 @@
           showAuthMessage(`تعذر ${authMode === "register" ? "إنشاء الحساب" : "تسجيل الدخول"}: ${error.message}`);
         }
       } finally {
-        submit.disabled = false;
-        submit.textContent = authMode === "register" ? "إنشاء حساب المشتري" : "تسجيل الدخول";
+        if (!redirecting) {
+          authSubmitInProgress = false;
+          submit.disabled = false;
+          submit.textContent = authMode === "register" ? "إنشاء حساب المشتري" : "تسجيل الدخول";
+        }
       }
     });
 
@@ -565,20 +578,29 @@
       if (currentOrders) renderOrders(currentOrders);
     });
 
-    async function showAccount(user) {
+    async function showAccount(user, { forceRefresh = false } = {}) {
       authPanel.classList.add("hidden");
       accountPanel.classList.remove("hidden");
-      const userChanged = renderingUserId !== user.uid;
+      const userChanged = forceRefresh || renderingUserId !== user.uid;
       renderingUserId = user.uid;
       try {
         currentProfile = await getBuyerProfile(user.uid);
         const loginPhone = user.email?.match(/^(\d{10})@buyer-login\.souqalasli\.com$/)?.[1];
-        document.getElementById("buyer-profile-name").value = currentProfile?.buyerName || user.displayName || "";
-        document.getElementById("buyer-profile-phone").value = currentProfile?.phone || (loginPhone ? `0${loginPhone}` : "");
-        document.getElementById("buyer-account-heading").textContent = currentProfile
-          ? `مرحبًا ${currentProfile.buyerName || user.displayName || "بك"}`
-          : "أكمل ملفك الشخصي";
+        const fallbackName = String(user.displayName || "").trim();
+        const fallbackPhone = String(user.phoneNumber || (loginPhone ? `0${loginPhone}` : "")).trim();
         const returnUrl = safeReturnUrl();
+        if (!currentProfile && returnUrl && fallbackName.length >= 2 && fallbackPhone) {
+          try {
+            currentProfile = await saveBuyerProfile({ buyerName: fallbackName, phone: fallbackPhone }, user);
+          } catch (profileErr) {
+            console.warn("Could not auto-save buyer profile before return redirect:", profileErr);
+          }
+        }
+        document.getElementById("buyer-profile-name").value = currentProfile?.buyerName || fallbackName;
+        document.getElementById("buyer-profile-phone").value = currentProfile?.phone || fallbackPhone;
+        document.getElementById("buyer-account-heading").textContent = currentProfile
+          ? `مرحبًا ${currentProfile.buyerName || fallbackName || "بك"}`
+          : "أكمل ملفك الشخصي";
         if (currentProfile && returnUrl) {
           window.location.assign(returnUrl);
           return;
@@ -608,7 +630,12 @@
       }
     }
 
+    if (new URLSearchParams(window.location.search).get("mode") === "register") {
+      setAuthMode("register");
+    }
+
     onAuthStateChanged(auth, user => {
+      if (authSubmitInProgress) return;
       if (user && !user.isAnonymous && user.email?.endsWith("@buyer-login.souqalasli.com")) {
         showAccount(user);
       } else {

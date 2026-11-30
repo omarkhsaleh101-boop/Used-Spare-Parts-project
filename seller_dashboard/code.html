@@ -13,8 +13,12 @@
   if (location.hash === '#seller-inventory') {
     location.replace('/seller_dashboard?view=products');
   }
-  document.documentElement.dataset.sellerPage = location.pathname.replace(/\/$/, '') === '/seller_products'
-    || new URLSearchParams(location.search).get('view') === 'products' ? 'products' : 'orders';
+  const rawSellerPath = location.pathname.replace(/\/$/, '');
+  const rawSellerView = new URLSearchParams(location.search).get('view');
+  document.documentElement.dataset.sellerPage =
+    rawSellerPath === '/seller_products' || rawSellerView === 'products'
+      ? 'products'
+      : (rawSellerView === 'special_requests' || rawSellerView === 'special-requests' ? 'special_requests' : 'orders');
 </script>
 <link rel="manifest" href="/seller-app.webmanifest">
 <link rel="icon" href="/seller-app-icon.svg" type="image/svg+xml">
@@ -61,13 +65,18 @@
       display: none !important;
     }
     html[data-seller-page="orders"] .seller-products-section,
-    html[data-seller-page="products"] #seller-orders {
+    html[data-seller-page="orders"] #seller-special-requests,
+    html[data-seller-page="special_requests"] #seller-orders,
+    html[data-seller-page="special_requests"] .seller-products-section,
+    html[data-seller-page="products"] #seller-orders,
+    html[data-seller-page="products"] #seller-special-requests {
       display: none;
     }
     @media (max-width: 1023px) {
       #seller-dashboard-main {
         padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
       }
+      #seller-special-requests,
       #seller-orders,
       #seller-inventory {
         scroll-margin-top: 6rem;
@@ -140,11 +149,34 @@
 </div>
 <!-- Primary Navigation Links -->
 <nav aria-label="قائمة لوحة التحكم" class="flex flex-col gap-1.5">
-<a data-seller-nav="orders" class="flex items-center gap-3 min-h-[48px] px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_dashboard">
-<span class="material-symbols-outlined">shopping_bag</span>
-<span class="font-label-md text-label-md">طلبات الشراء</span>
-<span id="orders-pending-count" class="mr-auto px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">0</span>
-</a>
+<div id="orders-nav-group" class="flex flex-col gap-1">
+  <div class="flex items-center gap-1">
+    <a data-seller-nav="orders" class="flex-1 flex items-center gap-3 min-h-[48px] px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_dashboard">
+      <span class="material-symbols-outlined">shopping_bag</span>
+      <span class="font-label-md text-label-md">طلبات الشراء</span>
+      <span id="orders-pending-count" class="mr-auto px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">0</span>
+    </a>
+    <button
+      id="orders-submenu-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="orders-submenu"
+      aria-label="عرض الطلبات الخاصة"
+      title="طلبات خاصة محوّلة لك"
+      disabled
+      class="hidden items-center justify-center min-h-[44px] min-w-[36px] shrink-0 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+    >
+      <span id="orders-submenu-chevron" class="material-symbols-outlined text-[18px] transition-transform duration-150" aria-hidden="true">expand_more</span>
+    </button>
+  </div>
+  <div id="orders-submenu" class="hidden ms-4 ps-3 border-s border-outline-variant/80">
+    <a data-seller-nav="special_requests" class="flex items-center gap-2.5 min-h-[42px] px-3 py-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95 text-xs font-semibold" href="/seller_dashboard?view=special_requests">
+      <span class="material-symbols-outlined text-[18px] shrink-0">assignment_ind</span>
+      <span class="truncate">طلبات خاصة محوّلة لك</span>
+      <span id="sidebar-special-requests-count" class="ms-auto px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full text-[11px] font-bold">0</span>
+    </a>
+  </div>
+</div>
 <a data-seller-nav="products" class="flex items-center gap-3 min-h-[48px] px-4 py-3 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150 active:scale-95" href="/seller_dashboard?view=products">
 <span class="material-symbols-outlined">inventory_2</span>
 <span class="font-label-md text-label-md">المنتجات</span>
@@ -249,7 +281,37 @@
 </header>
 <!-- CONTENT BODY CONTAINER -->
 <main id="seller-dashboard-main" class="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+<section id="seller-special-requests" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+  <div class="p-4 md:p-5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-start gap-2.5">
+      <div class="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assignment_ind</span>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">طلبات خاصة محوّلة لك</h2>
+          <span id="special-requests-new-badge" class="hidden px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">0 جديد</span>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">طلبات قطع غيار خاصة تم تحويلها إليك من إدارة سوق الأصلي لتوفيرها والتواصل مع المشتري.</p>
+      </div>
+    </div>
+    <span id="special-requests-total-count" class="px-3 py-1 rounded-full bg-surface-container text-xs font-bold text-on-surface-variant">0 طلب خاص</span>
+  </div>
+  <div id="seller-special-requests-list" aria-busy="true">
+    <p class="p-6 text-center text-sm text-on-surface-variant">جارٍ تحميل الطلبات الخاصة...</p>
+  </div>
+</section>
 <section id="seller-orders" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+  <a id="mobile-special-requests-shortcut" href="/seller_dashboard?view=special_requests" class="hidden lg:hidden items-center justify-between gap-3 px-4 py-3 bg-blue-50/80 border-b border-blue-200 text-blue-900 hover:bg-blue-100/70 transition-colors">
+    <span class="flex items-center gap-2 text-xs font-bold min-w-0">
+      <span class="material-symbols-outlined text-[18px] text-blue-700 shrink-0" aria-hidden="true">assignment_ind</span>
+      <span class="truncate">طلبات خاصة محوّلة لك</span>
+    </span>
+    <span class="flex items-center gap-1.5 shrink-0">
+      <span id="mobile-special-requests-shortcut-count" class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">0</span>
+      <span class="material-symbols-outlined text-[16px] rtl-mirror text-blue-700" aria-hidden="true">arrow_forward</span>
+    </span>
+  </a>
   <div class="p-4 md:p-5 border-b border-outline-variant flex items-center justify-between gap-3">
     <div>
       <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">طلبات الشراء</h2>
@@ -541,7 +603,7 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, updateListing, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage } from '/supabase-client.js?v=20261124-batchfix';
+  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage } from '/supabase-client.js?v=20261130-4';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
   import { formatOrderDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
@@ -551,6 +613,7 @@
   import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js?v=20261124-bulk';
   import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/lib/vehicle-catalog.js';
   import { mountVehicleCombobox } from '/src/lib/vehicle-combobox.js';
+  import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
 
   const ORDERS_PAGE_SIZE = 10;
   const INVENTORY_PAGE_SIZE = 25;
@@ -559,11 +622,14 @@
   let isBulkActionRunning = false;
   let sellerOrders = [];
   let sellerOrdersLoaded = false;
+  let assignedSpecialRequests = [];
+  let specialRequestsLoaded = false;
   let ordersPage = 1;
   let ordersPageSize = ORDERS_PAGE_SIZE;
   let inventoryPage = 1;
   let inventoryPageSize = INVENTORY_PAGE_SIZE;
   let unsubscribeSellerOrders = null;
+  let unsubscribeSpecialRequests = null;
   let currentStatusFilter = 'all';
   let sellerTrackInventory = false;
   let isCurrentUserAdmin = false;
@@ -676,7 +742,9 @@
     document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
     loadOrders(seller.uid);
     const profilePromise = loadSellerIdentity(seller);
-    const listingsPromise = fetchSellerListings(seller.uid, isCurrentUserAdmin);
+    // Always scope the Seller Dashboard's own Products table to this seller's seller_id
+    // (cross-seller moderation lives in /admin so counts match between Seller Dashboard and Admin).
+    const listingsPromise = fetchSellerListings(seller.uid, false);
     const profile = await profilePromise;
     applyInventoryTrackingMode(Boolean(!seller.isAnonymous && profile?.trackInventory));
     try {
@@ -736,9 +804,294 @@
   }
 
   let activeOrdersSellerId = null;
+  let manualSpecialSubmenuExpanded = null;
+
+  function syncOrdersSubmenuState() {
+    const submenuEl = document.getElementById('orders-submenu');
+    const toggleBtn = document.getElementById('orders-submenu-toggle');
+    const chevronEl = document.getElementById('orders-submenu-chevron');
+    const badgeEl = document.getElementById('sidebar-special-requests-count');
+    if (!submenuEl) return;
+
+    const list = Array.isArray(assignedSpecialRequests) ? assignedSpecialRequests : [];
+    const totalSpecial = list.length;
+    const newSpecialCount = list.filter(r => String(r.sellerResponseStatus || 'new').toLowerCase() === 'new').length;
+    const isViewingSpecial = document.documentElement.dataset.sellerPage === 'special_requests';
+
+    if (badgeEl) {
+      const displayCount = newSpecialCount > 0 ? newSpecialCount : totalSpecial;
+      badgeEl.textContent = String(displayCount);
+      badgeEl.className = newSpecialCount > 0
+        ? 'ms-auto px-2 py-0.5 bg-blue-600 text-white rounded-full text-[11px] font-bold'
+        : 'ms-auto px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-[11px] font-bold';
+    }
+
+    // Rule: Always collapsed when there are no special request orders.
+    // Auto-expanded only when there is at least one new special request order (or actively viewing the screen with existing requests).
+    let shouldExpand = false;
+    if (totalSpecial === 0) {
+      manualSpecialSubmenuExpanded = null;
+      shouldExpand = false;
+    } else if (manualSpecialSubmenuExpanded !== null) {
+      shouldExpand = Boolean(manualSpecialSubmenuExpanded);
+    } else {
+      shouldExpand = newSpecialCount > 0 || isViewingSpecial;
+    }
+
+    submenuEl.classList.toggle('hidden', !shouldExpand);
+    if (toggleBtn) {
+      toggleBtn.disabled = totalSpecial === 0;
+      toggleBtn.classList.toggle('hidden', totalSpecial === 0);
+      toggleBtn.classList.toggle('inline-flex', totalSpecial > 0);
+      toggleBtn.setAttribute('aria-expanded', String(shouldExpand));
+    }
+    if (chevronEl) {
+      chevronEl.classList.toggle('rotate-180', shouldExpand);
+    }
+
+    const mobileShortcut = document.getElementById('mobile-special-requests-shortcut');
+    const mobileShortcutCount = document.getElementById('mobile-special-requests-shortcut-count');
+    if (mobileShortcut) {
+      const showMobileShortcut = totalSpecial > 0 && !isViewingSpecial;
+      mobileShortcut.classList.toggle('hidden', !showMobileShortcut);
+      mobileShortcut.classList.toggle('flex', showMobileShortcut);
+    }
+    if (mobileShortcutCount) {
+      mobileShortcutCount.textContent = String(newSpecialCount > 0 ? newSpecialCount : totalSpecial);
+    }
+  }
+
+  document.getElementById('orders-submenu-toggle')?.addEventListener('click', () => {
+    if (!Array.isArray(assignedSpecialRequests) || assignedSpecialRequests.length === 0) {
+      manualSpecialSubmenuExpanded = null;
+      syncOrdersSubmenuState();
+      return;
+    }
+    const submenuEl = document.getElementById('orders-submenu');
+    const currentlyOpen = submenuEl ? !submenuEl.classList.contains('hidden') : false;
+    manualSpecialSubmenuExpanded = !currentlyOpen;
+    syncOrdersSubmenuState();
+  });
+
+  function syncPendingNotificationsBadges() {
+    const pendingOrdersCount = (sellerOrders || []).filter(o => o.status === 'pending').length;
+    const newSpecialCount = (assignedSpecialRequests || []).filter(r => String(r.sellerResponseStatus || 'new').toLowerCase() === 'new').length;
+    const combinedPending = pendingOrdersCount + newSpecialCount;
+
+    const badge = document.getElementById('seller-notifications-badge');
+    if (badge) {
+      if (combinedPending > 0) {
+        badge.textContent = combinedPending > 99 ? '99+' : String(combinedPending);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    const sidebarOrdersBadge = document.getElementById('orders-pending-count');
+    if (sidebarOrdersBadge) {
+      sidebarOrdersBadge.textContent = String(pendingOrdersCount);
+    }
+    const mobilePendingCount = document.getElementById('mobile-orders-pending-count');
+    if (mobilePendingCount) {
+      mobilePendingCount.textContent = String(combinedPending);
+      mobilePendingCount.classList.toggle('hidden', combinedPending === 0);
+    }
+    syncOrdersSubmenuState();
+  }
+
+  function buildSpecialRequestWhatsAppUrl(req) {
+    const digits = String(req?.whatsappPhone || '').replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    const fullPhone = digits.startsWith('20') ? digits : `20${digits.replace(/^0+/, '')}`;
+    const isEn = String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
+    const msg = isEn
+      ? `Hello ${req?.requesterName || ''}, we received your special spare part request on Souq Al-Asli for ${req?.carDetails || 'your car'} (${req?.partDescription || ''}).`
+      : `السلام عليكم${req?.requesterName ? ' أستاذ ' + req.requesterName : ''}، بخصوص طلبكم الخاص على سوق الأصلي لسيارة ${req?.carDetails || ''} (${req?.partDescription || ''}).`;
+    return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function renderAssignedSpecialRequests() {
+    const container = document.getElementById('seller-special-requests-list');
+    if (!container) return;
+    container.setAttribute('aria-busy', 'false');
+    const isEn = String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
+
+    const total = assignedSpecialRequests.length;
+    const newCount = assignedSpecialRequests.filter(r => String(r.sellerResponseStatus || 'new').toLowerCase() === 'new').length;
+
+    const totalEl = document.getElementById('special-requests-total-count');
+    if (totalEl) {
+      totalEl.textContent = isEn
+        ? `${total} ${total === 1 ? 'request' : 'requests'}`
+        : `${total} طلب خاص`;
+    }
+    const newBadgeEl = document.getElementById('special-requests-new-badge');
+    if (newBadgeEl) {
+      newBadgeEl.textContent = isEn ? `${newCount} new` : `${newCount} جديد`;
+      newBadgeEl.classList.toggle('hidden', newCount === 0);
+    }
+    syncPendingNotificationsBadges();
+
+    if (total === 0) {
+      container.innerHTML = `<p class="p-6 text-center text-sm text-on-surface-variant">${isEn ? 'No special requests have been assigned to your store yet.' : 'لا توجد طلبات خاصة محوّلة لمتجرك حالياً.'}</p>`;
+      return;
+    }
+
+    const statusMeta = {
+      new: {
+        ar: 'طلب خاص جديد',
+        en: 'New Request',
+        cls: 'bg-blue-50 text-blue-800 ring-1 ring-blue-200'
+      },
+      reviewing: {
+        ar: 'جاري الفحص',
+        en: 'Reviewing',
+        cls: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+      },
+      available: {
+        ar: 'القطعة متوفرة / تم التواصل',
+        en: 'Available / Contacted',
+        cls: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+      },
+      unavailable: {
+        ar: 'غير متوفرة لدي',
+        en: 'Unavailable',
+        cls: 'bg-red-50 text-red-700 ring-1 ring-red-200'
+      },
+      fulfilled: {
+        ar: 'تم التنفيذ',
+        en: 'Fulfilled',
+        cls: 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300'
+      }
+    };
+
+    container.innerHTML = `<div class="divide-y divide-outline-variant/70">${assignedSpecialRequests.map(req => {
+      const respStatus = String(req.sellerResponseStatus || 'new').toLowerCase();
+      const meta = statusMeta[respStatus] || statusMeta.new;
+      const isNew = respStatus === 'new';
+      const waHref = buildSpecialRequestWhatsAppUrl(req);
+      const assignedDate = formatOrderDate(req.assignedAt || req.createdAt, document.documentElement.lang || 'ar');
+
+      return `
+        <article data-special-request-card="${escapeHtml(req.id)}" class="p-4 md:p-5 space-y-3 ${isNew ? 'bg-blue-50/35' : ''}">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${meta.cls}">
+                  ${isNew ? '<span class="h-1.5 w-1.5 rounded-full bg-blue-600" aria-hidden="true"></span>' : ''}
+                  <span>${escapeHtml(isEn ? meta.en : meta.ar)}</span>
+                </span>
+                <h3 class="text-sm md:text-base font-bold text-on-surface">${escapeHtml(req.carDetails || (isEn ? 'Vehicle details' : 'بيانات السيارة'))}</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-surface-variant">
+                ${req.vin ? `<span class="font-mono">VIN: ${escapeHtml(req.vin)}</span>` : ''}
+                ${assignedDate ? `<span>${isEn ? 'Assigned:' : 'تاريخ التحويل:'} ${escapeHtml(assignedDate)}</span>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="text-xs text-on-surface-variant text-end">
+                <p class="font-bold text-on-surface">${escapeHtml(req.requesterName || (isEn ? 'Buyer' : 'المشتري'))}</p>
+                <p dir="ltr" class="font-mono">${escapeHtml(req.whatsappPhone || '')}</p>
+              </div>
+              ${waHref ? `
+                <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition-colors">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+                  <span>${isEn ? 'WhatsApp Buyer' : 'واتساب المشتري'}</span>
+                </a>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-surface-container-low border border-outline-variant/60 p-3 text-sm text-on-surface leading-relaxed whitespace-pre-wrap break-words">
+            ${escapeHtml(req.partDescription || '—')}
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+            <input type="text" data-special-request-note="${escapeHtml(req.id)}" value="${escapeHtml(req.sellerResponseNote || '')}" maxlength="500" placeholder="${isEn ? 'Add a quick note (price, availability, ETA)...' : 'أضف ملاحظة سريعة (السعر، الحالة، مدة التوفير)...'}" class="flex-1 min-h-[38px] rounded-lg border border-outline-variant bg-surface px-3 py-1.5 text-xs text-on-surface">
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button type="button" data-special-request-action="available" data-id="${escapeHtml(req.id)}" class="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${respStatus === 'available' ? 'bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'}">${isEn ? 'Part Available' : 'القطعة متوفرة'}</button>
+              <button type="button" data-special-request-action="reviewing" data-id="${escapeHtml(req.id)}" class="min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${respStatus === 'reviewing' ? 'bg-amber-700 text-white' : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'}">${isEn ? 'Checking' : 'جاري الفحص'}</button>
+              <button type="button" data-special-request-action="fulfilled" data-id="${escapeHtml(req.id)}" class="min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${respStatus === 'fulfilled' ? 'bg-slate-900 text-white' : 'bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-high'}">${isEn ? 'Fulfilled' : 'تم التنفيذ'}</button>
+              <button type="button" data-special-request-action="unavailable" data-id="${escapeHtml(req.id)}" class="min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${respStatus === 'unavailable' ? 'bg-red-700 text-white' : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'}">${isEn ? 'Unavailable' : 'غير متوفرة'}</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('')}</div>`;
+  }
+
+  function loadAssignedSpecialRequests(sellerId) {
+    unsubscribeSpecialRequests?.();
+    let hasReceivedInitial = false;
+    try {
+      unsubscribeSpecialRequests = subscribeSellerAssignedCustomRequests(
+        sellerId,
+        requests => {
+          const prevIds = new Set((assignedSpecialRequests || []).map(r => r.id));
+          assignedSpecialRequests = Array.isArray(requests) ? requests : [];
+          specialRequestsLoaded = true;
+          renderAssignedSpecialRequests();
+
+          if (hasReceivedInitial) {
+            const newlyAssigned = assignedSpecialRequests.filter(
+              r => String(r.sellerResponseStatus || 'new').toLowerCase() === 'new' && !prevIds.has(r.id)
+            );
+            if (newlyAssigned.length > 0) {
+              manualSpecialSubmenuExpanded = null;
+              syncOrdersSubmenuState();
+              const first = newlyAssigned[0];
+              const isEn = String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
+              showToast(
+                isEn
+                  ? `New special request assigned: ${first.carDetails || 'Spare part'}`
+                  : `🔔 طلب خاص جديد محوّل لك: ${first.carDetails || 'قطعة غيار'}`,
+                'success'
+              );
+            }
+          }
+          hasReceivedInitial = true;
+        },
+        err => {
+          console.warn('Could not load assigned special requests:', err);
+          assignedSpecialRequests = [];
+          specialRequestsLoaded = true;
+          renderAssignedSpecialRequests();
+        }
+      );
+    } catch (err) {
+      console.warn('Assigned special requests listener error:', err);
+    }
+  }
+
+  document.getElementById('seller-special-requests-list')?.addEventListener('click', async event => {
+    const btn = event.target.closest('button[data-special-request-action]');
+    if (!btn) return;
+    const requestId = btn.dataset.id;
+    const responseStatus = btn.dataset.specialRequestAction;
+    const noteInput = document.querySelector(`[data-special-request-note="${CSS.escape(requestId)}"]`);
+    const responseNote = noteInput ? noteInput.value.trim() : '';
+    btn.disabled = true;
+    try {
+      const updated = await updateSellerCustomRequestResponse(requestId, { responseStatus, responseNote });
+      const idx = assignedSpecialRequests.findIndex(r => r.id === requestId);
+      if (idx >= 0 && updated) {
+        assignedSpecialRequests[idx] = updated;
+      }
+      renderAssignedSpecialRequests();
+      const isEn = String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
+      showToast(isEn ? 'Your response has been saved.' : 'تم حفظ ردك على الطلب الخاص بنجاح.', 'success');
+    } catch (err) {
+      console.error('Failed to update special request response:', err);
+      const isEn = String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
+      showToast((isEn ? 'Failed to update response: ' : 'تعذر تحديث الرد: ') + (err?.message || ''), 'error');
+      btn.disabled = false;
+    }
+  });
 
   function loadOrders(sellerId) {
     activeOrdersSellerId = sellerId;
+    loadAssignedSpecialRequests(sellerId);
     unsubscribeSellerOrders?.();
     let hasReceivedInitialOrders = false;
     const handleOrdersError = err => {
@@ -757,18 +1110,7 @@
         sellerOrders = orders;
         sellerOrdersLoaded = true;
         renderOrders();
-
-        // In-app visual notification (Toast & Badge) when new pending order arrives while viewing the dashboard
-        const pendingOrders = orders.filter(o => o.status === 'pending');
-        const badge = document.getElementById('seller-notifications-badge');
-        if (badge) {
-          if (pendingOrders.length > 0) {
-            badge.textContent = pendingOrders.length > 99 ? '99+' : String(pendingOrders.length);
-            badge.classList.remove('hidden');
-          } else {
-            badge.classList.add('hidden');
-          }
-        }
+        syncPendingNotificationsBadges();
 
         if (hasReceivedInitialOrders) {
           const newPending = orders.filter(o => o.status === 'pending' && !previousOrderIds.has(o.id));
@@ -794,6 +1136,8 @@
   window.addEventListener('pagehide', () => {
     unsubscribeSellerOrders?.();
     unsubscribeSellerOrders = null;
+    unsubscribeSpecialRequests?.();
+    unsubscribeSpecialRequests = null;
   });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted && activeOrdersSellerId && !unsubscribeSellerOrders) {
@@ -802,6 +1146,7 @@
   });
   window.addEventListener('seller-language-changed', () => {
     if (sellerOrdersLoaded) renderOrders();
+    if (specialRequestsLoaded) renderAssignedSpecialRequests();
     if (allListings.length > 0) renderTable();
   });
 
@@ -824,12 +1169,17 @@
     const container = document.getElementById('seller-orders-list');
     if (!container) return;
     container.setAttribute?.('aria-busy', 'false');
-    const pendingCount = sellerOrders.filter(order => order.status === 'pending').length;
-    document.getElementById('orders-pending-count').textContent = pendingCount;
-    const mobilePendingCount = document.getElementById('mobile-orders-pending-count');
-    if (mobilePendingCount) {
-      mobilePendingCount.textContent = pendingCount;
-      mobilePendingCount.classList.toggle('hidden', pendingCount === 0);
+    if (typeof syncPendingNotificationsBadges === 'function') {
+      syncPendingNotificationsBadges();
+    } else {
+      const pendingCount = sellerOrders.filter(order => order.status === 'pending').length;
+      const pendingEl = document.getElementById('orders-pending-count');
+      if (pendingEl) pendingEl.textContent = pendingCount;
+      const mobilePendingCount = document.getElementById('mobile-orders-pending-count');
+      if (mobilePendingCount) {
+        mobilePendingCount.textContent = pendingCount;
+        mobilePendingCount.classList.toggle('hidden', pendingCount === 0);
+      }
     }
     document.getElementById('orders-total-count').textContent = `${sellerOrders.length} طلب`;
     const pagination = document.getElementById('orders-pagination');
@@ -1137,8 +1487,8 @@
       const isSelected = selectedListingIds.has(item.id);
       const quantity = Math.max(0, Number(item.quantity ?? 1));
       const isAvailable = isItemAvailable(item);
-      const defaultImg = 'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g';
-      const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : '', defaultImg);
+      const photo = resolveProductThumbnail(item);
+      const fallbackPhoto = getPartPlaceholderUrl(item);
 
       return `
         <tr class="hover:bg-surface transition-colors duration-150 ${isSelected ? 'bg-primary/5' : (isRejected ? 'bg-red-50/40' : (isPending ? 'bg-amber-50/40' : ''))}" data-id="${escapeHtml(item.id)}">
@@ -1147,7 +1497,7 @@
           </td>
           <td class="p-3.5">
             <div class="flex items-center gap-3">
-              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}" loading="lazy" decoding="async">
+              <img class="w-16 h-12 rounded object-cover border border-outline-variant shrink-0 bg-surface-container-low" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';">
               <div class="flex flex-col min-w-0">
                 <span data-preserve-language class="font-bold text-on-surface text-base leading-tight">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-2 mt-1">
@@ -1925,6 +2275,7 @@
   window.addEventListener('seller-language-changed', () => {
     if (allListings.length > 0) renderTable();
     if (sellerOrdersLoaded) renderOrders();
+    if (specialRequestsLoaded) renderAssignedSpecialRequests();
   });
 
   // Status Filter Tabs
@@ -1953,6 +2304,8 @@
     onUnauthorized: () => {
       unsubscribeSellerOrders?.();
       unsubscribeSellerOrders = null;
+      unsubscribeSpecialRequests?.();
+      unsubscribeSpecialRequests = null;
     }
   });
 
@@ -2020,7 +2373,7 @@
   });
 </script>
 <script type="module" src="/seller-app-install.js"></script>
-<script type="module" src="/seller-locale.js?v=20261124-bulk"></script>
+<script type="module" src="/seller-locale.js?v=20261130-2"></script>
 
 
 

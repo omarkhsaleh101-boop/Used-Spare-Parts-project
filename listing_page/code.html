@@ -210,6 +210,11 @@
 <span class="text-outline-variant">/</span>
 <span class="text-primary font-bold" aria-current="page">قطع الغيار</span>
 </nav>
+<a data-custom-request-link href="/#custom-request-section" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:border-primary hover:bg-primary hover:text-white text-primary text-xs font-bold transition-colors">
+<span class="material-symbols-outlined text-base shrink-0" aria-hidden="true">campaign</span>
+<span>مش لاقي قطعتك؟ اطلب خدمة البحث الميداني المجانية</span>
+<span class="material-symbols-outlined text-sm rtl-mirror shrink-0" aria-hidden="true">arrow_forward</span>
+</a>
 </div>
 <!-- Mobile Full-Width Search Bar (visible below 768px where desktop header search is hidden) -->
 <div class="md:hidden border-t border-outline-variant/60 bg-surface-container-lowest/80 px-4 py-3">
@@ -266,8 +271,22 @@
 </div>
 <input type="hidden" name="q" value="">
 <p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
-<button type="submit" class="w-full min-h-[48px] rounded-lg bg-primary px-4 py-3 text-white font-bold">عرض النتائج</button>
+<button type="submit" data-parts-search-submit class="w-full min-h-[48px] rounded-lg bg-emerald-700 hover:bg-emerald-800 px-4 py-3 text-white font-bold shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span><span data-parts-search-submit-label>عرض النتائج</span></button>
 </form>
+<div class="mt-4 bg-surface p-4 rounded-xl border border-outline-variant shadow-sm space-y-2.5">
+<div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-lg bg-surface-container-low text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-lg" aria-hidden="true">campaign</span>
+</span>
+<span class="text-[11px] font-bold text-secondary">خدمة البحث الميداني المجانية</span>
+</div>
+<h3 class="font-heading text-sm font-bold text-primary">مش لاقي القطعة اللي بتدور عليها؟</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed">اكتب بيانات عربيتك والقطعة المطلوبة وهنبعت طلبك لأكثر من 450 تاجر ومستورد مجاناً.</p>
+<a data-custom-request-link href="/#custom-request-section" class="w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-primary hover:text-white hover:border-primary text-primary text-xs font-bold transition-colors">
+<span>اطلب قطعة خاصة الآن</span>
+<span class="material-symbols-outlined text-sm rtl-mirror" aria-hidden="true">arrow_forward</span>
+</a>
+</div>
 </div>
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (9 Cols) ================= -->
@@ -381,6 +400,22 @@
     </article>
   </div>
 </div>
+<div id="listings-custom-request-banner" class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div class="flex items-start gap-3 min-w-0">
+    <span class="w-10 h-10 rounded-lg bg-surface-container-low text-primary flex items-center justify-center shrink-0">
+      <span class="material-symbols-outlined text-xl" aria-hidden="true">campaign</span>
+    </span>
+    <div class="min-w-0">
+      <span class="block text-[11px] font-bold text-secondary">خدمة البحث الميداني المجانية</span>
+      <h3 class="font-heading text-sm sm:text-base font-bold text-primary mt-0.5">لم تجد القطعة المناسبة لسيارتك في القائمة؟</h3>
+      <p class="text-xs text-on-surface-variant mt-0.5 leading-relaxed">اكتب اسم القطعة وبيانات عربيتك الآن وسنبحث عنها لدى أكثر من 450 تاجر ومستورد ونرسل لك أفضل العروض على واتساب.</p>
+    </div>
+  </div>
+  <a data-custom-request-link href="/#custom-request-section" class="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-5 py-2.5 rounded-lg bg-primary hover:bg-surface-dark text-white text-xs font-bold whitespace-nowrap shrink-0 shadow-sm transition-colors">
+    <span>اطلب قطعة خاصة مجاناً</span>
+    <span class="material-symbols-outlined text-base rtl-mirror" aria-hidden="true">arrow_forward</span>
+  </a>
+</div>
 <div id="listings-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface p-4 shadow-sm"></div>
 </section>
 </div>
@@ -430,6 +465,7 @@
 
 <script type="module">
   import { fetchApprovedListings, getAvailableListingQuantity } from "/supabase-client.js";
+  import { augmentListingsWithDummyCatalog } from "/src/lib/dummy-catalog.js";
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
   import {
     LEGACY_CATEGORY_MAP,
@@ -442,7 +478,7 @@
     saveLastVehicle,
     saveRecentSearch
   } from "/parts-search.js?v=20261125-search";
-  import { attachEnhancedSearchBar } from "/search-bar-enhanced.js?v=20261125-search6";
+  import { attachEnhancedSearchBar } from "/search-bar-enhanced.js?v=20261130-search7";
   import {
     DEFAULT_PAGE_SIZE_OPTIONS,
     getOrderPage,
@@ -456,6 +492,10 @@
     getMakeLabel,
     getModelLabel
   } from "/src/lib/vehicle-catalog.js";
+  import {
+    getPartPlaceholderUrl,
+    resolveProductThumbnail
+  } from "/src/lib/part-placeholders.js";
 
   const LISTINGS_PAGE_SIZE = 10;
   let loadedListings = [];
@@ -613,7 +653,17 @@
 
     const lang = document.documentElement.lang || "ar";
     const en = lang === "en";
-    const { total, counts } = computeCategoryCounts(loadedListings, activeFilters);
+    let { total, counts } = computeCategoryCounts(loadedListings, activeFilters);
+    if (total === 0 && (activeFilters.make || activeFilters.model || activeFilters.year)) {
+      const augmentedForVehicle = augmentListingsWithDummyCatalog([], {
+        ...activeFilters,
+        category: "",
+        part: ""
+      });
+      if (augmentedForVehicle.length > 0) {
+        ({ total, counts } = computeCategoryCounts(augmentedForVehicle, activeFilters));
+      }
+    }
     const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
 
     if (entries.length === 0) {
@@ -786,11 +836,12 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${fallback.relatedListings.map(item => {
-              const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : "", defaultImg);
+              const photo = resolveProductThumbnail(item);
+              const fallbackPhoto = getPartPlaceholderUrl(item);
               const car = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }, lang);
               return `
                 <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="flex items-center gap-3 p-3 rounded-xl border border-outline-variant bg-surface hover:border-primary hover:shadow-sm transition-all">
-                  <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 rounded-lg object-cover border border-outline-variant shrink-0">
+                  <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" width="64" height="64" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';" class="w-16 h-16 rounded-lg object-cover border border-outline-variant bg-surface-container-low shrink-0">
                   <div class="min-w-0 flex-1">
                     <p class="text-[11px] font-semibold text-secondary truncate" data-preserve-language>${escapeHtml(car)}</p>
                     <p class="text-xs font-bold text-primary truncate" data-preserve-language>${escapeHtml(item.partName || "")}</p>
@@ -854,16 +905,42 @@
     `;
   }
 
+  function buildCustomRequestHref(activeFilters, lang = document.documentElement.lang || "ar") {
+    const filters = activeFilters || {};
+    const localizedVehicle = formatVehicleDisplay({
+      make: filters.make,
+      model: filters.model,
+      year: filters.year
+    }, lang);
+    const reqParams = new URLSearchParams();
+    if (localizedVehicle) reqParams.set("car", localizedVehicle);
+    if (filters.make) reqParams.set("make", filters.make);
+    if (filters.model) reqParams.set("model", filters.model);
+    if (filters.year) reqParams.set("year", filters.year);
+    const partValue = (filters.part || filters.queryText || "").trim();
+    if (partValue) reqParams.set("part", partValue);
+    return `/${reqParams.toString() ? `?${reqParams.toString()}` : ""}#custom-request-section`;
+  }
+
+  function updateCustomRequestLinks(activeFilters) {
+    const href = buildCustomRequestHref(activeFilters);
+    document.querySelectorAll("a[data-custom-request-link]").forEach(link => {
+      link.setAttribute("href", href);
+    });
+  }
+
   function renderCards(listings, activeFilters = null) {
     const container = document.getElementById("listings-container");
     const paginationEl = document.getElementById("listings-pagination");
     const resultsBar = document.getElementById("listings-results-bar");
     const resultsSummary = document.getElementById("listings-results-summary");
     const pageIndicator = document.getElementById("listings-page-indicator");
+    const customRequestBanner = document.getElementById("listings-custom-request-banner");
     if (!container) return;
     container.setAttribute("aria-busy", "false");
 
     const effectiveFilters = activeFilters || { ...getUrlParams(), queryText: getActiveSearchValue() };
+    updateCustomRequestLinks(effectiveFilters);
     renderQuickCategoryBar(effectiveFilters);
     renderActiveFilterChips(effectiveFilters);
     renderAutoIntentBanner(effectiveFilters);
@@ -874,9 +951,12 @@
         paginationEl.innerHTML = "";
       }
       if (resultsBar) resultsBar.classList.add("hidden");
+      if (customRequestBanner) customRequestBanner.classList.add("hidden");
       renderZeroResultState(container, effectiveFilters);
       return;
     }
+
+    if (customRequestBanner) customRequestBanner.classList.remove("hidden");
 
     const lang = document.documentElement.lang || "ar";
     const pageInfo = renderPaginationControls(paginationEl, {
@@ -919,10 +999,10 @@
     }
 
     const visibleListings = listings.slice(pageInfo.start, pageInfo.end);
-    const defaultImg = "https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg";
 
     container.innerHTML = visibleListings.map((item, idx) => {
-      const photo = sanitizeImageUrl(item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls[0] : "", defaultImg);
+      const photo = resolveProductThumbnail(item);
+      const fallbackPhoto = getPartPlaceholderUrl(item);
       const imgLoadingAttrs = idx < 2
         ? 'loading="eager" fetchpriority="high" decoding="sync"'
         : 'loading="lazy" decoding="async"';
@@ -938,7 +1018,7 @@
           <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <!-- Image & Badges (4 cols) -->
             <div class="md:col-span-4 relative rounded-lg overflow-hidden border border-outline-variant bg-surface-container-low aspect-[4/3] flex items-center justify-center">
-              <img class="w-full h-full object-cover" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" width="400" height="300" ${imgLoadingAttrs} data-preserve-language>
+              <img class="w-full h-full object-cover" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" width="400" height="300" ${imgLoadingAttrs} onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';" data-preserve-language>
               <span class="absolute bottom-2 left-2 bg-black/70 text-white text-[11px] px-2 py-0.5 rounded flex items-center gap-1 font-mono">
                 <span class="material-symbols-outlined text-xs">verified</span> فحص معتمد
               </span>
@@ -1051,7 +1131,10 @@
   function filterLoadedListings({ resetPage = false } = {}) {
     if (resetPage) currentPage = 1;
     const activeFilters = { ...getUrlParams(), queryText: getActiveSearchValue() };
-    const matched = filterParts(loadedListings, activeFilters);
+    const matched = augmentListingsWithDummyCatalog(
+      filterParts(loadedListings, activeFilters),
+      activeFilters
+    );
     renderCards(matched, activeFilters);
     return matched;
   }
@@ -1351,5 +1434,5 @@
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
 <script type="module" src="/parts-search-ui.js?v=4"></script>
-<script src="/seller-locale.js?v=20261125-4"></script>
+<script src="/seller-locale.js?v=20261130-1"></script>
 </body></html>

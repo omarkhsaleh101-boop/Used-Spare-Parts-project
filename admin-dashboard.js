@@ -13,6 +13,13 @@ import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
 import { DEFAULT_RATE_LIMITS, createClientRateLimiter } from '/limits-and-guards.js';
 import { getAllMakes, getModelsForMake } from '/src/lib/vehicle-catalog.js';
 import {
+  buildSellerSpecialtiesSearchText,
+  doesSellerMatchCarDetails,
+  formatSellerSpecialtiesSummary,
+  getSellerSpecialtyEntries
+} from '/src/lib/seller-specialties.js';
+import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
+import {
   ADMIN_CATEGORY_OPTIONS,
   ADMIN_MAX_LISTING_PHOTOS,
   DEFAULT_TRENDING_CHIPS,
@@ -170,13 +177,20 @@ async function adminApiFetch(path, { method = 'GET', body = undefined, accessTok
   const init = { method, headers };
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
-    init.body = JSON.stringify(body);
+    init.body = typeof body === 'string' ? body : JSON.stringify(body);
   }
   const res = await fetch(path, init);
-  const data = await res.json().catch(() => ({}));
+  const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+  const isJson = contentType.includes('application/json');
+  const data = isJson ? await res.json().catch(() => ({})) : {};
   if (!res.ok) {
     const err = new Error(data?.error || `Request failed (${res.status}).`);
     err.status = res.status;
+    throw err;
+  }
+  if (!isJson && res.status !== 204) {
+    const err = new Error('Unexpected non-JSON response from admin API.');
+    err.status = 502;
     throw err;
   }
   return data;
@@ -504,16 +518,37 @@ async function verifyAdminAccessAndBoot(user, explicitAccessToken = '') {
 // ---------------------------------------------------------------------------
 
 async function loadListings() {
-  const { data, error } = await supabase
-    .from('listings')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(2000);
-  if (error) throw new Error('Could not load listings.');
-  state.listings = Array.isArray(data) ? data : [];
+  const PAGE_SIZE = 1000;
+  const MAX_ROWS = 5000;
+  const rows = [];
+  for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('listings')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error('Could not load listings.');
+    const batch = Array.isArray(data) ? data : [];
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+  }
+  state.listings = rows;
 }
 
 async function loadCustomRequests() {
+  try {
+    const apiData = await adminApiFetch('/api/admin/custom-requests');
+    if (Array.isArray(apiData?.requests)) {
+      state.customRequests = apiData.requests;
+      return;
+    }
+  } catch (err) {
+    // Fall back to direct PostgREST query only when server admin client isn't configured
+    if (err?.status && err.status !== 503 && err.status !== 404 && err.status !== 502) {
+      throw err;
+    }
+  }
+
   const { data, error } = await supabase
     .from('custom_requests')
     .select('*')
@@ -550,28 +585,91 @@ async function loadUsersDirectory() {
       supabase.from('admins').select('user_id, email, role, created_at').order('created_at', { ascending: true })
     ]);
 
-    const listingCountBySeller = new Map();
+    const pickLatestIso = (...candidates) => {
+      let bestMs = -1;
+      let bestIso = null;
+      for (const value of candidates) {
+        if (!value) continue;
+        const ms = new Date(value).getTime();
+        if (Number.isFinite(ms) && ms > bestMs) {
+          bestMs = ms;
+          bestIso = value;
+        }
+      }
+      return bestIso;
+    };
+
+    const listingStatsBySeller = new Map();
     for (const l of state.listings) {
-      listingCountBySeller.set(l.seller_id, (listingCountBySeller.get(l.seller_id) || 0) + 1);
-    }
-    const orderCountByBuyer = new Map();
-    for (const o of state.orders) {
-      orderCountByBuyer.set(o.buyer_id, (orderCountByBuyer.get(o.buyer_id) || 0) + 1);
+      const stats = listingStatsBySeller.get(l.seller_id) || {
+        total: 0,
+        active: 0,
+        approved: 0,
+        pending: 0,
+        rejected: 0,
+        lastActivityAt: null
+      };
+      stats.total += 1;
+      const st = String(l.status || 'pending').toLowerCase();
+      if (st === 'approved') {
+        stats.approved += 1;
+        if (l.is_available !== false) stats.active += 1;
+      } else if (st === 'rejected') {
+        stats.rejected += 1;
+      } else {
+        stats.pending += 1;
+      }
+      stats.lastActivityAt = pickLatestIso(stats.lastActivityAt, l.updated_at, l.created_at);
+      listingStatsBySeller.set(l.seller_id, stats);
     }
 
-    state.sellers = (sellersRes.data || []).map(row => ({
-      id: row.id,
-      sellerName: row.seller_name || '',
-      storeName: row.store_name || '',
-      phone: row.phone || '',
-      governorate: row.governorate || '',
-      area: row.area || '',
-      address: row.address || '',
-      isVerified: Boolean(row.is_verified),
-      isSuspended: Boolean(row.is_suspended),
-      listingCount: listingCountBySeller.get(row.id) || 0,
-      createdAt: row.created_at || null
-    }));
+    const orderCountByBuyer = new Map();
+    const lastOrderActivityBySeller = new Map();
+    for (const o of state.orders) {
+      orderCountByBuyer.set(o.buyer_id, (orderCountByBuyer.get(o.buyer_id) || 0) + 1);
+      if (o.seller_id) {
+        const latest = pickLatestIso(lastOrderActivityBySeller.get(o.seller_id), o.updated_at, o.created_at);
+        if (latest) lastOrderActivityBySeller.set(o.seller_id, latest);
+      }
+    }
+
+    state.sellers = (sellersRes.data || []).map(row => {
+      const stats = listingStatsBySeller.get(row.id) || {
+        total: 0,
+        active: 0,
+        approved: 0,
+        pending: 0,
+        rejected: 0,
+        lastActivityAt: null
+      };
+      return {
+        id: row.id,
+        sellerName: row.seller_name || '',
+        storeName: row.store_name || '',
+        phone: row.phone || '',
+        governorate: row.governorate || '',
+        area: row.area || '',
+        address: row.address || '',
+        isVerified: Boolean(row.is_verified),
+        isSuspended: Boolean(row.is_suspended),
+        stockedMakes: Array.isArray(row.stocked_makes) ? row.stocked_makes : [],
+        stockedModels: (row.stocked_models && typeof row.stocked_models === 'object' && !Array.isArray(row.stocked_models))
+          ? row.stocked_models
+          : {},
+        listingCount: stats.total,
+        activeListings: stats.active,
+        approvedListings: stats.approved,
+        pendingListings: stats.pending,
+        rejectedListings: stats.rejected,
+        lastActivityAt: pickLatestIso(
+          stats.lastActivityAt,
+          lastOrderActivityBySeller.get(row.id),
+          row.updated_at,
+          row.created_at
+        ),
+        createdAt: row.created_at || null
+      };
+    });
     state.buyers = (buyersRes.data || []).map(row => ({
       id: row.id,
       buyerName: row.buyer_name || '',
@@ -675,6 +773,7 @@ function renderOverview() {
   };
 
   setText('kpi-pending-listings', kpis.pendingListings.toLocaleString('en-US'));
+  setText('kpi-active-listings', kpis.activeListings.toLocaleString('en-US'));
   setText('kpi-pending-requests', kpis.pendingRequests.toLocaleString('en-US'));
   setText('kpi-total-orders', kpis.totalOrders.toLocaleString('en-US'));
   setText('kpi-delivered-gmv', formatEgpAmount(kpis.deliveredGmv));
@@ -895,12 +994,11 @@ function renderListingsTable() {
     return;
   }
 
-  const fallbackImg = '/seller-app-icon.svg';
   tbody.innerHTML = visible.map(item => {
     const status = String(item.status || 'pending').toLowerCase();
     const checked = state.selectedListingIds.has(item.id);
-    const firstPhoto = Array.isArray(item.photo_urls) && item.photo_urls.length > 0 ? item.photo_urls[0] : '';
-    const photoUrl = sanitizeImageUrl(firstPhoto, fallbackImg);
+    const photoUrl = resolveProductThumbnail(item);
+    const fallbackImg = getPartPlaceholderUrl(item);
     const vehicle = [item.make, item.model, item.year].filter(Boolean).join(' · ') || 'Unspecified vehicle';
 
     return `
@@ -910,7 +1008,7 @@ function renderListingsTable() {
         </td>
         <td class="px-4 py-3 align-top">
           <div class="flex items-start gap-3">
-            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(item.part_name || 'Part photo')}" class="w-12 h-12 rounded-lg object-cover border border-neutral-200 bg-neutral-100 shrink-0" loading="lazy">
+            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(item.part_name || 'Part photo')}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackImg)}';" class="w-12 h-12 rounded-lg object-cover border border-neutral-200 bg-neutral-100 shrink-0" loading="lazy">
             <div class="min-w-0">
               <p class="font-semibold text-neutral-900 text-sm leading-snug break-words">${escapeHtml(item.part_name || 'Untitled part')}</p>
               <p class="text-xs text-neutral-500 mt-0.5">${escapeHtml(vehicle)}</p>
@@ -952,6 +1050,18 @@ function renderListingsTable() {
   }).join('');
 }
 
+function getSellerResponseBadgeMeta(status) {
+  const normalized = String(status || 'new').toLowerCase();
+  const map = {
+    new: { label: 'New for seller', classes: 'bg-blue-50 text-blue-800 border-blue-200' },
+    reviewing: { label: 'Seller reviewing', classes: 'bg-amber-50 text-amber-800 border-amber-200' },
+    available: { label: 'Part available', classes: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+    unavailable: { label: 'Not available', classes: 'bg-red-50 text-red-700 border-red-200' },
+    fulfilled: { label: 'Fulfilled by seller', classes: 'bg-emerald-100 text-emerald-900 border-emerald-300' }
+  };
+  return map[normalized] || map.new;
+}
+
 function renderCustomRequestsTable() {
   const counts = { all: state.customRequests.length, pending: 0, contacted: 0, fulfilled: 0, closed: 0 };
   for (const r of state.customRequests) {
@@ -965,12 +1075,23 @@ function renderCustomRequestsTable() {
 
   const tbody = document.getElementById('admin-requests-tbody');
   if (!tbody) return;
+  const sellerById = new Map(state.sellers.map(s => [s.id, s]));
   const q = state.requestSearch.trim().toLowerCase();
   const visible = state.customRequests.filter(req => {
     const st = String(req.status || 'pending').toLowerCase();
     if (state.requestFilter !== 'all' && st !== state.requestFilter) return false;
     if (!q) return true;
-    return [req.car_details, req.vin, req.part_description, req.requester_name, req.whatsapp_phone, req.admin_notes]
+    const assignedSeller = req.assigned_seller_id ? sellerById.get(req.assigned_seller_id) : null;
+    return [
+      req.car_details,
+      req.vin,
+      req.part_description,
+      req.requester_name,
+      req.whatsapp_phone,
+      req.admin_notes,
+      assignedSeller?.storeName,
+      assignedSeller?.sellerName
+    ]
       .join(' ')
       .toLowerCase()
       .includes(q);
@@ -979,7 +1100,7 @@ function renderCustomRequestsTable() {
   if (visible.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="5" class="px-5 py-10 text-center text-xs text-neutral-500">
+        <td colspan="6" class="px-5 py-10 text-center text-xs text-neutral-500">
           No custom part requests match the current filter.
         </td>
       </tr>
@@ -987,9 +1108,41 @@ function renderCustomRequestsTable() {
     return;
   }
 
+  const activeSellers = state.sellers.filter(s => !s.isSuspended);
+
   tbody.innerHTML = visible.map(req => {
     const status = String(req.status || 'pending').toLowerCase();
     const waHref = buildAdminWhatsAppLink(req);
+    const assignedSellerId = req.assigned_seller_id || '';
+    const assignedSeller = assignedSellerId ? sellerById.get(assignedSellerId) : null;
+    const responseMeta = assignedSellerId ? getSellerResponseBadgeMeta(req.seller_response_status) : null;
+
+    // Sort matching specialist sellers first in the dropdown for quick routing
+    const sellerChoices = [...activeSellers];
+    if (assignedSeller && assignedSeller.isSuspended) {
+      sellerChoices.unshift(assignedSeller);
+    }
+    const sortedChoices = sellerChoices
+      .map(s => ({
+        seller: s,
+        matchesCar: doesSellerMatchCarDetails(s, req.car_details),
+        summary: formatSellerSpecialtiesSummary(s, { lang: 'en', maxMakes: 2, maxModelsPerMake: 1 })
+      }))
+      .sort((a, b) => {
+        if (a.matchesCar !== b.matchesCar) return a.matchesCar ? -1 : 1;
+        return String(a.seller.storeName || a.seller.sellerName || '').localeCompare(
+          String(b.seller.storeName || b.seller.sellerName || '')
+        );
+      });
+
+    const sellerOptionsHtml = sortedChoices.map(({ seller, matchesCar, summary }) => {
+      const baseLabel = seller.storeName || seller.sellerName || seller.phone || seller.id;
+      const matchPrefix = matchesCar ? '★ ' : '';
+      const specSuffix = summary ? ` (${summary})` : '';
+      const suspSuffix = seller.isSuspended ? ' [Suspended]' : '';
+      return `<option value="${escapeHtml(seller.id)}" ${assignedSellerId === seller.id ? 'selected' : ''}>${escapeHtml(`${matchPrefix}${baseLabel}${specSuffix}${suspSuffix}`)}</option>`;
+    }).join('');
+
     return `
       <tr class="hover:bg-neutral-50" data-request-row="${escapeHtml(req.id)}">
         <td class="px-4 py-3.5 align-top">
@@ -1010,6 +1163,19 @@ function renderCustomRequestsTable() {
             </a>
           ` : ''}
         </td>
+        <td class="px-4 py-3.5 align-top min-w-[230px]">
+          <select data-assign-request-seller="${escapeHtml(req.id)}" aria-label="Assign seller for ${escapeHtml(req.car_details || req.id)}" class="w-full min-h-[36px] text-xs font-medium rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-neutral-800 focus:border-neutral-900 focus:ring-0 cursor-pointer">
+            <option value="">Unassigned</option>
+            ${sellerOptionsHtml}
+          </select>
+          ${assignedSellerId && responseMeta ? `
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold ${responseMeta.classes}">${escapeHtml(responseMeta.label)}</span>
+              ${req.assigned_at ? `<span class="text-[10px] text-neutral-400 font-mono">${escapeHtml(formatAdminTimestamp(req.assigned_at))}</span>` : ''}
+            </div>
+            ${req.seller_response_note ? `<p class="mt-1 text-[11px] text-neutral-600 break-words">Seller note: ${escapeHtml(req.seller_response_note)}</p>` : ''}
+          ` : ''}
+        </td>
         <td class="px-4 py-3.5 align-top">
           <select data-request-status="${escapeHtml(req.id)}" aria-label="Status for request ${escapeHtml(req.car_details || req.id)}" class="min-h-[36px] text-xs font-semibold rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-neutral-800 focus:border-neutral-900 focus:ring-0 cursor-pointer">
             <option value="pending" ${status === 'pending' ? 'selected' : ''}>Pending</option>
@@ -1018,7 +1184,7 @@ function renderCustomRequestsTable() {
             <option value="closed" ${status === 'closed' ? 'selected' : ''}>Closed</option>
           </select>
         </td>
-        <td class="px-4 py-3.5 align-top min-w-[260px]">
+        <td class="px-4 py-3.5 align-top min-w-[240px]">
           <div class="flex items-center gap-1.5">
             <input type="text" data-request-notes="${escapeHtml(req.id)}" value="${escapeHtml(req.admin_notes || '')}" maxlength="500" placeholder="Add internal sourcing note..." aria-label="Admin notes for ${escapeHtml(req.car_details || req.id)}" class="flex-1 min-h-[36px] px-2.5 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
             <button type="button" data-save-request="${escapeHtml(req.id)}" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer shrink-0">Save</button>
@@ -1175,7 +1341,15 @@ function renderSellersDirectory() {
     if (state.sellerFilter === 'unverified' && s.isVerified) return false;
     if (state.sellerFilter === 'suspended' && !s.isSuspended) return false;
     if (!sq) return true;
-    return [s.storeName, s.sellerName, s.phone, s.governorate, s.area, s.email]
+    return [
+      s.storeName,
+      s.sellerName,
+      s.phone,
+      s.governorate,
+      s.area,
+      s.email,
+      buildSellerSpecialtiesSearchText(s)
+    ]
       .join(' ')
       .toLowerCase()
       .includes(sq);
@@ -1191,12 +1365,33 @@ function renderSellersDirectory() {
 
   const isSuperAdmin = state.adminRole === 'super_admin';
   if (pageData.items.length === 0) {
-    sellersTbody.innerHTML = '<tr><td colspan="6" class="px-5 py-8 text-center text-xs text-neutral-500">No sellers match the current filter.</td></tr>';
+    sellersTbody.innerHTML = '<tr><td colspan="8" class="px-5 py-8 text-center text-xs text-neutral-500">No sellers match the current filter.</td></tr>';
     return;
   }
 
   sellersTbody.innerHTML = pageData.items.map(s => {
     const location = [s.governorate, s.area].filter(Boolean).join(', ') || s.address || '—';
+    const activeCount = Number(s.activeListings ?? s.approvedListings ?? 0);
+    const totalCount = Number(s.listingCount ?? 0);
+    const pendingCount = Number(s.pendingListings ?? 0);
+    const lastActivity = formatAdminTimestamp(s.lastActivityAt || s.lastSignInAt || s.createdAt);
+    const verifyTooltip = s.isVerified
+      ? 'Verified seller — click to remove verification'
+      : 'Unverified seller — click to verify';
+
+    const specialtyEntries = getSellerSpecialtyEntries(s, 'en');
+    const fullSpecialtyTitle = formatSellerSpecialtiesSummary(s, { lang: 'en', maxMakes: 20, maxModelsPerMake: 10 });
+    const specialtiesHtml = specialtyEntries.length === 0
+      ? '<span class="text-xs text-neutral-400">Not specified</span>'
+      : `<div class="flex flex-wrap gap-1 max-w-[230px]" title="${escapeHtml(fullSpecialtyTitle)}">${
+          specialtyEntries.slice(0, 3).map(entry => {
+            const modelsHint = entry.allModels
+              ? ''
+              : ` (${entry.models.slice(0, 2).map(m => m.label).join(', ')}${entry.models.length > 2 ? ` +${entry.models.length - 2}` : ''})`;
+            return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-neutral-100 border border-neutral-200 text-[11px] font-medium text-neutral-800">${escapeHtml(entry.makeLabel + modelsHint)}</span>`;
+          }).join('')
+        }${specialtyEntries.length > 3 ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-neutral-900 text-white text-[10px] font-semibold">+${specialtyEntries.length - 3}</span>` : ''}</div>`;
+
     return `
       <tr class="hover:bg-neutral-50">
         <td class="px-4 py-3.5 align-top">
@@ -1207,16 +1402,21 @@ function renderSellersDirectory() {
           <p class="text-xs font-mono text-neutral-800">${escapeHtml(s.phone || '—')}</p>
           <p class="text-xs text-neutral-500 mt-0.5">${escapeHtml(location)}</p>
         </td>
+        <td class="px-4 py-3.5 align-top">
+          ${specialtiesHtml}
+        </td>
         <td class="px-4 py-3.5 align-top whitespace-nowrap">
           <button type="button" data-view-seller-listings="${escapeHtml(s.id)}" class="text-left group cursor-pointer" title="View this seller's listings">
-            <p class="text-xs font-bold text-neutral-900 group-hover:underline underline-offset-2 tabular-nums">${escapeHtml(String(s.listingCount ?? 0))} listings</p>
-            ${s.pendingListings !== undefined ? `<p class="text-[11px] text-neutral-500 tabular-nums">${escapeHtml(String(s.approvedListings || 0))} approved · ${escapeHtml(String(s.pendingListings || 0))} pending</p>` : ''}
+            <p class="text-xs font-bold text-emerald-700 group-hover:underline underline-offset-2 tabular-nums">${escapeHtml(activeCount.toLocaleString('en-US'))} active</p>
+            <p class="text-[11px] text-neutral-500 tabular-nums">${escapeHtml(totalCount.toLocaleString('en-US'))} total · ${escapeHtml(pendingCount.toLocaleString('en-US'))} pending</p>
           </button>
         </td>
         <td class="px-4 py-3.5 align-top whitespace-nowrap">
-          <button type="button" data-toggle-verify-seller="${escapeHtml(s.id)}" data-current-verified="${s.isVerified ? 'true' : 'false'}" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer ${s.isVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100'}">
-            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">${s.isVerified ? 'verified' : 'verified_user'}</span>
-            <span>${s.isVerified ? 'Verified' : 'Verify Seller'}</span>
+          <span class="text-xs font-mono text-neutral-600 tabular-nums">${escapeHtml(lastActivity)}</span>
+        </td>
+        <td class="px-4 py-3.5 align-top whitespace-nowrap text-center">
+          <button type="button" data-toggle-verify-seller="${escapeHtml(s.id)}" data-current-verified="${s.isVerified ? 'true' : 'false'}" aria-label="${escapeHtml(verifyTooltip)}" title="${escapeHtml(verifyTooltip)}" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-colors cursor-pointer ${s.isVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-neutral-200 bg-white text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100'}">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">${s.isVerified ? 'verified' : 'verified_user'}</span>
           </button>
         </td>
         <td class="px-4 py-3.5 align-top whitespace-nowrap">
@@ -1309,6 +1509,7 @@ function renderUsersDirectory() {
   renderSellersDirectory();
   renderBuyersDirectory();
   renderAdminTeamTable();
+  renderCustomRequestsTable();
 }
 
 function renderAdminTeamTable() {
@@ -1632,30 +1833,143 @@ async function deleteListingViaServer(listingId) {
 async function saveCustomRequestRow(requestId) {
   const statusEl = document.querySelector(`[data-request-status="${CSS.escape(requestId)}"]`);
   const notesEl = document.querySelector(`[data-request-notes="${CSS.escape(requestId)}"]`);
+  const assignEl = document.querySelector(`[data-assign-request-seller="${CSS.escape(requestId)}"]`);
   if (!statusEl || !notesEl) return;
 
   const status = statusEl.value;
   const adminNotes = notesEl.value.trim();
+  const target = state.customRequests.find(r => r.id === requestId);
 
-  const { error } = await supabase
-    .from('custom_requests')
-    .update({ status, admin_notes: adminNotes || null })
-    .eq('id', requestId);
-
-  if (error) {
-    showToast('Failed to update custom request.', 'error');
-    return;
+  // If the admin changed the Assigned Seller dropdown and clicked Save directly, ensure assignment is persisted too
+  if (assignEl) {
+    const selectedSellerId = assignEl.value ? String(assignEl.value).trim() : null;
+    const currentSellerId = target?.assigned_seller_id ? String(target.assigned_seller_id).trim() : null;
+    if (selectedSellerId !== currentSellerId) {
+      await assignCustomRequestToSeller(requestId, selectedSellerId);
+    }
   }
 
-  const target = state.customRequests.find(r => r.id === requestId);
+  let updatedRow = null;
+  let usedServerApi = false;
+  try {
+    const result = await adminApiFetch(`/api/admin/custom-requests/${encodeURIComponent(requestId)}`, {
+      method: 'POST',
+      body: { status, adminNotes }
+    });
+    updatedRow = result?.request || null;
+    usedServerApi = true;
+  } catch (err) {
+    if (err?.status && err.status !== 503 && err.status !== 404 && err.status !== 502) {
+      showToast(err.message || 'Failed to update custom request.', 'error');
+      return;
+    }
+  }
+
+  if (!usedServerApi) {
+    const { error } = await supabase
+      .from('custom_requests')
+      .update({ status, admin_notes: adminNotes || null })
+      .eq('id', requestId);
+
+    if (error) {
+      showToast('Failed to update custom request.', 'error');
+      return;
+    }
+  }
+
   if (target) {
-    target.status = status;
-    target.admin_notes = adminNotes || null;
+    if (updatedRow) {
+      Object.assign(target, updatedRow);
+    } else {
+      target.status = status;
+      target.admin_notes = adminNotes || null;
+    }
   }
   renderOverview();
   renderCustomRequestsTable();
   showToast('Custom request saved.', 'success');
-  await logAuditAction('request.update', 'custom_request', requestId, { status, hasNotes: Boolean(adminNotes) });
+  if (usedServerApi) {
+    await loadAuditLogs();
+    renderAuditLogTable();
+  } else {
+    await logAuditAction('request.update', 'custom_request', requestId, { status, hasNotes: Boolean(adminNotes) });
+  }
+}
+
+async function assignCustomRequestToSeller(requestId, sellerId) {
+  const normalizedSellerId = sellerId ? String(sellerId).trim() : null;
+  const selectEl = document.querySelector(`[data-assign-request-seller="${CSS.escape(requestId)}"]`);
+  if (selectEl) selectEl.disabled = true;
+
+  try {
+    let updatedRequest = null;
+    if (state.usersApiAvailable) {
+      const result = await adminApiFetch(`/api/admin/custom-requests/${encodeURIComponent(requestId)}/assign`, {
+        method: 'POST',
+        body: { sellerId: normalizedSellerId }
+      });
+      updatedRequest = result?.request || null;
+    } else {
+      const nowIso = new Date().toISOString();
+      const patch = {
+        assigned_seller_id: normalizedSellerId,
+        assigned_at: normalizedSellerId ? nowIso : null,
+        assigned_by: normalizedSellerId ? (state.user?.uid || null) : null,
+        seller_response_status: 'new',
+        seller_response_note: null
+      };
+      const { data, error } = await supabase
+        .from('custom_requests')
+        .update(patch)
+        .eq('id', requestId)
+        .select('*')
+        .single();
+      if (error) {
+        const msg = String(error.message || '').toLowerCase();
+        if (error.code === '42703' || error.code === 'PGRST204' || msg.includes('assigned_seller_id')) {
+          throw new Error('Please run database migration 011_seller_specialties_and_request_assignment.sql in Supabase first.');
+        }
+        throw new Error(error.message || 'Could not assign custom request.');
+      }
+      updatedRequest = data;
+      const targetSeller = normalizedSellerId ? state.sellers.find(s => s.id === normalizedSellerId) : null;
+      await logAuditAction(
+        normalizedSellerId ? 'request.assign' : 'request.unassign',
+        'custom_request',
+        requestId,
+        {
+          sellerId: normalizedSellerId,
+          storeName: targetSeller?.storeName || targetSeller?.sellerName || ''
+        }
+      );
+    }
+
+    const target = state.customRequests.find(r => r.id === requestId);
+    if (target && updatedRequest) {
+      Object.assign(target, updatedRequest);
+    } else if (target) {
+      target.assigned_seller_id = normalizedSellerId;
+      target.assigned_at = normalizedSellerId ? new Date().toISOString() : null;
+      target.seller_response_status = 'new';
+      target.seller_response_note = null;
+    }
+
+    renderCustomRequestsTable();
+    await loadAuditLogs();
+    renderAuditLogTable();
+
+    const sellerObj = normalizedSellerId ? state.sellers.find(s => s.id === normalizedSellerId) : null;
+    const sellerLabel = sellerObj ? (sellerObj.storeName || sellerObj.sellerName || 'seller') : '';
+    showToast(
+      normalizedSellerId
+        ? `Assigned to ${sellerLabel} — it now appears as a new request in their dashboard.`
+        : 'Seller assignment removed.',
+      'success'
+    );
+  } catch (err) {
+    showToast(err?.message || 'Failed to assign custom request.', 'error');
+    renderCustomRequestsTable();
+  }
 }
 
 async function forceCancelOrder(orderId, orderNumber) {
@@ -2079,9 +2393,19 @@ function bumpSellerListingCounts(sellerId, insertedListings) {
   for (const item of insertedListings) {
     seller.listingCount = Number(seller.listingCount || 0) + 1;
     const st = String(item.status || 'pending').toLowerCase();
-    if (st === 'approved') seller.approvedListings = Number(seller.approvedListings || 0) + 1;
-    else if (st === 'rejected') seller.rejectedListings = Number(seller.rejectedListings || 0) + 1;
-    else seller.pendingListings = Number(seller.pendingListings || 0) + 1;
+    if (st === 'approved') {
+      seller.approvedListings = Number(seller.approvedListings || 0) + 1;
+      if (item.is_available !== false) {
+        seller.activeListings = Number(seller.activeListings || 0) + 1;
+      }
+    } else if (st === 'rejected') {
+      seller.rejectedListings = Number(seller.rejectedListings || 0) + 1;
+    } else {
+      seller.pendingListings = Number(seller.pendingListings || 0) + 1;
+    }
+    if (item.updated_at || item.created_at) {
+      seller.lastActivityAt = item.updated_at || item.created_at;
+    }
   }
 }
 
@@ -2660,6 +2984,11 @@ function wireEventListeners() {
   });
 
   document.getElementById('admin-requests-tbody')?.addEventListener('change', e => {
+    const assignSelect = e.target.closest('[data-assign-request-seller]');
+    if (assignSelect) {
+      assignCustomRequestToSeller(assignSelect.dataset.assignRequestSeller, assignSelect.value);
+      return;
+    }
     const select = e.target.closest('[data-request-status]');
     if (!select) return;
     saveCustomRequestRow(select.dataset.requestStatus);

@@ -322,7 +322,7 @@
 
 </div>
 <!-- Thumbnails Row -->
-<div class="grid grid-cols-5 gap-3 mt-3">
+<div id="detail-thumbnails-row" class="grid grid-cols-5 gap-3 mt-3">
 <div class="border-2 border-secondary rounded-lg p-1 bg-surface-container-lowest cursor-pointer">
 <img alt="فيشة حساس الزوايا" width="120" height="120" loading="lazy" decoding="async" class="aspect-square object-cover rounded" data-alt="Close-up detail shot of the electronic torque and angle sensor connector on the Toyota Corolla steering rack, pristine plastic pins, zero rust, clean industrial lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHFJZTFihJjOdYgchgS8DXGoPfitcnI16m8PselefJpy7oXWuVbV2oTHl_aomx87pXt_2yKpgecbbR1A3o65J9tGYH74vzydVezZ-R4o-sSTkEGe3CK_QXmy9EKQJzasHzZOCn-XQsLFxfDXLtLPvbKU1Hlnhh7I5zJmK6fHlfCzmTD6R-6v7U2oGKQIbU_0dknkaS4fTsX64FsccBvLdWSzd8bGpC8e9ukv-aSO8">
 </div>
@@ -500,7 +500,13 @@
 <span class=""><strong>الموقع:</strong> <span id="detail-seller-location">القاهرة، مدينة نصر، شارع المرور الجديد</span></span>
 </div>
 
-
+<div id="detail-seller-specialties-wrap" class="hidden pt-2 border-t border-outline-variant space-y-1.5">
+<div class="flex items-center gap-1.5 text-xs font-bold text-on-surface">
+<span class="material-symbols-outlined text-outline text-base" aria-hidden="true">directions_car</span>
+<span id="detail-seller-specialties-label">ماركات السيارات المتوفرة لدى التاجر:</span>
+</div>
+<div id="detail-seller-specialties-list" class="flex flex-wrap gap-1.5"></div>
+</div>
 
 <div class="flex items-center justify-between text-xs text-on-surface-variant pt-1 border-t border-outline-variant">
 <span class="">عدد القطع المباعة بنجاح: <strong class="text-on-surface">1,840+ قطعة</strong></span>
@@ -601,11 +607,19 @@
 
 
 <script type="module">
-  import { auth, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, getAvailableListingQuantity } from "/supabase-client.js";
+  import { auth, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity } from "/supabase-client.js?v=20261130-3";
   import { buildSellerWhatsAppNotificationUrl } from "/order-notifications.js";
+  import { getSellerSpecialtyEntries } from "/src/lib/seller-specialties.js";
   import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
   import { formatOemCode, selectAlternativeOffers, buildAlternativeOfferCardData } from "/product-detail-helpers.js";
   import { formatVehicleDisplay, getMakeLabel } from "/src/lib/vehicle-catalog.js";
+  import { getSiblingDummyListings } from "/src/lib/dummy-catalog.js";
+  import {
+    getPartPlaceholderUrl,
+    getRealProductPhotos,
+    isPartPlaceholderUrl,
+    resolveProductThumbnail
+  } from "/src/lib/part-placeholders.js";
 
   let currentListing = null;
   const orderForm = document.getElementById("buyer-order-form");
@@ -628,6 +642,9 @@
 
   function redirectToBuyerAccount() {
     const returnParams = new URLSearchParams(window.location.search);
+    if (currentListing?.id && !returnParams.get("id")) {
+      returnParams.set("id", currentListing.id);
+    }
     returnParams.set("order", "1");
     const returnTo = `${window.location.pathname}?${returnParams.toString()}${window.location.hash}`;
     window.location.assign(`/buyer_account?returnTo=${encodeURIComponent(returnTo)}`);
@@ -636,12 +653,25 @@
   async function openOrderModal() {
     orderMessage.classList.add("hidden");
     orderMessage.textContent = "";
-    if (!auth.currentUser || auth.currentUser.isAnonymous) {
+    await waitForInitialAuthSession();
+    const activeUser = auth.currentUser;
+    if (!activeUser || activeUser.isAnonymous) {
       redirectToBuyerAccount();
       return;
     }
     try {
-      const profile = await getBuyerProfile(auth.currentUser.uid);
+      let profile = await getBuyerProfile(activeUser.uid);
+      if (!profile && activeUser.email?.endsWith("@buyer-login.souqalasli.com")) {
+        const loginPhone = activeUser.email.match(/^(\d{10})@buyer-login\.souqalasli\.com$/)?.[1];
+        const fallbackName = String(activeUser.displayName || "").trim();
+        const fallbackPhone = String(activeUser.phoneNumber || (loginPhone ? `0${loginPhone}` : "")).trim();
+        if (fallbackName.length >= 2 && fallbackPhone) {
+          profile = { buyerName: fallbackName, phone: fallbackPhone };
+          saveBuyerProfile(profile, activeUser).catch(err => {
+            console.warn("Background buyer profile sync failed:", err);
+          });
+        }
+      }
       if (!profile) {
         redirectToBuyerAccount();
         return;
@@ -653,7 +683,9 @@
       showAvailabilityMessage(`تعذر تحميل ملف المشتري: ${error.message}`);
       return;
     }
-    orderModal?.showModal();
+    if (orderModal && !orderModal.open) {
+      orderModal.showModal();
+    }
   }
 
   orderButton?.addEventListener("click", openOrderModal);
@@ -893,9 +925,48 @@
           : "هذه القطعة غير متاحة للطلب حاليًا.");
       }
       const mainImg = document.getElementById("detail-main-img");
-      if (mainImg && item.photoUrls && item.photoUrls.length > 0) {
-        const safePhoto = sanitizeImageUrl(item.photoUrls[0], mainImg.src);
-        if (safePhoto) mainImg.src = safePhoto;
+      const thumbsRow = document.getElementById("detail-thumbnails-row");
+      const realPhotos = getRealProductPhotos(item);
+      const partPlaceholder = getPartPlaceholderUrl(item);
+      const resolvedMainPhoto = resolveProductThumbnail(item);
+      if (mainImg) {
+        mainImg.onerror = () => {
+          mainImg.onerror = null;
+          mainImg.src = partPlaceholder;
+        };
+        mainImg.src = resolvedMainPhoto;
+        mainImg.alt = item.partName || "صورة القطعة";
+        if (isPartPlaceholderUrl(resolvedMainPhoto)) {
+          mainImg.classList.remove("p-4");
+          mainImg.classList.add("p-0");
+        } else {
+          mainImg.classList.remove("p-0");
+          mainImg.classList.add("p-4");
+        }
+      }
+      if (thumbsRow) {
+        if (realPhotos.length > 1) {
+          thumbsRow.classList.remove("hidden");
+          thumbsRow.innerHTML = realPhotos.slice(0, 5).map((photoUrl, idx) => `
+            <button type="button" data-gallery-photo="${escapeHtml(photoUrl)}" class="${idx === 0 ? "border-2 border-secondary" : "border border-outline-variant hover:border-secondary"} rounded-lg p-1 bg-surface-container-lowest cursor-pointer transition-colors">
+              <img alt="${escapeHtml(item.partName || "صورة القطعة")}" width="120" height="120" loading="lazy" decoding="async" class="aspect-square w-full object-cover rounded" src="${escapeHtml(photoUrl)}" onerror="this.onerror=null;this.src='${escapeHtml(partPlaceholder)}';">
+            </button>
+          `).join("");
+          thumbsRow.querySelectorAll("[data-gallery-photo]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const targetUrl = btn.getAttribute("data-gallery-photo");
+              if (mainImg && targetUrl) mainImg.src = targetUrl;
+              thumbsRow.querySelectorAll("[data-gallery-photo]").forEach(el => {
+                el.classList.remove("border-2", "border-secondary");
+                el.classList.add("border", "border-outline-variant");
+              });
+              btn.classList.remove("border", "border-outline-variant");
+              btn.classList.add("border-2", "border-secondary");
+            });
+          });
+        } else {
+          thumbsRow.classList.add("hidden");
+        }
       }
 
       const sellerEl = document.getElementById("detail-seller-name");
@@ -916,6 +987,38 @@
 
       const locEl = document.getElementById("detail-seller-location");
       if (locEl && item.sellerLocation) locEl.textContent = item.sellerLocation;
+
+      const renderSellerSpecialties = () => {
+        const wrapEl = document.getElementById("detail-seller-specialties-wrap");
+        const listEl = document.getElementById("detail-seller-specialties-list");
+        const labelEl = document.getElementById("detail-seller-specialties-label");
+        if (!wrapEl || !listEl) return;
+        const lang = String(document.documentElement.lang || "ar").toLowerCase().startsWith("en") ? "en" : "ar";
+        const entries = getSellerSpecialtyEntries({
+          stockedMakes: item.sellerStockedMakes || [],
+          stockedModels: item.sellerStockedModels || {}
+        }, lang);
+        if (entries.length === 0) {
+          wrapEl.classList.add("hidden");
+          listEl.innerHTML = "";
+          return;
+        }
+        if (labelEl) {
+          labelEl.textContent = lang === "en"
+            ? "Stocked car makes & models:"
+            : "ماركات السيارات المتوفرة لدى التاجر:";
+        }
+        const sep = lang === "en" ? ", " : "، ";
+        listEl.innerHTML = entries.map(entry => {
+          const modelsText = entry.allModels
+            ? ""
+            : ` (${entry.models.map(m => m.label).join(sep)})`;
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded bg-surface-container-lowest border border-outline-variant text-[11px] font-bold text-on-surface">${escapeHtml(entry.makeLabel + modelsText)}</span>`;
+        }).join("");
+        wrapEl.classList.remove("hidden");
+      };
+      renderSellerSpecialties();
+      window.addEventListener("seller-language-changed", renderSellerSpecialties);
 
       // Contact setup
       const cleanPhone = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
@@ -1027,17 +1130,16 @@
       allLabel.textContent = `عرض كافة النتائج (${matches.length} ${matches.length === 1 ? "عرض" : "عروض"})`;
     }
 
-    const fallbackThumb = "https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg";
-
     grid.innerHTML = matches.map(match => {
       const card = buildAlternativeOfferCardData(match);
-      const safePhoto = sanitizeImageUrl(card.photoUrl, fallbackThumb);
+      const safePhoto = resolveProductThumbnail(card);
+      const fallbackThumb = getPartPlaceholderUrl(card);
       return `
         <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 hover:border-secondary transition-all shadow-sm flex flex-col justify-between gap-4" data-alt-listing-id="${escapeHtml(card.id)}">
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-12 h-12 shrink-0 rounded-lg bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center">
-                <img alt="${escapeHtml(card.partName)}" width="48" height="48" loading="lazy" decoding="async" class="w-full h-full object-cover" src="${escapeHtml(safePhoto)}" data-preserve-language>
+                <img alt="${escapeHtml(card.partName)}" width="48" height="48" loading="lazy" decoding="async" class="w-full h-full object-cover" src="${escapeHtml(safePhoto)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackThumb)}';" data-preserve-language>
               </div>
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -1087,7 +1189,9 @@
   async function loadAlternativeOffers(item) {
     if (!item) return;
     try {
-      const pool = availableListings.length > 0 ? availableListings : await fetchApprovedListings();
+      const siblingDummies = getSiblingDummyListings(item.id);
+      const dbPool = availableListings.length > 0 ? availableListings : await fetchApprovedListings();
+      const pool = siblingDummies.length > 0 ? [...dbPool, ...siblingDummies] : dbPool;
       renderAlternativeOffers(item, pool);
     } catch (err) {
       console.warn("Could not load alternative offers:", err);
@@ -1105,10 +1209,19 @@
       loadAlternativeOffers(item);
     }
     const params = new URLSearchParams(window.location.search);
-    if (item && params.get("order") === "1") {
+    if (params.get("order") === "1") {
       params.delete("order");
-      window.history.replaceState({}, "", `${window.location.pathname}?${params}`);
-      await openOrderModal();
+      const nextSearch = params.toString();
+      window.history.replaceState(
+        {},
+        "",
+        nextSearch
+          ? `${window.location.pathname}?${nextSearch}${window.location.hash}`
+          : `${window.location.pathname}${window.location.hash}`
+      );
+      if (item) {
+        await openOrderModal();
+      }
     }
   });
   // Mobile header menu & search toggle on product page
@@ -1162,5 +1275,5 @@
   });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
-<script src="/seller-locale.js?v=20261125-4"></script>
+<script src="/seller-locale.js?v=20261130-1"></script>
 </body></html>

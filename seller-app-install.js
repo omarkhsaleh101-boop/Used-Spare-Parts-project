@@ -8,7 +8,9 @@ let seenOrderIds = new Set();
 function updateSellerNavigation() {
   const page = document.documentElement.dataset.sellerPage;
   sellerNavigationLinks.forEach(link => {
-    const active = link.dataset.sellerNav === page;
+    const navTarget = link.dataset.sellerNav;
+    const isMobileOrdersTab = navTarget === 'orders' && Boolean(link.closest('nav[aria-label="التنقل السريع للتاجر"]'));
+    const active = navTarget === page || (isMobileOrdersTab && page === 'special_requests');
     link.classList.toggle('bg-secondary-container', active);
     link.classList.toggle('font-bold', active);
     link.classList.toggle('text-on-surface', active);

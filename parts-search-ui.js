@@ -82,26 +82,167 @@ for (const form of forms) {
 
   updateParts(initialPart);
 
-  make?.addEventListener('change', () => {
-    if (make.value && model && !model.disabled) {
-      openSelectDropdown(model);
+  const submitBtn = form.querySelector('[data-parts-search-submit], button[type="submit"]');
+  const submitLabelEl = submitBtn?.querySelector('[data-parts-search-submit-label]') || null;
+  const searchHintEl = form.closest('div')?.querySelector('[data-parts-search-hint]')
+    || form.querySelector('[data-parts-search-hint]')
+    || null;
+  const autoSearchEnabled = form.getAttribute('data-auto-search') !== 'false';
+  let autoSubmitTimer = null;
+  let autoSubmitFired = false;
+  let labelBeforeAutoSubmit = '';
+
+  function isEnglishUi() {
+    return String(document.documentElement?.lang || 'ar').toLowerCase().startsWith('en');
+  }
+
+  function getSelectedFieldsCount() {
+    const values = [make?.value, model?.value, year?.value, category?.value, part?.value];
+    return values.filter(v => String(v || '').trim() !== '').length;
+  }
+
+  function areAllFiveFieldsFilled() {
+    return Boolean(
+      String(make?.value || '').trim()
+      && String(model?.value || '').trim()
+      && String(year?.value || '').trim()
+      && String(category?.value || '').trim()
+      && String(part?.value || '').trim()
+    );
+  }
+
+  function cancelPendingAutoSubmit() {
+    if (autoSubmitTimer !== null) {
+      clearTimeout(autoSubmitTimer);
+      autoSubmitTimer = null;
+    }
+    autoSubmitFired = false;
+    if (submitBtn) {
+      submitBtn.removeAttribute('data-auto-submitting');
+      submitBtn.removeAttribute('aria-busy');
+    }
+    if (submitLabelEl && labelBeforeAutoSubmit) {
+      submitLabelEl.textContent = labelBeforeAutoSubmit;
+      labelBeforeAutoSubmit = '';
+    }
+  }
+
+  function syncSearchActionUi() {
+    const filledCount = getSelectedFieldsCount();
+    const en = isEnglishUi();
+
+    if (submitBtn) {
+      const hasAnySelection = filledCount > 0;
+      submitBtn.classList.toggle('ring-4', hasAnySelection);
+      submitBtn.classList.toggle('ring-emerald-500/25', hasAnySelection);
+      submitBtn.classList.toggle('shadow-lg', hasAnySelection);
+    }
+
+    if (searchHintEl) {
+      if (filledCount === 0) {
+        searchHintEl.textContent = en
+          ? 'Search starts automatically when all 5 fields are filled, or click Search anytime'
+          : 'يبدأ البحث تلقائياً عند إكمال الحقول أو بالضغط على زر البحث في أي وقت';
+      } else if (filledCount < 5) {
+        searchHintEl.textContent = en
+          ? `${filledCount} of 5 selected · Click Search anytime or finish for instant search`
+          : `تم تحديد ${filledCount} من 5 · اضغط بحث الآن أو أكمل باقي الحقول للبحث التلقائي`;
+      } else if (autoSubmitFired) {
+        searchHintEl.textContent = en
+          ? 'All details selected · Opening matching parts...'
+          : 'اكتملت المواصفات · جارٍ فتح القطع المطابقة تلقائياً...';
+      } else {
+        searchHintEl.textContent = en
+          ? 'All 5 fields selected · Click Search now'
+          : 'تم تحديد جميع المواصفات (5 من 5) · اضغط بحث الآن';
+      }
+    }
+  }
+
+  function triggerAutoSearchIfComplete() {
+    if (!autoSearchEnabled || !areAllFiveFieldsFilled()) {
+      cancelPendingAutoSubmit();
+      syncSearchActionUi();
+      return;
+    }
+    if (autoSubmitFired) return;
+    autoSubmitFired = true;
+    syncSearchActionUi();
+
+    const en = isEnglishUi();
+    if (submitBtn) {
+      submitBtn.setAttribute('data-auto-submitting', 'true');
+      submitBtn.setAttribute('aria-busy', 'true');
+    }
+    if (submitLabelEl) {
+      if (!labelBeforeAutoSubmit) {
+        labelBeforeAutoSubmit = submitLabelEl.textContent.trim();
+      }
+      submitLabelEl.textContent = en
+        ? 'Searching available parts...'
+        : 'جارٍ البحث عن القطع المتاحة...';
+    }
+
+    autoSubmitTimer = setTimeout(() => {
+      autoSubmitTimer = null;
+      if (!areAllFiveFieldsFilled()) {
+        cancelPendingAutoSubmit();
+        syncSearchActionUi();
+        return;
+      }
+      if (typeof form.requestSubmit === 'function') {
+        form.requestSubmit();
+      } else {
+        form.submit();
+      }
+    }, 220);
+  }
+
+  form.addEventListener('submit', () => {
+    if (autoSubmitTimer !== null) {
+      clearTimeout(autoSubmitTimer);
+      autoSubmitTimer = null;
     }
   });
+
+  window.addEventListener('pageshow', () => {
+    cancelPendingAutoSubmit();
+    syncSearchActionUi();
+  });
+
+  syncSearchActionUi();
+  window.addEventListener('seller-language-changed', () => {
+    labelBeforeAutoSubmit = '';
+    syncSearchActionUi();
+  });
+
+  make?.addEventListener('change', () => {
+    if (make.value && model && !model.value && !model.disabled) {
+      openSelectDropdown(model);
+    }
+    triggerAutoSearchIfComplete();
+  });
   model?.addEventListener('change', () => {
-    if (model.value && year && !year.disabled) {
+    if (model.value && year && !year.value && !year.disabled) {
       openSelectDropdown(year);
     }
+    triggerAutoSearchIfComplete();
   });
   year?.addEventListener('change', () => {
     if (year.value && category && !category.value && !category.disabled) {
       openSelectDropdown(category);
     }
+    triggerAutoSearchIfComplete();
   });
   category?.addEventListener('change', () => {
     updateParts();
-    if (category.value && part && !part.disabled) {
+    if (category.value && part && !part.value && !part.disabled) {
       openSelectDropdown(part);
     }
+    triggerAutoSearchIfComplete();
+  });
+  part?.addEventListener('change', () => {
+    triggerAutoSearchIfComplete();
   });
 
   const query = form.elements.q;

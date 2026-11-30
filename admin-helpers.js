@@ -103,6 +103,9 @@ export function computeAdminOverviewKpis({
   buyers = []
 } = {}) {
   const pendingListings = listings.filter(l => String(l.status || 'pending').toLowerCase() === 'pending').length;
+  const activeListings = listings.filter(
+    l => String(l.status || 'pending').toLowerCase() === 'approved' && l.is_available !== false
+  ).length;
   const pendingRequests = customRequests.filter(r => String(r.status || 'pending').toLowerCase() === 'pending').length;
   const totalOrders = orders.length;
 
@@ -120,6 +123,7 @@ export function computeAdminOverviewKpis({
 
   return {
     pendingListings,
+    activeListings,
     pendingRequests,
     totalOrders,
     deliveredGmv,

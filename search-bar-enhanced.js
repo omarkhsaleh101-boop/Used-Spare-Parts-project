@@ -14,10 +14,9 @@ import {
 } from '/parts-search.js?v=20261125-search';
 import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
 import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/lib/vehicle-catalog.js';
+import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
 
 export { cleanVoiceTranscript };
-
-const DEFAULT_PART_THUMB = 'https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg';
 
 function isEnglishMode() {
   return typeof document !== 'undefined' && document.documentElement?.lang === 'en';
@@ -273,11 +272,12 @@ function renderDropdownContent(dropdownEl, {
       const idx = items.length;
       items.push({ type: 'product', payload: prod });
       const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
-      const thumb = sanitizeImageUrl(prod.photoUrl || '', DEFAULT_PART_THUMB);
+      const thumb = resolveProductThumbnail(prod);
+      const fallbackThumb = getPartPlaceholderUrl(prod);
       const carLine = formatVehicleDisplay({ make: prod.make, model: prod.model, year: prod.year }, en ? 'en' : 'ar');
       html += `
         <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[56px] p-2 rounded-lg flex items-center gap-3 text-start transition-colors cursor-pointer ${activeCls}">
-          <img src="${escapeHtml(thumb)}" alt="" loading="lazy" class="w-11 h-11 rounded-md object-cover border border-outline-variant bg-surface-container-low shrink-0">
+          <img src="${escapeHtml(thumb)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(fallbackThumb)}';" class="w-11 h-11 rounded-md object-cover border border-outline-variant bg-surface-container-low shrink-0">
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold text-on-surface truncate" data-preserve-language>${highlightMatchedText(prod.partName, query)}</div>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant mt-0.5">

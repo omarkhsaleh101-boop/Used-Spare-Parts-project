@@ -36,6 +36,7 @@ import { buildCustomRequestPayload } from './custom-requests.js';
 import { createErrorMonitor } from './error-monitoring.js';
 import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from './rate-limit-store.js';
 import { ADMIN_MAX_BULK_ITEMS, validateAdminListingDraft } from './admin-helpers.js';
+import { isValidPartPlaceholderSlug, renderPartPlaceholderSvg } from './src/lib/part-placeholder-svgs.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1243,11 +1244,32 @@ export function createApp({
     const adminClient = requireConfiguredAdminClient(ctx, res);
     if (!adminClient) return;
 
+    const fetchAllAdminListings = async () => {
+      const probe = adminClient.from('listings').select('id, seller_id, status, is_available, created_at, updated_at');
+      if (typeof probe.range !== 'function') {
+        return probe.limit(5000);
+      }
+      const PAGE_SIZE = 1000;
+      const MAX_ROWS = 5000;
+      const allRows = [];
+      for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
+        const { data, error } = await adminClient
+          .from('listings')
+          .select('id, seller_id, status, is_available, created_at, updated_at')
+          .range(from, from + PAGE_SIZE - 1);
+        if (error) return { data: allRows, error };
+        const batch = Array.isArray(data) ? data : [];
+        allRows.push(...batch);
+        if (batch.length < PAGE_SIZE) break;
+      }
+      return { data: allRows, error: null };
+    };
+
     const [sellersRes, buyersRes, listingsRes, ordersRes, adminsRes, authUsersRes] = await Promise.all([
       adminClient.from('seller_profiles').select('*').order('created_at', { ascending: false }).limit(500),
       adminClient.from('buyer_profiles').select('*').order('created_at', { ascending: false }).limit(500),
-      adminClient.from('listings').select('id, seller_id, status').limit(5000),
-      adminClient.from('orders').select('id, buyer_id, seller_id, status').limit(5000),
+      fetchAllAdminListings(),
+      adminClient.from('orders').select('id, buyer_id, seller_id, status, created_at, updated_at').limit(5000),
       adminClient.from('admins').select('user_id, email, role, created_at').order('created_at', { ascending: true }),
       adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 })
     ]);
@@ -1268,6 +1290,20 @@ export function createApp({
       return;
     }
 
+    const pickLatestIso = (...candidates) => {
+      let bestMs = -1;
+      let bestIso = null;
+      for (const value of candidates) {
+        if (!value) continue;
+        const ms = new Date(value).getTime();
+        if (Number.isFinite(ms) && ms > bestMs) {
+          bestMs = ms;
+          bestIso = value;
+        }
+      }
+      return bestIso;
+    };
+
     const authById = new Map();
     const authUsers = authUsersRes?.data?.users || [];
     for (const u of authUsers) {
@@ -1283,25 +1319,45 @@ export function createApp({
     }
 
     const listingCounts = new Map();
+    const sellerLastListingActivity = new Map();
     for (const row of listingsRes.data || []) {
       const key = row.seller_id;
-      const current = listingCounts.get(key) || { total: 0, approved: 0, pending: 0, rejected: 0 };
+      const current = listingCounts.get(key) || { total: 0, active: 0, approved: 0, pending: 0, rejected: 0 };
       current.total += 1;
       const st = String(row.status || 'pending').toLowerCase();
-      if (st === 'approved') current.approved += 1;
-      else if (st === 'rejected') current.rejected += 1;
-      else current.pending += 1;
+      if (st === 'approved') {
+        current.approved += 1;
+        if (row.is_available !== false) current.active += 1;
+      } else if (st === 'rejected') {
+        current.rejected += 1;
+      } else {
+        current.pending += 1;
+      }
       listingCounts.set(key, current);
+      const latest = pickLatestIso(sellerLastListingActivity.get(key), row.updated_at, row.created_at);
+      if (latest) sellerLastListingActivity.set(key, latest);
     }
 
     const buyerOrderCounts = new Map();
+    const sellerLastOrderActivity = new Map();
     for (const row of ordersRes.data || []) {
       buyerOrderCounts.set(row.buyer_id, (buyerOrderCounts.get(row.buyer_id) || 0) + 1);
+      if (row.seller_id) {
+        const latest = pickLatestIso(sellerLastOrderActivity.get(row.seller_id), row.updated_at, row.created_at);
+        if (latest) sellerLastOrderActivity.set(row.seller_id, latest);
+      }
     }
 
     const sellers = (sellersRes.data || []).map(row => {
       const authMeta = authById.get(row.id) || {};
-      const counts = listingCounts.get(row.id) || { total: 0, approved: 0, pending: 0, rejected: 0 };
+      const counts = listingCounts.get(row.id) || { total: 0, active: 0, approved: 0, pending: 0, rejected: 0 };
+      const lastActivityAt = pickLatestIso(
+        authMeta.lastSignInAt,
+        sellerLastListingActivity.get(row.id),
+        sellerLastOrderActivity.get(row.id),
+        row.updated_at,
+        row.created_at
+      );
       return {
         id: row.id,
         sellerName: row.seller_name || '',
@@ -1313,10 +1369,16 @@ export function createApp({
         trackInventory: Boolean(row.track_inventory),
         isVerified: Boolean(row.is_verified),
         isSuspended: Boolean(row.is_suspended || authMeta.isBanned),
+        stockedMakes: Array.isArray(row.stocked_makes) ? row.stocked_makes : [],
+        stockedModels: (row.stocked_models && typeof row.stocked_models === 'object' && !Array.isArray(row.stocked_models))
+          ? row.stocked_models
+          : {},
         bannedUntil: authMeta.bannedUntil || null,
         email: authMeta.email || null,
         lastSignInAt: authMeta.lastSignInAt || null,
+        lastActivityAt,
         listingCount: counts.total,
+        activeListings: counts.active,
         approvedListings: counts.approved,
         pendingListings: counts.pending,
         rejectedListings: counts.rejected,
@@ -1507,6 +1569,570 @@ export function createApp({
         ? 'Seller verified. Verified badge is now active and new listings auto-approve.'
         : 'Seller verification removed.'
     });
+  }));
+
+  function isMissingAssignmentColumnError(err) {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || '').toLowerCase();
+    return (
+      code === '42703' ||
+      code === 'PGRST204' ||
+      msg.includes('assigned_seller_id') ||
+      msg.includes('assigned_at') ||
+      msg.includes('seller_response_status') ||
+      msg.includes('seller_response_note')
+    );
+  }
+
+  async function loadFallbackCustomRequestAssignments(adminClient) {
+    const assignmentByRequestId = new Map();
+    try {
+      const { data, error } = await adminClient
+        .from('admin_audit_logs')
+        .select('action, target_id, details, created_at, admin_id')
+        .eq('target_type', 'custom_request')
+        .in('action', ['request.assign', 'request.unassign', 'request.seller_response'])
+        .order('created_at', { ascending: true })
+        .limit(2000);
+      if (error || !Array.isArray(data)) return assignmentByRequestId;
+
+      for (const entry of data) {
+        const reqId = String(entry?.target_id || '').trim();
+        if (!reqId) continue;
+        const details = entry?.details && typeof entry.details === 'object' ? entry.details : {};
+        if (entry.action === 'request.unassign') {
+          assignmentByRequestId.set(reqId, {
+            assigned_seller_id: null,
+            assigned_at: null,
+            assigned_by: null,
+            seller_response_status: 'new',
+            seller_response_note: null
+          });
+        } else if (entry.action === 'request.assign') {
+          const sellerId = details.sellerId ? String(details.sellerId).trim() : null;
+          const prev = assignmentByRequestId.get(reqId);
+          const isSameSeller = prev && prev.assigned_seller_id === sellerId;
+          assignmentByRequestId.set(reqId, {
+            assigned_seller_id: sellerId,
+            assigned_at: sellerId ? (details.assignedAt || entry.created_at || null) : null,
+            assigned_by: sellerId ? (details.assignedBy || entry.admin_id || null) : null,
+            seller_response_status: isSameSeller
+              ? (prev.seller_response_status || 'new')
+              : String(details.sellerResponseStatus || 'new'),
+            seller_response_note: isSameSeller
+              ? (prev.seller_response_note ?? null)
+              : (details.sellerResponseNote ?? null)
+          });
+        } else if (entry.action === 'request.seller_response') {
+          const prev = assignmentByRequestId.get(reqId);
+          const sellerId = details.sellerId ? String(details.sellerId).trim() : (prev?.assigned_seller_id || null);
+          if (prev && prev.assigned_seller_id && sellerId && prev.assigned_seller_id !== sellerId) {
+            continue;
+          }
+          assignmentByRequestId.set(reqId, {
+            assigned_seller_id: sellerId,
+            assigned_at: prev?.assigned_at || details.assignedAt || null,
+            assigned_by: prev?.assigned_by || null,
+            seller_response_status: String(details.sellerResponseStatus || prev?.seller_response_status || 'new'),
+            seller_response_note: details.sellerResponseNote !== undefined
+              ? (details.sellerResponseNote || null)
+              : (prev?.seller_response_note ?? null)
+          });
+        }
+      }
+    } catch {
+      // Non-fatal fallback lookup
+    }
+    return assignmentByRequestId;
+  }
+
+  function hydrateCustomRequestWithFallback(row, assignmentMap) {
+    if (!row || typeof row !== 'object') return row;
+    if (Object.prototype.hasOwnProperty.call(row, 'assigned_seller_id')) {
+      return row;
+    }
+    const fallback = assignmentMap?.get(String(row.id || '').trim());
+    return {
+      ...row,
+      assigned_seller_id: fallback?.assigned_seller_id || null,
+      assigned_at: fallback?.assigned_at || null,
+      assigned_by: fallback?.assigned_by || null,
+      seller_response_status: fallback?.seller_response_status || 'new',
+      seller_response_note: fallback?.seller_response_note ?? null
+    };
+  }
+
+  // GET /api/admin/custom-requests — admin only: list custom requests with durable seller assignment hydration
+  instance.get('/api/admin/custom-requests', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const { data, error } = await adminClient
+      .from('custom_requests')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(500);
+
+    if (req.timedOut || res.headersSent) return;
+    if (error) {
+      res.status(500).json({ error: 'Failed to load custom requests.' });
+      return;
+    }
+
+    const rows = Array.isArray(data) ? data : [];
+    const needsFallbackHydration = rows.some(r => !Object.prototype.hasOwnProperty.call(r, 'assigned_seller_id'));
+    const assignmentMap = needsFallbackHydration
+      ? await loadFallbackCustomRequestAssignments(adminClient)
+      : null;
+
+    res.status(200).json({
+      requests: needsFallbackHydration
+        ? rows.map(r => hydrateCustomRequestWithFallback(r, assignmentMap))
+        : rows
+    });
+  }));
+
+  const VALID_ADMIN_CUSTOM_REQUEST_STATUSES = new Set(['pending', 'contacted', 'fulfilled', 'closed']);
+
+  // POST /api/admin/custom-requests/:requestId — admin only: update status and admin notes reliably
+  instance.post('/api/admin/custom-requests/:requestId', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const requestId = String(req.params.requestId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(requestId)) {
+      res.status(400).json({ error: 'Invalid custom request ID format.' });
+      return;
+    }
+
+    const status = String(req.body?.status || '').trim().toLowerCase();
+    if (!VALID_ADMIN_CUSTOM_REQUEST_STATUSES.has(status)) {
+      res.status(400).json({ error: 'Invalid custom request status.' });
+      return;
+    }
+    const adminNotes = String(req.body?.adminNotes || '').trim().slice(0, 500) || null;
+
+    const { data: updated, error: updateErr } = await adminClient
+      .from('custom_requests')
+      .update({ status, admin_notes: adminNotes, updated_at: new Date().toISOString() })
+      .eq('id', requestId)
+      .select('*')
+      .maybeSingle();
+
+    if (req.timedOut || res.headersSent) return;
+    if (updateErr) {
+      res.status(500).json({ error: 'Failed to update custom request.' });
+      return;
+    }
+    if (!updated) {
+      res.status(404).json({ error: 'Custom request was not found.' });
+      return;
+    }
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: 'request.update',
+        targetType: 'custom_request',
+        targetId: requestId,
+        details: { status, hasNotes: Boolean(adminNotes) }
+      },
+      { logger }
+    );
+
+    const needsFallback = !Object.prototype.hasOwnProperty.call(updated, 'assigned_seller_id');
+    const assignmentMap = needsFallback ? await loadFallbackCustomRequestAssignments(adminClient) : null;
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json({
+      request: needsFallback ? hydrateCustomRequestWithFallback(updated, assignmentMap) : updated
+    });
+  }));
+
+  // POST /api/admin/custom-requests/:requestId/assign — admin only: assign or unassign a special request to a specific seller
+  instance.post('/api/admin/custom-requests/:requestId/assign', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const requestId = String(req.params.requestId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(requestId)) {
+      res.status(400).json({ error: 'Invalid custom request ID format.' });
+      return;
+    }
+
+    const rawSellerId = req.body?.sellerId;
+    const sellerId = rawSellerId === null || rawSellerId === undefined || String(rawSellerId).trim() === ''
+      ? null
+      : String(rawSellerId).trim();
+
+    if (sellerId !== null && !ADMIN_UUID_REGEX.test(sellerId)) {
+      res.status(400).json({ error: 'Invalid seller ID format.' });
+      return;
+    }
+
+    let useAuditFallback = false;
+    let existingRequest = null;
+
+    const { data: primaryRequest, error: reqLookupErr } = await adminClient
+      .from('custom_requests')
+      .select('id, car_details, status, assigned_seller_id')
+      .eq('id', requestId)
+      .maybeSingle();
+
+    if (req.timedOut || res.headersSent) return;
+    if (reqLookupErr) {
+      if (isMissingAssignmentColumnError(reqLookupErr)) {
+        useAuditFallback = true;
+        const { data: baseRequest, error: baseErr } = await adminClient
+          .from('custom_requests')
+          .select('*')
+          .eq('id', requestId)
+          .maybeSingle();
+        if (req.timedOut || res.headersSent) return;
+        if (baseErr) {
+          res.status(500).json({ error: 'Failed to look up custom request.' });
+          return;
+        }
+        existingRequest = baseRequest;
+      } else {
+        res.status(500).json({ error: 'Failed to look up custom request.' });
+        return;
+      }
+    } else {
+      existingRequest = primaryRequest;
+    }
+
+    if (!existingRequest) {
+      res.status(404).json({ error: 'Custom request was not found.' });
+      return;
+    }
+
+    let targetSeller = null;
+    if (sellerId) {
+      const { data: sellerRow, error: sellerLookupErr } = await adminClient
+        .from('seller_profiles')
+        .select('id, store_name, seller_name, is_suspended')
+        .eq('id', sellerId)
+        .maybeSingle();
+
+      if (req.timedOut || res.headersSent) return;
+      if (sellerLookupErr) {
+        res.status(500).json({ error: 'Failed to look up target seller.' });
+        return;
+      }
+      if (!sellerRow) {
+        res.status(404).json({ error: 'Target seller profile was not found.' });
+        return;
+      }
+      if (sellerRow.is_suspended) {
+        res.status(400).json({ error: 'Cannot assign a custom request to a suspended seller.' });
+        return;
+      }
+      targetSeller = sellerRow;
+    }
+
+    const nowIso = new Date().toISOString();
+    let updatedRequest = null;
+
+    if (!useAuditFallback) {
+      const isReassignment = existingRequest.assigned_seller_id !== sellerId;
+      const updatePayload = {
+        assigned_seller_id: sellerId,
+        assigned_at: sellerId ? nowIso : null,
+        assigned_by: sellerId ? ctx.claims.uid : null,
+        updated_at: nowIso
+      };
+      if (isReassignment) {
+        updatePayload.seller_response_status = 'new';
+        updatePayload.seller_response_note = null;
+      }
+
+      const { data: nativeUpdated, error: updateErr } = await adminClient
+        .from('custom_requests')
+        .update(updatePayload)
+        .eq('id', requestId)
+        .select('*')
+        .single();
+
+      if (req.timedOut || res.headersSent) return;
+      if (updateErr) {
+        if (isMissingAssignmentColumnError(updateErr)) {
+          useAuditFallback = true;
+        } else {
+          logger?.error?.(JSON.stringify({
+            level: 'error',
+            event: 'admin_custom_request_assign_failed',
+            timestamp: nowIso,
+            requestId: req.requestId || null,
+            userId: ctx.claims.uid,
+            customRequestId: requestId,
+            sellerId,
+            message: updateErr.message || 'Assignment update failed'
+          }));
+          res.status(500).json({ error: 'Failed to assign custom request.' });
+          return;
+        }
+      } else {
+        updatedRequest = nativeUpdated;
+      }
+    }
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: sellerId ? 'request.assign' : 'request.unassign',
+        targetType: 'custom_request',
+        targetId: requestId,
+        details: {
+          sellerId,
+          assignedAt: sellerId ? nowIso : null,
+          assignedBy: sellerId ? ctx.claims.uid : null,
+          sellerResponseStatus: 'new',
+          sellerResponseNote: null,
+          storeName: targetSeller ? (targetSeller.store_name || targetSeller.seller_name || '') : '',
+          carDetails: existingRequest.car_details || ''
+        }
+      },
+      { logger }
+    );
+
+    if (useAuditFallback) {
+      updatedRequest = {
+        ...existingRequest,
+        assigned_seller_id: sellerId,
+        assigned_at: sellerId ? nowIso : null,
+        assigned_by: sellerId ? ctx.claims.uid : null,
+        seller_response_status: 'new',
+        seller_response_note: null,
+        updated_at: nowIso
+      };
+    }
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json({
+      request: updatedRequest,
+      assignedSeller: targetSeller
+        ? {
+            id: targetSeller.id,
+            storeName: targetSeller.store_name || '',
+            sellerName: targetSeller.seller_name || ''
+          }
+        : null
+    });
+  }));
+
+  const VALID_SELLER_CUSTOM_REQUEST_RESPONSES = new Set([
+    'new',
+    'reviewing',
+    'available',
+    'unavailable',
+    'fulfilled'
+  ]);
+
+  async function authenticateSellerApiRequest(req, res) {
+    res.set('Cache-Control', 'no-store');
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (!authHeader.toLowerCase().startsWith('bearer ')) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return null;
+    }
+    const token = authHeader.slice(7).trim();
+    let claims;
+    try {
+      claims = await verifyIdToken(token, { env, signal: req.abortSignal });
+    } catch (authErr) {
+      if (req.timedOut || res.headersSent) return null;
+      res.status(authErr?.status || 401).json({ error: authErr?.message || 'Invalid authentication token.' });
+      return null;
+    }
+    if (req.timedOut || res.headersSent) return null;
+    if (!claims?.uid || claims.isAnonymous || !ADMIN_UUID_REGEX.test(claims.uid)) {
+      res.status(403).json({ error: 'Authenticated seller account is required.' });
+      return null;
+    }
+    req.userId = claims.uid;
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+    if (!adminClient) {
+      res.status(503).json({ error: 'Server database client is not configured.' });
+      return null;
+    }
+    return { claims, adminClient };
+  }
+
+  // GET /api/seller/custom-requests — authenticated seller: fetch custom requests assigned to this seller
+  instance.get('/api/seller/custom-requests', asyncHandler(async (req, res) => {
+    const ctx = await authenticateSellerApiRequest(req, res);
+    if (!ctx) return;
+
+    const { data, error } = await ctx.adminClient
+      .from('custom_requests')
+      .select('id, user_id, car_details, vin, part_description, whatsapp_phone, requester_name, status, source, assigned_seller_id, assigned_at, assigned_by, seller_response_status, seller_response_note, created_at, updated_at')
+      .eq('assigned_seller_id', ctx.claims.uid)
+      .order('assigned_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (req.timedOut || res.headersSent) return;
+    if (error) {
+      if (isMissingAssignmentColumnError(error)) {
+        const assignmentMap = await loadFallbackCustomRequestAssignments(ctx.adminClient);
+        const assignedIds = [];
+        for (const [reqId, meta] of assignmentMap.entries()) {
+          if (meta?.assigned_seller_id === ctx.claims.uid) {
+            assignedIds.push(reqId);
+          }
+        }
+        if (assignedIds.length === 0) {
+          res.status(200).json({ requests: [], schemaPending: false });
+          return;
+        }
+        const { data: fallbackRows, error: fallbackErr } = await ctx.adminClient
+          .from('custom_requests')
+          .select('*')
+          .in('id', assignedIds)
+          .order('created_at', { ascending: false })
+          .limit(200);
+        if (req.timedOut || res.headersSent) return;
+        if (fallbackErr) {
+          res.status(500).json({ error: 'Failed to load assigned custom requests.' });
+          return;
+        }
+        const hydrated = (Array.isArray(fallbackRows) ? fallbackRows : [])
+          .map(row => hydrateCustomRequestWithFallback(row, assignmentMap))
+          .sort((a, b) => Date.parse(b.assigned_at || b.created_at || '') - Date.parse(a.assigned_at || a.created_at || ''));
+        res.status(200).json({ requests: hydrated, schemaPending: false });
+        return;
+      }
+      res.status(500).json({ error: 'Failed to load assigned custom requests.' });
+      return;
+    }
+
+    res.status(200).json({ requests: Array.isArray(data) ? data : [], schemaPending: false });
+  }));
+
+  // POST /api/seller/custom-requests/:requestId/respond — authenticated assigned seller: update response status & note
+  instance.post('/api/seller/custom-requests/:requestId/respond', asyncHandler(async (req, res) => {
+    const ctx = await authenticateSellerApiRequest(req, res);
+    if (!ctx) return;
+
+    const requestId = String(req.params.requestId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(requestId)) {
+      res.status(400).json({ error: 'Invalid custom request ID format.' });
+      return;
+    }
+
+    const responseStatus = String(req.body?.responseStatus || '').trim().toLowerCase();
+    if (!VALID_SELLER_CUSTOM_REQUEST_RESPONSES.has(responseStatus)) {
+      res.status(400).json({ error: 'Invalid response status.' });
+      return;
+    }
+
+    const hasNote = req.body?.responseNote !== undefined;
+    const responseNote = hasNote ? String(req.body.responseNote || '').trim().slice(0, 500) : undefined;
+    const nowIso = new Date().toISOString();
+
+    const patch = {
+      seller_response_status: responseStatus,
+      updated_at: nowIso
+    };
+    if (hasNote) {
+      patch.seller_response_note = responseNote || null;
+    }
+    if (responseStatus === 'available') {
+      patch.status = 'contacted';
+    } else if (responseStatus === 'fulfilled') {
+      patch.status = 'fulfilled';
+    }
+
+    const { data, error } = await ctx.adminClient
+      .from('custom_requests')
+      .update(patch)
+      .eq('id', requestId)
+      .eq('assigned_seller_id', ctx.claims.uid)
+      .select('id, user_id, car_details, vin, part_description, whatsapp_phone, requester_name, status, source, assigned_seller_id, assigned_at, assigned_by, seller_response_status, seller_response_note, created_at, updated_at')
+      .maybeSingle();
+
+    if (req.timedOut || res.headersSent) return;
+    if (error) {
+      if (isMissingAssignmentColumnError(error)) {
+        const assignmentMap = await loadFallbackCustomRequestAssignments(ctx.adminClient);
+        const currentAssignment = assignmentMap.get(requestId);
+        if (!currentAssignment || currentAssignment.assigned_seller_id !== ctx.claims.uid) {
+          res.status(404).json({ error: 'Assigned custom request was not found.' });
+          return;
+        }
+        const statusPatch = { updated_at: nowIso };
+        if (responseStatus === 'available') statusPatch.status = 'contacted';
+        else if (responseStatus === 'fulfilled') statusPatch.status = 'fulfilled';
+
+        const { data: baseRow, error: baseUpdateErr } = await ctx.adminClient
+          .from('custom_requests')
+          .update(statusPatch)
+          .eq('id', requestId)
+          .select('*')
+          .maybeSingle();
+        if (req.timedOut || res.headersSent) return;
+        if (baseUpdateErr || !baseRow) {
+          res.status(500).json({ error: 'Failed to update custom request response.' });
+          return;
+        }
+
+        await writeAdminAuditLog(
+          ctx.adminClient,
+          {
+            adminId: ctx.claims.uid,
+            adminEmail: String(ctx.claims.email || ''),
+            action: 'request.seller_response',
+            targetType: 'custom_request',
+            targetId: requestId,
+            details: {
+              sellerId: ctx.claims.uid,
+              assignedAt: currentAssignment.assigned_at || null,
+              sellerResponseStatus: responseStatus,
+              sellerResponseNote: hasNote ? (responseNote || null) : (currentAssignment.seller_response_note ?? null),
+              respondedAt: nowIso
+            }
+          },
+          { logger }
+        );
+
+        res.status(200).json({
+          request: {
+            ...baseRow,
+            assigned_seller_id: ctx.claims.uid,
+            assigned_at: currentAssignment.assigned_at || null,
+            assigned_by: currentAssignment.assigned_by || null,
+            seller_response_status: responseStatus,
+            seller_response_note: hasNote ? (responseNote || null) : (currentAssignment.seller_response_note ?? null)
+          }
+        });
+        return;
+      }
+      res.status(500).json({ error: 'Failed to update custom request response.' });
+      return;
+    }
+    if (!data) {
+      res.status(404).json({ error: 'Assigned custom request was not found.' });
+      return;
+    }
+
+    res.status(200).json({ request: data });
   }));
 
   // POST /api/admin/team — super_admin only: grant or revoke admin access in public.admins + audit log
@@ -2015,7 +2641,7 @@ export function createApp({
   };
 
   // Explicit clean routes for marketplace pages
-  instance.get(['/', '/index.html', '/home', '/home/'], (req, res, next) => {
+  instance.get(['/', '/index.html', '/home', '/home/', '/home_page', '/home_page/'], (req, res, next) => {
     setCanonicalLink(req, res, '/');
     sendStaticFile(res, path.join(__dirname, 'home_page', 'code.html'), next);
   });
@@ -2105,6 +2731,30 @@ export function createApp({
 
   instance.get('/src/lib/vehicle-combobox.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'vehicle-combobox.js'), next);
+  });
+
+  instance.get('/src/lib/dummy-catalog.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'dummy-catalog.js'), next);
+  });
+
+  instance.get('/src/lib/seller-specialties.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'seller-specialties.js'), next);
+  });
+
+  instance.get('/src/lib/part-placeholders.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'part-placeholders.js'), next);
+  });
+
+  instance.get('/assets/part-placeholders/:slug.svg', (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    if (!isValidPartPlaceholderSlug(slug)) {
+      res.status(404).type('text/plain').send('Not Found');
+      return;
+    }
+    res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.status(200).send(renderPartPlaceholderSvg(slug));
   });
 
   instance.get('/src/data/egypt-vehicles.json', (req, res, next) => {

@@ -244,7 +244,14 @@ test('WhatsApp link builder normalizes Egyptian & Arabic numerals into wa.me lin
 
 test('computeAdminOverviewKpis and sanitizeTrendingChips compute accurate values', () => {
   const kpis = computeAdminOverviewKpis({
-    listings: [{ status: 'pending' }, { status: 'approved' }, { status: 'pending' }],
+    listings: [
+      { status: 'pending', is_available: true },
+      { status: 'approved', is_available: true },
+      { status: 'approved' },
+      { status: 'approved', is_available: false },
+      { status: 'rejected', is_available: true },
+      { status: 'pending' }
+    ],
     customRequests: [{ status: 'pending' }, { status: 'fulfilled' }],
     orders: [
       { status: 'delivered', listing_price: 2000, quantity: 2 },
@@ -256,6 +263,7 @@ test('computeAdminOverviewKpis and sanitizeTrendingChips compute accurate values
   });
   assert.deepEqual(kpis, {
     pendingListings: 2,
+    activeListings: 2,
     pendingRequests: 1,
     totalOrders: 3,
     deliveredGmv: 4750,

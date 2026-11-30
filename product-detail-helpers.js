@@ -173,6 +173,8 @@ export function buildAlternativeOfferCardData(item) {
     id,
     partName,
     partNumber,
+    category: String(item?.category || '').trim(),
+    subcategory: String(item?.subcategory || '').trim(),
     oemDisplay: partNumber ? formatOemCode(partNumber, { prefixHash: true }) : '',
     sellerName,
     sellerIsVerified: Boolean(item?.sellerIsVerified),

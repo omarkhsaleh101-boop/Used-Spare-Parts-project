@@ -10,6 +10,7 @@ import {
   DEFAULT_CONNECTION_LIMITS,
   DEFAULT_TIMEOUTS,
   createConcurrencyLimiter,
+  fetchWithTimeout,
   withTimeout
 } from './network-guards.js';
 import { uploadCompressedPhoto } from './media-storage.js';
@@ -22,6 +23,9 @@ import {
   getModelQueryVariants,
   resolveCanonicalVehicle
 } from './src/lib/vehicle-catalog.js';
+import { getDummyListingById } from './src/lib/dummy-catalog.js';
+import { normalizeSellerStockedVehicles } from './src/lib/seller-specialties.js';
+import { formatCompactYearField } from './csv-import.js';
 
 export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
 
@@ -118,6 +122,10 @@ const initialSessionPromise = (async () => {
   }
   return currentAuthUser;
 })();
+
+export async function waitForInitialAuthSession() {
+  return initialSessionPromise;
+}
 
 supabase.auth.onAuthStateChange((_event, session) => {
   initialSessionResolved = true;
@@ -404,6 +412,12 @@ export function mapBuyerProfileRowToClient(row) {
 
 export function mapSellerProfileRowToClient(row) {
   if (!row) return null;
+  const specialties = normalizeSellerStockedVehicles({
+    stockedMakes: Array.isArray(row.stocked_makes) ? row.stocked_makes : [],
+    stockedModels: (row.stocked_models && typeof row.stocked_models === 'object' && !Array.isArray(row.stocked_models))
+      ? row.stocked_models
+      : {}
+  });
   return {
     id: row.id,
     sellerName: row.seller_name || '',
@@ -416,6 +430,8 @@ export function mapSellerProfileRowToClient(row) {
     trackInventory: Boolean(row.track_inventory),
     isVerified: Boolean(row.is_verified),
     isSuspended: Boolean(row.is_suspended),
+    stockedMakes: specialties.stockedMakes,
+    stockedModels: specialties.stockedModels,
     createdAt: row.created_at || null,
     updatedAt: row.updated_at || null
   };
@@ -432,6 +448,13 @@ export function mapListingRowToClient(row) {
     || joinedSeller?.address
     || [joinedSeller?.governorate, joinedSeller?.area].filter(Boolean).join('، ')
     || '';
+
+  const sellerSpecialties = normalizeSellerStockedVehicles({
+    stockedMakes: Array.isArray(joinedSeller?.stocked_makes) ? joinedSeller.stocked_makes : [],
+    stockedModels: (joinedSeller?.stocked_models && typeof joinedSeller.stocked_models === 'object' && !Array.isArray(joinedSeller.stocked_models))
+      ? joinedSeller.stocked_models
+      : {}
+  });
 
   return {
     id: row.id,
@@ -461,6 +484,8 @@ export function mapListingRowToClient(row) {
     sellerContact: row.seller_contact || joinedSeller?.phone || '',
     sellerLocation,
     sellerIsVerified: Boolean(joinedSeller?.is_verified),
+    sellerStockedMakes: sellerSpecialties.stockedMakes,
+    sellerStockedModels: sellerSpecialties.stockedModels,
     status: row.status || 'pending',
     rejectionReason: row.rejection_reason || '',
     isAvailable: row.is_available !== false,
@@ -496,7 +521,7 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
     part_number: String(listingData.partNumber || '').trim(),
     make: normalizedMake,
     model: normalizedModel,
-    year: String(listingData.year || '').trim(),
+    year: formatCompactYearField(listingData.year, { maxLength: 40 }),
     category: String(listingData.category || '').trim(),
     subcategory: String(listingData.subcategory || '').trim(),
     source: String(listingData.source || '').trim(),
@@ -716,8 +741,8 @@ export async function registerBuyerAccount({ phone, password, buyerName }) {
   }
 
   const normalizedUser = normalizeAuthUser(data.user);
-  notifyAuthListeners(normalizedUser);
   await saveBuyerProfile({ buyerName: name, phone: formattedPhone }, normalizedUser);
+  notifyAuthListeners(normalizedUser);
   return normalizedUser;
 }
 
@@ -940,7 +965,7 @@ export async function setSellerInventoryTracking(enabled) {
   return normalized;
 }
 
-export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails, address, trackInventory }) {
+export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails, address, trackInventory, stockedMakes, stockedModels }) {
   const user = auth.currentUser;
   if (!isAuthenticatedSellerUser(user)) {
     throw new Error('سجّل الدخول إلى حساب التاجر لحفظ بيانات المتجر.');
@@ -992,8 +1017,19 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
   if (typeof trackInventory === 'boolean') {
     profileRow.track_inventory = trackInventory;
   }
+  const hasStockedPayload = stockedMakes !== undefined || stockedModels !== undefined;
+  if (hasStockedPayload) {
+    const normalizedVehicles = normalizeSellerStockedVehicles({
+      stockedMakes: Array.isArray(stockedMakes) ? stockedMakes : [],
+      stockedModels: (stockedModels && typeof stockedModels === 'object' && !Array.isArray(stockedModels))
+        ? stockedModels
+        : {}
+    });
+    profileRow.stocked_makes = normalizedVehicles.stockedMakes;
+    profileRow.stocked_models = normalizedVehicles.stockedModels;
+  }
 
-  const { data, error } = await runDbOperation(
+  let { data, error } = await runDbOperation(
     () => supabase
       .from('seller_profiles')
       .upsert(profileRow, { onConflict: 'id' })
@@ -1001,6 +1037,22 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
       .single(),
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-seller-profile' }
   );
+
+  // Graceful fallback if migration 011 (stocked_makes / stocked_models) is not yet applied in Supabase
+  if (error && hasStockedPayload && isMissingVerifiedColumnError(error)) {
+    const legacyRow = { ...profileRow };
+    delete legacyRow.stocked_makes;
+    delete legacyRow.stocked_models;
+    ({ data, error } = await runDbOperation(
+      () => supabase
+        .from('seller_profiles')
+        .upsert(legacyRow, { onConflict: 'id' })
+        .select()
+        .single(),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-seller-profile-legacy' }
+    ));
+  }
+
   if (error) {
     throw mapSupabaseError(error, 'تعذر حفظ بيانات المتجر.');
   }
@@ -1018,6 +1070,7 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
       });
   }
 
+  invalidateApprovedListingsCache();
   return mapSellerProfileRowToClient(data);
 }
 
@@ -1106,6 +1159,21 @@ const LISTING_WITH_SELLER_SELECT = `
     governorate,
     area,
     track_inventory,
+    is_verified,
+    stocked_makes,
+    stocked_models
+  )
+`;
+
+const LISTING_WITH_SELLER_VERIFIED_SELECT = `
+  *,
+  seller_profile:seller_profiles (
+    store_name,
+    phone,
+    address,
+    governorate,
+    area,
+    track_inventory,
     is_verified
   )
 `;
@@ -1123,6 +1191,45 @@ const LISTING_WITH_SELLER_LEGACY_SELECT = `
 `;
 
 const LISTING_CARD_SELECT = `
+  id,
+  seller_id,
+  seller_profile_id,
+  part_name,
+  part_number,
+  make,
+  model,
+  year,
+  category,
+  subcategory,
+  fitment_evidence,
+  condition,
+  price,
+  quantity,
+  reserved_quantity,
+  track_inventory,
+  warranty_days,
+  photo_urls,
+  seller_name,
+  seller_contact,
+  seller_location,
+  status,
+  is_available,
+  last_verified_date,
+  created_at,
+  seller_profile:seller_profiles (
+    store_name,
+    phone,
+    address,
+    governorate,
+    area,
+    track_inventory,
+    is_verified,
+    stocked_makes,
+    stocked_models
+  )
+`;
+
+const LISTING_CARD_VERIFIED_SELECT = `
   id,
   seller_id,
   seller_profile_id,
@@ -1195,6 +1302,13 @@ const LISTING_CARD_LEGACY_SELECT = `
   )
 `;
 
+const LISTING_SELECT_TIERS = Object.freeze({
+  card: [LISTING_CARD_SELECT, LISTING_CARD_VERIFIED_SELECT, LISTING_CARD_LEGACY_SELECT],
+  full: [LISTING_WITH_SELLER_SELECT, LISTING_WITH_SELLER_VERIFIED_SELECT, LISTING_WITH_SELLER_LEGACY_SELECT]
+});
+
+let activeListingSelectTierIndex = 0;
+
 const ASCII_FILTER_TOKEN_RE = /^[a-z0-9][a-z0-9\s._-]{0,63}$/i;
 
 function isSchemaPendingError(error) {
@@ -1208,7 +1322,37 @@ function isMissingVerifiedColumnError(error) {
   if (!error) return false;
   const code = String(error.code || '');
   const msg = String(error.message || '').toLowerCase();
-  return (code === '42703' || code === 'PGRST204' || code === '42501') && msg.includes('is_verified');
+  return (code === '42703' || code === 'PGRST204' || code === '42501') && (
+    msg.includes('is_verified') ||
+    msg.includes('stocked_makes') ||
+    msg.includes('stocked_models') ||
+    msg.includes('assigned_seller_id') ||
+    msg.includes('seller_response_status')
+  );
+}
+
+async function runListingSelectWithFallback(kind, executeWithSelect, { timeoutMs = DEFAULT_TIMEOUTS.dbReadMs, label = 'supabase:listings' } = {}) {
+  const tiers = LISTING_SELECT_TIERS[kind] || LISTING_SELECT_TIERS.card;
+  let lastResult = { data: null, error: null };
+
+  for (let tierIdx = activeListingSelectTierIndex; tierIdx < tiers.length; tierIdx += 1) {
+    const tierLabel = tierIdx === 0 ? label : `${label}-tier-${tierIdx}`;
+    lastResult = await runDbOperation(
+      () => executeWithSelect(tiers[tierIdx]),
+      { timeoutMs, label: tierLabel }
+    );
+    if (!lastResult.error) {
+      activeListingSelectTierIndex = tierIdx;
+      return lastResult;
+    }
+    if (!isMissingVerifiedColumnError(lastResult.error)) {
+      return lastResult;
+    }
+    // Remember the highest supported tier for the remainder of this session so subsequent queries avoid 400 round trips
+    activeListingSelectTierIndex = Math.min(tierIdx + 1, tiers.length - 1);
+  }
+
+  return lastResult;
 }
 
 async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
@@ -1220,29 +1364,17 @@ async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
   }
 
   return dedupeInFlight('approved-listings', async () => {
-    let { data, error } = await runDbOperation(
-      () => supabase
+    const { data, error } = await runListingSelectWithFallback(
+      'card',
+      (selectClause) => supabase
         .from('listings')
-        .select(LISTING_CARD_SELECT)
+        .select(selectClause)
         .eq('status', 'approved')
         .eq('is_available', true)
         .order('created_at', { ascending: false })
         .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit),
       { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-approved-listings' }
     );
-
-    if (error && isMissingVerifiedColumnError(error)) {
-      ({ data, error } = await runDbOperation(
-        () => supabase
-          .from('listings')
-          .select(LISTING_CARD_LEGACY_SELECT)
-          .eq('status', 'approved')
-          .eq('is_available', true)
-          .order('created_at', { ascending: false })
-          .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit),
-        { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-approved-listings-legacy' }
-      ));
-    }
 
     if (error) {
       if (isSchemaPendingError(error)) {
@@ -1367,17 +1499,11 @@ export async function fetchApprovedListings(filters = {}) {
           .limit(DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit);
       };
 
-      let { data, error } = await runDbOperation(
-        () => buildFilteredQuery(LISTING_CARD_SELECT),
+      const { data, error } = await runListingSelectWithFallback(
+        'card',
+        (selectClause) => buildFilteredQuery(selectClause),
         { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-filtered-approved-listings' }
       );
-
-      if (error && isMissingVerifiedColumnError(error)) {
-        ({ data, error } = await runDbOperation(
-          () => buildFilteredQuery(LISTING_CARD_LEGACY_SELECT),
-          { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-filtered-approved-listings-legacy' }
-        ));
-      }
 
       if (error) {
         if (isSchemaPendingError(error)) {
@@ -1415,29 +1541,21 @@ export async function fetchListingById(id) {
   }
 
   if (!isUuid(id)) {
+    const virtualDummy = getDummyListingById(id);
+    if (virtualDummy) return virtualDummy;
     const demo = INITIAL_APPROVED_LISTINGS.find(item => item.id === id);
     return demo || null;
   }
 
-  let { data, error } = await runDbOperation(
-    () => supabase
+  const { data, error } = await runListingSelectWithFallback(
+    'full',
+    (selectClause) => supabase
       .from('listings')
-      .select(LISTING_WITH_SELLER_SELECT)
+      .select(selectClause)
       .eq('id', id)
       .maybeSingle(),
     { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-listing-by-id' }
   );
-
-  if (error && isMissingVerifiedColumnError(error)) {
-    ({ data, error } = await runDbOperation(
-      () => supabase
-        .from('listings')
-        .select(LISTING_WITH_SELLER_LEGACY_SELECT)
-        .eq('id', id)
-        .maybeSingle(),
-      { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-listing-by-id-legacy' }
-    ));
-  }
 
   if (error) {
     throw mapSupabaseError(error, 'تعذر تحميل تفاصيل القطعة.');
@@ -1463,17 +1581,11 @@ export async function fetchSellerListings(sellerId, isAdmin = false) {
     return query;
   };
 
-  let { data, error } = await runDbOperation(
-    () => buildSellerQuery(LISTING_WITH_SELLER_SELECT),
+  const { data, error } = await runListingSelectWithFallback(
+    'full',
+    (selectClause) => buildSellerQuery(selectClause),
     { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-seller-listings' }
   );
-
-  if (error && isMissingVerifiedColumnError(error)) {
-    ({ data, error } = await runDbOperation(
-      () => buildSellerQuery(LISTING_WITH_SELLER_LEGACY_SELECT),
-      { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-seller-listings-legacy' }
-    ));
-  }
 
   if (error) {
     throw mapSupabaseError(error, 'تعذر تحميل مخزن القطع من Supabase.');
@@ -1512,16 +1624,11 @@ export async function createListing(listingData) {
   const seller = await ensureSellerAuth();
   const { row } = buildListingDocument(listingData, seller.uid);
 
-  let { data, error } = await runDbOperation(
-    () => supabase.from('listings').insert(row).select(LISTING_WITH_SELLER_SELECT).single(),
+  const { data, error } = await runListingSelectWithFallback(
+    'full',
+    (selectClause) => supabase.from('listings').insert(row).select(selectClause).single(),
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-listing' }
   );
-  if (error && isMissingVerifiedColumnError(error)) {
-    ({ data, error } = await runDbOperation(
-      () => supabase.from('listings').insert(row).select(LISTING_WITH_SELLER_LEGACY_SELECT).single(),
-      { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-listing-legacy' }
-    ));
-  }
   if (error) {
     throw mapSupabaseError(error, 'تعذر حفظ القطعة.');
   }
@@ -1655,6 +1762,7 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
   if (updates.isAvailable !== undefined) safeUpdates.is_available = Boolean(updates.isAvailable);
   if (updates.partName !== undefined) safeUpdates.part_name = String(updates.partName).trim();
   if (updates.partNumber !== undefined) safeUpdates.part_number = String(updates.partNumber).trim();
+  if (updates.year !== undefined) safeUpdates.year = formatCompactYearField(updates.year, { maxLength: 40 });
   if (updates.warrantyDays !== undefined) safeUpdates.warranty_days = Math.min(999, Math.max(0, Math.floor(Number(updates.warrantyDays))));
   if (updates.photoUrls !== undefined) safeUpdates.photo_urls = Array.isArray(updates.photoUrls) ? updates.photoUrls.slice(0, 5) : [];
 
@@ -2017,7 +2125,7 @@ export async function createOrderRequest(listing, { buyerName, buyerContact, qua
     part_number: String(listing.partNumber || '').trim().slice(0, 100),
     listing_make: String(listing.make || '').trim().slice(0, 100),
     listing_model: String(listing.model || '').trim().slice(0, 100),
-    listing_year: String(listing.year || '').trim().slice(0, 40),
+    listing_year: formatCompactYearField(listing.year, { maxLength: 40 }),
     listing_price: Math.max(0, Number(listing.price || 0)),
     seller_name: String(listing.sellerName || '').trim().slice(0, 200),
     quantity: qty,
@@ -2281,6 +2389,257 @@ export async function submitCustomRequest(input) {
     referenceCode: savedId.replace(/-/g, '').slice(0, 8).toUpperCase(),
     ...payload
   };
+}
+
+export function mapCustomRequestRowToClient(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    userId: row.user_id || null,
+    carDetails: row.car_details || '',
+    vin: row.vin || '',
+    partDescription: row.part_description || '',
+    whatsappPhone: row.whatsapp_phone || '',
+    requesterName: row.requester_name || '',
+    status: row.status || 'pending',
+    source: row.source || 'home_page',
+    assignedSellerId: row.assigned_seller_id || null,
+    assignedAt: row.assigned_at || null,
+    assignedBy: row.assigned_by || null,
+    sellerResponseStatus: row.seller_response_status || 'new',
+    sellerResponseNote: row.seller_response_note || '',
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null
+  };
+}
+
+let assignedRequestsSchemaSupported = null;
+
+async function getCurrentSellerAccessToken() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.access_token || '';
+  } catch {
+    return '';
+  }
+}
+
+export async function fetchSellerAssignedCustomRequests(sellerId = auth.currentUser?.uid) {
+  if (!sellerId || !isUuid(sellerId)) return [];
+  if (assignedRequestsSchemaSupported === false) return [];
+
+  // Prefer the authenticated server endpoint when querying the signed-in seller's own requests
+  // so assigned requests load reliably even if client-side RLS policies or buyer/seller profile overlap interfere.
+  if (typeof fetch === 'function' && auth.currentUser?.uid && sellerId === auth.currentUser.uid) {
+    const accessToken = await getCurrentSellerAccessToken();
+    if (accessToken) {
+      try {
+        const res = await fetchWithTimeout('/api/seller/custom-requests', {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            Accept: 'application/json'
+          },
+          timeoutMs: DEFAULT_TIMEOUTS.dbReadMs
+        });
+        if (res.ok) {
+          const payload = await res.json().catch(() => ({}));
+          if (payload?.schemaPending) {
+            assignedRequestsSchemaSupported = false;
+            return [];
+          }
+          assignedRequestsSchemaSupported = true;
+          const rows = Array.isArray(payload?.requests) ? payload.requests : [];
+          return rows.map(mapCustomRequestRowToClient);
+        }
+        // Only fall through to direct PostgREST when server admin client is unconfigured (503) or route absent (404)
+        if (res.status !== 503 && res.status !== 404) {
+          const errPayload = await res.json().catch(() => ({}));
+          if (res.status === 401 || res.status === 403) {
+            // Fall through once in case direct RLS allows it
+          } else {
+            throw new Error(errPayload?.error || 'تعذر تحميل الطلبات الخاصة المحولة لك.');
+          }
+        }
+      } catch (apiErr) {
+        if (apiErr?.code !== 'network/timeout') {
+          // Fall through to direct PostgREST query
+        }
+      }
+    }
+  }
+
+  const { data, error } = await runDbOperation(
+    () => supabase
+      .from('custom_requests')
+      .select('id, user_id, car_details, vin, part_description, whatsapp_phone, requester_name, status, source, assigned_seller_id, assigned_at, seller_response_status, seller_response_note, created_at, updated_at')
+      .eq('assigned_seller_id', sellerId)
+      .order('assigned_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(200),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-seller-assigned-requests' }
+  );
+
+  if (error) {
+    if (isMissingVerifiedColumnError(error) || isSchemaPendingError(error)) {
+      assignedRequestsSchemaSupported = false;
+      return [];
+    }
+    throw mapSupabaseError(error, 'تعذر تحميل الطلبات الخاصة المحولة لك.');
+  }
+
+  assignedRequestsSchemaSupported = true;
+  return (Array.isArray(data) ? data : []).map(mapCustomRequestRowToClient);
+}
+
+export function subscribeSellerAssignedCustomRequests(sellerId, onUpdate, onError) {
+  if (!sellerId || !isUuid(sellerId)) {
+    onUpdate?.([]);
+    return () => {};
+  }
+
+  let isActive = true;
+  let channel = null;
+  let pollTimer = null;
+
+  const load = async () => {
+    try {
+      const items = await fetchSellerAssignedCustomRequests(sellerId);
+      if (isActive) onUpdate?.(items);
+      return assignedRequestsSchemaSupported === true;
+    } catch (err) {
+      if (isActive) onError?.(err);
+      return false;
+    }
+  };
+
+  load().then((supported) => {
+    if (!isActive || !supported) return;
+    try {
+      channel = supabase
+        .channel(`seller-custom-requests-${sellerId}-${Date.now()}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'custom_requests',
+            filter: `assigned_seller_id=eq.${sellerId}`
+          },
+          () => {
+            load();
+          }
+        )
+        .subscribe();
+    } catch (subErr) {
+      console.warn('Realtime subscription for seller custom requests unavailable:', subErr?.message || subErr);
+    }
+    if (typeof setInterval === 'function') {
+      pollTimer = setInterval(() => {
+        if (isActive && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) {
+          load();
+        }
+      }, 30000);
+    }
+  });
+
+  return () => {
+    isActive = false;
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    if (channel) {
+      supabase.removeChannel(channel);
+      channel = null;
+    }
+  };
+}
+
+const VALID_SELLER_REQUEST_RESPONSE_STATUSES = new Set([
+  'new',
+  'reviewing',
+  'available',
+  'unavailable',
+  'fulfilled'
+]);
+
+export async function updateSellerCustomRequestResponse(requestId, { responseStatus, responseNote } = {}) {
+  const user = auth.currentUser;
+  if (!isAuthenticatedSellerUser(user)) {
+    throw new Error('سجّل الدخول إلى حساب التاجر للرد على الطلبات الخاصة.');
+  }
+  if (!requestId || !isUuid(requestId)) {
+    throw new Error('معرّف الطلب الخاص غير صالح.');
+  }
+  const normalizedStatus = String(responseStatus || '').trim().toLowerCase();
+  if (!VALID_SELLER_REQUEST_RESPONSE_STATUSES.has(normalizedStatus)) {
+    throw new Error('حالة الرد غير صالحة.');
+  }
+  const normalizedNote = responseNote !== undefined
+    ? String(responseNote || '').trim().slice(0, 500)
+    : undefined;
+
+  if (typeof fetch === 'function') {
+    const accessToken = await getCurrentSellerAccessToken();
+    if (accessToken) {
+      try {
+        const res = await fetchWithTimeout(`/api/seller/custom-requests/${encodeURIComponent(requestId)}/respond`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify({
+            responseStatus: normalizedStatus,
+            ...(normalizedNote !== undefined ? { responseNote: normalizedNote } : {})
+          }),
+          timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs
+        });
+        if (res.ok) {
+          const payload = await res.json().catch(() => ({}));
+          if (payload?.request) return mapCustomRequestRowToClient(payload.request);
+        } else if (res.status !== 503 && res.status !== 404) {
+          const errPayload = await res.json().catch(() => ({}));
+          throw new Error(errPayload?.error || 'تعذر تحديث ردك على الطلب الخاص.');
+        }
+      } catch (apiErr) {
+        if (apiErr instanceof Error && apiErr.message && apiErr.message !== 'Failed to fetch') {
+          throw apiErr;
+        }
+      }
+    }
+  }
+
+  const patch = {
+    seller_response_status: normalizedStatus
+  };
+  if (normalizedNote !== undefined) {
+    patch.seller_response_note = normalizedNote || null;
+  }
+  if (normalizedStatus === 'available') {
+    patch.status = 'contacted';
+  } else if (normalizedStatus === 'fulfilled') {
+    patch.status = 'fulfilled';
+  }
+
+  const { data, error } = await runDbOperation(
+    () => supabase
+      .from('custom_requests')
+      .update(patch)
+      .eq('id', requestId)
+      .eq('assigned_seller_id', user.uid)
+      .select('id, user_id, car_details, vin, part_description, whatsapp_phone, requester_name, status, source, assigned_seller_id, assigned_at, seller_response_status, seller_response_note, created_at, updated_at')
+      .single(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:update-seller-assigned-request' }
+  );
+
+  if (error) {
+    throw mapSupabaseError(error, 'تعذر تحديث ردك على الطلب الخاص.');
+  }
+
+  return mapCustomRequestRowToClient(data);
 }
 
 // ---------------------------------------------------------------------------
