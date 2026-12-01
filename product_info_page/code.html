@@ -48,7 +48,7 @@
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css"/>
+<link rel="stylesheet" href="/app.css?v=20261201-condition1"/>
 <!-- Verbatim Tailwind Configuration -->
 <style>
     .material-symbols-outlined {
@@ -166,6 +166,7 @@
 <a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-md text-label-md transition-colors whitespace-nowrap" href="/">الرئيسية</a>
 <!-- Active tab is "قطع الغيار" because this is a Part Detail page -->
 <a class="border-b-2 border-secondary text-secondary font-bold pb-1 font-label-md text-label-md whitespace-nowrap" href="/listing_page">قطع الغيار</a>
+<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-md text-label-md transition-colors whitespace-nowrap" href="/sellers">التجار</a>
 </nav>
 </div>
 <!-- Trailing Search & Action Cluster -->
@@ -211,6 +212,7 @@
 <nav id="product-mobile-menu" aria-label="قائمة التنقل السريع" class="hidden md:hidden border-t border-outline-variant bg-surface-container-lowest px-4 py-3 space-y-1.5 shadow-md">
   <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/">الرئيسية</a>
   <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg bg-surface-container-low text-secondary font-bold font-label-lg text-label-lg" href="/listing_page">قطع الغيار</a>
+  <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/sellers">التجار</a>
   <a class="flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/#custom-request-section">طلب قطعة مخصصة</a>
   <a data-seller-dashboard-link class="hidden w-full items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg font-bold transition-colors" href="/seller_dashboard"><span class="material-symbols-outlined text-lg text-secondary" aria-hidden="true">dashboard</span><span>لوحة التاجر</span></a>
   <a data-seller-profile-link class="hidden flex items-center gap-2 min-h-[48px] px-3 py-2.5 rounded-lg text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="/seller_account"><span class="material-symbols-outlined text-lg text-secondary" aria-hidden="true">person</span><span>بيانات المتجر</span></a>
@@ -342,7 +344,7 @@
 </div>
 </div>
 <!-- Technical Assurance Banner -->
-<div class="bg-emerald-50/50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: &quot;FILL&quot; 1;">security</span></div><div><p class="font-headline-sm text-headline-sm font-bold text-emerald-950">ضمان استبدال واسترجاع كامل لمدة 14 يوماً</p><p class="text-body-sm text-emerald-800">ركب عند فنيك، جرب على الطريق، وفي حال عدم المطابقة استرداد فوري لكامل المبلغ نقدياً.</p></div></div></div>
+<div class="bg-emerald-50/50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: &quot;FILL&quot; 1;">security</span></div><div><p id="detail-warranty-banner-title" class="font-headline-sm text-headline-sm font-bold text-emerald-950">ضمان استبدال واسترجاع كامل بالفاتورة</p><p class="text-body-sm text-emerald-800">ركب عند فنيك، جرب على الطريق، وفي حال عدم المطابقة استرداد فوري لكامل المبلغ نقدياً.</p></div></div></div>
 </section>
 <!-- ================= RIGHT / PRICING & CALL-TO-ACTIONS (5 Cols) ================= -->
 <section class="lg:col-span-5 flex flex-col gap-5">
@@ -351,9 +353,12 @@
 <!-- Title & Codes -->
 <div>
 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+<div class="flex flex-wrap items-center gap-1.5">
 <span id="detail-car-badge" class="bg-surface-container-high text-on-surface px-2.5 py-0.5 rounded text-label-sm font-label-md">
                 تويوتا كورولا (Toyota Corolla E170 / E180)
               </span>
+<span id="detail-condition-badge" class="hidden inline-flex items-center gap-1 border px-2.5 py-0.5 rounded text-label-sm font-bold"></span>
+</div>
 <span id="detail-part-number" class="inline-flex items-center gap-1 text-xs text-outline"><span>كود القطعة:</span> <bdi dir="ltr" class="ltr-isolate font-mono tabular-nums" data-preserve-language>#JAP-89240</bdi></span>
 </div>
 <h1 id="detail-title" class="font-headline-md text-headline-md text-on-surface font-extrabold leading-snug" data-preserve-language>
@@ -484,13 +489,13 @@
 <p id="detail-seller-verified-note" class="text-xs text-outline mt-0.5">تاجر قطع غيار مسجل على سوق الأصلي</p>
 </div>
 </div>
-<!-- Rating Chip -->
-<div class="bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded text-center self-start shrink-0">
-<div class="flex items-center gap-1 text-amber-600 font-bold text-sm">
+<!-- Rating Chip (Live Automatic Score) -->
+<div id="detail-seller-rating-chip" class="bg-surface-container-low border border-outline-variant px-2.5 py-1.5 rounded-lg text-center self-start shrink-0">
+<div class="flex items-center justify-center gap-1 text-amber-600 font-bold text-sm">
 <span class="material-symbols-outlined text-base" style="font-variation-settings: &quot;FILL&quot; 1;">star</span>
-<span class="">4.9</span>
+<span id="detail-seller-rating-score" class="tabular-nums" dir="ltr">—</span>
 </div>
-<span class="text-[10px] text-outline block">(142 تقييم موثق)</span>
+<span id="detail-seller-rating-count" class="text-[10px] text-outline block">لا توجد تقييمات بعد</span>
 </div>
 </div>
 <!-- Merchant Yard Location & Details -->
@@ -508,9 +513,25 @@
 <div id="detail-seller-specialties-list" class="flex flex-wrap gap-1.5"></div>
 </div>
 
-<div class="flex items-center justify-between text-xs text-on-surface-variant pt-1 border-t border-outline-variant">
-<span class="">عدد القطع المباعة بنجاح: <strong class="text-on-surface">1,840+ قطعة</strong></span>
+<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant pt-1 border-t border-outline-variant">
+<span>التقييمات محققة من طلبات مكتملة ومُسلّمة على سوق الأصلي</span>
+<a id="detail-seller-profile-cta" href="/sellers" class="hidden items-center gap-1 font-extrabold text-primary hover:underline shrink-0">
+<span>عرض ملف التاجر وجميع قطعه</span>
+<span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_back</span>
+</a>
 </div>
+</div>
+
+<!-- Published Customer Reviews (Approved by Super Admin) -->
+<div id="detail-seller-reviews-section" class="hidden pt-3 border-t border-outline-variant space-y-3">
+<div class="flex items-center justify-between gap-2">
+<h4 class="text-sm font-extrabold text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-amber-500 text-base" style="font-variation-settings:'FILL' 1;" aria-hidden="true">reviews</span>
+<span>آراء ومراجعات المشترين</span>
+</h4>
+<span id="detail-seller-reviews-badge" class="text-[11px] font-bold text-on-surface-variant"></span>
+</div>
+<div id="detail-seller-reviews-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-0.5"></div>
 </div>
 </section>
 </div>
@@ -549,7 +570,7 @@
 <!-- Footer Policy Links -->
 <div class="flex flex-wrap items-center justify-center md:justify-end gap-x-6 gap-y-2 font-label-md text-label-md">
 <a class="text-on-surface-variant dark:text-outline-variant hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-150" href="/#warranty-section">
-          شروط ضمان التجربة 14 يوم
+          شروط ضمان التجربة
         </a>
 <a class="text-on-surface-variant dark:text-outline-variant hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-150" href="/#merchants-section">
           دليل مناطق الخدمة في القاهرة الكبرى
@@ -607,19 +628,22 @@
 
 
 <script type="module">
-  import { auth, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity } from "/supabase-client.js?v=20261130-3";
+  import { auth, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity, fetchSellerPublicReviews, checkIsAdmin } from "/supabase-client.js?v=20261201-verifygate1";
   import { buildSellerWhatsAppNotificationUrl } from "/order-notifications.js";
   import { getSellerSpecialtyEntries } from "/src/lib/seller-specialties.js";
   import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
   import { formatOemCode, selectAlternativeOffers, buildAlternativeOfferCardData } from "/product-detail-helpers.js";
   import { formatVehicleDisplay, getMakeLabel } from "/src/lib/vehicle-catalog.js";
   import { getSiblingDummyListings } from "/src/lib/dummy-catalog.js";
+  import { renderStarsHtml } from "/src/lib/ratings.js";
   import {
     getPartPlaceholderUrl,
     getRealProductPhotos,
     isPartPlaceholderUrl,
     resolveProductThumbnail
   } from "/src/lib/part-placeholders.js";
+  import { formatWarrantyDaysPhrase, formatWarrantyLabel } from "/src/lib/warranty-policy.js";
+  import { formatPartConditionBadge } from "/src/lib/part-condition.js";
 
   let currentListing = null;
   const orderForm = document.getElementById("buyer-order-form");
@@ -878,6 +902,16 @@
         showAvailabilityMessage(listingLoadError);
         return null;
       }
+      if (!item.isDemoListing && item.sellerIsVerified !== true) {
+        const viewer = auth.currentUser || await waitForInitialAuthSession().catch(() => null);
+        const isOwner = Boolean(viewer && !viewer.isAnonymous && viewer.uid === item.sellerId);
+        const isAdminViewer = Boolean(viewer && !viewer.isAnonymous && await checkIsAdmin(viewer).catch(() => false));
+        if (!isOwner && !isAdminViewer) {
+          listingLoadError = "لم يتم العثور على هذه القطعة أو لم تعد متاحة.";
+          showAvailabilityMessage(listingLoadError);
+          return null;
+        }
+      }
       currentListing = item;
       listingLoadError = "";
 
@@ -918,11 +952,18 @@
       }
 
       const availableQuantity = getAvailableListingQuantity(item);
-      const canOrder = item.status?.toLowerCase() === "approved" && item.isAvailable === true && availableQuantity > 0;
+      const canOrder = (item.isDemoListing === true || item.sellerIsVerified === true)
+        && item.status?.toLowerCase() === "approved"
+        && item.isAvailable === true
+        && availableQuantity > 0;
       if (!canOrder) {
-        showAvailabilityMessage(item.status?.toLowerCase() !== "approved"
-          ? "هذا الإعلان لم يعتمد بعد، لذلك لا يمكن إرسال طلب شراء."
-          : "هذه القطعة غير متاحة للطلب حاليًا.");
+        showAvailabilityMessage(
+          (!item.isDemoListing && item.sellerIsVerified !== true)
+            ? "هذا التاجر لم يتم توثيقه بعد، لذلك لا تظهر القطعة للمشترين على السوق حتى يتم التوثيق من الإدارة."
+            : item.status?.toLowerCase() !== "approved"
+              ? "هذا الإعلان لم يعتمد بعد، لذلك لا يمكن إرسال طلب شراء."
+              : "هذه القطعة غير متاحة للطلب حاليًا."
+        );
       }
       const mainImg = document.getElementById("detail-main-img");
       const thumbsRow = document.getElementById("detail-thumbnails-row");
@@ -970,7 +1011,26 @@
       }
 
       const sellerEl = document.getElementById("detail-seller-name");
-      if (sellerEl && item.sellerName) sellerEl.textContent = item.sellerName;
+      const hasValidSellerUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(item.sellerId || "").trim());
+      const sellerProfileHref = hasValidSellerUuid ? `/seller_profile?id=${encodeURIComponent(item.sellerId)}` : "";
+      if (sellerEl && item.sellerName) {
+        if (sellerProfileHref) {
+          sellerEl.innerHTML = `<a href="${sellerProfileHref}" class="hover:underline" data-preserve-language>${escapeHtml(item.sellerName)}</a>`;
+        } else {
+          sellerEl.textContent = item.sellerName;
+        }
+      }
+      const sellerProfileCta = document.getElementById("detail-seller-profile-cta");
+      if (sellerProfileCta) {
+        if (sellerProfileHref) {
+          sellerProfileCta.href = sellerProfileHref;
+          sellerProfileCta.classList.remove("hidden");
+          sellerProfileCta.classList.add("inline-flex");
+        } else {
+          sellerProfileCta.classList.add("hidden");
+          sellerProfileCta.classList.remove("inline-flex");
+        }
+      }
 
       const verifiedBadgeEl = document.getElementById("detail-seller-verified-badge");
       const verifiedNoteEl = document.getElementById("detail-seller-verified-note");
@@ -1020,6 +1080,61 @@
       renderSellerSpecialties();
       window.addEventListener("seller-language-changed", renderSellerSpecialties);
 
+      // Hydrate live automatic seller rating score & Super-Admin-approved customer reviews
+      const hydrateSellerReviews = async (sellerId) => {
+        const scoreEl = document.getElementById("detail-seller-rating-score");
+        const countEl = document.getElementById("detail-seller-rating-count");
+        const reviewsSection = document.getElementById("detail-seller-reviews-section");
+        const reviewsList = document.getElementById("detail-seller-reviews-list");
+        const reviewsBadge = document.getElementById("detail-seller-reviews-badge");
+        if (!scoreEl || !countEl) return;
+        const data = await fetchSellerPublicReviews(sellerId);
+        const count = Number(data?.summary?.count || 0);
+        const average = Number(data?.summary?.average || 0);
+        const isEn = String(document.documentElement.lang || "ar").toLowerCase().startsWith("en");
+        if (count > 0) {
+          scoreEl.textContent = average.toFixed(1);
+          countEl.textContent = isEn ? `(${count} verified ratings)` : `(${count} تقييم موثق)`;
+        } else {
+          scoreEl.textContent = isEn ? "New" : "جديد";
+          countEl.textContent = isEn ? "No ratings yet" : "لا توجد تقييمات بعد";
+        }
+        const approvedReviews = Array.isArray(data?.reviews) ? data.reviews : [];
+        if (reviewsSection && reviewsList) {
+          if (approvedReviews.length > 0) {
+            if (reviewsBadge) {
+              reviewsBadge.textContent = isEn
+                ? `${approvedReviews.length} published`
+                : `${approvedReviews.length} مراجعة معتمدة`;
+            }
+            reviewsList.innerHTML = approvedReviews.map(rev => {
+              const dateLabel = rev.createdAt
+                ? new Date(rev.createdAt).toLocaleDateString(isEn ? "en-GB" : "ar-EG", { year: "numeric", month: "short", day: "numeric" })
+                : "";
+              return `<article class="rounded-lg border border-outline-variant/80 bg-surface-container-low/70 p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <strong class="text-xs font-extrabold text-on-surface truncate" data-preserve-language>${escapeHtml(rev.buyerName)}</strong>
+                    ${rev.partName ? `<span class="text-[11px] text-outline truncate" data-preserve-language>· ${escapeHtml(rev.partName)}</span>` : ""}
+                  </div>
+                  <div class="inline-flex items-center gap-1 shrink-0">
+                    ${renderStarsHtml(rev.rating, { sizeClass: "text-[14px]" })}
+                    <span class="text-[11px] font-bold text-on-surface tabular-nums" dir="ltr">${escapeHtml(rev.rating)}/5</span>
+                  </div>
+                </div>
+                <p class="text-xs leading-relaxed text-on-surface-variant whitespace-pre-line" data-preserve-language>${escapeHtml(rev.reviewText)}</p>
+                ${dateLabel ? `<span class="block text-[10px] text-outline">${escapeHtml(dateLabel)}</span>` : ""}
+              </article>`;
+            }).join("");
+            reviewsSection.classList.remove("hidden");
+          } else {
+            reviewsList.innerHTML = "";
+            reviewsSection.classList.add("hidden");
+          }
+        }
+      };
+      hydrateSellerReviews(item.sellerId);
+
       // Contact setup
       const cleanPhone = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
       const fullPhone = cleanPhone.startsWith("20") ? cleanPhone : ("20" + cleanPhone.replace(/^0+/, ""));
@@ -1036,11 +1151,31 @@
         telBtn.href = safeTel;
       }
 
+      // Dynamic seller-backed warranty banner title & part type/condition badge
+      const updateWarrantyAndCondition = () => {
+        const lang = String(document.documentElement.lang || "ar").toLowerCase().startsWith("en") ? "en" : "ar";
+        const bannerTitleEl = document.getElementById("detail-warranty-banner-title");
+        if (bannerTitleEl) {
+          bannerTitleEl.textContent = lang === "en"
+            ? `Full Replacement & Refund Seller Warranty (${formatWarrantyDaysPhrase(item.warrantyDays, "en")})`
+            : `ضمان استبدال واسترجاع كامل لمدة ${formatWarrantyDaysPhrase(item.warrantyDays, "ar")} بالفاتورة`;
+        }
+        const condBadgeEl = document.getElementById("detail-condition-badge");
+        if (condBadgeEl) {
+          const badge = formatPartConditionBadge(item, lang);
+          condBadgeEl.className = `inline-flex items-center gap-1 border px-2.5 py-0.5 rounded text-xs font-bold ${badge.badgeClass}`;
+          condBadgeEl.innerHTML = `<span class="material-symbols-outlined text-[14px]">${escapeHtml(badge.icon)}</span><span>${escapeHtml(badge.detailLabel)}</span>`;
+        }
+      };
+      updateWarrantyAndCondition();
+      window.addEventListener("seller-language-changed", updateWarrantyAndCondition);
+
       // Dynamically sync SEO meta tags, canonical URL, and Product Schema.org JSON-LD
       const partTitle = item.partName || "قطعة غيار أصلية";
       const vehicleLabel = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year });
+      const dynamicWarrantyText = formatWarrantyLabel(item.warrantyDays, "ar");
       const fullSeoTitle = `${partTitle}${vehicleLabel ? " - " + vehicleLabel : ""} | سوق الأصلي`;
-      const fullSeoDesc = `${partTitle}${vehicleLabel ? " متوافق مع " + vehicleLabel : ""} — ${item.fitmentEvidence || "قطعة غيار استيراد أصلية بضمان تجربة 14 يوماً من تجار سوق الأصلي المعتمدين."}`.slice(0, 160);
+      const fullSeoDesc = `${partTitle}${vehicleLabel ? " متوافق مع " + vehicleLabel : ""} — ${item.fitmentEvidence || `قطعة غيار أصلية مع ${dynamicWarrantyText} من تجار سوق الأصلي المعتمدين.`}`.slice(0, 160);
       const canonicalHref = `${window.location.origin}/product_info_page?id=${encodeURIComponent(item.id)}`;
       const canonicalEl = document.querySelector('link[rel="canonical"]');
       if (canonicalEl) canonicalEl.setAttribute("href", canonicalHref);
@@ -1055,12 +1190,13 @@
       if (ogImage && primaryPhoto) ogImage.setAttribute("content", primaryPhoto);
       const jsonLdEl = document.getElementById("product-jsonld");
       if (jsonLdEl) {
+        const parsedConditionForSeo = formatPartConditionBadge(item, "ar");
         const offerObj = {
           "@type": "Offer",
           url: canonicalHref,
           priceCurrency: "EGP",
           availability: canOrder ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-          itemCondition: "https://schema.org/UsedCondition",
+          itemCondition: parsedConditionForSeo.partType === "new" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
           seller: { "@type": "Organization", name: item.sellerName || "سوق الأصلي" }
         };
         if (Number(item.price) > 0) offerObj.price = String(Number(item.price));

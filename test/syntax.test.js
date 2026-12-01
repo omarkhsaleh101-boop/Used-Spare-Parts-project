@@ -41,5 +41,30 @@ test('JavaScript files and inline HTML scripts parse successfully', async () => 
       });
       assert.equal(result.status, 0, `${path.relative(root, file)}: ${result.stderr}`);
     }
+
+    if (file.endsWith('.html')) {
+      for (const [, attributes] of contents.matchAll(/<script\b([^>]*)>/gi)) {
+        const srcMatch = attributes.match(/\bsrc\s*=\s*["'](\/[^"'?#]+)/i);
+        if (!srcMatch) continue;
+        const isModule = /\btype\s*=\s*["']module["']/i.test(attributes);
+        if (isModule) continue;
+        const localAssetPath = path.join(root, srcMatch[1].replace(/^\/+/, ''));
+        let assetSource = '';
+        try {
+          assetSource = await readFile(localAssetPath, 'utf8');
+        } catch {
+          continue;
+        }
+        const classicCheck = spawnSync(process.execPath, ['--check'], {
+          input: assetSource,
+          encoding: 'utf8'
+        });
+        assert.equal(
+          classicCheck.status,
+          0,
+          `${path.relative(root, file)} loads ES module ${srcMatch[1]} without type="module": ${classicCheck.stderr}`
+        );
+      }
+    }
   }
 });

@@ -37,6 +37,35 @@ import { createErrorMonitor } from './error-monitoring.js';
 import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from './rate-limit-store.js';
 import { ADMIN_MAX_BULK_ITEMS, validateAdminListingDraft } from './admin-helpers.js';
 import { isValidPartPlaceholderSlug, renderPartPlaceholderSvg } from './src/lib/part-placeholder-svgs.js';
+import {
+  MAX_MODERATION_NOTE_LENGTH,
+  computeRatingSummary,
+  filterPublicSellerReviews,
+  isOrderEligibleForRating,
+  validateCustomerReviewText,
+  validateRatingScore,
+  validateSellerToBuyerRatingPayload
+} from './src/lib/ratings.js';
+import { deriveSellerVehiclesFromListings } from './src/lib/seller-specialties.js';
+import { resolveCanonicalMake, resolveCanonicalModel } from './src/lib/vehicle-catalog.js';
+import { PRODUCT_CATEGORIES } from './product-categories.js';
+import {
+  DEFAULT_WARRANTY_DAYS,
+  formatWarrantyLabel,
+  normalizeCategoryWarrantyMap,
+  normalizeSellerWarrantyPolicy,
+  normalizeWarrantyDays,
+  resolveSellerWarrantyDaysForCategory,
+  validateWarrantyDays
+} from './src/lib/warranty-policy.js';
+import { parsePartCondition } from './src/lib/part-condition.js';
+import {
+  buildSellerGeocodeQueries,
+  GMP_ATTRIBUTION_ID,
+  GMP_GEOCODE_CACHE_MAX_ENTRIES,
+  GMP_GEOCODE_CACHE_TTL_MS,
+  parseGoogleGeocodeResponse
+} from './src/lib/seller-location-map.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -190,7 +219,9 @@ const PRIVATE_PAGE_DIRS = new Set([
 const CANONICAL_DIR_ROUTES = Object.freeze({
   home_page: '/',
   listing_page: '/listing_page',
-  product_info_page: '/product_info_page'
+  product_info_page: '/product_info_page',
+  sellers_page: '/sellers',
+  seller_profile: '/seller_profile'
 });
 
 function renderNotFoundHtml() {
@@ -259,12 +290,15 @@ function renderOAuthCallbackHtml() {
 export function buildSecurityHeaders(env = process.env, reqPath = '/') {
   const configuredCsp = typeof env.CSP_HEADER_VALUE === 'string' ? env.CSP_HEADER_VALUE.trim() : '';
   const hasFrameAncestors = /^frame-ancestors\s+/i.test(configuredCsp);
+  const isSellersMapPath = /^\/(sellers|sellers_page)(\/|$)/i.test(String(reqPath || ''));
   const headers = {
     'Cache-Control': resolveCacheControl(reqPath),
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
+    'Permissions-Policy': isSellersMapPath
+      ? 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()'
+      : 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
     'X-Permitted-Cross-Domain-Policies': 'none',
     'Content-Security-Policy': hasFrameAncestors
       ? `${configuredCsp.replace(/;?\s*$/, ';')} object-src 'none'; base-uri 'self'; form-action 'self';`
@@ -616,6 +650,8 @@ const PUBLIC_PAGE_DIRS = [
   'home_page',
   'listing_page',
   'product_info_page',
+  'sellers_page',
+  'seller_profile',
   'login',
   'account_access',
   'buyer_account',
@@ -641,6 +677,7 @@ export function createApp({
   resolveAdmin = resolveAdminAccess,
   getAdminClient = getSupabaseAdminClient,
   sendAdminOtp = requestSupabaseEmailOtp,
+  geocodeFetcher = fetch,
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
   const instance = express();
@@ -688,12 +725,16 @@ export function createApp({
 
   // Hoist immutable startup configuration to avoid recomputing headers/env parsing on every request
   const { 'Cache-Control': _ignoredCacheControl, ...staticSecurityHeaders } = buildSecurityHeaders(env, '/');
+  const sellersPermissionsPolicy = buildSecurityHeaders(env, '/sellers')['Permissions-Policy'];
   const mediaStorageConfig = resolveMediaStorageConfig(env);
   const publicMediaConfig = buildPublicMediaConfig(env);
   const publicSupabaseConfig = resolvePublicSupabaseEnv(env);
 
   instance.use((req, res, next) => {
     res.set(staticSecurityHeaders);
+    if (/^\/(sellers|sellers_page)(\/|$)/i.test(req.path)) {
+      res.set('Permissions-Policy', sellersPermissionsPolicy);
+    }
     res.set('Cache-Control', resolveCacheControl(req.path));
     next();
   });
@@ -726,7 +767,7 @@ export function createApp({
     authLimiter
   );
   instance.use(
-    ['/listing', '/listing/*', '/listing_page', '/listing_page/*', '/parts', '/parts/*', '/product', '/product/*', '/product_info_page', '/product_info_page/*', '/api/search', '/api/search/*'],
+    ['/listing', '/listing/*', '/listing_page', '/listing_page/*', '/parts', '/parts/*', '/product', '/product/*', '/product_info_page', '/product_info_page/*', '/sellers', '/sellers/*', '/sellers_page', '/sellers_page/*', '/seller_profile', '/seller_profile/*', '/merchant', '/merchant/*', '/api/sellers', '/api/sellers/*', '/api/search', '/api/search/*'],
     searchLimiter
   );
   instance.use(
@@ -949,10 +990,15 @@ export function createApp({
     });
   }));
 
-  // Public non-secret Supabase client config (URL + publishable key only; NEVER secret key)
+  // Public non-secret client config (Supabase URL + publishable key, plus optional scoped Google Maps browser key; NEVER secret keys)
   instance.get('/api/config/public', (req, res) => {
+    const googleMapsApiKey = String(env.VITE_GOOGLE_MAPS_API_KEY || env.GOOGLE_MAPS_API_KEY || '').trim();
     res.set('Cache-Control', 'public, max-age=60');
-    res.json(publicSupabaseConfig);
+    res.json({
+      ...publicSupabaseConfig,
+      googleMapsApiKey,
+      googleMapsEnabled: Boolean(googleMapsApiKey)
+    });
   });
 
   // Public non-secret cloud media configuration (never exposes storage credentials)
@@ -1245,7 +1291,8 @@ export function createApp({
     if (!adminClient) return;
 
     const fetchAllAdminListings = async () => {
-      const probe = adminClient.from('listings').select('id, seller_id, status, is_available, created_at, updated_at');
+      const cols = 'id, seller_id, make, model, year, status, is_available, track_inventory, quantity, reserved_quantity, created_at, updated_at';
+      const probe = adminClient.from('listings').select(cols);
       if (typeof probe.range !== 'function') {
         return probe.limit(5000);
       }
@@ -1255,7 +1302,7 @@ export function createApp({
       for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
         const { data, error } = await adminClient
           .from('listings')
-          .select('id, seller_id, status, is_available, created_at, updated_at')
+          .select(cols)
           .range(from, from + PAGE_SIZE - 1);
         if (error) return { data: allRows, error };
         const batch = Array.isArray(data) ? data : [];
@@ -1319,6 +1366,7 @@ export function createApp({
     }
 
     const listingCounts = new Map();
+    const activeListingsBySeller = new Map();
     const sellerLastListingActivity = new Map();
     for (const row of listingsRes.data || []) {
       const key = row.seller_id;
@@ -1327,7 +1375,11 @@ export function createApp({
       const st = String(row.status || 'pending').toLowerCase();
       if (st === 'approved') {
         current.approved += 1;
-        if (row.is_available !== false) current.active += 1;
+        if (row.is_available !== false) {
+          current.active += 1;
+          if (!activeListingsBySeller.has(key)) activeListingsBySeller.set(key, []);
+          activeListingsBySeller.get(key).push(row);
+        }
       } else if (st === 'rejected') {
         current.rejected += 1;
       } else {
@@ -1351,6 +1403,7 @@ export function createApp({
     const sellers = (sellersRes.data || []).map(row => {
       const authMeta = authById.get(row.id) || {};
       const counts = listingCounts.get(row.id) || { total: 0, active: 0, approved: 0, pending: 0, rejected: 0 };
+      const dynamicVehicles = deriveSellerVehiclesFromListings(activeListingsBySeller.get(row.id) || []);
       const lastActivityAt = pickLatestIso(
         authMeta.lastSignInAt,
         sellerLastListingActivity.get(row.id),
@@ -1369,10 +1422,9 @@ export function createApp({
         trackInventory: Boolean(row.track_inventory),
         isVerified: Boolean(row.is_verified),
         isSuspended: Boolean(row.is_suspended || authMeta.isBanned),
-        stockedMakes: Array.isArray(row.stocked_makes) ? row.stocked_makes : [],
-        stockedModels: (row.stocked_models && typeof row.stocked_models === 'object' && !Array.isArray(row.stocked_models))
-          ? row.stocked_models
-          : {},
+        stockedMakes: dynamicVehicles.stockedMakes,
+        stockedModels: dynamicVehicles.stockedModels,
+        stockedVehicles: dynamicVehicles.stockedVehicles,
         bannedUntil: authMeta.bannedUntil || null,
         email: authMeta.email || null,
         lastSignInAt: authMeta.lastSignInAt || null,
@@ -1566,8 +1618,8 @@ export function createApp({
       sellerId,
       isVerified: verified,
       message: verified
-        ? 'Seller verified. Verified badge is now active and new listings auto-approve.'
-        : 'Seller verification removed.'
+        ? 'Seller verified. Store profile and approved listings are now visible on the marketplace, and new listings auto-approve.'
+        : 'Seller verification removed. Store profile and listings are now hidden from the marketplace.'
     });
   }));
 
@@ -2135,6 +2187,279 @@ export function createApp({
     res.status(200).json({ request: data });
   }));
 
+  // ---------------------------------------------------------------------------
+  // Seller Warranty / Part Insurance Settings & Bulk Apply APIs
+  // ---------------------------------------------------------------------------
+  const CANONICAL_PRODUCT_CATEGORIES = Object.keys(PRODUCT_CATEGORIES);
+  const SELLER_WARRANTY_FALLBACK_TARGET = 'seller_warranty_settings';
+
+  function isMissingWarrantyColumnsError(error) {
+    const code = String(error?.code || '').trim();
+    const message = String(error?.message || '').toLowerCase();
+    return code === '42703' || code === 'PGRST204'
+      || message.includes('default_warranty_days')
+      || message.includes('category_warranty_days');
+  }
+
+  async function loadSellerWarrantyPolicy(adminClient, sellerId) {
+    try {
+      const { data, error } = await adminClient
+        .from('seller_profiles')
+        .select('default_warranty_days, category_warranty_days')
+        .eq('id', sellerId)
+        .maybeSingle();
+
+      if (!error && data) {
+        return normalizeSellerWarrantyPolicy(data, CANONICAL_PRODUCT_CATEGORIES);
+      }
+      if (error && !isMissingWarrantyColumnsError(error)) {
+        return normalizeSellerWarrantyPolicy({}, CANONICAL_PRODUCT_CATEGORIES);
+      }
+    } catch {
+      // Fall through to durable audit-log fallback if schema migration 013 is not applied yet
+    }
+
+    try {
+      const { data: logs, error: logErr } = await adminClient
+        .from('admin_audit_logs')
+        .select('details, created_at')
+        .eq('target_type', SELLER_WARRANTY_FALLBACK_TARGET)
+        .eq('target_id', sellerId)
+        .eq('action', 'seller.warranty_settings.update')
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (!logErr && Array.isArray(logs) && logs.length > 0 && logs[0]?.details) {
+        return normalizeSellerWarrantyPolicy(logs[0].details, CANONICAL_PRODUCT_CATEGORIES);
+      }
+    } catch {
+      // Ignore fallback read failure and return defaults
+    }
+
+    return normalizeSellerWarrantyPolicy({}, CANONICAL_PRODUCT_CATEGORIES);
+  }
+
+  async function saveSellerWarrantyPolicyRecord(adminClient, claims, policy) {
+    const cleanPolicy = normalizeSellerWarrantyPolicy(policy, CANONICAL_PRODUCT_CATEGORIES);
+    let savedToProfile = false;
+    try {
+      const { error } = await adminClient
+        .from('seller_profiles')
+        .update({
+          default_warranty_days: cleanPolicy.defaultWarrantyDays,
+          category_warranty_days: cleanPolicy.categoryWarrantyDays,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', claims.uid);
+
+      if (!error) {
+        savedToProfile = true;
+      } else if (!isMissingWarrantyColumnsError(error)) {
+        throw error;
+      }
+    } catch (err) {
+      if (!isMissingWarrantyColumnsError(err)) {
+        throw err;
+      }
+    }
+
+    if (!savedToProfile) {
+      await writeAdminAuditLog(
+        adminClient,
+        {
+          adminId: claims.uid,
+          adminEmail: String(claims.email || ''),
+          action: 'seller.warranty_settings.update',
+          targetType: SELLER_WARRANTY_FALLBACK_TARGET,
+          targetId: claims.uid,
+          details: cleanPolicy
+        },
+        { logger }
+      );
+    }
+
+    return cleanPolicy;
+  }
+
+  // GET /api/seller/warranty-settings — authenticated seller: load own warranty policy
+  instance.get('/api/seller/warranty-settings', asyncHandler(async (req, res) => {
+    const ctx = await authenticateSellerApiRequest(req, res);
+    if (!ctx) return;
+
+    const policy = await loadSellerWarrantyPolicy(ctx.adminClient, ctx.claims.uid);
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json(policy);
+  }));
+
+  // PUT /api/seller/warranty-settings — authenticated seller: save default + per-category warranty days
+  instance.put('/api/seller/warranty-settings', asyncHandler(async (req, res) => {
+    const ctx = await authenticateSellerApiRequest(req, res);
+    if (!ctx) return;
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const defaultCheck = validateWarrantyDays(body.defaultWarrantyDays);
+    if (!defaultCheck.ok) {
+      res.status(400).json({ error: defaultCheck.error });
+      return;
+    }
+
+    const rawCatMap = body.categoryWarrantyDays;
+    if (rawCatMap !== undefined && (typeof rawCatMap !== 'object' || rawCatMap === null || Array.isArray(rawCatMap))) {
+      res.status(400).json({ error: 'تنسيق إعدادات الضمان حسب التصنيف غير صالح.' });
+      return;
+    }
+
+    const categoryWarrantyDays = {};
+    if (rawCatMap && typeof rawCatMap === 'object') {
+      const allowedSet = new Set(CANONICAL_PRODUCT_CATEGORIES);
+      for (const [rawCat, rawDays] of Object.entries(rawCatMap)) {
+        const cat = String(rawCat || '').trim();
+        if (!cat || !allowedSet.has(cat)) {
+          res.status(400).json({ error: `التصنيف "${cat}" غير معروف.` });
+          return;
+        }
+        const check = validateWarrantyDays(rawDays);
+        if (!check.ok) {
+          res.status(400).json({ error: `${cat}: ${check.error}` });
+          return;
+        }
+        categoryWarrantyDays[cat] = check.days;
+      }
+    }
+
+    const saved = await saveSellerWarrantyPolicyRecord(ctx.adminClient, ctx.claims, {
+      defaultWarrantyDays: defaultCheck.days,
+      categoryWarrantyDays
+    });
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json(saved);
+  }));
+
+  // POST /api/seller/warranty-settings/apply — authenticated seller: bulk-apply warranty days to existing listings
+  instance.post('/api/seller/warranty-settings/apply', asyncHandler(async (req, res) => {
+    const ctx = await authenticateSellerApiRequest(req, res);
+    if (!ctx) return;
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const scope = String(body.scope || '').trim().toLowerCase();
+    if (scope !== 'all' && scope !== 'category') {
+      res.status(400).json({ error: 'يرجى تحديد نطاق التطبيق ("all" أو "category").' });
+      return;
+    }
+
+    const daysCheck = validateWarrantyDays(body.days);
+    if (!daysCheck.ok) {
+      res.status(400).json({ error: daysCheck.error });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+
+    if (scope === 'category') {
+      const category = String(body.category || '').trim();
+      if (!category || !CANONICAL_PRODUCT_CATEGORIES.includes(category)) {
+        res.status(400).json({ error: 'يرجى اختيار تصنيف منتجات صحيح.' });
+        return;
+      }
+
+      const { data: updatedRows, error } = await ctx.adminClient
+        .from('listings')
+        .update({
+          warranty_days: daysCheck.days,
+          return_terms: formatWarrantyLabel(daysCheck.days, 'ar'),
+          updated_at: nowIso
+        })
+        .eq('seller_id', ctx.claims.uid)
+        .eq('category', category)
+        .select('id');
+
+      if (req.timedOut || res.headersSent) return;
+      if (error) {
+        res.status(500).json({ error: 'تعذر تحديث مدة الضمان لقطع هذا التصنيف.' });
+        return;
+      }
+
+      res.status(200).json({
+        scope: 'category',
+        category,
+        warrantyDays: daysCheck.days,
+        updatedCount: Array.isArray(updatedRows) ? updatedRows.length : 0
+      });
+      return;
+    }
+
+    // scope === 'all'
+    const useCategoryOverrides = Boolean(body.useCategoryOverrides);
+    const categoryOverrides = useCategoryOverrides
+      ? normalizeCategoryWarrantyMap(body.categoryWarrantyDays, CANONICAL_PRODUCT_CATEGORIES)
+      : {};
+
+    const { data: sellerListings, error: fetchErr } = await ctx.adminClient
+      .from('listings')
+      .select('id, category')
+      .eq('seller_id', ctx.claims.uid);
+
+    if (req.timedOut || res.headersSent) return;
+    if (fetchErr) {
+      res.status(500).json({ error: 'تعذر تحميل منتجاتك لتحديث مدة الضمان.' });
+      return;
+    }
+
+    const rows = Array.isArray(sellerListings) ? sellerListings : [];
+    if (rows.length === 0) {
+      res.status(200).json({
+        scope: 'all',
+        category: null,
+        warrantyDays: daysCheck.days,
+        updatedCount: 0
+      });
+      return;
+    }
+
+    // Group listing IDs by resolved target warranty days so we perform minimal batched updates
+    const policyForApply = {
+      defaultWarrantyDays: daysCheck.days,
+      categoryWarrantyDays: categoryOverrides
+    };
+    const idsByDays = new Map();
+    for (const row of rows) {
+      const targetDays = useCategoryOverrides
+        ? resolveSellerWarrantyDaysForCategory(policyForApply, row.category)
+        : daysCheck.days;
+      if (!idsByDays.has(targetDays)) idsByDays.set(targetDays, []);
+      idsByDays.get(targetDays).push(row.id);
+    }
+
+    let totalUpdated = 0;
+    for (const [targetDays, ids] of idsByDays.entries()) {
+      const { data: updatedBatch, error: batchErr } = await ctx.adminClient
+        .from('listings')
+        .update({
+          warranty_days: targetDays,
+          return_terms: formatWarrantyLabel(targetDays, 'ar'),
+          updated_at: nowIso
+        })
+        .eq('seller_id', ctx.claims.uid)
+        .in('id', ids)
+        .select('id');
+
+      if (req.timedOut || res.headersSent) return;
+      if (batchErr) {
+        res.status(500).json({ error: 'تعذر تحديث مدة الضمان لبعض المنتجات.' });
+        return;
+      }
+      totalUpdated += Array.isArray(updatedBatch) ? updatedBatch.length : 0;
+    }
+
+    res.status(200).json({
+      scope: 'all',
+      category: null,
+      warrantyDays: daysCheck.days,
+      useCategoryOverrides,
+      updatedCount: totalUpdated
+    });
+  }));
+
   // POST /api/admin/team — super_admin only: grant or revoke admin access in public.admins + audit log
   instance.post('/api/admin/team', asyncHandler(async (req, res) => {
     const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true, requireSuperAdmin: true });
@@ -2594,6 +2919,1352 @@ export function createApp({
     });
   }));
 
+  // ---------------------------------------------------------------------------
+  // Rating Score & Review Moderation System
+  // - Customer -> Seller: 1-5 star rating is AUTOMATIC (immediate score update),
+  //   optional written review starts as `pending` until moderated by Super Admin.
+  // - Seller -> Customer: 1-5 star rating ONLY (no written reviews allowed).
+  // - Dual-layer persistence: uses `seller_ratings` / `buyer_ratings` tables
+  //   when migration 012 is applied, and transparently falls back to durable
+  //   structured records in `admin_audit_logs` if migration 012 is pending.
+  // ---------------------------------------------------------------------------
+  const RATING_FALLBACK_SELLER_TARGET = 'seller_rating_record';
+  const RATING_FALLBACK_BUYER_TARGET = 'buyer_rating_record';
+
+  function isMissingRatingsTableError(err) {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || '').toLowerCase();
+    return (
+      code === '42P01' ||
+      code === 'PGRST205' ||
+      code === 'PGRST204' ||
+      msg.includes('seller_ratings') ||
+      msg.includes('buyer_ratings') ||
+      msg.includes('schema cache') ||
+      msg.includes('does not exist')
+    );
+  }
+
+  function normalizeSellerRatingRecord(row = {}) {
+    return {
+      id: String(row.id || ''),
+      orderId: String(row.order_id ?? row.orderId ?? ''),
+      sellerId: String(row.seller_id ?? row.sellerId ?? ''),
+      buyerId: String(row.buyer_id ?? row.buyerId ?? ''),
+      buyerName: String(row.buyer_name ?? row.buyerName ?? 'مشتري موثق').trim() || 'مشتري موثق',
+      sellerName: String(row.seller_name ?? row.sellerName ?? '').trim(),
+      partName: String(row.part_name ?? row.partName ?? '').trim(),
+      rating: Number(row.rating || 0),
+      reviewText: String(row.review_text ?? row.reviewText ?? '').trim(),
+      reviewStatus: String(row.review_status ?? row.reviewStatus ?? 'none').trim().toLowerCase(),
+      moderatedBy: row.moderated_by ?? row.moderatedBy ?? null,
+      moderatedAt: row.moderated_at ?? row.moderatedAt ?? null,
+      moderationNote: String(row.moderation_note ?? row.moderationNote ?? '').trim(),
+      createdAt: row.created_at ?? row.createdAt ?? null,
+      updatedAt: row.updated_at ?? row.updatedAt ?? null
+    };
+  }
+
+  function normalizeBuyerRatingRecord(row = {}) {
+    return {
+      id: String(row.id || ''),
+      orderId: String(row.order_id ?? row.orderId ?? ''),
+      buyerId: String(row.buyer_id ?? row.buyerId ?? ''),
+      sellerId: String(row.seller_id ?? row.sellerId ?? ''),
+      rating: Number(row.rating || 0),
+      createdAt: row.created_at ?? row.createdAt ?? null
+    };
+  }
+
+  async function authenticateMarketplaceUser(req, res) {
+    res.set('Cache-Control', 'no-store');
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (!authHeader.toLowerCase().startsWith('bearer ')) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return null;
+    }
+    const token = authHeader.slice(7).trim();
+    let claims;
+    try {
+      claims = await verifyIdToken(token, { env, signal: req.abortSignal });
+    } catch (authErr) {
+      if (req.timedOut || res.headersSent) return null;
+      res.status(authErr?.status || 401).json({ error: authErr?.message || 'Invalid authentication token.' });
+      return null;
+    }
+    if (req.timedOut || res.headersSent) return null;
+    if (!claims?.uid || claims.isAnonymous || !ADMIN_UUID_REGEX.test(claims.uid)) {
+      res.status(403).json({ error: 'Authenticated account is required.' });
+      return null;
+    }
+    req.userId = claims.uid;
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+    if (!adminClient) {
+      res.status(503).json({ error: 'Server database client is not configured.' });
+      return null;
+    }
+    return { claims, adminClient };
+  }
+
+  async function loadFallbackSellerRatings(adminClient) {
+    const byId = new Map();
+    const { data, error } = await adminClient
+      .from('admin_audit_logs')
+      .select('action, target_id, details, created_at')
+      .eq('target_type', RATING_FALLBACK_SELLER_TARGET)
+      .in('action', ['rating.seller_create', 'rating.seller_moderate'])
+      .order('created_at', { ascending: true })
+      .limit(5000);
+    if (error || !Array.isArray(data)) return [];
+    for (const entry of data) {
+      const id = String(entry?.target_id || '').trim();
+      const details = entry?.details && typeof entry.details === 'object' ? entry.details : null;
+      if (!id || !details) continue;
+      if (entry.action === 'rating.seller_create') {
+        byId.set(id, normalizeSellerRatingRecord({ ...details, id, created_at: details.created_at || entry.created_at }));
+      } else if (entry.action === 'rating.seller_moderate') {
+        const prev = byId.get(id) || normalizeSellerRatingRecord({ ...details, id });
+        byId.set(id, normalizeSellerRatingRecord({
+          ...prev,
+          reviewStatus: details.reviewStatus ?? details.review_status ?? prev.reviewStatus,
+          moderatedBy: details.moderatedBy ?? details.moderated_by ?? prev.moderatedBy,
+          moderatedAt: details.moderatedAt ?? details.moderated_at ?? entry.created_at,
+          moderationNote: details.moderationNote ?? details.moderation_note ?? prev.moderationNote,
+          updatedAt: details.updatedAt ?? details.updated_at ?? entry.created_at
+        }));
+      }
+    }
+    return Array.from(byId.values());
+  }
+
+  async function loadFallbackBuyerRatings(adminClient) {
+    const byId = new Map();
+    const { data, error } = await adminClient
+      .from('admin_audit_logs')
+      .select('action, target_id, details, created_at')
+      .eq('target_type', RATING_FALLBACK_BUYER_TARGET)
+      .eq('action', 'rating.buyer_create')
+      .order('created_at', { ascending: true })
+      .limit(5000);
+    if (error || !Array.isArray(data)) return [];
+    for (const entry of data) {
+      const id = String(entry?.target_id || '').trim();
+      const details = entry?.details && typeof entry.details === 'object' ? entry.details : null;
+      if (!id || !details) continue;
+      byId.set(id, normalizeBuyerRatingRecord({ ...details, id, created_at: details.created_at || entry.created_at }));
+    }
+    return Array.from(byId.values());
+  }
+
+  async function loadSellerRatings(adminClient, { sellerId, buyerId, orderId, ratingId } = {}) {
+    let query = adminClient
+      .from('seller_ratings')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(2000);
+    if (sellerId) query = query.eq('seller_id', sellerId);
+    if (buyerId) query = query.eq('buyer_id', buyerId);
+    if (orderId) query = query.eq('order_id', orderId);
+    if (ratingId) query = query.eq('id', ratingId);
+
+    const { data, error } = await query;
+    if (!error) {
+      return { rows: (data || []).map(normalizeSellerRatingRecord), usedFallback: false };
+    }
+    if (!isMissingRatingsTableError(error)) {
+      throw error;
+    }
+    let fallbackRows = await loadFallbackSellerRatings(adminClient);
+    if (sellerId) fallbackRows = fallbackRows.filter(r => r.sellerId === sellerId);
+    if (buyerId) fallbackRows = fallbackRows.filter(r => r.buyerId === buyerId);
+    if (orderId) fallbackRows = fallbackRows.filter(r => r.orderId === orderId);
+    if (ratingId) fallbackRows = fallbackRows.filter(r => r.id === ratingId);
+    fallbackRows.sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
+    return { rows: fallbackRows, usedFallback: true };
+  }
+
+  async function loadBuyerRatings(adminClient, { buyerId, sellerId, orderId } = {}) {
+    let query = adminClient
+      .from('buyer_ratings')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(2000);
+    if (buyerId) query = query.eq('buyer_id', buyerId);
+    if (sellerId) query = query.eq('seller_id', sellerId);
+    if (orderId) query = query.eq('order_id', orderId);
+
+    const { data, error } = await query;
+    if (!error) {
+      return { rows: (data || []).map(normalizeBuyerRatingRecord), usedFallback: false };
+    }
+    if (!isMissingRatingsTableError(error)) {
+      throw error;
+    }
+    let fallbackRows = await loadFallbackBuyerRatings(adminClient);
+    if (buyerId) fallbackRows = fallbackRows.filter(r => r.buyerId === buyerId);
+    if (sellerId) fallbackRows = fallbackRows.filter(r => r.sellerId === sellerId);
+    if (orderId) fallbackRows = fallbackRows.filter(r => r.orderId === orderId);
+    fallbackRows.sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''));
+    return { rows: fallbackRows, usedFallback: true };
+  }
+
+  async function insertSellerRatingRecord(adminClient, rowPayload, actorEmail = '') {
+    const { data, error } = await adminClient
+      .from('seller_ratings')
+      .insert(rowPayload)
+      .select('*')
+      .single();
+
+    if (!error && data) {
+      return { record: normalizeSellerRatingRecord(data), duplicate: false, usedFallback: false };
+    }
+    if (error?.code === '23505') {
+      return { record: null, duplicate: true, usedFallback: false };
+    }
+    if (!isMissingRatingsTableError(error)) {
+      throw error;
+    }
+
+    const existingFallback = await loadFallbackSellerRatings(adminClient);
+    if (existingFallback.some(item => item.orderId === rowPayload.order_id)) {
+      return { record: null, duplicate: true, usedFallback: true };
+    }
+
+    const nowIso = new Date().toISOString();
+    const recordId = crypto.randomUUID();
+    const stored = {
+      ...rowPayload,
+      id: recordId,
+      created_at: nowIso,
+      updated_at: nowIso
+    };
+    const { error: fallbackInsertErr } = await adminClient
+      .from('admin_audit_logs')
+      .insert({
+        admin_id: rowPayload.buyer_id,
+        admin_email: actorEmail || 'buyer@system',
+        action: 'rating.seller_create',
+        target_type: RATING_FALLBACK_SELLER_TARGET,
+        target_id: recordId,
+        details: stored
+      });
+    if (fallbackInsertErr) {
+      throw fallbackInsertErr;
+    }
+    return { record: normalizeSellerRatingRecord(stored), duplicate: false, usedFallback: true };
+  }
+
+  async function updateSellerRatingModerationRecord(adminClient, ratingId, patch, existingRecord, adminCtx) {
+    const { data, error } = await adminClient
+      .from('seller_ratings')
+      .update({
+        review_status: patch.reviewStatus,
+        moderated_by: patch.moderatedBy,
+        moderated_at: patch.moderatedAt,
+        moderation_note: patch.moderationNote || null,
+        updated_at: patch.updatedAt
+      })
+      .eq('id', ratingId)
+      .select('*')
+      .single();
+
+    if (!error && data) {
+      return { record: normalizeSellerRatingRecord(data), usedFallback: false };
+    }
+    if (!isMissingRatingsTableError(error)) {
+      throw error;
+    }
+
+    const updated = {
+      ...existingRecord,
+      reviewStatus: patch.reviewStatus,
+      moderatedBy: patch.moderatedBy,
+      moderatedAt: patch.moderatedAt,
+      moderationNote: patch.moderationNote || '',
+      updatedAt: patch.updatedAt
+    };
+    const { error: fallbackErr } = await adminClient
+      .from('admin_audit_logs')
+      .insert({
+        admin_id: adminCtx.claims.uid,
+        admin_email: adminCtx.access.email || SUPER_ADMIN_EMAIL,
+        action: 'rating.seller_moderate',
+        target_type: RATING_FALLBACK_SELLER_TARGET,
+        target_id: ratingId,
+        details: updated
+      });
+    if (fallbackErr) {
+      throw fallbackErr;
+    }
+    return { record: normalizeSellerRatingRecord(updated), usedFallback: true };
+  }
+
+  async function insertBuyerRatingRecord(adminClient, rowPayload, actorEmail = '') {
+    const { data, error } = await adminClient
+      .from('buyer_ratings')
+      .insert(rowPayload)
+      .select('*')
+      .single();
+
+    if (!error && data) {
+      return { record: normalizeBuyerRatingRecord(data), duplicate: false, usedFallback: false };
+    }
+    if (error?.code === '23505') {
+      return { record: null, duplicate: true, usedFallback: false };
+    }
+    if (!isMissingRatingsTableError(error)) {
+      throw error;
+    }
+
+    const existingFallback = await loadFallbackBuyerRatings(adminClient);
+    if (existingFallback.some(item => item.orderId === rowPayload.order_id)) {
+      return { record: null, duplicate: true, usedFallback: true };
+    }
+
+    const nowIso = new Date().toISOString();
+    const recordId = crypto.randomUUID();
+    const stored = {
+      ...rowPayload,
+      id: recordId,
+      created_at: nowIso
+    };
+    const { error: fallbackInsertErr } = await adminClient
+      .from('admin_audit_logs')
+      .insert({
+        admin_id: rowPayload.seller_id,
+        admin_email: actorEmail || 'seller@system',
+        action: 'rating.buyer_create',
+        target_type: RATING_FALLBACK_BUYER_TARGET,
+        target_id: recordId,
+        details: stored
+      });
+    if (fallbackInsertErr) {
+      throw fallbackInsertErr;
+    }
+    return { record: normalizeBuyerRatingRecord(stored), duplicate: false, usedFallback: true };
+  }
+
+  // POST /api/ratings/seller — Customer rates seller (automatic score) + optional written review (Super Admin moderated)
+  instance.post('/api/ratings/seller', asyncHandler(async (req, res) => {
+    const ctx = await authenticateMarketplaceUser(req, res);
+    if (!ctx) return;
+
+    const orderId = String(req.body?.orderId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(orderId)) {
+      res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+      return;
+    }
+
+    const scoreCheck = validateRatingScore(req.body?.rating);
+    if (!scoreCheck.valid) {
+      res.status(400).json({ error: scoreCheck.error });
+      return;
+    }
+
+    const reviewCheck = validateCustomerReviewText(req.body?.reviewText ?? req.body?.review_text);
+    if (!reviewCheck.valid) {
+      res.status(400).json({ error: reviewCheck.error });
+      return;
+    }
+
+    const { data: order, error: orderErr } = await ctx.adminClient
+      .from('orders')
+      .select('id, seller_id, buyer_id, part_name, seller_name, buyer_name, status')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (req.timedOut || res.headersSent) return;
+    if (orderErr) {
+      res.status(500).json({ error: 'تعذر التحقق من بيانات الطلب.' });
+      return;
+    }
+    if (!order) {
+      res.status(404).json({ error: 'الطلب غير موجود.' });
+      return;
+    }
+    if (String(order.buyer_id || '') !== ctx.claims.uid) {
+      res.status(403).json({ error: 'يمكن لصاحب الطلب فقط تقييم هذا التاجر.' });
+      return;
+    }
+    if (!isOrderEligibleForRating(order)) {
+      res.status(400).json({ error: 'لا يمكن تقييم التاجر إلا بعد اكتمال الطلب وتسليم القطعة.' });
+      return;
+    }
+    if (!order.seller_id || !ADMIN_UUID_REGEX.test(String(order.seller_id))) {
+      res.status(400).json({ error: 'بيانات التاجر المرتبطة بالطلب غير مكتملة.' });
+      return;
+    }
+
+    let buyerDisplayName = String(order.buyer_name || '').trim();
+    if (!buyerDisplayName) {
+      try {
+        const { data: buyerProfile } = await ctx.adminClient
+          .from('buyer_profiles')
+          .select('buyer_name')
+          .eq('id', ctx.claims.uid)
+          .maybeSingle();
+        buyerDisplayName = String(buyerProfile?.buyer_name || '').trim();
+      } catch {
+        // Fallback name below
+      }
+    }
+
+    const rowPayload = {
+      order_id: order.id,
+      seller_id: order.seller_id,
+      buyer_id: ctx.claims.uid,
+      buyer_name: buyerDisplayName || 'مشتري موثق',
+      part_name: String(order.part_name || '').trim() || null,
+      rating: scoreCheck.value,
+      review_text: reviewCheck.hasReview ? reviewCheck.value : null,
+      review_status: reviewCheck.hasReview ? 'pending' : 'none'
+    };
+
+    let insertResult;
+    try {
+      insertResult = await insertSellerRatingRecord(ctx.adminClient, rowPayload, ctx.claims.email || '');
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_rating_create_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        orderId,
+        message: err?.message || 'Failed to save seller rating'
+      }));
+      res.status(500).json({ error: 'تعذر حفظ التقييم حالياً. يرجى المحاولة مرة أخرى.' });
+      return;
+    }
+
+    if (req.timedOut || res.headersSent) return;
+    if (insertResult.duplicate) {
+      res.status(409).json({ error: 'لقد قمت بتقييم هذا الطلب مسبقاً.' });
+      return;
+    }
+
+    let summary = computeRatingSummary([insertResult.record]);
+    try {
+      const { rows: sellerRatings } = await loadSellerRatings(ctx.adminClient, { sellerId: order.seller_id });
+      summary = computeRatingSummary(sellerRatings);
+    } catch {
+      // Keep single-record summary fallback
+    }
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(201).json({
+      rating: insertResult.record,
+      summary,
+      message: reviewCheck.hasReview
+        ? 'تم احتساب تقييمك للتاجر فوراً، ومراجعتك المكتوبة قيد مراجعة الإدارة قبل النشر.'
+        : 'تم احتساب تقييمك للتاجر بنجاح.'
+    });
+  }));
+
+  // POST /api/ratings/buyer — Seller rates customer (1-5 stars ONLY, no written review allowed)
+  instance.post('/api/ratings/buyer', asyncHandler(async (req, res) => {
+    const ctx = await authenticateMarketplaceUser(req, res);
+    if (!ctx) return;
+
+    const orderId = String(req.body?.orderId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(orderId)) {
+      res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+      return;
+    }
+
+    const validation = validateSellerToBuyerRatingPayload(req.body || {});
+    if (!validation.valid) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    const { data: order, error: orderErr } = await ctx.adminClient
+      .from('orders')
+      .select('id, seller_id, buyer_id, status')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (req.timedOut || res.headersSent) return;
+    if (orderErr) {
+      res.status(500).json({ error: 'تعذر التحقق من بيانات الطلب.' });
+      return;
+    }
+    if (!order) {
+      res.status(404).json({ error: 'الطلب غير موجود.' });
+      return;
+    }
+    if (String(order.seller_id || '') !== ctx.claims.uid) {
+      res.status(403).json({ error: 'يمكن للتاجر صاحب الطلب فقط تقييم هذا المشتري.' });
+      return;
+    }
+    if (!isOrderEligibleForRating(order)) {
+      res.status(400).json({ error: 'لا يمكن تقييم المشتري إلا بعد اكتمال الطلب وتسليم القطعة.' });
+      return;
+    }
+    if (!order.buyer_id || !ADMIN_UUID_REGEX.test(String(order.buyer_id))) {
+      res.status(400).json({ error: 'لا يوجد حساب مشتري مسجل مرتبط بهذا الطلب لتقييمه.' });
+      return;
+    }
+
+    const rowPayload = {
+      order_id: order.id,
+      buyer_id: order.buyer_id,
+      seller_id: ctx.claims.uid,
+      rating: validation.rating
+    };
+
+    let insertResult;
+    try {
+      insertResult = await insertBuyerRatingRecord(ctx.adminClient, rowPayload, ctx.claims.email || '');
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'buyer_rating_create_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        orderId,
+        message: err?.message || 'Failed to save buyer rating'
+      }));
+      res.status(500).json({ error: 'تعذر حفظ تقييم المشتري حالياً.' });
+      return;
+    }
+
+    if (req.timedOut || res.headersSent) return;
+    if (insertResult.duplicate) {
+      res.status(409).json({ error: 'لقد قمت بتقييم المشتري لهذا الطلب مسبقاً.' });
+      return;
+    }
+
+    let summary = computeRatingSummary([insertResult.record]);
+    try {
+      const { rows: buyerRatings } = await loadBuyerRatings(ctx.adminClient, { buyerId: order.buyer_id });
+      summary = computeRatingSummary(buyerRatings);
+    } catch {
+      // Keep single-record summary fallback
+    }
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(201).json({
+      rating: insertResult.record,
+      summary,
+      message: 'تم تسجيل تقييم المشتري بنجاح.'
+    });
+  }));
+
+  // GET /api/ratings/my-orders — Authenticated buyer or seller fetches their order rating states and summaries
+  instance.get('/api/ratings/my-orders', asyncHandler(async (req, res) => {
+    const ctx = await authenticateMarketplaceUser(req, res);
+    if (!ctx) return;
+
+    const uid = ctx.claims.uid;
+    try {
+      const [
+        asBuyerSellerRatings,
+        asSellerSellerRatings,
+        asBuyerBuyerRatings,
+        asSellerBuyerRatings
+      ] = await Promise.all([
+        loadSellerRatings(ctx.adminClient, { buyerId: uid }),
+        loadSellerRatings(ctx.adminClient, { sellerId: uid }),
+        loadBuyerRatings(ctx.adminClient, { buyerId: uid }),
+        loadBuyerRatings(ctx.adminClient, { sellerId: uid })
+      ]);
+
+      const sellerRatingsByOrderId = {};
+      for (const row of asBuyerSellerRatings.rows) {
+        sellerRatingsByOrderId[row.orderId] = row;
+      }
+      for (const row of asSellerSellerRatings.rows) {
+        if (!sellerRatingsByOrderId[row.orderId]) {
+          // For sellers viewing their received ratings, never expose unmoderated/rejected review text
+          sellerRatingsByOrderId[row.orderId] = {
+            ...row,
+            reviewText: row.reviewStatus === 'approved' ? row.reviewText : ''
+          };
+        }
+      }
+
+      const buyerRatingsByOrderId = {};
+      for (const row of [...asBuyerBuyerRatings.rows, ...asSellerBuyerRatings.rows]) {
+        buyerRatingsByOrderId[row.orderId] = row;
+      }
+
+      // If caller has orders as a seller, include aggregate buyer scores for their customers
+      const buyerSummariesById = {};
+      try {
+        const { data: sellerOrders } = await ctx.adminClient
+          .from('orders')
+          .select('buyer_id')
+          .eq('seller_id', uid)
+          .not('buyer_id', 'is', null)
+          .limit(500);
+        const uniqueBuyerIds = Array.from(new Set(
+          (sellerOrders || []).map(o => String(o?.buyer_id || '').trim()).filter(id => ADMIN_UUID_REGEX.test(id))
+        ));
+        if (uniqueBuyerIds.length > 0) {
+          const { rows: allBuyerRatings } = await loadBuyerRatings(ctx.adminClient, {});
+          const grouped = new Map();
+          for (const br of allBuyerRatings) {
+            if (!uniqueBuyerIds.includes(br.buyerId)) continue;
+            if (!grouped.has(br.buyerId)) grouped.set(br.buyerId, []);
+            grouped.get(br.buyerId).push(br);
+          }
+          for (const bId of uniqueBuyerIds) {
+            const list = grouped.get(bId) || [];
+            if (list.length > 0) {
+              buyerSummariesById[bId] = computeRatingSummary(list);
+            }
+          }
+        }
+      } catch {
+        // Non-fatal: buyer summaries are optional enrichment
+      }
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        sellerRatingsByOrderId,
+        buyerRatingsByOrderId,
+        mySellerRatingSummary: computeRatingSummary(asSellerSellerRatings.rows),
+        myBuyerRatingSummary: computeRatingSummary(asBuyerBuyerRatings.rows),
+        buyerSummariesById
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'ratings_my_orders_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: uid,
+        message: err?.message || 'Failed to load order ratings'
+      }));
+      res.status(500).json({ error: 'تعذر تحميل التقييمات.' });
+    }
+  }));
+
+  // GET /api/sellers/:sellerId/reviews — Public automatic star score + Super-Admin-approved written reviews
+  instance.get('/api/sellers/:sellerId/reviews', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const sellerId = String(req.params.sellerId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(sellerId)) {
+      res.status(200).json({
+        sellerId,
+        summary: computeRatingSummary([]),
+        reviews: []
+      });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+    if (!adminClient) {
+      res.status(200).json({
+        sellerId,
+        summary: computeRatingSummary([]),
+        reviews: []
+      });
+      return;
+    }
+
+    try {
+      const { rows } = await loadSellerRatings(adminClient, { sellerId });
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        sellerId,
+        summary: computeRatingSummary(rows),
+        reviews: filterPublicSellerReviews(rows)
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_public_reviews_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        sellerId,
+        message: err?.message || 'Failed to load seller reviews'
+      }));
+      res.status(500).json({ error: 'تعذر تحميل تقييمات التاجر.' });
+    }
+  }));
+
+  // ---------------------------------------------------------------------------
+  // Public Seller Directory & Seller Profile Helpers + Endpoints
+  // ---------------------------------------------------------------------------
+
+  const PUBLIC_SELLER_SELECT_TIERS = [
+    'id, store_name, seller_name, phone, address, governorate, area, is_verified, is_suspended, stocked_makes, stocked_models, created_at',
+    'id, store_name, seller_name, phone, address, governorate, area, is_verified, is_suspended, created_at',
+    'id, store_name, seller_name, phone, address, governorate, area, created_at'
+  ];
+
+  async function loadActiveSellerProfiles(adminClient, { sellerId = '' } = {}) {
+    let lastError = null;
+    for (const selectColumns of PUBLIC_SELLER_SELECT_TIERS) {
+      let query = adminClient.from('seller_profiles').select(selectColumns);
+      if (sellerId) {
+        query = query.eq('id', sellerId).limit(1);
+      } else {
+        query = query.limit(500);
+      }
+      const { data, error } = await query;
+      if (!error) {
+        const rows = Array.isArray(data) ? data : [];
+        return rows.filter(row => row && row.is_verified === true && row.is_suspended !== true);
+      }
+      lastError = error;
+      const code = String(error.code || '');
+      const msg = String(error.message || '').toLowerCase();
+      const missingOptionalCol = (code === '42703' || code === 'PGRST204') && (
+        msg.includes('stocked_makes') ||
+        msg.includes('stocked_models') ||
+        msg.includes('is_verified') ||
+        msg.includes('is_suspended')
+      );
+      if (!missingOptionalCol) {
+        throw error;
+      }
+    }
+    if (lastError) throw lastError;
+    return [];
+  }
+
+  function formatPublicSellerLocation(profile = {}) {
+    const gov = String(profile.governorate || '').trim();
+    const area = String(profile.area || '').trim();
+    const addr = String(profile.address || '').trim();
+    const region = [gov, area].filter(Boolean).join('، ');
+    if (region && addr) {
+      const normAddr = addr.replace(/\s+/g, ' ');
+      const normRegion = region.replace(/\s+/g, ' ');
+      if (normAddr.startsWith(normRegion) || (gov && area && normAddr.includes(gov) && normAddr.includes(area))) {
+        return addr;
+      }
+      if (gov && !area && normAddr.startsWith(gov)) {
+        return addr;
+      }
+      return `${region} - ${addr}`;
+    }
+    return region || addr || 'مصر';
+  }
+
+  function mapPublicSellerProfile(profile, { sellerListings = [], sellerRatings = [], completedOrdersCount = 0 } = {}) {
+    const derivedVehicles = deriveSellerVehiclesFromListings(sellerListings);
+    const ratingSummary = computeRatingSummary(sellerRatings);
+    const publicReviews = filterPublicSellerReviews(sellerRatings);
+    const categories = Array.from(new Set(
+      (sellerListings || [])
+        .map(item => String(item?.category || '').trim())
+        .filter(Boolean)
+    )).slice(0, 12);
+
+    const storeName = String(profile.store_name || profile.seller_name || 'تاجر معتمد').trim();
+    const sellerName = String(profile.seller_name || '').trim();
+
+    return {
+      id: String(profile.id || ''),
+      storeName,
+      sellerName: sellerName && sellerName !== storeName ? sellerName : '',
+      phone: String(profile.phone || '').trim(),
+      governorate: String(profile.governorate || '').trim(),
+      area: String(profile.area || '').trim(),
+      address: String(profile.address || '').trim(),
+      location: formatPublicSellerLocation(profile),
+      isVerified: Boolean(profile.is_verified),
+      stockedMakes: derivedVehicles.stockedMakes,
+      stockedModels: derivedVehicles.stockedModels,
+      stockedVehicles: derivedVehicles.stockedVehicles,
+      vehiclesSyncedAutomatically: true,
+      activeListingsCount: sellerListings.length,
+      completedOrdersCount: Math.max(0, Number(completedOrdersCount) || 0),
+      ratingSummary,
+      publishedReviewsCount: publicReviews.length,
+      categories,
+      createdAt: profile.created_at || null
+    };
+  }
+
+  function mapPublicSellerListing(row = {}) {
+    const photoUrls = Array.isArray(row.photo_urls)
+      ? row.photo_urls.filter(u => typeof u === 'string' && u.trim()).slice(0, 8)
+      : [];
+    const warrantyDays = normalizeWarrantyDays(row.warranty_days, DEFAULT_WARRANTY_DAYS);
+    const parsedCondition = parsePartCondition(row);
+    return {
+      id: String(row.id || ''),
+      sellerId: String(row.seller_id || ''),
+      partName: String(row.part_name || '').trim(),
+      partNumber: String(row.part_number || '').trim(),
+      make: String(row.make || '').trim(),
+      model: String(row.model || '').trim(),
+      year: String(row.year || '').trim(),
+      category: String(row.category || '').trim(),
+      subcategory: String(row.subcategory || '').trim(),
+      condition: String(row.condition || 'استيراد').trim(),
+      partType: parsedCondition.partType,
+      conditionGrade: parsedCondition.conditionGrade,
+      manufacturerCountry: parsedCondition.manufacturerCountry,
+      price: Number(row.price) || 0,
+      quantity: row.quantity != null ? Number(row.quantity) : 1,
+      reservedQuantity: Number(row.reserved_quantity) || 0,
+      trackInventory: Boolean(row.track_inventory),
+      warrantyDays,
+      returnTerms: formatWarrantyLabel(warrantyDays, 'ar'),
+      deliveryTerms: String(row.delivery_terms || '').trim(),
+      fitmentEvidence: String(row.fitment_evidence || '').trim(),
+      photoUrls,
+      createdAt: row.created_at || null
+    };
+  }
+
+  // GET /api/sellers — Public directory of active sellers with merged cars/models, ratings, and inventory counts
+  instance.get('/api/sellers', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+    if (!adminClient) {
+      res.status(200).json({ sellers: [], total: 0 });
+      return;
+    }
+
+    try {
+      const [profiles, listingsRes, ratingsRes, ordersRes] = await Promise.all([
+        loadActiveSellerProfiles(adminClient),
+        adminClient
+          .from('listings')
+          .select('id, seller_id, make, model, year, category, price, status, is_available, track_inventory, quantity, reserved_quantity')
+          .eq('status', 'approved')
+          .eq('is_available', true)
+          .limit(3000),
+        loadSellerRatings(adminClient, {}).catch(() => ({ rows: [] })),
+        Promise.resolve(
+          adminClient
+            .from('orders')
+            .select('id, seller_id, status')
+            .in('status', ['delivered', 'completed'])
+            .limit(3000)
+        ).catch(() => ({ data: [] }))
+      ]);
+
+      const listingsBySeller = new Map();
+      for (const row of listingsRes?.data || []) {
+        const sId = String(row?.seller_id || '').trim();
+        if (!sId) continue;
+        if (!listingsBySeller.has(sId)) listingsBySeller.set(sId, []);
+        listingsBySeller.get(sId).push(row);
+      }
+
+      const ratingsBySeller = new Map();
+      for (const row of ratingsRes?.rows || []) {
+        const sId = String(row?.sellerId || '').trim();
+        if (!sId) continue;
+        if (!ratingsBySeller.has(sId)) ratingsBySeller.set(sId, []);
+        ratingsBySeller.get(sId).push(row);
+      }
+
+      const completedOrdersBySeller = new Map();
+      for (const row of ordersRes?.data || []) {
+        const sId = String(row?.seller_id || '').trim();
+        if (!sId) continue;
+        completedOrdersBySeller.set(sId, (completedOrdersBySeller.get(sId) || 0) + 1);
+      }
+
+      const sellers = profiles
+        .map(profile => {
+          const sId = String(profile.id || '');
+          return mapPublicSellerProfile(profile, {
+            sellerListings: listingsBySeller.get(sId) || [],
+            sellerRatings: ratingsBySeller.get(sId) || [],
+            completedOrdersCount: completedOrdersBySeller.get(sId) || 0
+          });
+        })
+        .sort((a, b) => {
+          if (Number(b.isVerified) !== Number(a.isVerified)) {
+            return Number(b.isVerified) - Number(a.isVerified);
+          }
+          if (b.ratingSummary.average !== a.ratingSummary.average) {
+            return b.ratingSummary.average - a.ratingSummary.average;
+          }
+          if (b.ratingSummary.count !== a.ratingSummary.count) {
+            return b.ratingSummary.count - a.ratingSummary.count;
+          }
+          if (b.activeListingsCount !== a.activeListingsCount) {
+            return b.activeListingsCount - a.activeListingsCount;
+          }
+          return a.storeName.localeCompare(b.storeName, 'ar');
+        });
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({ sellers, total: sellers.length });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'public_sellers_list_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        message: err?.message || 'Failed to load public sellers directory'
+      }));
+      res.status(500).json({ error: 'تعذر تحميل قائمة التجار حالياً.' });
+    }
+  }));
+
+  // Bounded in-memory Geocoding cache (24h TTL <= 30-day Google Maps Platform ToS ceiling)
+  const sellerGeocodeCache = new Map();
+  const sellerGeocodeInFlight = new Map();
+  const NEGATIVE_GEOCODE_TTL_MS = 60 * 60 * 1000;
+
+  function readGeocodeCache(cacheKey) {
+    const entry = sellerGeocodeCache.get(cacheKey);
+    if (!entry) return undefined;
+    if (Date.now() > entry.expiresAt) {
+      sellerGeocodeCache.delete(cacheKey);
+      return undefined;
+    }
+    // Refresh LRU order
+    sellerGeocodeCache.delete(cacheKey);
+    sellerGeocodeCache.set(cacheKey, entry);
+    return entry.value;
+  }
+
+  function writeGeocodeCache(cacheKey, value, ttlMs = GMP_GEOCODE_CACHE_TTL_MS) {
+    if (sellerGeocodeCache.size >= GMP_GEOCODE_CACHE_MAX_ENTRIES) {
+      const oldestKey = sellerGeocodeCache.keys().next().value;
+      if (oldestKey !== undefined) sellerGeocodeCache.delete(oldestKey);
+    }
+    sellerGeocodeCache.set(cacheKey, {
+      value,
+      expiresAt: Date.now() + Math.min(ttlMs, GMP_GEOCODE_CACHE_TTL_MS)
+    });
+  }
+
+  async function geocodeSingleEgyptAddress(queryText, { apiKey, lang = 'ar', signal } = {}) {
+    const normalizedKey = `${lang}:${String(queryText || '').trim().toLowerCase()}`;
+    const cached = readGeocodeCache(normalizedKey);
+    if (cached !== undefined) {
+      return { ok: true, quotaExceeded: false, result: cached, fromCache: true };
+    }
+    if (sellerGeocodeInFlight.has(normalizedKey)) {
+      return sellerGeocodeInFlight.get(normalizedKey);
+    }
+
+    const work = (async () => {
+      // Primary: Google Maps Geocoding API v4 with FieldMask & Solution Attribution ID
+      const v4Url = `https://geocode.googleapis.com/v4/geocode/address/${encodeURIComponent(queryText)}?regionCode=EG&languageCode=${encodeURIComponent(lang)}`;
+      let v4Response = null;
+      let v4Payload = null;
+      try {
+        v4Response = await geocodeFetcher(v4Url, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            'X-Goog-Api-Key': apiKey,
+            'X-Goog-FieldMask': 'results.placeId,results.location,results.formattedAddress',
+            'X-Goog-Maps-Solution-ID': GMP_ATTRIBUTION_ID
+          },
+          signal
+        });
+        v4Payload = await v4Response.json().catch(() => null);
+      } catch (err) {
+        if (err?.name === 'AbortError') throw err;
+        v4Response = null;
+      }
+
+      if (v4Response) {
+        const parsedV4 = parseGoogleGeocodeResponse(v4Payload, v4Response.status);
+        if (parsedV4.quotaExceeded) {
+          return { ok: false, quotaExceeded: true, result: null, fromCache: false };
+        }
+        if (parsedV4.ok) {
+          writeGeocodeCache(
+            normalizedKey,
+            parsedV4.result,
+            parsedV4.result ? GMP_GEOCODE_CACHE_TTL_MS : NEGATIVE_GEOCODE_TTL_MS
+          );
+          return { ok: true, quotaExceeded: false, result: parsedV4.result, fromCache: false };
+        }
+        // Only fall back to Geocoding JSON REST endpoint if v4 endpoint is not enabled on the project (403/404)
+        if (v4Response.status !== 403 && v4Response.status !== 404) {
+          return { ok: false, quotaExceeded: false, result: null, fromCache: false };
+        }
+      }
+
+      // Fallback: Google Maps Geocoding REST API (JSON)
+      const v3Url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(queryText)}&region=eg&language=${encodeURIComponent(lang)}&key=${encodeURIComponent(apiKey)}`;
+      const v3Response = await geocodeFetcher(v3Url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal
+      });
+      const v3Payload = await v3Response.json().catch(() => null);
+      const parsedV3 = parseGoogleGeocodeResponse(v3Payload, v3Response.status);
+      if (parsedV3.quotaExceeded) {
+        return { ok: false, quotaExceeded: true, result: null, fromCache: false };
+      }
+      if (parsedV3.ok) {
+        writeGeocodeCache(
+          normalizedKey,
+          parsedV3.result,
+          parsedV3.result ? GMP_GEOCODE_CACHE_TTL_MS : NEGATIVE_GEOCODE_TTL_MS
+        );
+        return { ok: true, quotaExceeded: false, result: parsedV3.result, fromCache: false };
+      }
+      return { ok: false, quotaExceeded: false, result: null, fromCache: false };
+    })();
+
+    sellerGeocodeInFlight.set(normalizedKey, work);
+    try {
+      return await work;
+    } finally {
+      sellerGeocodeInFlight.delete(normalizedKey);
+    }
+  }
+
+  // GET /api/sellers/map-locations — Server-side Google Maps Geocoding proxy for active verified sellers only
+  instance.get('/api/sellers/map-locations', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const mapsApiKey = String(env.VITE_GOOGLE_MAPS_API_KEY || env.GOOGLE_MAPS_API_KEY || '').trim();
+    if (!mapsApiKey) {
+      res.status(200).json({ locations: {}, configured: false, quotaExceeded: false });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+    if (!adminClient) {
+      res.status(200).json({ locations: {}, configured: true, quotaExceeded: false });
+      return;
+    }
+
+    const lang = String(req.query?.lang || '').toLowerCase().startsWith('en') ? 'en' : 'ar';
+
+    try {
+      const profiles = await loadActiveSellerProfiles(adminClient);
+      const locations = {};
+      let quotaExceeded = false;
+      let outboundCount = 0;
+      const MAX_UNCACHED_LOOKUPS_PER_REQUEST = 25;
+
+      for (const profile of profiles) {
+        if (req.timedOut || res.headersSent) return;
+        const sellerId = String(profile?.id || '').trim();
+        if (!sellerId) continue;
+        const queries = buildSellerGeocodeQueries(profile);
+        if (!queries.length) continue;
+
+        for (const queryText of queries) {
+          const normalizedKey = `${lang}:${queryText.toLowerCase()}`;
+          const isAlreadyCached = readGeocodeCache(normalizedKey) !== undefined;
+          if (!isAlreadyCached && outboundCount >= MAX_UNCACHED_LOOKUPS_PER_REQUEST) {
+            break;
+          }
+          const outcome = await geocodeSingleEgyptAddress(queryText, {
+            apiKey: mapsApiKey,
+            lang,
+            signal: req.abortSignal
+          });
+          if (!outcome.fromCache) {
+            outboundCount += 1;
+          }
+          if (outcome.quotaExceeded) {
+            quotaExceeded = true;
+            break;
+          }
+          if (outcome.result) {
+            locations[sellerId] = outcome.result;
+            break;
+          }
+        }
+        if (quotaExceeded) break;
+      }
+
+      if (req.timedOut || res.headersSent) return;
+      if (quotaExceeded) {
+        res.status(429).json({
+          error: 'Google Maps Platform quota reached.',
+          code: 'GMP_QUOTA_EXCEEDED',
+          quotaExceeded: true,
+          configured: true,
+          locations
+        });
+        return;
+      }
+      res.status(200).json({
+        locations,
+        configured: true,
+        quotaExceeded: false
+      });
+    } catch (err) {
+      if (req.timedOut || res.headersSent) return;
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_map_locations_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        message: err?.message || 'Failed to resolve seller map coordinates'
+      }));
+      res.status(500).json({ error: 'تعذر تحديد مواقع التجار على الخريطة حالياً.' });
+    }
+  }));
+
+  // GET /api/sellers/:sellerId — Public seller profile with full public details, cars/models, ratings, approved reviews, and active parts
+  instance.get('/api/sellers/:sellerId', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const sellerId = String(req.params.sellerId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(sellerId)) {
+      res.status(400).json({ error: 'معرّف التاجر غير صالح.' });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+    if (!adminClient) {
+      res.status(404).json({ error: 'تعذر العثور على ملف التاجر.' });
+      return;
+    }
+
+    try {
+      const profiles = await loadActiveSellerProfiles(adminClient, { sellerId });
+      const profile = profiles[0] || null;
+      if (!profile) {
+        res.status(404).json({ error: 'ملف التاجر غير موجود أو غير متاح حالياً.' });
+        return;
+      }
+
+      const [listingsRes, ratingsRes, ordersRes] = await Promise.all([
+        adminClient
+          .from('listings')
+          .select('id, seller_id, part_name, part_number, make, model, year, category, subcategory, condition, price, quantity, reserved_quantity, track_inventory, warranty_days, return_terms, delivery_terms, fitment_evidence, photo_urls, status, is_available, created_at')
+          .eq('seller_id', sellerId)
+          .eq('status', 'approved')
+          .eq('is_available', true)
+          .order('created_at', { ascending: false })
+          .limit(200),
+        loadSellerRatings(adminClient, { sellerId }).catch(() => ({ rows: [] })),
+        Promise.resolve(
+          adminClient
+            .from('orders')
+            .select('id', { count: 'exact', head: true })
+            .eq('seller_id', sellerId)
+            .in('status', ['delivered', 'completed'])
+        ).catch(() => ({ count: 0 }))
+      ]);
+
+      const rawListings = Array.isArray(listingsRes?.data) ? listingsRes.data : [];
+      const sellerRatings = Array.isArray(ratingsRes?.rows) ? ratingsRes.rows : [];
+      const completedOrdersCount = Number(ordersRes?.count) || 0;
+
+      const seller = mapPublicSellerProfile(profile, {
+        sellerListings: rawListings,
+        sellerRatings,
+        completedOrdersCount
+      });
+      const reviews = filterPublicSellerReviews(sellerRatings);
+      const listings = rawListings.map(mapPublicSellerListing);
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        seller,
+        ratingSummary: seller.ratingSummary,
+        reviews,
+        listings
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'public_seller_profile_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        sellerId,
+        message: err?.message || 'Failed to load seller profile'
+      }));
+      res.status(500).json({ error: 'تعذر تحميل ملف التاجر حالياً.' });
+    }
+  }));
+
+  // GET /api/admin/reviews — Super Admin ONLY: list written customer reviews for moderation
+  instance.get('/api/admin/reviews', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true, requireSuperAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    try {
+      const { rows: allRatings } = await loadSellerRatings(adminClient, {});
+      const sellerIds = Array.from(new Set(allRatings.map(r => r.sellerId).filter(id => ADMIN_UUID_REGEX.test(id))));
+      const sellerNameMap = new Map();
+      if (sellerIds.length > 0) {
+        const { data: sellers } = await adminClient
+          .from('seller_profiles')
+          .select('id, store_name, seller_name')
+          .in('id', sellerIds);
+        for (const s of sellers || []) {
+          sellerNameMap.set(String(s.id), String(s.store_name || s.seller_name || '').trim());
+        }
+      }
+
+      const writtenReviews = allRatings
+        .filter(r => r.reviewText.length > 0 && r.reviewStatus !== 'none')
+        .map(r => ({
+          ...r,
+          sellerName: sellerNameMap.get(r.sellerId) || r.sellerName || 'تاجر معتمد'
+        }));
+
+      const statusPriority = { pending: 0, approved: 1, rejected: 2 };
+      writtenReviews.sort((a, b) => {
+        const pa = statusPriority[a.reviewStatus] ?? 3;
+        const pb = statusPriority[b.reviewStatus] ?? 3;
+        if (pa !== pb) return pa - pb;
+        return Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '');
+      });
+
+      const pendingCount = writtenReviews.filter(r => r.reviewStatus === 'pending').length;
+      const approvedCount = writtenReviews.filter(r => r.reviewStatus === 'approved').length;
+      const rejectedCount = writtenReviews.filter(r => r.reviewStatus === 'rejected').length;
+      const overallSummary = computeRatingSummary(allRatings);
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        reviews: writtenReviews,
+        counts: {
+          all: writtenReviews.length,
+          pending: pendingCount,
+          approved: approvedCount,
+          rejected: rejectedCount
+        },
+        ratingStats: {
+          totalSellerRatings: overallSummary.count,
+          averageSellerRating: overallSummary.average,
+          totalWrittenReviews: writtenReviews.length,
+          pendingReviews: pendingCount,
+          approvedReviews: approvedCount,
+          rejectedReviews: rejectedCount
+        }
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_reviews_list_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        message: err?.message || 'Failed to load admin reviews'
+      }));
+      res.status(500).json({ error: 'Failed to load reviews for moderation.' });
+    }
+  }));
+
+  // POST /api/admin/reviews/:ratingId/moderate — Super Admin ONLY: approve or reject written review (star rating stays automatic)
+  instance.post('/api/admin/reviews/:ratingId/moderate', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true, requireSuperAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const ratingId = String(req.params.ratingId || '').trim();
+    if (!ADMIN_UUID_REGEX.test(ratingId)) {
+      res.status(400).json({ error: 'Invalid review ID format.' });
+      return;
+    }
+
+    const decision = String(req.body?.decision || '').trim().toLowerCase();
+    if (decision !== 'approved' && decision !== 'rejected') {
+      res.status(400).json({ error: 'Decision must be "approved" or "rejected".' });
+      return;
+    }
+
+    const moderationNote = String(req.body?.moderationNote ?? req.body?.moderation_note ?? '')
+      .replace(/\r\n/g, '\n')
+      .trim()
+      .slice(0, MAX_MODERATION_NOTE_LENGTH);
+
+    try {
+      const { rows } = await loadSellerRatings(adminClient, { ratingId });
+      const existing = rows[0] || null;
+      if (!existing) {
+        res.status(404).json({ error: 'Review record not found.' });
+        return;
+      }
+      if (!existing.reviewText) {
+        res.status(400).json({ error: 'This rating has no written review text to moderate.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const { record: updated } = await updateSellerRatingModerationRecord(
+        adminClient,
+        ratingId,
+        {
+          reviewStatus: decision,
+          moderatedBy: ctx.claims.uid,
+          moderatedAt: nowIso,
+          moderationNote,
+          updatedAt: nowIso
+        },
+        existing,
+        ctx
+      );
+
+      await writeAdminAuditLog(
+        adminClient,
+        {
+          adminId: ctx.claims.uid,
+          adminEmail: ctx.access.email,
+          action: decision === 'approved' ? 'review.approve' : 'review.reject',
+          targetType: 'seller_review',
+          targetId: ratingId,
+          details: {
+            orderId: existing.orderId,
+            sellerId: existing.sellerId,
+            rating: existing.rating,
+            decision,
+            moderationNote: moderationNote || null
+          }
+        },
+        { logger }
+      );
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        review: updated,
+        message: decision === 'approved'
+          ? 'Review approved and published to the seller profile.'
+          : 'Review rejected and hidden from public view. Star rating remains counted.'
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_review_moderate_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        ratingId,
+        message: err?.message || 'Moderation failed'
+      }));
+      res.status(500).json({ error: 'Failed to update review moderation status.' });
+    }
+  }));
+
   // SEO crawl directives and XML sitemap
   instance.get('/robots.txt', (req, res) => {
     const origin = resolveSiteOrigin(req, env);
@@ -2625,6 +4296,7 @@ export function createApp({
     const urls = [
       { path: '/', changefreq: 'daily', priority: '1.0' },
       { path: '/listing_page', changefreq: 'hourly', priority: '0.9' },
+      { path: '/sellers', changefreq: 'daily', priority: '0.85' },
       { path: '/product_info_page', changefreq: 'daily', priority: '0.8' }
     ];
     const xmlEntries = urls.map(entry =>
@@ -2649,6 +4321,16 @@ export function createApp({
   instance.get(['/listing', '/listing/', '/listing_page', '/listing_page/', '/parts', '/parts/'], (req, res, next) => {
     setCanonicalLink(req, res, '/listing_page');
     sendStaticFile(res, path.join(__dirname, 'listing_page', 'code.html'), next);
+  });
+
+  instance.get(['/sellers', '/sellers/', '/sellers_page', '/sellers_page/'], (req, res, next) => {
+    setCanonicalLink(req, res, '/sellers');
+    sendStaticFile(res, path.join(__dirname, 'sellers_page', 'code.html'), next);
+  });
+
+  instance.get(['/seller_profile', '/seller_profile/', '/merchant', '/merchant/'], (req, res, next) => {
+    setCanonicalLink(req, res, '/seller_profile');
+    sendStaticFile(res, path.join(__dirname, 'seller_profile', 'code.html'), next);
   });
 
   instance.get(['/product', '/product/', '/product_info_page', '/product_info_page/'], (req, res, next) => {
@@ -2743,6 +4425,22 @@ export function createApp({
 
   instance.get('/src/lib/part-placeholders.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'part-placeholders.js'), next);
+  });
+
+  instance.get('/src/lib/ratings.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'ratings.js'), next);
+  });
+
+  instance.get('/src/lib/warranty-policy.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'warranty-policy.js'), next);
+  });
+
+  instance.get('/src/lib/part-condition.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'part-condition.js'), next);
+  });
+
+  instance.get('/src/lib/seller-location-map.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'seller-location-map.js'), next);
   });
 
   instance.get('/assets/part-placeholders/:slug.svg', (req, res) => {

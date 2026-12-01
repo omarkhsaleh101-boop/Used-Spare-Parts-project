@@ -19,7 +19,7 @@
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css"/>
+  <link rel="stylesheet" href="/app.css?v=20261201-dynveh1"/>
   <style>
     .material-symbols-outlined {
       line-height: 1;
@@ -97,6 +97,15 @@
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <h1 class="text-2xl font-extrabold">بيانات المتجر والتواصل</h1>
       <p class="mt-2 text-sm text-slate-600">أضف بيانات متجرك وموقعه ورقم التواصل ليتمكن المشترون من التعرف على حسابك.</p>
+      <div id="seller-account-unverified-banner" role="status" class="mt-4 hidden rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-950">
+        <div class="flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[20px] text-amber-700 shrink-0 mt-0.5" aria-hidden="true">hourglass_top</span>
+          <div class="space-y-1">
+            <p class="text-xs font-extrabold text-amber-950">حسابك بانتظار التوثيق من الإدارة</p>
+            <p class="text-xs leading-relaxed text-amber-900">تُنشأ حسابات التجار الجديدة كحسابات غير موثقة افتراضياً. يمكنك رفع منتجاتك الآن، ولن تظهر منتجاتك أو ملف متجرك للمشترين على السوق حتى يتم توثيق حسابك من الإدارة.</p>
+          </div>
+        </div>
+      </div>
       <p id="seller-account-status" class="mt-5 rounded-lg bg-slate-100 p-3 text-sm font-bold" role="status" aria-live="polite">جارٍ التحقق من الحساب...</p>
       <div id="seller-profile-skeleton" data-skeleton="seller-profile" role="status" aria-busy="true" aria-live="polite" class="mt-5 grid gap-4 sm:grid-cols-2 animate-pulse">
         <span class="sr-only">جارٍ تحميل بيانات المتجر...</span>
@@ -140,30 +149,15 @@
           <input id="seller-profile-address-details" class="w-full rounded-lg border-slate-300" autocomplete="street-address" aria-describedby="seller-profile-address-help" minlength="5" maxlength="200" required>
           <p id="seller-profile-address-help" class="mt-1 text-xs text-slate-500">الشارع ورقم المحل وعلامة مميزة</p>
         </div>
-        <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-2">
+        <div id="seller-auto-vehicles-box" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-200/80">
             <div>
-              <h2 class="text-sm font-bold text-slate-900">ماركات وموديلات السيارات المتوفرة لديك</h2>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">اختر الماركات التي توفر لها قطع غيار (ويمكنك اختيار موديلات محددة لكل ماركة اختيارياً). تظهر هذه البيانات للمشترين وتساعد في تحويل الطلبات الخاصة المناسبة لك.</p>
+              <h2 class="text-sm font-bold text-slate-900">السيارات والموديلات التي تعمل بها (تُحدّث تلقائياً)</h2>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">تُسحب الماركات والموديلات وسنوات الصنع تلقائياً إلى ملف متجرك فور اعتماد وتفعيل أي قطعة غيار لها في السوق — لا حاجة لإدخالها يدوياً.</p>
             </div>
-            <span id="seller-stocked-count" class="shrink-0 rounded-full bg-white border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700">0 ماركة</span>
+            <span id="seller-stocked-count" class="shrink-0 text-xs font-bold text-emerald-700 tabular-nums">جارٍ المزامنة...</span>
           </div>
-
-          <!-- Search all 61 makes -->
-          <div class="space-y-2">
-            <label class="block text-xs font-bold text-slate-700" for="seller-make-search">ابحث في جميع ماركات السيارات (61 ماركة)</label>
-            <input id="seller-make-search" type="search" placeholder="اكتب اسم الماركة بالعربي أو الإنجليزي (مثال: تويوتا، BMW، مرسيدس)..." class="w-full min-h-[42px] rounded-lg border-slate-300 bg-white text-sm" autocomplete="off">
-            <div id="seller-makes-picker" class="max-h-44 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
-          </div>
-
-          <!-- Selected makes + optional model picker per make -->
-          <div id="seller-selected-makes-wrap" class="hidden space-y-2.5 pt-2 border-t border-slate-200">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-bold text-slate-800">الماركات المختارة (اضغط على الماركة لاختيار موديلات محددة اختيارياً):</p>
-              <button id="seller-clear-all-makes" type="button" class="text-xs font-bold text-red-700 hover:underline cursor-pointer">مسح الكل</button>
-            </div>
-            <div id="seller-selected-makes-list" class="space-y-2"></div>
-          </div>
+          <div id="seller-auto-vehicles-list" class="space-y-2"></div>
         </div>
 
         <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -180,30 +174,128 @@
         </div>
       </form>
     </section>
+
+    <section id="warranty-settings" class="mt-6 hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">إعدادات ضمان التجربة على القطع</h2>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">حدّد مدة الضمان الافتراضية لجميع منتجاتك أو خصّص مدة مختلفة لتصنيفات محددة. يتم تعبئة هذه المدة تلقائياً عند إضافة أي قطعة جديدة، ويمكنك تطبيقها فوراً على منتجاتك الحالية.</p>
+        </div>
+        <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 shrink-0">
+          جميع القطع مشمولة بضمان التاجر
+        </span>
+      </div>
+
+      <p id="warranty-settings-status" class="hidden rounded-lg p-3 text-sm font-bold" role="status" aria-live="polite"></p>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- Global default warranty days -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div>
+            <label class="block text-sm font-bold text-slate-900" for="warranty-default-days">المدة الافتراضية للضمان لجميع المنتجات (بالأيام)</label>
+            <p class="mt-0.5 text-xs text-slate-500">تُستخدم تلقائياً لأي منتج جديد ما لم تحدّد مدة خاصة لتصنيفه أو للقطعة نفسها (من 1 إلى 365 يوماً).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative w-36">
+              <input id="warranty-default-days" dir="ltr" type="number" min="1" max="365" step="1" value="14" class="w-full min-h-[44px] rounded-lg border-slate-300 bg-white pl-12 pr-3 text-sm font-bold tabular-nums">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">يوم</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="warranty-default-presets">
+              <button type="button" data-warranty-preset="3" class="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-slate-900 cursor-pointer">3 أيام</button>
+              <button type="button" data-warranty-preset="7" class="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-slate-900 cursor-pointer">7 أيام</button>
+              <button type="button" data-warranty-preset="14" class="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-slate-900 cursor-pointer">14 يوماً</button>
+              <button type="button" data-warranty-preset="30" class="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-slate-900 cursor-pointer">30 يوماً</button>
+            </div>
+          </div>
+          <p id="warranty-default-preview" class="text-xs font-bold text-emerald-700"></p>
+        </div>
+
+        <!-- Per-category warranty override builder -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">مدة ضمان مخصصة لتصنيف محدد</h3>
+            <p class="mt-0.5 text-xs text-slate-500">مثال: 3 أيام لقطع الكهرباء أو 30 يوماً لأجزاء المحرك.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="warranty-category-select" class="flex-1 min-h-[44px] rounded-lg border-slate-300 bg-white text-sm">
+              <option value="">اختر التصنيف...</option>
+            </select>
+            <div class="relative w-full sm:w-32 shrink-0">
+              <input id="warranty-category-days" dir="ltr" type="number" min="1" max="365" step="1" placeholder="7" class="w-full min-h-[44px] rounded-lg border-slate-300 bg-white pl-12 pr-3 text-sm font-bold tabular-nums">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">يوم</span>
+            </div>
+            <button id="warranty-add-category-btn" type="button" class="min-h-[44px] shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer">إضافة / تحديث</button>
+          </div>
+          <div id="warranty-category-list" class="space-y-2 pt-1"></div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col gap-3">
+        <label class="flex cursor-pointer items-center gap-2.5 text-xs font-bold text-slate-800" for="warranty-apply-respect-overrides">
+          <input id="warranty-apply-respect-overrides" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-black focus:ring-black">
+          <span>مراعاة المدد المخصصة لكل تصنيف عند تطبيق الضمان على جميع المنتجات الحالية</span>
+        </label>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="warranty-save-btn" type="button" class="min-h-[44px] rounded-lg bg-black px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer">حفظ إعدادات الضمان</button>
+          <button id="warranty-apply-all-btn" type="button" class="min-h-[44px] rounded-lg bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer">تطبيق على جميع منتجاتي الحالية</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="seller-reputation-section" class="mt-6 hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">تقييم متجرك ومراجعات العملاء</h2>
+          <p class="mt-1 text-xs text-slate-600">تُحتسب تقييمات النجوم تلقائياً بعد إتمام كل طلب، وتظهر المراجعات المكتوبة هنا بعد اعتماد الإدارة العليا.</p>
+        </div>
+        <div class="inline-flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5">
+          <div id="seller-own-stars" class="inline-flex items-center"></div>
+          <div>
+            <strong id="seller-own-rating-score" class="text-lg font-black text-slate-900 tabular-nums" dir="ltr">0.0</strong>
+            <span id="seller-own-rating-count" class="block text-xs font-bold text-amber-800">0 تقييم</span>
+          </div>
+        </div>
+      </div>
+      <div id="seller-own-reviews-list" class="space-y-3"></div>
+    </section>
   </main>
   <script type="module">
-    import { auth, onAuthStateChanged, getSellerProfile, saveSellerProfile, SELLER_GOVERNORATE_AREAS } from "/supabase-client.js?v=20261130-2";
+    import {
+      auth,
+      onAuthStateChanged,
+      getSellerProfile,
+      saveSellerProfile,
+      fetchSellerListings,
+      SELLER_GOVERNORATE_AREAS,
+      fetchSellerPublicReviews,
+      fetchSellerWarrantySettings,
+      saveSellerWarrantySettings,
+      applySellerWarrantySettings
+    } from "/supabase-client.js?v=20261201-verifygate1";
     import { guardSellerPage } from "/seller-auth-guard.js";
     import { escapeHtml, openSelectDropdown } from "/html-utils.js?v=3";
-    import { getAllMakes, getMakeBySlug, getModelsForMake, searchMakes, normalizeVehicleSearchText } from "/src/lib/vehicle-catalog.js";
-    import { normalizeSellerStockedVehicles } from "/src/lib/seller-specialties.js";
+    import { getCategories } from "/product-categories.js";
+    import {
+      deriveSellerVehiclesFromListings,
+      getSellerVehicleDisplayEntries
+    } from "/src/lib/seller-specialties.js?v=20261201-dynveh1";
+    import { renderStarsHtml } from "/src/lib/ratings.js";
+    import {
+      DEFAULT_WARRANTY_DAYS,
+      formatWarrantyLabel,
+      normalizeSellerWarrantyPolicy,
+      validateWarrantyDays
+    } from "/src/lib/warranty-policy.js";
 
     const form = document.getElementById("seller-profile-form");
     const status = document.getElementById("seller-account-status");
     const governorateSelect = document.getElementById("seller-profile-governorate");
     const areaSelect = document.getElementById("seller-profile-area");
-    const makeSearchInput = document.getElementById("seller-make-search");
-    const makesPickerEl = document.getElementById("seller-makes-picker");
-    const selectedMakesWrap = document.getElementById("seller-selected-makes-wrap");
-    const selectedMakesList = document.getElementById("seller-selected-makes-list");
+    const autoVehiclesListEl = document.getElementById("seller-auto-vehicles-list");
     const stockedCountEl = document.getElementById("seller-stocked-count");
-    const clearAllMakesBtn = document.getElementById("seller-clear-all-makes");
 
     let activeUid = null;
-    const selectedMakes = new Set();
-    const selectedModelsByMake = new Map();
-    const expandedMakes = new Set();
-    const modelSearchByMake = new Map();
+    let syncedVehiclesState = [];
 
     const isEnLang = () => String(document.documentElement.lang || "ar").toLowerCase().startsWith("en");
 
@@ -212,233 +304,54 @@
       status.className = `mt-5 rounded-lg p-3 text-sm font-bold ${isError ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-700"}`;
     }
 
-    function getMakeLabel(make) {
-      if (!make) return "";
-      return isEnLang() ? (make.en || make.ar || make.slug) : (make.ar || make.en || make.slug);
-    }
+    function renderAutoSyncedVehicles() {
+      if (!autoVehiclesListEl) return;
+      const lang = isEnLang() ? "en" : "ar";
+      const en = lang === "en";
+      const entries = getSellerVehicleDisplayEntries({ stockedVehicles: syncedVehiclesState }, lang);
+      const totalModels = entries.reduce((sum, e) => sum + e.models.length, 0);
 
-    function getModelLabel(model) {
-      if (!model) return "";
-      return isEnLang() ? (model.en || model.ar || model.slug) : (model.ar || model.en || model.slug);
-    }
-
-    function toggleMakeSelection(makeSlug) {
-      if (!makeSlug) return;
-      if (selectedMakes.has(makeSlug)) {
-        selectedMakes.delete(makeSlug);
-        selectedModelsByMake.delete(makeSlug);
-        expandedMakes.delete(makeSlug);
-        modelSearchByMake.delete(makeSlug);
-      } else {
-        selectedMakes.add(makeSlug);
-      }
-      renderVehicleStockPicker();
-    }
-
-    function toggleModelSelection(makeSlug, modelSlug) {
-      if (!makeSlug || !modelSlug) return;
-      selectedMakes.add(makeSlug);
-      const set = selectedModelsByMake.get(makeSlug) || new Set();
-      if (set.has(modelSlug)) {
-        set.delete(modelSlug);
-      } else {
-        set.add(modelSlug);
-      }
-      if (set.size > 0) {
-        selectedModelsByMake.set(makeSlug, set);
-      } else {
-        selectedModelsByMake.delete(makeSlug);
-      }
-      renderSelectedMakes();
-    }
-
-    function getStockedVehiclesPayload() {
-      const stockedModels = {};
-      for (const [makeSlug, modelSet] of selectedModelsByMake.entries()) {
-        if (selectedMakes.has(makeSlug) && modelSet.size > 0) {
-          stockedModels[makeSlug] = Array.from(modelSet);
+      if (stockedCountEl) {
+        if (entries.length === 0) {
+          stockedCountEl.textContent = en ? "0 active vehicles" : "0 سيارات مفعّلة";
+        } else {
+          stockedCountEl.textContent = en
+            ? `${entries.length} ${entries.length === 1 ? "make" : "makes"} · ${totalModels} ${totalModels === 1 ? "model" : "models"}`
+            : `${entries.length} ماركة · ${totalModels} موديل`;
         }
       }
-      return normalizeSellerStockedVehicles({
-        stockedMakes: Array.from(selectedMakes),
-        stockedModels
-      });
-    }
 
-    function renderMakesGrid() {
-      if (!makesPickerEl) return;
-      const query = makeSearchInput?.value?.trim() || "";
-      const lang = isEnLang() ? "en" : "ar";
-      const searchRes = searchMakes(query, lang);
-      const makes = searchRes.isFiltered
-        ? searchRes.results
-        : getAllMakes();
-
-      if (makes.length === 0) {
-        makesPickerEl.innerHTML = `<p class="col-span-full py-4 text-center text-xs text-slate-500">${isEnLang() ? "No matching makes found" : "لا توجد ماركات مطابقة للبحث"}</p>`;
-        return;
-      }
-
-      makesPickerEl.innerHTML = makes.map(make => {
-        const active = selectedMakes.has(make.slug);
-        return `
-          <button type="button" data-toggle-make="${escapeHtml(make.slug)}" class="flex items-center justify-between gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg border text-xs font-semibold text-start transition-colors cursor-pointer ${
-            active
-              ? "bg-slate-900 text-white border-slate-900"
-              : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100"
-          }">
-            <span class="truncate">${escapeHtml(getMakeLabel(make))}</span>
-            <span class="shrink-0 text-[11px] opacity-80">${active ? "✓" : "+"}</span>
-          </button>
+      if (entries.length === 0) {
+        autoVehiclesListEl.innerHTML = `
+          <div class="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p class="leading-relaxed">${en ? "No verified active parts yet. Once you publish an active part, its car make, model, and year appear here automatically." : "لا توجد قطع مفعّلة ومعتمدة بعد. فور إضافة وتفعيل أي قطعة غيار ستظهر ماركة وموديل وسنة السيارة هنا تلقائياً."}</p>
+            <a href="/seller_product_creation" class="inline-flex items-center justify-center shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 whitespace-nowrap">${en ? "Add Spare Part" : "إضافة قطعة غيار"}</a>
+          </div>
         `;
-      }).join("");
-    }
-
-    function renderSelectedMakes() {
-      if (!selectedMakesWrap || !selectedMakesList) return;
-      const count = selectedMakes.size;
-      if (stockedCountEl) {
-        stockedCountEl.textContent = isEnLang()
-          ? `${count} ${count === 1 ? "make" : "makes"}`
-          : `${count} ماركة`;
-      }
-      selectedMakesWrap.classList.toggle("hidden", count === 0);
-      if (count === 0) {
-        selectedMakesList.innerHTML = "";
         return;
       }
 
-      const en = isEnLang();
-      selectedMakesList.innerHTML = Array.from(selectedMakes).map(makeSlug => {
-        const make = getMakeBySlug(makeSlug);
-        if (!make) return "";
-        const models = getModelsForMake(makeSlug) || [];
-        const chosenModels = selectedModelsByMake.get(makeSlug) || new Set();
-        const isExpanded = expandedMakes.has(makeSlug);
-        const searchTerm = modelSearchByMake.get(makeSlug) || "";
-        const normSearch = normalizeVehicleSearchText(searchTerm);
-        const filteredModels = normSearch
-          ? models.filter(m => {
-              const hay = normalizeVehicleSearchText(`${m.ar} ${m.en} ${m.slug}`);
-              return hay.includes(normSearch);
-            })
-          : models;
-
-        const scopeLabel = chosenModels.size === 0
-          ? (en ? "All models" : "كل الموديلات")
-          : (en ? `${chosenModels.size} selected model(s)` : `${chosenModels.size} موديل محدد`);
+      autoVehiclesListEl.innerHTML = entries.map(entry => {
+        const modelsHtml = entry.models.length > 0
+          ? entry.models.map(m => {
+              const yearPart = m.yearLabel ? ` <span dir="ltr" class="tabular-nums text-slate-500 font-medium">(${escapeHtml(m.yearLabel)})</span>` : "";
+              return `<span class="text-xs text-slate-700 font-semibold" data-preserve-language>${escapeHtml(m.label)}${yearPart}</span>`;
+            }).join(`<span class="text-slate-300 mx-1.5" aria-hidden="true">·</span>`)
+          : `<span class="text-xs text-slate-500">${entry.yearLabel ? escapeHtml(entry.yearLabel) : (en ? "Active parts available" : "قطع غيار متوفرة")}</span>`;
 
         return `
-          <div class="rounded-lg border border-slate-200 bg-white p-3 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2 min-w-0">
-                <span class="text-sm font-bold text-slate-900">${escapeHtml(getMakeLabel(make))}</span>
-                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                  chosenModels.size > 0
-                    ? "bg-amber-50 text-amber-800 border border-amber-200"
-                    : "bg-slate-100 text-slate-600"
-                }">${escapeHtml(scopeLabel)}</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                ${models.length > 0 ? `
-                  <button type="button" data-expand-make="${escapeHtml(makeSlug)}" class="min-h-[32px] px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer">
-                    ${isExpanded ? (en ? "Hide models" : "إخفاء الموديلات") : (en ? "Select models (optional)" : "تحديد موديلات (اختياري)")}
-                  </button>
-                ` : ""}
-                <button type="button" data-remove-make="${escapeHtml(makeSlug)}" aria-label="${en ? "Remove" : "إزالة"} ${escapeHtml(getMakeLabel(make))}" class="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold cursor-pointer">×</button>
-              </div>
+          <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-sm font-extrabold text-slate-900" data-preserve-language>${escapeHtml(entry.makeLabel)}</strong>
+              <span class="text-[11px] font-bold text-emerald-700 tabular-nums whitespace-nowrap">${entry.partsCount} ${en ? (entry.partsCount === 1 ? "active part" : "active parts") : "قطعة مفعّلة"}</span>
             </div>
-            ${isExpanded && models.length > 0 ? `
-              <div class="pt-2 border-t border-slate-100 space-y-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <input type="search" data-model-search="${escapeHtml(makeSlug)}" value="${escapeHtml(searchTerm)}" placeholder="${en ? "Search models..." : "ابحث في موديلات هذه الماركة..."}" class="flex-1 min-w-[160px] min-h-[36px] rounded-md border-slate-300 text-xs">
-                  <button type="button" data-all-models-make="${escapeHtml(makeSlug)}" class="min-h-[36px] px-2.5 py-1 rounded-md border text-xs font-bold cursor-pointer ${
-                    chosenModels.size === 0
-                      ? "bg-black text-white border-black"
-                      : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
-                  }">${en ? "All models" : "كل الموديلات"}</button>
-                </div>
-                <div class="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 p-1">
-                  ${filteredModels.length === 0
-                    ? `<span class="text-xs text-slate-500">${en ? "No matching models" : "لا توجد موديلات مطابقة"}</span>`
-                    : filteredModels.map(model => {
-                        const checked = chosenModels.has(model.slug);
-                        return `
-                          <button type="button" data-toggle-model-make="${escapeHtml(makeSlug)}" data-toggle-model-slug="${escapeHtml(model.slug)}" class="min-h-[30px] px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
-                            checked
-                              ? "bg-slate-900 text-white border-slate-900"
-                              : "bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400"
-                          }">
-                            ${checked ? "✓ " : ""}${escapeHtml(getModelLabel(model))}
-                          </button>
-                        `;
-                      }).join("")
-                  }
-                </div>
-              </div>
-            ` : ""}
+            <div class="flex flex-wrap items-center gap-y-1 leading-relaxed">${modelsHtml}</div>
           </div>
         `;
       }).join("");
     }
 
-    function renderVehicleStockPicker() {
-      renderMakesGrid();
-      renderSelectedMakes();
-    }
-
-    makeSearchInput?.addEventListener("input", () => renderMakesGrid());
-    makesPickerEl?.addEventListener("click", event => {
-      const btn = event.target.closest("[data-toggle-make]");
-      if (!btn) return;
-      toggleMakeSelection(btn.dataset.toggleMake);
-    });
-    clearAllMakesBtn?.addEventListener("click", () => {
-      selectedMakes.clear();
-      selectedModelsByMake.clear();
-      expandedMakes.clear();
-      modelSearchByMake.clear();
-      renderVehicleStockPicker();
-    });
-    selectedMakesList?.addEventListener("click", event => {
-      const removeBtn = event.target.closest("[data-remove-make]");
-      if (removeBtn) {
-        toggleMakeSelection(removeBtn.dataset.removeMake);
-        return;
-      }
-      const expandBtn = event.target.closest("[data-expand-make]");
-      if (expandBtn) {
-        const slug = expandBtn.dataset.expandMake;
-        if (expandedMakes.has(slug)) expandedMakes.delete(slug);
-        else expandedMakes.add(slug);
-        renderSelectedMakes();
-        return;
-      }
-      const allModelsBtn = event.target.closest("[data-all-models-make]");
-      if (allModelsBtn) {
-        selectedModelsByMake.delete(allModelsBtn.dataset.allModelsMake);
-        renderSelectedMakes();
-        return;
-      }
-      const modelBtn = event.target.closest("[data-toggle-model-slug]");
-      if (modelBtn) {
-        toggleModelSelection(modelBtn.dataset.toggleModelMake, modelBtn.dataset.toggleModelSlug);
-      }
-    });
-    selectedMakesList?.addEventListener("input", event => {
-      const searchEl = event.target.closest("[data-model-search]");
-      if (!searchEl) return;
-      const slug = searchEl.dataset.modelSearch;
-      const cursorPos = searchEl.selectionStart;
-      modelSearchByMake.set(slug, searchEl.value);
-      renderSelectedMakes();
-      const reopened = selectedMakesList.querySelector(`[data-model-search="${CSS.escape(slug)}"]`);
-      if (reopened) {
-        reopened.focus();
-        if (typeof cursorPos === "number") reopened.setSelectionRange(cursorPos, cursorPos);
-      }
-    });
-    window.addEventListener("seller-language-changed", () => renderVehicleStockPicker());
+    window.addEventListener("seller-language-changed", () => renderAutoSyncedVehicles());
 
     Object.keys(SELLER_GOVERNORATE_AREAS).forEach(governorate => {
       const option = document.createElement("option");
@@ -513,22 +426,21 @@
         if (trackInventoryCheckbox) {
           trackInventoryCheckbox.checked = Boolean(profile?.trackInventory);
         }
-
-        // Hydrate stocked car makes & optional models
-        selectedMakes.clear();
-        selectedModelsByMake.clear();
-        expandedMakes.clear();
-        const hydrated = normalizeSellerStockedVehicles({
-          stockedMakes: profile?.stockedMakes || [],
-          stockedModels: profile?.stockedModels || {}
-        });
-        hydrated.stockedMakes.forEach(slug => selectedMakes.add(slug));
-        for (const [makeSlug, models] of Object.entries(hydrated.stockedModels)) {
-          if (models.length > 0) {
-            selectedModelsByMake.set(makeSlug, new Set(models));
-          }
+        const unverifiedBannerEl = document.getElementById("seller-account-unverified-banner");
+        if (unverifiedBannerEl) {
+          unverifiedBannerEl.classList.toggle("hidden", Boolean(profile?.isVerified));
         }
-        renderVehicleStockPicker();
+
+        // Automatically derive vehicles from seller's verified & active listings
+        syncedVehiclesState = [];
+        try {
+          const ownListings = await fetchSellerListings(user.uid, false);
+          const derived = deriveSellerVehiclesFromListings(ownListings || []);
+          syncedVehiclesState = derived.stockedVehicles || [];
+        } catch (vehErr) {
+          console.warn("Could not derive seller vehicles from active listings:", vehErr?.message || vehErr);
+        }
+        renderAutoSyncedVehicles();
 
         const profileSkeleton = document.getElementById("seller-profile-skeleton");
         if (profileSkeleton) {
@@ -538,8 +450,287 @@
         form.classList.remove("hidden");
         form.classList.add("grid");
         showStatus("أكمل رقم التواصل والعنوان بالكامل ثم احفظ للمتابعة إلى لوحة التاجر.");
+
+        // Hydrate seller warranty settings section
+        try {
+          const policy = await fetchSellerWarrantySettings();
+          initWarrantySettingsUI(policy);
+        } catch (warrantyErr) {
+          console.warn("Could not load seller warranty settings:", warrantyErr?.message || warrantyErr);
+          initWarrantySettingsUI(normalizeSellerWarrantyPolicy({}));
+        }
+
+        // Hydrate seller's live automatic rating score & published reviews
+        try {
+          const repSection = document.getElementById("seller-reputation-section");
+          const scoreEl = document.getElementById("seller-own-rating-score");
+          const countEl = document.getElementById("seller-own-rating-count");
+          const starsEl = document.getElementById("seller-own-stars");
+          const listEl = document.getElementById("seller-own-reviews-list");
+          const rep = await fetchSellerPublicReviews(user.uid);
+          if (repSection && scoreEl && countEl && starsEl && listEl) {
+            repSection.classList.remove("hidden");
+            const count = Number(rep?.summary?.count || 0);
+            const avg = Number(rep?.summary?.average || 0);
+            scoreEl.textContent = count > 0 ? avg.toFixed(1) : "—";
+            countEl.textContent = count > 0 ? `${count} تقييم موثق` : "لا توجد تقييمات بعد";
+            starsEl.innerHTML = renderStarsHtml(avg, { sizeClass: "text-[20px]" });
+            if (Array.isArray(rep.reviews) && rep.reviews.length > 0) {
+              listEl.innerHTML = rep.reviews.map(review => `
+                <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                      <strong class="text-sm font-extrabold text-slate-900" data-preserve-language>${escapeHtml(review.buyerName)}</strong>
+                      ${review.partName ? `<span class="text-xs text-slate-500" data-preserve-language>· ${escapeHtml(review.partName)}</span>` : ""}
+                    </div>
+                    <div class="inline-flex items-center gap-1">
+                      ${renderStarsHtml(review.rating, { sizeClass: "text-[15px]" })}
+                      <span class="text-xs font-bold text-slate-700 tabular-nums" dir="ltr">${escapeHtml(review.rating)}/5</span>
+                    </div>
+                  </div>
+                  <p class="text-sm leading-relaxed text-slate-700 whitespace-pre-line" data-preserve-language>${escapeHtml(review.reviewText)}</p>
+                </article>
+              `).join("");
+            } else {
+              listEl.innerHTML = '<p class="text-sm text-slate-500">لا توجد مراجعات مكتوبة منشورة حتى الآن.</p>';
+            }
+          }
+        } catch (repErr) {
+          console.warn("Could not load seller reputation:", repErr?.message || repErr);
+        }
       }
     });
+
+    // -------------------------------------------------------------------------
+    // Seller Warranty Settings Section Logic
+    // -------------------------------------------------------------------------
+    let warrantyPolicyState = normalizeSellerWarrantyPolicy({});
+    let warrantyUiBound = false;
+
+    const warrantySectionEl = document.getElementById("warranty-settings");
+    const warrantyStatusEl = document.getElementById("warranty-settings-status");
+    const warrantyDefaultInput = document.getElementById("warranty-default-days");
+    const warrantyDefaultPreview = document.getElementById("warranty-default-preview");
+    const warrantyCategorySelect = document.getElementById("warranty-category-select");
+    const warrantyCategoryDaysInput = document.getElementById("warranty-category-days");
+    const warrantyAddCategoryBtn = document.getElementById("warranty-add-category-btn");
+    const warrantyCategoryListEl = document.getElementById("warranty-category-list");
+    const warrantyRespectOverridesCb = document.getElementById("warranty-apply-respect-overrides");
+    const warrantySaveBtn = document.getElementById("warranty-save-btn");
+    const warrantyApplyAllBtn = document.getElementById("warranty-apply-all-btn");
+
+    function showWarrantyStatus(message, tone = "info") {
+      if (!warrantyStatusEl) return;
+      warrantyStatusEl.textContent = message;
+      warrantyStatusEl.classList.remove("hidden");
+      const toneClass = tone === "error"
+        ? "bg-red-50 text-red-700 border border-red-200"
+        : (tone === "success"
+          ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+          : "bg-slate-100 text-slate-700 border border-slate-200");
+      warrantyStatusEl.className = `rounded-lg p-3 text-sm font-bold ${toneClass}`;
+    }
+
+    function updateDefaultWarrantyPreview() {
+      if (!warrantyDefaultPreview || !warrantyDefaultInput) return;
+      const check = validateWarrantyDays(warrantyDefaultInput.value);
+      const lang = isEnLang() ? "en" : "ar";
+      if (check.ok) {
+        warrantyDefaultPreview.textContent = lang === "en"
+          ? `Preview on product cards: ${formatWarrantyLabel(check.days, "en")}`
+          : `معاينة النص على بطاقة القطعة: ${formatWarrantyLabel(check.days, "ar")}`;
+        warrantyDefaultPreview.className = "text-xs font-bold text-emerald-700";
+      } else {
+        warrantyDefaultPreview.textContent = check.error;
+        warrantyDefaultPreview.className = "text-xs font-bold text-red-700";
+      }
+    }
+
+    function renderCategoryWarrantyList() {
+      if (!warrantyCategoryListEl) return;
+      const entries = Object.entries(warrantyPolicyState.categoryWarrantyDays || {});
+      const lang = isEnLang() ? "en" : "ar";
+      if (entries.length === 0) {
+        warrantyCategoryListEl.innerHTML = `<p class="text-xs text-slate-500">لا توجد مدد مخصصة لتصنيفات محددة حالياً — تُستخدم المدة الافتراضية (${escapeHtml(String(warrantyPolicyState.defaultWarrantyDays))} يوم) لجميع التصنيفات.</p>`;
+        return;
+      }
+      warrantyCategoryListEl.innerHTML = entries.map(([cat, days]) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+          <div class="min-w-0">
+            <strong class="font-bold text-slate-900" data-preserve-language>${escapeHtml(cat)}</strong>
+            <span class="mr-2 inline-flex items-center rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-bold text-emerald-700">${escapeHtml(formatWarrantyLabel(days, lang))}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-apply-category="${escapeHtml(cat)}" data-apply-days="${escapeHtml(String(days))}" class="min-h-[34px] rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 cursor-pointer">تطبيق على قطع التصنيف</button>
+            <button type="button" data-remove-category="${escapeHtml(cat)}" class="min-h-[34px] rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50 cursor-pointer">حذف</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function initWarrantySettingsUI(policy) {
+      warrantyPolicyState = normalizeSellerWarrantyPolicy(policy);
+      if (warrantySectionEl) warrantySectionEl.classList.remove("hidden");
+
+      if (warrantyCategorySelect && warrantyCategorySelect.options.length <= 1) {
+        getCategories().forEach(cat => {
+          const opt = document.createElement("option");
+          opt.value = cat;
+          opt.textContent = cat;
+          warrantyCategorySelect.appendChild(opt);
+        });
+      }
+
+      if (warrantyDefaultInput) {
+        warrantyDefaultInput.value = String(warrantyPolicyState.defaultWarrantyDays || DEFAULT_WARRANTY_DAYS);
+      }
+      updateDefaultWarrantyPreview();
+      renderCategoryWarrantyList();
+
+      if (warrantyUiBound) return;
+      warrantyUiBound = true;
+
+      warrantyDefaultInput?.addEventListener("input", () => {
+        const check = validateWarrantyDays(warrantyDefaultInput.value);
+        if (check.ok) warrantyPolicyState.defaultWarrantyDays = check.days;
+        updateDefaultWarrantyPreview();
+      });
+
+      document.getElementById("warranty-default-presets")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-warranty-preset]");
+        if (!btn || !warrantyDefaultInput) return;
+        const days = Number(btn.getAttribute("data-warranty-preset"));
+        if (Number.isInteger(days) && days >= 1) {
+          warrantyDefaultInput.value = String(days);
+          warrantyPolicyState.defaultWarrantyDays = days;
+          updateDefaultWarrantyPreview();
+        }
+      });
+
+      warrantyAddCategoryBtn?.addEventListener("click", () => {
+        const category = String(warrantyCategorySelect?.value || "").trim();
+        if (!category) {
+          showWarrantyStatus("يرجى اختيار تصنيف أولاً.", "error");
+          return;
+        }
+        const check = validateWarrantyDays(warrantyCategoryDaysInput?.value);
+        if (!check.ok) {
+          showWarrantyStatus(check.error, "error");
+          return;
+        }
+        warrantyPolicyState.categoryWarrantyDays = {
+          ...warrantyPolicyState.categoryWarrantyDays,
+          [category]: check.days
+        };
+        if (warrantyCategoryDaysInput) warrantyCategoryDaysInput.value = "";
+        renderCategoryWarrantyList();
+        showWarrantyStatus(`تم تجهيز مدة ضمان تصنيف "${category}" (${formatWarrantyLabel(check.days, "ar")}). اضغط "حفظ إعدادات الضمان" لتثبيتها أو "تطبيق على قطع التصنيف" لتحديث منتجاتك الحالية.`, "info");
+      });
+
+      warrantyCategoryListEl?.addEventListener("click", async (e) => {
+        const removeBtn = e.target.closest("[data-remove-category]");
+        if (removeBtn) {
+          const cat = removeBtn.getAttribute("data-remove-category");
+          if (cat && Object.prototype.hasOwnProperty.call(warrantyPolicyState.categoryWarrantyDays, cat)) {
+            const nextMap = { ...warrantyPolicyState.categoryWarrantyDays };
+            delete nextMap[cat];
+            warrantyPolicyState.categoryWarrantyDays = nextMap;
+            renderCategoryWarrantyList();
+            showWarrantyStatus(`تمت إزالة التخصيص لتصنيف "${cat}". اضغط "حفظ إعدادات الضمان" لتثبيت التغيير.`, "info");
+          }
+          return;
+        }
+
+        const applyCatBtn = e.target.closest("[data-apply-category]");
+        if (applyCatBtn) {
+          const cat = applyCatBtn.getAttribute("data-apply-category");
+          const days = Number(applyCatBtn.getAttribute("data-apply-days"));
+          const defaultCheck = validateWarrantyDays(warrantyDefaultInput?.value);
+          const safeDefault = defaultCheck.ok ? defaultCheck.days : warrantyPolicyState.defaultWarrantyDays;
+          applyCatBtn.disabled = true;
+          showWarrantyStatus(`جارٍ تطبيق مدة الضمان (${days} يوم) على منتجات تصنيف "${cat}"...`, "info");
+          try {
+            warrantyPolicyState = await saveSellerWarrantySettings({
+              defaultWarrantyDays: safeDefault,
+              categoryWarrantyDays: warrantyPolicyState.categoryWarrantyDays
+            });
+            const result = await applySellerWarrantySettings({
+              scope: "category",
+              category: cat,
+              days
+            });
+            showWarrantyStatus(
+              result.updatedCount > 0
+                ? `تم حفظ الإعدادات وتحديث مدة الضمان لـ ${result.updatedCount} قطعة في تصنيف "${cat}" بنجاح.`
+                : `تم حفظ الإعدادات. لا توجد منتجات منشورة حالياً في تصنيف "${cat}" لتحديثها.`,
+              "success"
+            );
+          } catch (err) {
+            showWarrantyStatus(err?.message || "تعذر تطبيق مدة الضمان على هذا التصنيف.", "error");
+          } finally {
+            applyCatBtn.disabled = false;
+          }
+        }
+      });
+
+      warrantySaveBtn?.addEventListener("click", async () => {
+        const defaultCheck = validateWarrantyDays(warrantyDefaultInput?.value);
+        if (!defaultCheck.ok) {
+          showWarrantyStatus(defaultCheck.error, "error");
+          return;
+        }
+        warrantySaveBtn.disabled = true;
+        showWarrantyStatus("جارٍ حفظ إعدادات الضمان...", "info");
+        try {
+          warrantyPolicyState = await saveSellerWarrantySettings({
+            defaultWarrantyDays: defaultCheck.days,
+            categoryWarrantyDays: warrantyPolicyState.categoryWarrantyDays
+          });
+          updateDefaultWarrantyPreview();
+          renderCategoryWarrantyList();
+          showWarrantyStatus("تم حفظ إعدادات الضمان بنجاح. ستُعبّأ تلقائياً عند إضافة أي منتج جديد.", "success");
+        } catch (err) {
+          showWarrantyStatus(err?.message || "تعذر حفظ إعدادات الضمان.", "error");
+        } finally {
+          warrantySaveBtn.disabled = false;
+        }
+      });
+
+      warrantyApplyAllBtn?.addEventListener("click", async () => {
+        const defaultCheck = validateWarrantyDays(warrantyDefaultInput?.value);
+        if (!defaultCheck.ok) {
+          showWarrantyStatus(defaultCheck.error, "error");
+          return;
+        }
+        const useCategoryOverrides = Boolean(warrantyRespectOverridesCb?.checked);
+        warrantyApplyAllBtn.disabled = true;
+        if (warrantySaveBtn) warrantySaveBtn.disabled = true;
+        showWarrantyStatus("جارٍ حفظ الإعدادات وتحديث مدة الضمان لجميع منتجاتك الحالية...", "info");
+        try {
+          warrantyPolicyState = await saveSellerWarrantySettings({
+            defaultWarrantyDays: defaultCheck.days,
+            categoryWarrantyDays: warrantyPolicyState.categoryWarrantyDays
+          });
+          const result = await applySellerWarrantySettings({
+            scope: "all",
+            days: warrantyPolicyState.defaultWarrantyDays,
+            useCategoryOverrides,
+            categoryWarrantyDays: warrantyPolicyState.categoryWarrantyDays
+          });
+          showWarrantyStatus(
+            result.updatedCount > 0
+              ? `تم تحديث مدة الضمان بنجاح لـ ${result.updatedCount} قطعة في متجرك.`
+              : "تم حفظ إعدادات الضمان. لا توجد منتجات حالية في متجرك لتحديثها.",
+            "success"
+          );
+        } catch (err) {
+          showWarrantyStatus(err?.message || "تعذر تطبيق مدة الضمان على المنتجات الحالية.", "error");
+        } finally {
+          warrantyApplyAllBtn.disabled = false;
+          if (warrantySaveBtn) warrantySaveBtn.disabled = false;
+        }
+      });
+    }
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -555,7 +746,6 @@
         const storeName = document.getElementById("seller-profile-store").value.trim();
         const phone = document.getElementById("seller-profile-phone").value.trim();
         const trackInventory = Boolean(document.getElementById("seller-profile-track-inventory")?.checked);
-        const { stockedMakes, stockedModels } = getStockedVehiclesPayload();
         await saveSellerProfile({
           sellerName,
           storeName,
@@ -563,9 +753,7 @@
           governorate: governorateSelect.value,
           area: areaSelect.value,
           addressDetails: document.getElementById("seller-profile-address-details").value,
-          trackInventory,
-          stockedMakes,
-          stockedModels
+          trackInventory
         });
         localStorage.setItem("boop_merchant_logged_in", "true");
         localStorage.setItem("boop_merchant_name", storeName || sellerName);

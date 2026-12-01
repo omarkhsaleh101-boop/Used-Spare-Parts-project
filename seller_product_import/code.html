@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;family=Cairo:wght@600;700;800&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css"/>
+<link rel="stylesheet" href="/app.css?v=20261201-warranty1"/>
 <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -436,13 +436,20 @@
   import { validateCsvFile } from '/limits-and-guards.js';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
-  import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261130-4';
+  import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261201-warranty1';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
   import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js?v=20261125-cam3';
   import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/lib/vehicle-catalog.js';
   import { createVehicleComboboxPair } from '/src/lib/vehicle-combobox.js';
   import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
+  import {
+    DEFAULT_INSURED_DELIVERY_TERMS,
+    formatWarrantyLabel,
+    normalizeSellerWarrantyPolicy,
+    normalizeWarrantyDays,
+    resolveSellerWarrantyDaysForCategory
+  } from '/src/lib/warranty-policy.js';
 
   const STAGING_PAGE_SIZE = 25;
   let parsedRows = [];
@@ -453,6 +460,7 @@
   let sellerStockListings = [];
   let sellerStockLoaded = false;
   let sellerStockPromise = null;
+  let sellerWarrantyPolicy = normalizeSellerWarrantyPolicy({});
 
   async function loadSellerStock(verifiedSeller = null) {
     if (sellerStockLoaded) return sellerStockListings;
@@ -489,7 +497,14 @@
     onAuthStateChanged,
     buyerRedirect: '/buyer_account',
     guestRedirect: '/login',
-    onAuthorized: (seller) => loadSellerStock(seller)
+    onAuthorized: async (seller) => {
+      loadSellerStock(seller);
+      try {
+        sellerWarrantyPolicy = await fetchSellerWarrantySettings();
+      } catch {
+        // Optional fallback to default policy
+      }
+    }
   });
 
   function modelsForMake(make) {
@@ -1206,8 +1221,8 @@
         </td>
         <td class="p-3">
           ${cell(item, 'warrantyDays',
-            textControl(item, 'warrantyDays', '14', 'dir="ltr" inputmode="numeric" maxlength="3"'),
-            `<span class="text-[11px] text-emerald-700 font-bold whitespace-nowrap">ضمان ${escapeHtml(d.warrantyDays?.trim() || '14')} يوم</span>`)}
+            textControl(item, 'warrantyDays', String(resolveSellerWarrantyDaysForCategory(sellerWarrantyPolicy, d.category)), 'dir="ltr" inputmode="numeric" maxlength="3"'),
+            `<span class="text-[11px] text-emerald-700 font-bold whitespace-nowrap">${escapeHtml(formatWarrantyLabel(d.warrantyDays?.trim() ? Number(d.warrantyDays) : resolveSellerWarrantyDaysForCategory(sellerWarrantyPolicy, d.category), 'ar'))}</span>`)}
         </td>
         <td class="p-3 text-center">
           <button data-id="${escapeHtml(item.id)}" class="delete-row-btn min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-1.5 rounded text-outline hover:text-red-600 hover:bg-red-50 transition" title="حذف هذا الصف" aria-label="حذف هذا الصف">
@@ -1400,11 +1415,15 @@
       const sellerName = seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار';
       let sellerProfile = null;
       try { sellerProfile = await getSellerProfile(sellerId); } catch { /* profile is optional here */ }
+      try { sellerWarrantyPolicy = await fetchSellerWarrantySettings(); } catch { /* optional fallback */ }
 
       const rowByListing = new Map();
       const listingsToImport = validRows.map(item => {
         const d = item.data;
-        const warrantyDays = d.warrantyDays?.trim() ? Number(d.warrantyDays) : 14;
+        const fallbackDays = resolveSellerWarrantyDaysForCategory(sellerWarrantyPolicy, d.category);
+        const warrantyDays = d.warrantyDays?.trim()
+          ? normalizeWarrantyDays(Number(d.warrantyDays), fallbackDays)
+          : fallbackDays;
         const listing = {
           ...(d.id?.trim() ? { id: d.id.trim() } : {}),
           partName: d.partName,
@@ -1419,8 +1438,8 @@
           warrantyDays: warrantyDays,
           quantity: d.quantity ? Number(d.quantity) : 1,
           photoUrls: item.imageDataUrl ? [item.imageDataUrl] : (d.photoUrl ? [d.photoUrl] : []),
-          deliveryTerms: 'توصيل داخل القاهرة الكبرى والدفع بعد المعاينة',
-          returnTerms: `ضمان تجربة ${warrantyDays} يوماً مع حق الاسترجاع`,
+          deliveryTerms: DEFAULT_INSURED_DELIVERY_TERMS,
+          returnTerms: formatWarrantyLabel(warrantyDays, 'ar'),
           sellerId: sellerId,
           sellerName: sellerName,
           sellerContact: sellerProfile?.phone || localStorage.getItem('boop_merchant_phone') || '',

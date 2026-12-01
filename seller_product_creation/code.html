@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css"/>
+<link rel="stylesheet" href="/app.css?v=20261201-condition1"/>
 <style>
   .material-symbols-outlined {
     line-height: 1;
@@ -263,15 +263,77 @@
 </div>
 </div>
 </div>
-<!-- الخطوة 3: مصدر القطعة -->
-<div class="space-y-3">
-<div class="flex items-center gap-2 border-b border-surface-container pb-2">
-<span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">3</span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">مصدر القطعة</h3>
+<!-- الخطوة 3: نوع وحالة القطعة -->
+<div class="space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container pb-2">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 shrink-0 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">3</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">نوع وحالة القطعة</h3>
 </div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">الوضع الافتراضي هو قطعة استيراد مستعملة من بلد منشأ السيارة</span>
+</div>
+
+<!-- اختيار النوع: استيراد مستعمل (افتراضي) أم جديد -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1" role="radiogroup" aria-label="نوع القطعة">
+<label id="create-part-type-used-card" class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-primary bg-primary/5 cursor-pointer transition-colors">
+<input id="create-part-type-used" name="create-part-type" value="used" type="radio" checked class="mt-1 h-4 w-4 text-primary focus:ring-primary">
+<div>
+<span class="font-bold text-sm text-on-surface block">استيراد (مستعمل أصلي)</span>
+<span class="text-xs text-on-surface-variant block mt-0.5">قطعة أصلية مستخرجة من سيارة مستوردة من بلد المنشأ</span>
+</div>
+</label>
+<label id="create-part-type-new-card" class="flex items-start gap-3 p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline cursor-pointer transition-colors">
+<input id="create-part-type-new" name="create-part-type" value="new" type="radio" class="mt-1 h-4 w-4 text-primary focus:ring-primary">
+<div>
+<span class="font-bold text-sm text-on-surface block">جديد (غير مستعمل)</span>
+<span class="text-xs text-on-surface-variant block mt-0.5">قطعة جديدة تماماً غير مستخرجة من سيارة مستعملة (يتطلب تحديد بلد التصنيع)</span>
+</div>
+</label>
+</div>
+
+<!-- مستويات حالة القطعة المستوردة (3 مستويات) -->
+<div id="create-condition-grade-wrap" class="space-y-2">
+<label class="block font-label-md text-label-md text-on-surface font-bold">درجة حالة القطعة المستوردة:</label>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="درجة حالة القطعة المستوردة">
+<label data-grade-card="perfect" class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-emerald-400 cursor-pointer transition-colors">
+<input name="create-condition-grade" value="perfect" type="radio" class="mt-1 h-4 w-4 text-emerald-700 focus:ring-emerald-600">
+<div>
+<span class="text-xs font-extrabold text-emerald-800 block">ممتازة (كسر زيرو)</span>
+<span class="text-[11px] text-on-surface-variant block mt-0.5">حالة أقرب للجديد بدون أي عيوب أو آثار استخدام ملحوظة</span>
+</div>
+</label>
+<label data-grade-card="good" class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-sky-600 bg-sky-50/50 cursor-pointer transition-colors">
+<input name="create-condition-grade" value="good" type="radio" checked class="mt-1 h-4 w-4 text-sky-700 focus:ring-sky-600">
+<div>
+<span class="text-xs font-extrabold text-sky-900 block">جيدة جداً (استعمال نظيف)</span>
+<span class="text-[11px] text-on-surface-variant block mt-0.5">استعمال خفيف ونظيف، مفحوصة وتعمل بكفاءة كاملة</span>
+</div>
+</label>
+<label data-grade-card="fair" class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-amber-400 cursor-pointer transition-colors">
+<input name="create-condition-grade" value="fair" type="radio" class="mt-1 h-4 w-4 text-amber-700 focus:ring-amber-600">
+<div>
+<span class="text-xs font-extrabold text-amber-900 block">مقبولة (بها آثار استخدام)</span>
+<span class="text-[11px] text-on-surface-variant block mt-0.5">تعمل بكفاءة مع وجود آثار استخدام أو خدوش سطحية بسعر اقتصادي</span>
+</div>
+</label>
+</div>
+</div>
+
+<!-- بلد التصنيع (إلزامي للقطع الجديدة) -->
+<div id="create-manufacturer-country-wrap" class="hidden space-y-2 rounded-xl border border-blue-200 bg-blue-50/40 p-4">
+<label for="create-manufacturer-country" class="block font-label-md text-label-md text-on-surface font-bold">بلد التصنيع للقطعة الجديدة <span class="text-error">*</span></label>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+<select id="create-manufacturer-country" class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
+<option value="">اختر بلد التصنيع...</option>
+</select>
+<input id="create-manufacturer-country-custom" type="text" maxlength="80" placeholder="اكتب اسم بلد التصنيع..." class="hidden w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
+</div>
+<p class="text-[11px] text-blue-900">توضيح بلد التصنيع (مثل: اليابان، ألمانيا، كوريا الجنوبية، تايوان، الصين، تركيا) إلزامي لجميع القطع الجديدة.</p>
+</div>
+
 <div class="pt-1 max-w-xl">
-<label class="block font-label-md text-label-md text-on-surface mb-1">اكتب مصدر القطعة</label>
-<input id="create-source" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" placeholder="مثال: وارد أوروبا - خلع أصلي" maxlength="120" type="text">
+<label for="create-source" class="block font-label-md text-label-md text-on-surface mb-1">تفاصيل إضافية عن المصدر (اختياري)</label>
+<input id="create-source" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" placeholder="مثال: وارد اليابان / أوروبا - خلع فابريكا" maxlength="120" type="text">
 </div>
 </div>
 <!-- الخطوة 4: السعر المقترح والتفاوض -->
@@ -378,11 +440,20 @@
 <!-- مدة ضمان التجربة -->
 <div class="space-y-2">
 <label for="create-warranty-days" class="block font-label-md text-label-md text-on-surface">مدة ضمان التجربة والاسترجاع (بالأيام):</label>
-<div class="relative max-w-[180px]">
-<input id="create-warranty-days" dir="ltr" type="number" min="1" max="999" step="1" value="14" required class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-14 text-body-md tabular-nums focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
+<div class="flex flex-wrap items-center gap-2">
+<div class="relative w-36">
+<input id="create-warranty-days" dir="ltr" type="number" min="1" max="365" step="1" value="14" required class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-14 text-body-md font-bold tabular-nums focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-label-sm font-label-sm text-on-surface-variant">يوم</span>
 </div>
-<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">من 1 إلى 999 يوماً. الموصى به 14 يوماً. الضمان يبدأ من تاريخ استلام الزبون للقطعة أو استلام الفاتورة بالمخزن.</p>
+<div id="create-warranty-presets" class="flex flex-wrap gap-1.5">
+<button type="button" data-create-warranty-preset="3" class="min-h-[36px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs font-bold text-on-surface hover:border-secondary cursor-pointer">3 أيام</button>
+<button type="button" data-create-warranty-preset="7" class="min-h-[36px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs font-bold text-on-surface hover:border-secondary cursor-pointer">7 أيام</button>
+<button type="button" data-create-warranty-preset="14" class="min-h-[36px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs font-bold text-on-surface hover:border-secondary cursor-pointer">14 يوماً</button>
+<button type="button" data-create-warranty-preset="30" class="min-h-[36px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs font-bold text-on-surface hover:border-secondary cursor-pointer">30 يوماً</button>
+</div>
+</div>
+<p id="create-warranty-source-hint" class="text-label-sm font-label-sm text-emerald-700 font-semibold"></p>
+<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">من 1 إلى 365 يوماً. جميع القطع مشمولة بضمان التاجر بالفاتورة. <a href="/seller_account#warranty-settings" class="text-secondary font-bold hover:underline">تعديل إعدادات الضمان الافتراضية للمتجر</a></p>
 </div>
 <!-- خيارات الاستلام والشحن -->
 <div class="space-y-2">
@@ -398,8 +469,8 @@
 <label class="flex items-center gap-3 p-2.5 bg-surface-container-low rounded-lg border border-outline-variant cursor-pointer">
 <input checked="" class="rounded text-secondary focus:ring-secondary w-4 h-4" type="checkbox">
 <div>
-<span class="font-label-md text-label-md text-on-surface font-bold block">توصيل داخل القاهرة الكبرى مع معاينة قبل الدفع</span>
-<span class="text-label-sm font-label-sm text-on-surface-variant">الدفع عند الاستلام بعد فتح الطرد والتأكد من تطابق القطعة</span>
+<span class="font-label-md text-label-md text-on-surface font-bold block">توصيل مؤمّن داخل القاهرة الكبرى والمحافظات</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">الدفع الكامل مشمول بضمان التجربة والاسترجاع بالفاتورة من التاجر</span>
 </div>
 </label>
 </div>
@@ -442,7 +513,7 @@
 </div>
 <!-- Footer Links from JSON -->
 <div class="flex flex-wrap items-center justify-center md:justify-end gap-x-6 gap-y-2 text-label-md font-label-md">
-<a class="text-on-surface-variant hover:text-secondary transition-colors" href="#">شروط ضمان التجربة 14 يوم</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="/#warranty-section">شروط ضمان التجربة</a>
 <a class="text-on-surface-variant hover:text-secondary transition-colors" href="#">دليل مناطق الخدمة في القاهرة الكبرى</a>
 <a class="text-on-surface-variant hover:text-secondary transition-colors" href="#">سياسة فحص القطع والتوافق</a>
 <a class="text-on-surface-variant hover:text-secondary transition-colors" href="#">انضم كتجار معتمد</a>
@@ -461,7 +532,7 @@
 
 
 <script type="module">
-  import { createListing, ensureSellerAuth, getSellerProfile, uploadListingPhoto, auth, onAuthStateChanged } from "/supabase-client.js?v=20261130-4";
+  import { createListing, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, auth, onAuthStateChanged } from "/supabase-client.js?v=20261201-condition1";
   import { guardSellerPage } from "/seller-auth-guard.js";
   import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from "/product-categories.js";
   import { parseYearField, formatCompactYearField } from "/csv-import.js?v=20261130-4";
@@ -470,6 +541,19 @@
   import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js?v=20261125-cam3";
   import { formatVehicleDisplay, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/lib/vehicle-catalog.js";
   import { createVehicleComboboxPair } from "/src/lib/vehicle-combobox.js";
+  import {
+    DEFAULT_INSURED_DELIVERY_TERMS,
+    formatWarrantyLabel,
+    normalizeSellerWarrantyPolicy,
+    resolveSellerWarrantyDaysForCategory,
+    validateWarrantyDays
+  } from "/src/lib/warranty-policy.js";
+  import {
+    MANUFACTURER_COUNTRIES,
+    PART_TYPES,
+    formatPartConditionForStorage,
+    validatePartCondition
+  } from "/src/lib/part-condition.js";
 
   const vehiclePair = createVehicleComboboxPair({
     makeEl: document.getElementById('create-make'),
@@ -700,8 +784,143 @@
     });
   }
 
+  // Part Type (Used Imported vs New), 3-level condition grade, & Manufacturer Country
+  const partTypeUsedRadio = document.getElementById('create-part-type-used');
+  const partTypeNewRadio = document.getElementById('create-part-type-new');
+  const partTypeUsedCard = document.getElementById('create-part-type-used-card');
+  const partTypeNewCard = document.getElementById('create-part-type-new-card');
+  const conditionGradeWrap = document.getElementById('create-condition-grade-wrap');
+  const manufacturerCountryWrap = document.getElementById('create-manufacturer-country-wrap');
+  const manufacturerCountrySelect = document.getElementById('create-manufacturer-country');
+  const manufacturerCountryCustom = document.getElementById('create-manufacturer-country-custom');
+  const sourceInputEl = document.getElementById('create-source');
+
+  if (manufacturerCountrySelect) {
+    MANUFACTURER_COUNTRIES.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.value;
+      opt.textContent = `${c.ar} (${c.en})`;
+      manufacturerCountrySelect.appendChild(opt);
+    });
+    const otherOpt = document.createElement('option');
+    otherOpt.value = '__other__';
+    otherOpt.textContent = 'دولة أخرى (اكتبها يدوياً)...';
+    manufacturerCountrySelect.appendChild(otherOpt);
+  }
+
+  function getSelectedPartType() {
+    return partTypeNewRadio?.checked ? PART_TYPES.NEW : PART_TYPES.USED;
+  }
+
+  function getSelectedConditionGrade() {
+    const checked = document.querySelector('input[name="create-condition-grade"]:checked');
+    return checked ? checked.value : 'good';
+  }
+
+  function getSelectedManufacturerCountry() {
+    const val = String(manufacturerCountrySelect?.value || '').trim();
+    if (val === '__other__') {
+      return String(manufacturerCountryCustom?.value || '').trim();
+    }
+    return val;
+  }
+
+  function syncPartTypeAndGradeUI() {
+    const isNew = getSelectedPartType() === PART_TYPES.NEW;
+    if (partTypeUsedCard) {
+      partTypeUsedCard.className = isNew
+        ? 'flex items-start gap-3 p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline cursor-pointer transition-colors'
+        : 'flex items-start gap-3 p-3.5 rounded-xl border-2 border-primary bg-primary/5 cursor-pointer transition-colors';
+    }
+    if (partTypeNewCard) {
+      partTypeNewCard.className = isNew
+        ? 'flex items-start gap-3 p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50/50 cursor-pointer transition-colors'
+        : 'flex items-start gap-3 p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline cursor-pointer transition-colors';
+    }
+    conditionGradeWrap?.classList.toggle('hidden', isNew);
+    manufacturerCountryWrap?.classList.toggle('hidden', !isNew);
+    if (manufacturerCountrySelect) manufacturerCountrySelect.required = isNew;
+    const isCustomCountry = isNew && manufacturerCountrySelect?.value === '__other__';
+    manufacturerCountryCustom?.classList.toggle('hidden', !isCustomCountry);
+    if (manufacturerCountryCustom) manufacturerCountryCustom.required = isCustomCountry;
+    if (sourceInputEl) {
+      sourceInputEl.placeholder = isNew
+        ? 'مثال: أصلي بالعلبة / بديل عالي الجودة (OEM)'
+        : 'مثال: وارد اليابان / أوروبا - خلع فابريكا';
+    }
+
+    const activeGrade = getSelectedConditionGrade();
+    const gradeStyles = {
+      perfect: 'flex items-start gap-2.5 p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50/60 cursor-pointer transition-colors',
+      good: 'flex items-start gap-2.5 p-3 rounded-xl border-2 border-sky-600 bg-sky-50/50 cursor-pointer transition-colors',
+      fair: 'flex items-start gap-2.5 p-3 rounded-xl border-2 border-amber-500 bg-amber-50/60 cursor-pointer transition-colors'
+    };
+    document.querySelectorAll('[data-grade-card]').forEach(card => {
+      const grade = card.getAttribute('data-grade-card');
+      card.className = grade === activeGrade
+        ? gradeStyles[grade]
+        : 'flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline cursor-pointer transition-colors';
+    });
+  }
+
+  partTypeUsedRadio?.addEventListener('change', syncPartTypeAndGradeUI);
+  partTypeNewRadio?.addEventListener('change', syncPartTypeAndGradeUI);
+  manufacturerCountrySelect?.addEventListener('change', () => {
+    syncPartTypeAndGradeUI();
+    if (manufacturerCountrySelect.value === '__other__') {
+      manufacturerCountryCustom?.focus();
+    }
+  });
+  document.querySelectorAll('input[name="create-condition-grade"]').forEach(el => {
+    el.addEventListener('change', syncPartTypeAndGradeUI);
+  });
+  syncPartTypeAndGradeUI();
+
+  const warrantyDaysInput = document.getElementById('create-warranty-days');
+  const warrantySourceHint = document.getElementById('create-warranty-source-hint');
+  let sellerWarrantyPolicy = normalizeSellerWarrantyPolicy({});
+  let warrantyManuallyEdited = false;
+
+  function applyPolicyWarrantyToInput({ force = false } = {}) {
+    if (!warrantyDaysInput) return;
+    if (warrantyManuallyEdited && !force) return;
+    const cat = String(categorySelect.value || '').trim();
+    const resolvedDays = resolveSellerWarrantyDaysForCategory(sellerWarrantyPolicy, cat);
+    warrantyDaysInput.value = String(resolvedDays);
+    if (warrantySourceHint) {
+      const hasCatOverride = cat && Object.prototype.hasOwnProperty.call(sellerWarrantyPolicy.categoryWarrantyDays || {}, cat);
+      warrantySourceHint.textContent = hasCatOverride
+        ? `تم تطبيق ضمان تصنيف "${cat}" من إعدادات متجرك: ${formatWarrantyLabel(resolvedDays, 'ar')} (يمكنك تعديله لهذه القطعة).`
+        : `الضمان الافتراضي لمتجرك: ${formatWarrantyLabel(resolvedDays, 'ar')} (يمكنك تعديله لهذه القطعة).`;
+    }
+  }
+
+  warrantyDaysInput?.addEventListener('input', () => {
+    warrantyManuallyEdited = true;
+    const check = validateWarrantyDays(warrantyDaysInput.value);
+    if (warrantySourceHint) {
+      warrantySourceHint.textContent = check.ok
+        ? `مدة الضمان لهذه القطعة: ${formatWarrantyLabel(check.days, 'ar')}`
+        : check.error;
+    }
+  });
+
+  document.getElementById('create-warranty-presets')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-create-warranty-preset]');
+    if (!btn || !warrantyDaysInput) return;
+    const days = Number(btn.getAttribute('data-create-warranty-preset'));
+    if (Number.isInteger(days) && days >= 1) {
+      warrantyManuallyEdited = true;
+      warrantyDaysInput.value = String(days);
+      if (warrantySourceHint) {
+        warrantySourceHint.textContent = `مدة الضمان لهذه القطعة: ${formatWarrantyLabel(days, 'ar')}`;
+      }
+    }
+  });
+
   categorySelect.addEventListener('change', () => {
     populateSubcategories(categorySelect.value);
+    applyPolicyWarrantyToInput();
     if (categorySelect.value) {
       openSelectDropdown(subcategorySelect);
     }
@@ -720,6 +939,12 @@
       const storeEl = document.getElementById('creation-store-line');
       let profile = null;
       try { profile = await getSellerProfile(seller.uid); } catch { /* optional */ }
+      try {
+        sellerWarrantyPolicy = await fetchSellerWarrantySettings();
+        applyPolicyWarrantyToInput();
+      } catch {
+        applyPolicyWarrantyToInput();
+      }
       sellerTrackInventory = Boolean(profile?.trackInventory);
       const quantityWrap = document.getElementById('create-quantity-wrap');
       const quantityInput = document.getElementById('create-quantity');
@@ -901,7 +1126,18 @@
     const source = document.getElementById('create-source').value.trim();
     const price = Number(document.getElementById('create-price').value) || 0;
     const quantity = sellerTrackInventory ? Number(document.getElementById('create-quantity').value) : 1;
-    const warrantyDays = Math.min(999, Math.max(1, Number(document.getElementById('create-warranty-days').value) || 14));
+    const partType = getSelectedPartType();
+    const conditionGrade = partType === PART_TYPES.USED ? getSelectedConditionGrade() : null;
+    const manufacturerCountry = partType === PART_TYPES.NEW ? getSelectedManufacturerCountry() : '';
+    const conditionCheck = validatePartCondition({
+      partType,
+      conditionGrade,
+      manufacturerCountry,
+      requireGradeForUsed: true
+    });
+
+    const warrantyCheck = validateWarrantyDays(document.getElementById('create-warranty-days').value);
+    const warrantyDays = warrantyCheck.ok ? warrantyCheck.days : null;
 
     const restoreButtons = () => {
       submitBtn.disabled = false;
@@ -909,6 +1145,26 @@
       draftBtn.innerHTML = originalDraft;
       submitBtn.innerHTML = originalSubmit;
     };
+
+    if (!conditionCheck.ok) {
+      showCreationToast(conditionCheck.error, true);
+      if (partType === PART_TYPES.NEW) {
+        if (manufacturerCountrySelect?.value === '__other__') {
+          manufacturerCountryCustom?.focus();
+        } else {
+          manufacturerCountrySelect?.focus();
+        }
+      }
+      restoreButtons();
+      return;
+    }
+
+    if (!warrantyCheck.ok) {
+      showCreationToast(warrantyCheck.error, true);
+      document.getElementById('create-warranty-days')?.focus();
+      restoreButtons();
+      return;
+    }
 
     if (!make) {
       showCreationToast('يرجى اختيار الماركة من القائمة.', true);
@@ -959,10 +1215,14 @@
         quantity,
         trackInventory,
         warrantyDays,
+        partType: conditionCheck.partType,
+        conditionGrade: conditionCheck.conditionGrade,
+        manufacturerCountry: conditionCheck.manufacturerCountry,
+        condition: formatPartConditionForStorage(conditionCheck),
         photoUrls,
         fitmentEvidence: `متوافق مع ${localizedVehicleAr || `${make} ${model} (${year})`}`,
-        deliveryTerms: 'معاينة واستلام يدوي بمخزن التاجر أو توصيل داخل القاهرة الكبرى',
-        returnTerms: `ضمان تجربة ${warrantyDays} يوماً مع حق الاسترجاع`,
+        deliveryTerms: DEFAULT_INSURED_DELIVERY_TERMS,
+        returnTerms: formatWarrantyLabel(warrantyDays, 'ar'),
         sellerName: profile?.sellerName || seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار',
         sellerContact: profile?.phone || localStorage.getItem('boop_merchant_phone') || '',
         sellerLocation: profile?.address || 'القاهرة الكبرى',

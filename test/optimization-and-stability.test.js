@@ -261,7 +261,7 @@ test('all 11 HTML pages use static /app.css without Tailwind Play CDN and server
     const html = await readFile(new URL(`../${page}`, import.meta.url), 'utf8');
     assert.doesNotMatch(html, /cdn\.tailwindcss\.com/i, `${page} must not load Tailwind Play CDN`);
     assert.doesNotMatch(html, /tailwind\.config\s*=/i, `${page} must not inline runtime tailwind.config`);
-    assert.match(html, /<link\s+rel="stylesheet"\s+href="\/app\.css"/i, `${page} must link pre-compiled /app.css`);
+    assert.match(html, /<link\s+rel="stylesheet"\s+href="\/app\.css(?:\?[^"]*)?"/i, `${page} must link pre-compiled /app.css`);
   }
 
   const localeJs = await readFile(new URL('../seller-locale.js', import.meta.url), 'utf8');

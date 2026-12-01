@@ -374,6 +374,14 @@
         <span id="nav-badge-pending-listings" class="font-mono text-xs font-semibold tabular-nums text-amber-700">0</span>
       </button>
 
+      <button id="nav-tab-reviews" type="button" role="tab" data-admin-tab="reviews" aria-selected="false" class="admin-nav-btn hidden w-full items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">reviews</span>
+          <span class="truncate">Reviews Moderation</span>
+        </span>
+        <span id="nav-badge-pending-reviews" class="font-mono text-xs font-semibold tabular-nums text-amber-700">0</span>
+      </button>
+
       <button type="button" role="tab" data-admin-tab="requests" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
         <span class="flex items-center gap-2.5 min-w-0">
           <span class="material-symbols-outlined text-[19px]" aria-hidden="true">support_agent</span>
@@ -466,6 +474,7 @@
         <div class="flex items-center gap-1.5 w-max" role="tablist">
           <button type="button" role="tab" data-admin-tab="overview" aria-selected="true" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white whitespace-nowrap cursor-pointer">Overview</button>
           <button type="button" role="tab" data-admin-tab="listings" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Listings</button>
+          <button id="mobile-tab-reviews" type="button" role="tab" data-admin-tab="reviews" aria-selected="false" class="admin-mobile-tab hidden min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Reviews</button>
           <button type="button" role="tab" data-admin-tab="requests" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Custom Requests</button>
           <button type="button" role="tab" data-admin-tab="orders" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">All Orders</button>
           <button type="button" role="tab" data-admin-tab="sellers" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Sellers</button>
@@ -823,6 +832,60 @@
             </table>
           </div>
           <div id="admin-buyers-pagination" class="px-4 py-3 border-t border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB: CUSTOMER REVIEWS MODERATION (SUPER ADMIN ONLY)          -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="reviews" class="hidden space-y-4">
+        <div class="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-950 flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[18px] text-amber-700 shrink-0 mt-0.5" aria-hidden="true">verified_user</span>
+          <p class="leading-relaxed">
+            <strong>Super Admin Moderation Policy:</strong> Customer star ratings are counted <strong>automatically</strong> in the seller's live rating score right after a completed order. Written customer reviews stay hidden until a Super Admin approves and publishes them here.
+          </p>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter customer reviews by moderation status">
+            <button type="button" data-review-filter="pending" class="review-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer whitespace-nowrap">Pending (<span data-count-reviews="pending" class="tabular-nums">0</span>)</button>
+            <button type="button" data-review-filter="approved" class="review-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Approved (<span data-count-reviews="approved" class="tabular-nums">0</span>)</button>
+            <button type="button" data-review-filter="rejected" class="review-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Rejected (<span data-count-reviews="rejected" class="tabular-nums">0</span>)</button>
+            <button type="button" data-review-filter="all" class="review-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">All (<span data-count-reviews="all" class="tabular-nums">0</span>)</button>
+          </div>
+
+          <div class="relative w-full lg:w-80">
+            <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="reviews-search-input" type="search" placeholder="Search seller, buyer, part, or review text..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+          </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Customer Reviews Queue (<span id="reviews-table-count" class="tabular-nums">0</span>)</h2>
+              <p class="text-xs text-neutral-500">Approve written reviews to publish them on the seller profile, or reject them without removing the automatic star score</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[920px]">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-3">Seller &amp; Part</th>
+                  <th class="px-4 py-3">Customer</th>
+                  <th class="px-4 py-3">Auto Score</th>
+                  <th class="px-4 py-3">Written Review</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Moderation Note &amp; Decision</th>
+                </tr>
+              </thead>
+              <tbody id="admin-reviews-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="6" class="px-5 py-8 text-center text-xs text-neutral-500">Loading customer reviews...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -1316,6 +1379,6 @@
   <!-- Toast Notification Container -->
   <div id="admin-toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
-  <script type="module" src="/admin-dashboard.js?v=20261130-admin11"></script>
+  <script type="module" src="/admin-dashboard.js?v=20261201-reviews1"></script>
 </body>
 </html>

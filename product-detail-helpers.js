@@ -159,10 +159,14 @@ export function buildAlternativeOfferCardData(item) {
     : 'ما هو السعر وهل القطعة متاحة؟';
   const waMessage = `السلام عليكم، أستفسر عن قطعة ${partName}${carDetails ? ` المتوافقة مع ${carDetails}` : ''}، ${waPriceText}`;
 
-  const warrantyDays = Number(item?.warrantyDays);
-  const warrantyText = item?.returnTerms
-    ? String(item.returnTerms).trim()
-    : (Number.isFinite(warrantyDays) && warrantyDays > 0 ? `ضمان ${warrantyDays} يوم` : 'ضمان تجربة 14 يوماً');
+  const rawWarrantyDays = Number(item?.warrantyDays);
+  const warrantyDays = Number.isFinite(rawWarrantyDays) && rawWarrantyDays >= 1
+    ? Math.min(365, Math.round(rawWarrantyDays))
+    : 14;
+  const warrantyPhrase = warrantyDays === 1
+    ? 'يوم واحد'
+    : (warrantyDays === 2 ? 'يومين' : (warrantyDays <= 10 ? `${warrantyDays} أيام` : `${warrantyDays} يوماً`));
+  const warrantyText = `ضمان تجربة ${warrantyPhrase} بالفاتورة`;
 
   const deliveryText = String(item?.deliveryTerms || 'متاح المعاينة الفورية بمخزن التاجر').trim();
   const photoUrl = Array.isArray(item?.photoUrls) && item.photoUrls.length > 0

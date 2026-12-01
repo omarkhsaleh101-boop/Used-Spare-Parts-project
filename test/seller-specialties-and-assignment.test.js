@@ -165,7 +165,28 @@ test('Admin API exposes seller stockedMakes/stockedModels and assigns/unassigns 
       }
     ],
     buyer_profiles: [],
-    listings: [],
+    listings: [
+      {
+        id: '77777777-7777-4777-8777-777777777771',
+        seller_id: SELLER_ID,
+        make: 'toyota',
+        model: 'corolla_e170',
+        year: '2018',
+        status: 'approved',
+        is_available: true,
+        created_at: '2026-01-02T00:00:00Z'
+      },
+      {
+        id: '77777777-7777-4777-8777-777777777772',
+        seller_id: SELLER_ID,
+        make: 'nissan',
+        model: 'sunny_n17',
+        year: '2020',
+        status: 'approved',
+        is_available: true,
+        created_at: '2026-01-03T00:00:00Z'
+      }
+    ],
     orders: [],
     custom_requests: [
       {
@@ -213,15 +234,18 @@ test('Admin API exposes seller stockedMakes/stockedModels and assigns/unassigns 
     const moduleRes = await fetch(`${baseUrl}/src/lib/seller-specialties.js`);
     assert.equal(moduleRes.status, 200);
 
-    // GET /api/admin/users exposes stockedMakes & stockedModels
+    // GET /api/admin/users dynamically derives stockedMakes, stockedModels & stockedVehicles from active listings
     const usersRes = await fetch(`${baseUrl}/api/admin/users`, {
       headers: { Authorization: 'Bearer admin-token' }
     });
     assert.equal(usersRes.status, 200);
     const usersJson = await usersRes.json();
     const fursan = usersJson.sellers.find(s => s.id === SELLER_ID);
-    assert.deepEqual(fursan.stockedMakes, ['toyota', 'nissan']);
-    assert.deepEqual(fursan.stockedModels, { toyota: ['corolla_e170'] });
+    assert.ok(fursan.stockedMakes.includes('toyota'));
+    assert.ok(fursan.stockedMakes.includes('nissan'));
+    assert.deepEqual(fursan.stockedModels.toyota, ['corolla_e170']);
+    assert.ok(Array.isArray(fursan.stockedVehicles));
+    assert.equal(fursan.stockedVehicles.length, 2);
 
     // 401 without token
     const unauthRes = await fetch(`${baseUrl}/api/admin/custom-requests/${REQUEST_ID}/assign`, {

@@ -154,10 +154,16 @@
     </section>
 
     <section id="buyer-account-panel" class="hidden space-y-6">
-      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <p class="text-sm text-slate-500">مرحبًا</p>
           <h1 id="buyer-account-heading" class="text-2xl font-extrabold">حساب المشتري</h1>
+        </div>
+        <div id="buyer-reputation-badge" class="hidden inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900">
+          <span class="material-symbols-outlined text-[18px] text-amber-500" style="font-variation-settings:'FILL' 1;" aria-hidden="true">star</span>
+          <span>تقييمك لدى التجار:</span>
+          <strong id="buyer-reputation-score" class="text-sm font-black tabular-nums" dir="ltr">0.0</strong>
+          <span id="buyer-reputation-count" class="text-amber-700 font-semibold">(0)</span>
         </div>
       </div>
 
@@ -223,13 +229,59 @@
     </section>
   </main>
 
+  <!-- Customer -> Seller Post-Sale Rating & Review Modal -->
+  <dialog id="buyer-rate-seller-modal" class="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60">
+    <form id="buyer-rate-seller-form" class="p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">تقييم التاجر</h2>
+          <p id="buyer-rate-order-context" class="mt-1 text-xs text-slate-600" data-preserve-language></p>
+        </div>
+        <button id="buyer-rate-close" type="button" aria-label="إغلاق" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div>
+        <span class="block text-sm font-bold text-slate-900 mb-2">التقييم بالنجوم <span class="text-red-600">*</span></span>
+        <div id="buyer-rate-stars" class="flex items-center gap-1.5" dir="ltr" role="radiogroup" aria-label="اختر التقييم من 1 إلى 5 نجوم">
+          <button type="button" data-buyer-star="1" aria-label="1 نجمة" aria-pressed="false" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-300 hover:border-amber-300 hover:bg-amber-50 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[28px]" style="font-variation-settings:'FILL' 1;">star</span></button>
+          <button type="button" data-buyer-star="2" aria-label="2 نجوم" aria-pressed="false" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-300 hover:border-amber-300 hover:bg-amber-50 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[28px]" style="font-variation-settings:'FILL' 1;">star</span></button>
+          <button type="button" data-buyer-star="3" aria-label="3 نجوم" aria-pressed="false" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-300 hover:border-amber-300 hover:bg-amber-50 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[28px]" style="font-variation-settings:'FILL' 1;">star</span></button>
+          <button type="button" data-buyer-star="4" aria-label="4 نجوم" aria-pressed="false" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-300 hover:border-amber-300 hover:bg-amber-50 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[28px]" style="font-variation-settings:'FILL' 1;">star</span></button>
+          <button type="button" data-buyer-star="5" aria-label="5 نجوم" aria-pressed="false" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-300 hover:border-amber-300 hover:bg-amber-50 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[28px]" style="font-variation-settings:'FILL' 1;">star</span></button>
+        </div>
+        <p id="buyer-rate-star-label" class="mt-2 text-xs font-bold text-amber-700 min-h-[1rem]"></p>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-sm font-bold text-slate-900" for="buyer-rate-review-text">مراجعة مكتوبة (اختياري)</label>
+          <span id="buyer-rate-char-count" class="text-xs font-medium text-slate-500 tabular-nums" dir="ltr">0 / 1000</span>
+        </div>
+        <textarea id="buyer-rate-review-text" rows="4" maxlength="1000" placeholder="شارك تجربتك مع التاجر وجودة القطعة وموعد التسليم..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:ring-1 focus:ring-slate-900"></textarea>
+        <p class="mt-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs leading-relaxed text-slate-600">
+          يتم احتساب تقييم النجوم تلقائياً فور الإرسال في درجة التاجر، بينما تُراجع المراجعة المكتوبة من قبل الإدارة العليا قبل نشرها على ملف التاجر.
+        </p>
+      </div>
+
+      <p id="buyer-rate-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
+
+      <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+        <button id="buyer-rate-cancel" type="button" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">إلغاء</button>
+        <button id="buyer-rate-submit" type="submit" class="min-h-[44px] rounded-xl bg-black px-5 py-2 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50">إرسال التقييم</button>
+      </div>
+    </form>
+  </dialog>
+
   <script type="module">
-    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders } from "/supabase-client.js?v=20261130-3";
+    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings } from "/supabase-client.js?v=20261201-ratings";
     import { formatOrderDate } from "/order-date.js";
     import { getOrderNumber } from "/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js?v=20261125-pagination";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
     import { formatVehicleDisplay } from "/src/lib/vehicle-catalog.js";
+    import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml, MAX_REVIEW_TEXT_LENGTH } from "/src/lib/ratings.js";
 
     const BUYER_ORDERS_PAGE_SIZE = 10;
     const authPanel = document.getElementById("buyer-auth-panel");
@@ -252,6 +304,141 @@
     let currentOrders = null;
     let buyerOrdersPage = 1;
     let buyerOrdersPageSize = BUYER_ORDERS_PAGE_SIZE;
+    let sellerRatingsByOrderId = {};
+    let activeRatingOrder = null;
+    let selectedStarScore = 0;
+
+    const rateModal = document.getElementById("buyer-rate-seller-modal");
+    const rateForm = document.getElementById("buyer-rate-seller-form");
+    const rateContextEl = document.getElementById("buyer-rate-order-context");
+    const rateStarLabelEl = document.getElementById("buyer-rate-star-label");
+    const rateReviewTextEl = document.getElementById("buyer-rate-review-text");
+    const rateCharCountEl = document.getElementById("buyer-rate-char-count");
+    const rateMessageEl = document.getElementById("buyer-rate-message");
+    const rateSubmitBtn = document.getElementById("buyer-rate-submit");
+    const rateStarButtons = Array.from(document.querySelectorAll("[data-buyer-star]"));
+
+    function updateStarButtons(score) {
+      selectedStarScore = score;
+      rateStarButtons.forEach(btn => {
+        const val = Number(btn.getAttribute("data-buyer-star"));
+        const active = val <= score;
+        btn.setAttribute("aria-pressed", String(val === score));
+        btn.className = active
+          ? "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400 bg-amber-50 text-amber-500 transition-colors cursor-pointer"
+          : "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-300 hover:border-amber-300 hover:bg-amber-50 transition-colors cursor-pointer";
+      });
+      rateStarLabelEl.textContent = score ? `${score} / 5 — ${getRatingLabel(score, document.documentElement.lang)}` : "";
+    }
+
+    rateStarButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        updateStarButtons(Number(btn.getAttribute("data-buyer-star")));
+      });
+    });
+
+    rateReviewTextEl?.addEventListener("input", () => {
+      rateCharCountEl.textContent = `${rateReviewTextEl.value.length} / ${MAX_REVIEW_TEXT_LENGTH}`;
+    });
+
+    function closeBuyerRateModal() {
+      activeRatingOrder = null;
+      if (rateModal?.open) rateModal.close();
+    }
+
+    document.getElementById("buyer-rate-close")?.addEventListener("click", closeBuyerRateModal);
+    document.getElementById("buyer-rate-cancel")?.addEventListener("click", closeBuyerRateModal);
+
+    function openBuyerRateModal(order) {
+      if (!order || !rateModal) return;
+      activeRatingOrder = order;
+      updateStarButtons(0);
+      rateReviewTextEl.value = "";
+      rateCharCountEl.textContent = `0 / ${MAX_REVIEW_TEXT_LENGTH}`;
+      rateMessageEl.classList.add("hidden");
+      rateMessageEl.textContent = "";
+      const sellerLabel = order.sellerName || "التاجر";
+      const partLabel = order.partName || "قطعة غيار";
+      rateContextEl.textContent = `${partLabel} — ${sellerLabel}`;
+      rateModal.showModal();
+    }
+
+    rateForm?.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!activeRatingOrder) return;
+      if (selectedStarScore < 1 || selectedStarScore > 5) {
+        rateMessageEl.textContent = "يرجى اختيار عدد النجوم من 1 إلى 5 أولاً.";
+        rateMessageEl.className = "text-sm font-bold text-red-700";
+        return;
+      }
+      rateSubmitBtn.disabled = true;
+      rateSubmitBtn.textContent = "جارٍ الإرسال...";
+      rateMessageEl.classList.add("hidden");
+      try {
+        const result = await submitSellerRating({
+          orderId: activeRatingOrder.id,
+          rating: selectedStarScore,
+          reviewText: rateReviewTextEl.value
+        });
+        if (result?.rating) {
+          sellerRatingsByOrderId[activeRatingOrder.id] = result.rating;
+        }
+        closeBuyerRateModal();
+        if (currentOrders) renderOrders(currentOrders);
+      } catch (err) {
+        rateMessageEl.textContent = err?.message || "تعذر إرسال التقييم.";
+        rateMessageEl.className = "text-sm font-bold text-red-700";
+      } finally {
+        rateSubmitBtn.disabled = false;
+        rateSubmitBtn.textContent = "إرسال التقييم";
+      }
+    });
+
+    function renderBuyerOrderRatingCell(order) {
+      const existing = sellerRatingsByOrderId[order.id];
+      if (existing) {
+        const statusMeta = {
+          pending: { label: "مراجعتك قيد مراجعة الإدارة", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+          approved: { label: "مراجعتك منشورة", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+          rejected: { label: "لم تُنشر المراجعة", cls: "bg-slate-100 text-slate-600 border-slate-200" }
+        }[existing.reviewStatus];
+        return `<div class="inline-flex flex-col gap-1">
+          <div class="inline-flex items-center gap-1.5">
+            ${renderStarsHtml(existing.rating, { sizeClass: "text-[15px]" })}
+            <span class="text-xs font-extrabold text-slate-800 tabular-nums" dir="ltr">${escapeHtml(existing.rating)}/5</span>
+          </div>
+          ${statusMeta ? `<span class="inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${statusMeta.cls}">${statusMeta.label}</span>` : ""}
+        </div>`;
+      }
+      if (isOrderEligibleForRating(order)) {
+        return `<button type="button" data-open-rate-seller="${escapeHtml(order.id)}" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-amber-600 transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">star</span>
+          <span>قيّم التاجر</span>
+        </button>`;
+      }
+      return `<span class="text-xs text-slate-400">متاح بعد التسليم</span>`;
+    }
+
+    async function refreshBuyerRatings() {
+      try {
+        const data = await fetchMyOrderRatings();
+        sellerRatingsByOrderId = data.sellerRatingsByOrderId || {};
+        const repBadge = document.getElementById("buyer-reputation-badge");
+        const repScore = document.getElementById("buyer-reputation-score");
+        const repCount = document.getElementById("buyer-reputation-count");
+        const summary = data.myBuyerRatingSummary;
+        if (repBadge && summary && summary.count > 0) {
+          repScore.textContent = Number(summary.average).toFixed(1);
+          repCount.textContent = `(${summary.count})`;
+          repBadge.classList.remove("hidden");
+        } else if (repBadge) {
+          repBadge.classList.add("hidden");
+        }
+        if (currentOrders) renderOrders(currentOrders);
+      } catch (err) {
+        console.warn("Could not load buyer ratings:", err?.message || err);
+      }
+    }
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -527,6 +714,10 @@
               <span class="text-slate-500 block">التاجر</span>
               <strong class="font-bold text-slate-900" data-preserve-language>${escapeHtml(order.sellerName || "التاجر")}</strong>
             </div>
+            <div class="col-span-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-slate-500 font-semibold">التقييم</span>
+              <div>${renderBuyerOrderRatingCell(order)}</div>
+            </div>
           </div>
         </article>`;
       }).join("");
@@ -549,6 +740,7 @@
           <td class="min-w-32 px-4 py-4">${order.sellerName ? `<span data-preserve-language>${escapeHtml(order.sellerName)}</span>` : "<span>التاجر</span>"}</td>
           <td class="whitespace-nowrap px-4 py-4"><span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span></td>
           <td class="whitespace-nowrap px-4 py-4"><span class="rounded-full px-3 py-1 text-xs font-bold ${statusStyles[order.status] || "bg-slate-100 text-slate-700"}">${escapeHtml(labels[order.status] || order.status || "قيد المراجعة")}</span></td>
+          <td class="whitespace-nowrap px-4 py-4">${renderBuyerOrderRatingCell(order)}</td>
         </tr>`;
       }).join("");
 
@@ -559,7 +751,7 @@
         </div>
         <!-- Desktop View: Table -->
         <div class="hidden md:block overflow-x-auto">
-          <table class="w-full min-w-[800px] text-sm">
+          <table class="w-full min-w-[920px] text-sm">
             <thead class="bg-slate-50 text-slate-600"><tr class="text-start text-xs font-bold">
               <th scope="col" class="px-4 py-3 text-start">رقم الطلب</th>
               <th scope="col" class="px-4 py-3 text-start">الطلب</th>
@@ -568,10 +760,19 @@
               <th scope="col" class="px-4 py-3 text-start">التاجر</th>
               <th scope="col" class="px-4 py-3 text-start">تاريخ ووقت الطلب</th>
               <th scope="col" class="px-4 py-3 text-start">حالة الطلب</th>
+              <th scope="col" class="px-4 py-3 text-start">التقييم</th>
             </tr></thead>
             <tbody class="divide-y divide-slate-200">${rows}</tbody>
           </table>
         </div>`;
+
+      ordersList.querySelectorAll("[data-open-rate-seller]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const orderId = btn.getAttribute("data-open-rate-seller");
+          const targetOrder = (currentOrders || []).find(o => o.id === orderId);
+          if (targetOrder) openBuyerRateModal(targetOrder);
+        });
+      });
     }
 
     window.addEventListener("seller-language-changed", () => {
@@ -613,6 +814,7 @@
           document.getElementById("buyer-orders-pagination")?.classList.add("hidden");
           ordersList.setAttribute("aria-busy", "true");
           ordersList.innerHTML = renderOrdersSkeleton(3, "buyer");
+          refreshBuyerRatings();
           unsubscribeOrders = subscribeBuyerOrders(user.uid, orders => {
             ordersList.setAttribute("aria-busy", "false");
             renderOrders(orders);

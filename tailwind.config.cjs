@@ -8,6 +8,8 @@ module.exports = {
     './home_page/**/*.html',
     './listing_page/**/*.html',
     './product_info_page/**/*.html',
+    './sellers_page/**/*.html',
+    './seller_profile/**/*.html',
     './login/**/*.html',
     './account_access/**/*.html',
     './buyer_account/**/*.html',
