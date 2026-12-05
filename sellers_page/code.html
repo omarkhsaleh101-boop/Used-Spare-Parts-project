@@ -603,6 +603,7 @@
     GMP_MAP_ID,
     isValidCoordinatePair
   } from "/src/lib/seller-location-map.js?v=20261201-gmaps1";
+  import { resolveGovernorate } from "/src/lib/order-leads-shipping.js";
 
   const SELLERS_PAGE_SIZE = 10;
   let allSellers = [];
@@ -741,8 +742,13 @@
       sellers.map(s => String(s.governorate || "").trim()).filter(Boolean)
     )).sort((a, b) => a.localeCompare(b, "ar"));
 
-    sel.innerHTML = `<option value="">${isEn() ? "All Governorates" : "كل المحافظات"}</option>` +
-      govs.map(g => `<option value="${escapeHtml(g)}" data-preserve-language>${escapeHtml(g)}</option>`).join("");
+    const en = isEn();
+    sel.innerHTML = `<option value="">${en ? "All Governorates" : "كل المحافظات"}</option>` +
+      govs.map(g => {
+        const rec = resolveGovernorate(g);
+        const label = en ? (rec?.en || g) : (rec?.ar || g);
+        return `<option value="${escapeHtml(g)}" data-preserve-language>${escapeHtml(label)}</option>`;
+      }).join("");
     if (prev && govs.includes(prev)) {
       sel.value = prev;
     }

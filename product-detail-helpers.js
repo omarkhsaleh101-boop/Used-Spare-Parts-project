@@ -1,3 +1,9 @@
+import {
+  POSITION_TYPES,
+  getCompatibleSetPositions,
+  resolveLegacyCategoryAndPart
+} from './product-categories.js';
+
 function normalizeTokenText(value) {
   return String(value || '')
     .toLowerCase()
@@ -78,8 +84,18 @@ export function selectAlternativeOffers(currentListing, allListings, { maxCount 
   const currentPartCode = normalizeCompactCode(currentListing.partNumber);
   const currentMake = normalizeTokenText(currentListing.make);
   const currentModel = normalizeTokenText(currentListing.model);
-  const currentCategory = normalizeTokenText(currentListing.category);
-  const currentSubcategory = normalizeTokenText(currentListing.subcategory);
+  const currentResolved = resolveLegacyCategoryAndPart(
+    currentListing.category,
+    currentListing.subcategory,
+    currentListing.position
+  );
+  const currentCategory = normalizeTokenText(currentResolved.category || currentListing.category);
+  const currentSubcategory = normalizeTokenText(currentResolved.subcategory || currentListing.subcategory);
+  const currentPosition = currentResolved.position || null;
+  const currentPositionType = currentResolved.positionType || POSITION_TYPES.NONE;
+  const currentCompatSets = (currentPosition && currentPositionType !== POSITION_TYPES.NONE)
+    ? getCompatibleSetPositions(currentPositionType, currentPosition)
+    : [];
   const currentNameTokens = new Set(
     normalizeTokenText(currentListing.partName)
       .split(' ')
@@ -109,12 +125,20 @@ export function selectAlternativeOffers(currentListing, allListings, { maxCount 
       }
     }
 
-    const itemCategory = normalizeTokenText(item.category);
-    const itemSubcategory = normalizeTokenText(item.subcategory);
+    const itemResolved = resolveLegacyCategoryAndPart(item.category, item.subcategory, item.position);
+    const itemCategory = normalizeTokenText(itemResolved.category || item.category);
+    const itemSubcategory = normalizeTokenText(itemResolved.subcategory || item.subcategory);
     if (currentCategory && itemCategory && currentCategory === itemCategory) {
       score += 25;
       if (currentSubcategory && itemSubcategory && currentSubcategory === itemSubcategory) {
         score += 10;
+        if (currentPosition && itemResolved.position) {
+          if (itemResolved.position === currentPosition) {
+            score += 15;
+          } else if (currentCompatSets.includes(itemResolved.position)) {
+            score += 8;
+          }
+        }
       }
     }
 
@@ -179,6 +203,7 @@ export function buildAlternativeOfferCardData(item) {
     partNumber,
     category: String(item?.category || '').trim(),
     subcategory: String(item?.subcategory || '').trim(),
+    position: item?.position || null,
     oemDisplay: partNumber ? formatOemCode(partNumber, { prefixHash: true }) : '',
     sellerName,
     sellerIsVerified: Boolean(item?.sellerIsVerified),
@@ -193,3 +218,43 @@ export function buildAlternativeOfferCardData(item) {
     chatUrl: buildWhatsAppChatUrl(item?.sellerContact, waMessage)
   };
 }
+
+export function resolveShippingVideo(item) {
+  if (!item || typeof item !== 'object') return null;
+  const rawUrl = String(
+    item.shippingVideoUrl
+    || item.shipping_video_url
+    || item.inspectionVideoUrl
+    || item.inspection_video_url
+    || item.videoUrl
+    || item.video_url
+    || ''
+  ).trim();
+  if (!rawUrl) return null;
+
+  const isSafeRelative = rawUrl.startsWith('/') && !rawUrl.startsWith('//');
+  let isSafeHttp = false;
+  if (!isSafeRelative) {
+    try {
+      const parsed = new URL(rawUrl);
+      isSafeHttp = parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      isSafeHttp = false;
+    }
+  }
+  if (!isSafeRelative && !isSafeHttp) return null;
+
+  const duration = String(
+    item.shippingVideoDuration
+    || item.shipping_video_duration
+    || item.videoDuration
+    || item.video_duration
+    || ''
+  ).trim();
+
+  return {
+    url: rawUrl,
+    duration
+  };
+}
+

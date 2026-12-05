@@ -29,11 +29,11 @@ test('JavaScript files and inline HTML scripts parse successfully', async () => 
         .map(([, attributes, source]) => ({
           source,
           module: /\btype\s*=\s*["']module["']/i.test(attributes),
-          isJson: /\btype\s*=\s*["']application\/(ld\+)?json["']/i.test(attributes)
+          isJson: /\btype\s*=\s*["'](application\/(ld\+)?json|importmap)["']/i.test(attributes)
         }));
     for (const { source, module, isJson } of scripts) {
       if (isJson) {
-        assert.doesNotThrow(() => JSON.parse(source), `${path.relative(root, file)}: invalid JSON-LD script`);
+        assert.doesNotThrow(() => JSON.parse(source), `${path.relative(root, file)}: invalid JSON/importmap script`);
         continue;
       }
       const result = spawnSync(process.execPath, module ? ['--input-type=module', '--check'] : ['--check'], {

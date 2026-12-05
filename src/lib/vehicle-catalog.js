@@ -2,6 +2,7 @@
  * Egyptian Market Vehicle Catalog & Bilingual Normalization Utilities
  * Single source of truth loaded from src/data/egypt-vehicles.json
  */
+import { formatPartWithPosition } from '../../product-categories.js';
 
 export const POPULAR_MAKE_SLUGS = Object.freeze([
   'nissan',
@@ -802,6 +803,36 @@ export function formatVehicleDisplay({ make = '', model = '', year = '', lang: o
   return [makeLabel, modelLabel, yearLabel && yearLabel.toLowerCase() !== 'all' ? yearLabel : '']
     .filter(Boolean)
     .join(' ');
+}
+
+/**
+ * Builds a default listing title from structured part & vehicle fields
+ * when a seller leaves the optional free-text part name blank.
+ * Example: { subcategory: 'تيل فرامل خلفي', make: 'hyundai', model: 'elantra_hd', year: '2023-2024' }
+ * -> 'تيل فرامل خلفي هيونداي إلنترا HD 2023-2024'
+ */
+export function buildDefaultPartName({
+  subcategory = '',
+  category = '',
+  position = '',
+  make = '',
+  model = '',
+  year = '',
+  lang = 'ar'
+} = {}) {
+  const basePart = String(subcategory || category || '').trim();
+  const partLabel = position ? formatPartWithPosition(basePart, position, lang) : basePart;
+  const vehicleLabel = formatVehicleDisplay({ make, model, year, lang });
+  return [partLabel, vehicleLabel].filter(Boolean).join(' ').trim();
+}
+
+/**
+ * Returns the explicit part name if provided, otherwise generates one from the structured details.
+ */
+export function resolvePartName(customPartName, details = {}) {
+  const explicit = String(customPartName ?? '').trim();
+  if (explicit) return explicit;
+  return buildDefaultPartName(details);
 }
 
 /**

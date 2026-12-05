@@ -38,34 +38,34 @@ const KEYWORD_RULES = Object.freeze([
   {
     slug: 'foglight',
     terms: [
-      'كشاف ضباب', 'فانوس ضباب', 'شبوره', 'فوج', 'فانوس جانبي', 'سيجنال', 'اشاره',
+      'كشاف ضباب', 'فانوس ضباب', 'شبوره', 'فوج', 'فانوس جانبي', 'سيجنال', 'اشاره', 'غماز',
       'fog light', 'fog lamp', 'foglight', 'turn signal', 'side marker'
     ]
   },
   {
     slug: 'headlight',
     terms: [
-      'فانوس امامي', 'فانوس', 'كشاف', 'اضاءه نهاريه', 'drl', 'زينون', 'بالاست',
-      'لمبات', 'لمبه', 'غطاء فانوس', 'headlight', 'headlamp', 'front light', 'xenon'
+      'كشاف امامي', 'فانوس امامي', 'فانوس صالون', 'فانوس', 'كشاف', 'اضاءه نهاريه', 'drl', 'زينون', 'بالاست',
+      'لمبات', 'لمبه', 'غطاء فانوس', 'headlight', 'headlamp', 'front light', 'xenon', 'dome light'
     ]
   },
 
   // Cooling & Fan (before general radiator / motor)
   {
     slug: 'cooling-fan',
-    terms: ['مروحه', 'موتور مروحه', 'cooling fan', 'radiator fan', 'blower fan']
+    terms: ['مروحه', 'موتور مروحه', 'بلاور', 'بلوور', 'cooling fan', 'radiator fan', 'blower fan', 'blower']
   },
 
   // Filters (before oil / fuel / AC)
   {
     slug: 'filter',
-    terms: ['فلتر', 'دراير', 'مجفف', 'filter', 'air filter', 'oil filter', 'cabin filter', 'fuel filter']
+    terms: ['فلتر', 'دراير', 'مجفف', 'خزان فريون', 'filter', 'air filter', 'oil filter', 'cabin filter', 'fuel filter', 'receiver drier']
   },
 
   // Pumps (before oil / fuel / steering / brakes / water)
   {
     slug: 'pump',
-    terms: ['طرمبه', 'طلمبه', 'ماستر فرامل', 'سيرفو', 'هيدروفاك', 'pump', 'water pump', 'oil pump', 'fuel pump', 'master cylinder']
+    terms: ['طرمبه', 'طلمبه', 'ماستر فرامل', 'سيرفو', 'هيدروفاك', 'عوامه بنزين', 'pump', 'water pump', 'oil pump', 'fuel pump', 'master cylinder', 'fuel sender']
   },
 
   // Turbo & Spark Plugs (before general engine)
@@ -75,27 +75,32 @@ const KEYWORD_RULES = Object.freeze([
   },
   {
     slug: 'spark-plug',
-    terms: ['بوجيه', 'كويل', 'بوبينه', 'مبينه', 'spark plug', 'ignition coil']
+    terms: ['بوجيه', 'سلوك بوجيهات', 'كويل اشعال', 'كويل', 'بوبينه', 'مبينه', 'spark plug', 'ignition coil']
   },
 
   // Timing belts & chains
   {
     slug: 'timing-belt',
-    terms: ['كاتينه', 'جنزير', 'شداد', 'سير ماكينه', 'سير مساعد', 'سير الكمبروسر', 'سير جير', 'بكر شد', 'سيور', 'timing belt', 'timing chain', 'serpentine', 'tensioner', 'pulley']
+    terms: ['كاتينه', 'سير كاتينه', 'جنزير', 'شداد', 'سير ماكينه', 'سير مساعد', 'سير الكمبروسر', 'سير جير', 'بكر شد', 'سيور', 'timing belt', 'timing chain', 'serpentine', 'tensioner', 'pulley']
   },
 
   // Suspension & Steering
   {
     slug: 'wheel-bearing',
-    terms: ['رولمان', 'كوره عجل', 'بيلي عجل', 'جلب وبطانات', 'wheel bearing', 'bearing', 'hub bearing', 'bushing']
+    terms: ['سره', 'رولمان', 'كوره عجل', 'بيلي عجل', 'جلب وبطانات', 'wheel bearing', 'wheel hub', 'bearing', 'hub bearing', 'bushing']
   },
   {
     slug: 'shock-absorber',
-    terms: ['مساعدين', 'مساعد', 'سوست', 'قاعده مساعد', 'ياي', 'shock', 'strut', 'coilover', 'spring']
+    terms: ['مساعد كامل', 'مساعدين', 'مساعد', 'سوسته', 'سوست', 'بطاحه', 'قاعده مساعد', 'ياي', 'shock', 'strut', 'coilover', 'spring']
   },
   {
     slug: 'steering-rack',
-    terms: ['اسكترا', 'دركسيون', 'جريده', 'مقصات', 'مقص', 'كوبلن', 'كمره', 'توازن', 'استابلايزر', 'مفصلات', 'روتيلات', 'بارات', 'steering rack', 'control arm', 'tie rod', 'cv axle', 'stabilizer']
+    terms: [
+      'اسكترا', 'قطمه دركسيون', 'عمود دركسيون', 'خزنه دركسيون', 'دركسيون', 'جريده',
+      'مقصات', 'مقص', 'كوبلن', 'قنطره', 'كمره', 'تيش ميزان', 'ميزان', 'توازن',
+      'استابلايزر', 'مفصلات', 'روتيلات', 'بارات', 'steering rack', 'steering column',
+      'steering gearbox', 'control arm', 'tie rod', 'cv axle', 'stabilizer', 'subframe', 'sway bar'
+    ]
   },
 
   // Brakes — Pads vs Discs/Calipers
@@ -111,59 +116,63 @@ const KEYWORD_RULES = Object.freeze([
   // Oils & Fluids
   {
     slug: 'oil-bottle',
-    terms: ['زيت الموتور', 'زيت جير', 'زيت فرامل', 'زيت', 'motor oil', 'engine oil', 'transmission fluid', 'brake fluid']
+    terms: ['زيت الموتور', 'زيت جير', 'زيت فرامل', 'كارتيره زيت', 'زيت', 'motor oil', 'engine oil', 'transmission fluid', 'brake fluid', 'oil pan']
   },
 
   // AC & Radiator
   {
     slug: 'ac-compressor',
-    terms: ['كمبروسر', 'تكييف', 'مغناطيس الكمبروسر', 'كلاتش الكمبروسر', 'ثلاجه', 'ايفابوريتور', 'بلوور', 'compressor', 'evaporator', 'ac ']
+    terms: [
+      'كباس تكييف', 'قاعده كباس', 'كمبروسر', 'سربنتينه فريون', 'ثلاجه تكييف', 'كويل داخلي',
+      'تكييف', 'مغناطيس الكمبروسر', 'كلاتش الكمبروسر', 'ثلاجه', 'ايفابوريتور',
+      'compressor', 'evaporator', 'condenser', 'ac '
+    ]
   },
   {
     slug: 'radiator',
-    terms: ['رادياتير', 'رديتير', 'كوندنسر', 'كولر', 'خزان مياه', 'قربه مياه', 'ثرموستات', 'خراطيم', 'radiator', 'condenser', 'thermostat', 'intercooler']
+    terms: ['رادياتير', 'رديتير', 'كوندنسر', 'كولر', 'مبرد زيت', 'انتركولر', 'خزان مياه', 'قربه مياه', 'ثرموستات', 'خراطيم', 'radiator', 'thermostat', 'intercooler', 'oil cooler', 'expansion tank']
   },
 
   // Battery, Alternator, Electrical, ECU/Sensors
   {
     slug: 'battery',
-    terms: ['بطاريه', 'بطاريات', 'شاحن بطاريه', 'كابلات تقويه', 'اقطاب بطاريه', 'battery']
+    terms: ['بطاريه', 'بطاريات', 'كابل بطاريه', 'قعده بطاريه', 'قاعده بطاريه', 'شاحن بطاريه', 'كابلات تقويه', 'اقطاب بطاريه', 'battery']
   },
   {
     slug: 'ecu-sensor',
-    terms: ['كمبيوتر', 'ecu', 'حساس', 'سنسور', 'باركنج', 'sensor', 'control unit', 'module']
+    terms: ['كنترول موتور', 'كنترول فتيس', 'كنترول', 'كمبيوتر', 'ecu', 'tcu', 'حساس', 'سنسور', 'باركنج', 'sensor', 'control unit', 'module']
   },
   {
     slug: 'electrical',
-    terms: ['فيوز', 'ضفيره', 'فيش', 'سوكت', 'ريلاي', 'مفاتيح الكهرباء', 'كوموديتور', 'كلاكس', 'fuse', 'relay', 'harness', 'switch', 'horn']
+    terms: ['فيوز', 'ضفيره', 'زراير زجاج', 'ذراع مساحات داخلي', 'ذراع اشارات', 'فيش', 'سوكت', 'ريلاي', 'مفاتيح الكهرباء', 'كوموديتور', 'كلاكس', 'fuse', 'relay', 'harness', 'switch', 'horn', 'stalk']
   },
   {
     slug: 'alternator',
-    terms: ['دينامو', 'كتاوت', 'مارش', 'سلف', 'موتور سلك', 'موتور مساحات', 'alternator', 'starter']
+    terms: ['دينامو', 'كتاوت', 'مارش', 'سلف', 'موتور سلك', 'موتور مساحات', 'موتور قربه مساحات', 'ماكينه زجاج', 'alternator', 'starter', 'wiper motor', 'window regulator']
   },
 
   // Mirrors & Glass
   {
     slug: 'side-mirror',
-    terms: ['مرايه', 'مرايا', 'ازاز مرايه', 'side mirror', 'wing mirror', 'mirror']
+    terms: ['مرايه باب', 'مرايه صالون', 'مرايه', 'مرايا', 'ازاز مرايه', 'side mirror', 'wing mirror', 'rearview mirror', 'mirror']
   },
   {
     slug: 'windshield',
-    terms: ['بربريز', 'ازاز', 'زجاج', 'مساحات', 'ريش', 'ماكينه رفع', 'windshield', 'windscreen', 'glass', 'wiper']
+    terms: ['بربريز', 'ازاز', 'زجاج', 'ذراع مساحات خارجي', 'قربه مساحات', 'مساحات', 'ريش', 'ماكينه رفع', 'windshield', 'windscreen', 'glass', 'wiper', 'washer reservoir']
   },
 
   // Bumpers, Grilles & Body Panels
   {
     slug: 'bumper',
-    terms: ['اكصدام', 'صدام', 'شبكه اماميه', 'جريل', 'سبويلر', 'bumper', 'grille', 'spoiler']
+    terms: ['اكصدام', 'صدام', 'ستاره', 'شبكه', 'جريل', 'سبويلر', 'bumper', 'valance', 'grille', 'spoiler']
   },
   {
     slug: 'door-lock',
-    terms: ['قفل باب', 'قفل مركزي', 'مقبض', 'اوكره', 'اكره', 'رافعه ازاز', 'door lock', 'door handle', 'central lock']
+    terms: ['مقبض قفل باب', 'قفل باب', 'قفل مركزي', 'مقبض', 'اوكره', 'اكره', 'رافعه ازاز', 'door lock', 'door handle', 'central lock']
   },
   {
     slug: 'car-body',
-    terms: ['كبوت', 'رفرف', 'باب شنطه', 'باب', 'شاسيه', 'سقف', 'عتبه', 'ركن', 'شنط سقف', 'hood', 'bonnet', 'fender', 'trunk', 'chassis', 'door']
+    terms: ['نص امامي', 'صدر صاج', 'باكتات ابواب', 'دلايات رفارف', 'كبوت', 'رفرف', 'باب شنطه', 'باب', 'شاسيه', 'سقف', 'عتبه', 'ركن', 'شنط سقف', 'hood', 'bonnet', 'fender', 'trunk', 'chassis', 'door', 'half cut', 'core support', 'mud flaps']
   },
 
   // Wheels & Tires
@@ -175,13 +184,13 @@ const KEYWORD_RULES = Object.freeze([
   // Keys & Remotes
   {
     slug: 'car-key',
-    terms: ['مفتاح', 'ريموت', 'كارت ذكي', 'keyless', 'immobilizer', 'كونتاكت', 'key fob', 'car key', 'remote']
+    terms: ['مفتاح', 'ريموت', 'كارت ذكي', 'keyless', 'immobilizer', 'كونتاكت', 'key fob', 'car key', 'remote', 'ignition switch']
   },
 
   // Transmission & Drivetrain
   {
     slug: 'gearbox',
-    terms: ['جير', 'فتيس', 'دبرياج', 'فلايويل', 'كردان', 'ديفرنس', 'ناقل الحركه', 'gearbox', 'transmission', 'clutch', 'flywheel', 'differential']
+    terms: ['فتيس اوتوماتيك', 'فتيس عاده', 'جير', 'فتيس', 'دبرياج', 'فلايويل', 'عمود كردان', 'كردان', 'دفرنسيل', 'ديفرنس', 'كارونه', 'ناقل الحركه', 'gearbox', 'transmission', 'clutch', 'flywheel', 'differential', 'driveshaft']
   },
 
   // Exhaust
@@ -193,29 +202,48 @@ const KEYWORD_RULES = Object.freeze([
   // Fuel System
   {
     slug: 'fuel-system',
-    terms: ['تانك بنزين', 'بخاخ', 'انجكتور', 'رشاش', 'وقود', 'fuel tank', 'injector', 'fuel rail']
+    terms: ['تانك بنزين', 'كربراتير', 'بخاخ', 'انجكتور', 'رشاش', 'وقود', 'fuel tank', 'carburetor', 'injector', 'fuel rail']
   },
 
   // Interior & Accessories
   {
     slug: 'interior',
-    terms: ['تابلوه', 'طاره', 'كراسي', 'عداد', 'كونسول', 'دواسات', 'سجاد', 'ستائر', 'جلدات', 'بلاستيك', 'steering wheel', 'dashboard', 'seat', 'console', 'mats']
+    terms: [
+      'تابلوه', 'طاره', 'طقم كراسي', 'كراسي', 'عداد تابلوه', 'عداد', 'درج تابلوه', 'ارم رست',
+      'فرش سقف', 'دواسه موكيت', 'دواسات', 'رف كاست', 'حزام امان', 'كونسول', 'سجاد', 'ستائر',
+      'جلدات', 'بلاستيك', 'steering wheel', 'dashboard', 'instrument cluster', 'glove box',
+      'seat', 'armrest', 'headliner', 'floor mat', 'parcel shelf', 'seat belt', 'console', 'mats'
+    ]
   },
 
   // Engine Core (broad fallback for engine parts)
   {
     slug: 'engine',
-    terms: ['موتور', 'سلندر', 'كرنك', 'بستم', 'شنبر', 'جوان', 'مانيفولد', 'كراسي موتور', 'محرك', 'engine', 'cylinder', 'piston', 'gasket', 'manifold', 'crankshaft']
+    terms: [
+      'موتور كامل', 'شورت بلوك', 'وش سلندر', 'قواعد موتور', 'بوابه منافولد', 'منافولد',
+      'موتور', 'سلندر', 'كرنك', 'بستم', 'شنبر', 'جوان', 'مانيفولد', 'كراسي موتور', 'محرك',
+      'engine', 'short block', 'cylinder', 'piston', 'gasket', 'manifold', 'throttle body', 'crankshaft'
+    ]
   }
 ]);
 
 const CATEGORY_DEFAULT_SLUGS = Object.freeze({
+  // New 10 canonical Main Categories
+  'محرك وفتيس ونقل حركة': 'engine',
+  'عفشة ودركسيون': 'shock-absorber',
+  'فرامل': 'brake-disc',
+  'دورة مياه وتبريد': 'radiator',
+  'تكييف': 'ac-compressor',
+  'كهرباء وكنترولات': 'alternator',
+  'صاج وأجزاء خارجية': 'car-body',
+  'فوانيس ومرايات': 'headlight',
+  'صالون وداخلية': 'interior',
+  'دورة وقود وفلاتر': 'filter',
+  // Legacy 21 categories (backward compatibility)
   'محرك': 'engine',
   'عفشة': 'shock-absorber',
   'كهرباء': 'alternator',
-  'فرامل': 'brake-disc',
   'زيوت وفلاتر': 'filter',
-  'تكييف': 'ac-compressor',
   'فوانيس وكشافات': 'headlight',
   'رديتير وتبريد': 'radiator',
   'صاج ودوكو': 'bumper',
@@ -322,6 +350,38 @@ export function getRealProductPhotos(item = {}) {
 }
 
 /**
+ * Returns true when the listing has at least one genuine uploaded product image
+ * (excluding missing URLs and placeholder SVGs / legacy placeholder services).
+ */
+export function hasUploadedProductPhoto(item = {}) {
+  return getRealProductPhotos(item).length > 0;
+}
+
+/**
+ * Stably prioritizes listings with genuine uploaded images ahead of listings
+ * using fallback placeholders, preserving relative order within each group.
+ */
+export function prioritizeListingsWithUploadedPhotos(listings = []) {
+  if (!Array.isArray(listings) || listings.length <= 1) {
+    return Array.isArray(listings) ? [...listings] : [];
+  }
+  const withPhotos = [];
+  const withoutPhotos = [];
+  for (let i = 0; i < listings.length; i += 1) {
+    const item = listings[i];
+    if (hasUploadedProductPhoto(item)) {
+      withPhotos.push(item);
+    } else {
+      withoutPhotos.push(item);
+    }
+  }
+  if (withPhotos.length === 0 || withoutPhotos.length === 0) {
+    return [...listings];
+  }
+  return [...withPhotos, ...withoutPhotos];
+}
+
+/**
  * Returns the first valid real uploaded product image, or falls back to the dedicated
  * minimal greyed-out SVG placeholder for that specific part type.
  */
@@ -332,3 +392,4 @@ export function resolveProductThumbnail(item = {}) {
   }
   return getPartPlaceholderUrl(item);
 }
+

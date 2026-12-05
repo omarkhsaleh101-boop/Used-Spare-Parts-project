@@ -1,148 +1,154 @@
 # Souq Al-Asli (سوق الأصلي)
 
-**Souq Al-Asli** is an Egyptian used automotive spare parts marketplace built for Greater Cairo (القاهرة & الجيزة) buyers, auto-parts merchants, and marketplace operators.
+**Souq Al-Asli** is a bilingual (**Arabic RTL** default / **English LTR**) automotive spare parts marketplace connecting verified Egyptian auto-parts sellers (Greater Cairo hubs in Cairo & Giza) with drivers and workshops across all 27 Egyptian governorates.
 
-> **New Engineer / CTO?** Start with the [Deep Architecture & Technical Onboarding Guide](./docs/ARCHITECTURE_AND_ONBOARDING.md) or launch the interactive visual explorer at **`/architecture`** (`docs/architecture.html`) once the server is running.
-
----
-
-## Product Overview
-
-Souq Al-Asli serves three distinct user surfaces from a single Express + Supabase stack:
-
-| Surface | Primary Routes | Language / Direction | Key Capabilities |
-| :--- | :--- | :--- | :--- |
-| **Buyer Storefront** | `/`, `/listing_page`, `/product_info_page`, `/buyer_account` | Arabic (`rtl`, default) + English (`ltr`) | Make/model/year vehicle search, category & price filtering, verified seller badges, product detail & purchase requests, special sourcing request intake, live order tracking. |
-| **Seller Dashboard** | `/seller_dashboard`, `/seller_orders`, `/seller_products`, `/seller_product_creation`, `/seller_product_import` | Arabic (`rtl`) + English (`ltr`) | Real-time order queue (`10`/page) with desktop notifications, atomic stock reservation (`accept` / `deliver` / `cancel`), camera-assisted listing creation, CSV bulk inventory import, verified store status. |
-| **Admin Control Center** | `/admin` *(direct URL only — not linked on storefront)* | English (`ltr`) | Platform KPIs, paginated listing moderation, super-admin single & CSV bulk product upload on behalf of any seller, separate Sellers & Buyers directories (verify/suspend), order overrides, custom request triage, global platform settings, immutable audit log. |
-| **Interactive Architecture Explorer** | `/architecture` *(non-indexed internal docs)* | English (`ltr`) | Zoomable Mermaid system topology, 8-table ER & RLS inspector, auth/moderation/order sequence diagrams, searchable file & `/api/*` explorer. |
+> **New Engineer?** Read the full [System Architecture & Engineer Handoff Guide](./docs/ARCHITECTURE_AND_ONBOARDING.md) or launch the interactive architecture viewer at **`/architecture`** (`docs/architecture.html`) once the local server is running.
 
 ---
 
-## Tech Stack Summary
+## 1. Tech Stack
 
-- **Web Server & API (`server.js`):** Node.js 20+ (ESM), Express 4, Gzip/Brotli compression (`compression`), distributed or in-memory rate limiting (`express-rate-limit` + optional Upstash Redis via `rate-limit-store.js`), structured JSON error logging & Sentry/webhook forwarding (`error-monitoring.js`), stateless S3/R2 & Cloudinary media signing (`stateless-media.js`).
-- **Frontend:** Modular vanilla JavaScript (`supabase-client.js`, `src/lib/*`, `parts-search.js`, `csv-import.js`, `order-pagination.js`, `order-notifications.js`, `camera-capture.js`, etc.) with clean directory HTML pages (`*/code.html`) and zero runtime bundler overhead.
-- **Styling:** Pre-compiled Tailwind CSS v3 CLI (`src/styles/input.css` → `app.css`) with `@tailwindcss/forms` and `@tailwindcss/container-queries`.
-- **Backend & Data (`supabase/`):** Supabase PostgreSQL (8 tables, strict Row Level Security, PL/pgSQL triggers & atomic RPCs), Supabase Auth (phone-mapped synthetic email/password, Google OAuth, Admin Email OTP), Supabase Realtime WebSockets (`public.orders`), and Supabase Storage (`listing-photos` bucket).
-- **Offline / PWA (`sw.js`):** Service Worker (`seller-app-shell-v37`) with network-first static JS/CSS caching, cache-first icons, offline fallback (`seller-app-offline.html`), and order notification click routing.
-- **Testing:** Built-in `node:test` test suite (`test/*.test.js`) covering syntax/inline HTML script parsing, HTTP routes, security headers, auth role guards, CSV import validation, SQL migration integrity, and order pagination.
+| Layer | Technology & Key Files |
+| :--- | :--- |
+| **Runtime & Server** | Node.js 20+ (ESM), Express 4 (`server.js`), Gzip/Brotli compression (`compression`), tiered rate limiting (`express-rate-limit` + optional Upstash Redis via `rate-limit-store.js`), structured error reporting (`error-monitoring.js`) |
+| **Database, Auth & Storage** | Supabase PostgreSQL (`supabase/migrations/001`–`020`, 11 application tables, strict RLS, atomic RPCs), Supabase Auth (phone-mapped synthetic email/password, Google OAuth, Admin Email OTP), Supabase Realtime (`public.orders`), Supabase Storage (`listing-photos` bucket) with optional S3/R2 or Cloudinary presigned uploads (`stateless-media.js`) |
+| **Frontend** | Multi-page HTML (`*/code.html`) + modular vanilla ES modules (`supabase-client.js`, `visual-finder-ui.js`, `admin-dashboard.js`, `handwritten-sheet-ui.js`, `src/lib/*`) — zero client bundler required |
+| **Styling** | Pre-compiled Tailwind CSS v3 CLI (`src/styles/input.css` → `app.css`) with `@tailwindcss/forms` and `@tailwindcss/container-queries` |
+| **AI Vision Scanner** | `@google/genai` server-side proxy (`POST /api/scan-handwritten-sheet`, `src/lib/gemini-handwritten-server.js`) extracting structured Inventory & Sales Order sheets from handwritten Arabic/English photos |
+| **Spreadsheets** | `exceljs` (`src/lib/import-workbook.js`, `csv-import.js`) for Arabic dropdown XLSX templates, XLSX parsing, and RFC-4180 CSV bulk imports |
+| **PWA & Offline Caching** | Service Worker (`sw.js`, cache `seller-app-shell-v94`), manifest (`seller-app.webmanifest`), offline fallback (`seller-app-offline.html`), and desktop order notifications (`order-notifications.js`) |
+| **Testing** | Built-in `node:test` runner across 45 test suites (`npm test`) plus full JS & inline HTML syntax checks (`npm run lint` / `test/syntax.test.js`) |
 
 ---
 
-## 5-Minute Local Quickstart
+## 2. Project Structure
 
-### 1. Prerequisites
+```text
+.
+├── server.js                      # Express app: HTML routes, static asset allowlists, security headers, REST APIs
+├── supabase-client.js             # Browser data, auth, realtime & storage facade
+├── product-categories.js          # Single source of truth: 10 Main Categories, 107 Sub-parts, positions, aliases
+├── visual-finder-ui.js            # Interactive 2D Visual Car Explorer (/explorer) UI controller
+├── admin-dashboard.js             # English-only Admin Control Center (/admin) controller
+├── admin-helpers.js               # Admin validation & bulk listing helpers
+├── handwritten-sheet-ui.js        # Client-side image compression + human-in-the-loop review modal for AI scanner
+├── csv-import.js                  # Shared CSV parser, header mapper & row validator (sellers + admins)
+├── parts-search.js / parts-search-ui.js / search-bar-enhanced.js
+│                                  # Bilingual search normalization, fuzzy Arabic matching & voice/recent search
+├── buyer-navigation.js / seller-auth-guard.js / seller-locale.js / platform-settings-ui.js
+│                                  # Shared navigation, auth guards, AR/EN locale switcher & site banner/maintenance
+├── order-date.js / order-number.js / order-pagination.js / order-notifications.js
+│                                  # Order formatting, pagination (10/page) & desktop alerts
+├── camera-capture.js / media-storage.js / stateless-media.js / bulk-inventory-actions.js
+│                                  # Photo capture, storage uploads & bulk seller inventory actions
+├── client-cache.js / html-utils.js / limits-and-guards.js / network-guards.js / skeleton-loaders.js
+│                                  # XSS escaping, request timeouts, payload caps & skeleton loaders
+├── sw.js / seller-app.webmanifest / seller-app-offline.html / seller-app-install.js
+│                                  # Service worker, PWA manifest & install prompt
+├── home_page/code.html            # Buyer landing page (served at /, /home, /index.html)
+├── listing_page/code.html         # Marketplace browse & filter catalog (/listing_page, /parts)
+├── product_info_page/code.html    # Product detail, alternative offers, WhatsApp/Call leads & guest order modal
+├── visual_finder/code.html        # Interactive Visual Car Explorer (/explorer, /visual_finder)
+├── sellers_page/code.html         # Verified sellers directory & Google Map view (/sellers)
+├── seller_profile/code.html       # Public seller storefront, warranty policy & ratings (/seller_profile)
+├── buyer_account/code.html        # Buyer profile, order history & guest-order claiming (/buyer_account)
+├── account_access/code.html       # Unified buyer/seller sign-in & sign-up chooser (/account_access)
+├── login/code.html                # Seller login/signup page (/login)
+├── seller_dashboard/code.html     # Seller order queue, inventory, ROI stats & warranty settings (/seller_dashboard)
+├── seller_account/code.html       # Seller store profile, specialties & map pin editor (/seller_account)
+├── seller_product_creation/code.html  # Single listing creation with camera capture & AI sheet scan
+├── seller_product_import/code.html    # CSV/XLSX bulk inventory import & template download
+├── admin/code.html                # English-only Admin Control Center (/admin)
+├── src/
+│   ├── data/
+│   │   ├── egypt-vehicles.json    # 61 vehicle makes, 572 models (years 1980–2027)
+│   │   └── visualDiagrams.js      # Pin coordinates, leader lines & SVG hitZones for all 11 explorer plates
+│   ├── lib/                       # Pure shared domain modules (ESM)
+│   │   ├── supabase.js / supabase-server.js       # Browser-safe & server-only Supabase clients
+│   │   ├── visual-diagrams.js                     # Diagram availability, URL state & smart set-matching
+│   │   ├── gemini-handwritten-server.js           # Server-only Gemini Vision scanner client
+│   │   ├── handwritten-sheet-scanner.js           # Prompts, JSON schema & Arabic numeral/bundle reconciliation
+│   │   ├── order-leads-shipping.js                # Guest order validation, WhatsApp leads, ROI & 27 governorates
+│   │   ├── import-workbook.js                     # ExcelJS XLSX template builder & workbook parser
+│   │   ├── seller-onboarding-checklist.js         # Printable A4 RTL seller catalog checklist generator
+│   │   ├── vehicle-catalog.js / vehicle-combobox.js / nested-vehicle-search.js
+│   │   ├── product-card.js / part-condition.js / part-placeholders.js / part-placeholder-svgs.js
+│   │   ├── ratings.js / warranty-policy.js / seller-specialties.js / seller-location-map.js
+│   │   ├── supply-moderation.js / dummy-catalog.js
+│   └── styles/input.css           # Tailwind CSS source compiled into /app.css
+├── public/
+│   └── diagrams/                  # 11 static 16:9 cutaway plates (full-car.jpg + all 10 category plates)
+├── locales/en.json                # Arabic-to-English UI translation dictionary
+├── supabase/migrations/           # Sequential SQL migrations 001_... through 020_...
+├── docs/
+│   ├── ARCHITECTURE_AND_ONBOARDING.md  # Full system architecture & engineer handoff guide
+│   └── architecture.html          # Interactive Mermaid diagram & API explorer (served at /architecture)
+└── test/                          # 45 node:test suites + syntax.test.js
+```
 
-- **Node.js 20+** (or Bun if preferred; `bun.lock` is tracked alongside `package.json`)
-- A **Supabase project** with migrations `001` through `008` applied
+---
 
-### 2. Clone & Install
+## 3. Local Setup & Running
 
-```sh
+### Prerequisites
+- **Node.js 20+** (tested on Node.js 22; ESM enabled via `"type": "module"`)
+- A **Supabase project** with SQL migrations `001` through `020` applied in order
+
+### Install & Configure
+```bash
 git clone <your-repository-url>
 cd used-spare-parts
 npm install
-# Or, if Bun is installed:
-# bun install --frozen-lockfile
-```
-
-### 3. Configure Environment Variables
-
-Copy `.env.example` to `.env` and populate your own values (**never commit `.env` or real secrets to Git**):
-
-```sh
 cp .env.example .env
 ```
 
-Required and commonly used variables (placeholders only):
+Fill in `.env` with your credentials (**never commit `.env` or real secrets**).
 
-```env
-# Server
-PORT=3000
-NODE_ENV=development
-SITE_URL=http://localhost:3000
-ALLOWED_ORIGINS=http://localhost:3000
+### Commands
+| Command | What It Does |
+| :--- | :--- |
+| `npm run dev` | Starts the Express server locally on `http://localhost:3000` (`PORT=3000 node server.js`) |
+| `npm run build:css` | Compiles and minifies `src/styles/input.css` into `app.css` via Tailwind CSS CLI |
+| `npm run lint` | Runs `test/syntax.test.js` to validate syntax across all `.js` files and inline HTML `<script>` blocks |
+| `npm run build` | Runs `npm run build:css && npm run lint` |
+| `npm start` | Starts the production Express server (`node server.js`) |
+| `npm test` | Runs all 45 unit, API, security, schema, and UI contract test suites via `node:test` |
 
-# Supabase (Browser-safe public config)
-SUPABASE_URL=https://your-project-ref.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_publishable_key_here
+### Environment Variables (see `.env.example`)
+| Variable | Required | Scope | Purpose |
+| :--- | :---: | :--- | :--- |
+| `PORT` | Optional | Server | HTTP port (default `3000`; safely ignores `NGINX_PORT`) |
+| `NODE_ENV` | Optional | Server | `development`, `production`, or `test` |
+| `APP_URL` | Recommended | Server | Canonical public base URL for SEO tags, sitemap, and OAuth callbacks |
+| `ALLOWED_ORIGINS` | Recommended | Server | Comma-separated allowed origins for state-changing `/api/*` requests |
+| `CSP_HEADER_VALUE` | Optional | Server | Custom `Content-Security-Policy` override |
+| `SUPABASE_URL` | Required (Prod) | Public | Supabase project URL (also accepts `VITE_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL`) |
+| `SUPABASE_PUBLISHABLE_KEY` | Required (Prod) | Public | Browser-safe `sb_publishable_...` key served via `/api/config/public` |
+| `SUPABASE_SECRET_KEY` | Required (Prod) | **Server-only** | `sb_secret_...` key for `/api/admin/*`, guest orders, leads, and server RPCs |
+| `GEMINI_API_KEY` | Optional* | **Server-only** | Required to enable the AI Handwritten Sheet Scanner (`POST /api/scan-handwritten-sheet`) |
+| `VITE_GOOGLE_MAPS_API_KEY` | Optional* | Public / Server | Enables Google Maps on `/sellers` & seller pin geocoding (`GOOGLE_MAPS_API_KEY` also read on server) |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | **Server-only** | Distributed rate-limit store for multi-instance deployments (falls back to in-memory) |
+| `MEDIA_STORAGE_PROVIDER` | Optional | Server | Override upload target: `s3`, `cloudinary`, or `supabase-storage` (auto-detects by default) |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BASE_URL` | Optional | **Server-only** | Cloudflare R2 / AWS S3 presigned media uploads |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET`, `CLOUDINARY_FOLDER` | Optional | Server | Cloudinary direct browser uploads |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE` | Optional | **Server-only** | Server & browser error reporting via `error-monitoring.js` |
 
-# Supabase (Server-only secret — NEVER expose to browser or client bundles)
-SUPABASE_SECRET_KEY=sb_secret_your_secret_key_here
-
-# Optional: Distributed rate limiting (recommended for multi-instance Cloud Run)
-UPSTASH_REDIS_REST_URL=https://your-instance.upstash.io
-UPSTASH_REDIS_REST_TOKEN=your_upstash_rest_token_here
-
-# Optional: Error monitoring
-SENTRY_DSN=https://public-key@o0.ingest.sentry.io/0
-ERROR_ALERT_WEBHOOK_URL=
-
-# Optional: External media uploads (defaults to Supabase Storage listing-photos)
-MEDIA_STORAGE_PROVIDER=supabase
-```
-
-See [`.env.example`](./.env.example) for the complete list of optional S3/R2, Cloudinary, and CSP variables.
-
-### 4. Build, Lint & Run Tests
-
-```sh
-npm run build   # Compiles Tailwind CSS (app.css) and syntax-checks all JS + inline HTML scripts
-npm run lint    # Runs test/syntax.test.js across every .js and .html file
-npm test        # Runs the full unit, security, schema, and HTTP route test suite
-```
-
-### 5. Start the Development Server
-
-```sh
-npm run dev
-```
-
-Open:
-- **Buyer Storefront:** `http://localhost:3000`
+### Local Entry Points
+- **Buyer Storefront:** `http://localhost:3000/`
+- **Interactive Visual Car Explorer:** `http://localhost:3000/explorer`
 - **Seller Dashboard:** `http://localhost:3000/seller_dashboard`
-- **Admin Control Center:** `http://localhost:3000/admin`
-- **Interactive Architecture Explorer:** `http://localhost:3000/architecture`
+- **Admin Control Center:** `http://localhost:3000/admin` *(English-only, not linked on storefront)*
+- **Interactive Architecture Viewer:** `http://localhost:3000/architecture` *(non-indexed)*
 
 ---
 
-## Deployment & Database Migration Workflow
+## 4. Key Features Index
 
-### Application Deployment (`main` → AI Studio / Cloud Run)
+For deep technical specifications, database diagrams, API contracts, and onboarding priorities, see **[`docs/ARCHITECTURE_AND_ONBOARDING.md`](./docs/ARCHITECTURE_AND_ONBOARDING.md)**:
 
-1. Push tested changes to `main` (ensure `npm run build` and `npm test` pass cleanly).
-2. The hosting runtime executes `npm run build` and starts the Node.js server via `npm start` (`node server.js`), listening on `PORT` (defaults to `3000` locally, avoiding `NGINX_PORT` collisions via `resolvePort()`).
-3. Configure production environment variables (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SITE_URL`, `ALLOWED_ORIGINS`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `SENTRY_DSN`) exclusively in the deployment secrets manager.
-4. Verify `GET /health` returns HTTP `200` and `/api/config/public` exposes only `supabaseUrl` and `supabasePublishableKey`.
-
-### Supabase SQL Migrations (`supabase/migrations/`)
-
-Apply migrations strictly in numerical order (`001` → `008`) via the Supabase CLI (`supabase db push`) or the Supabase SQL Editor:
-
-1. `001_initial_schema.sql` — Core tables (`admins`, `buyer_profiles`, `seller_profiles`, `listings`, `orders`, `custom_requests`), indexes, triggers, `transition_order_status` RPC, explicit `GRANT`s, RLS, `listing-photos` bucket, Realtime publication.
-2. `002_seller_self_confirm.sql` — Seller self-confirm/unconfirm rules inside `enforce_listing_moderation_rules()`.
-3. `003_update_synthetic_email_domains.sql` — Synthetic phone/buyer auth domain updates (`@buyer-login.souqalasli.com`).
-4. `004_performance_and_security_hardening.sql` — Revokes direct `UPDATE` on `orders`, InitPlan-optimized RLS policies, partial browse index, `get_available_vehicle_options()` RPC.
-5. `005_security_audit_hardening.sql` — Authoritative order snapshot trigger (`enforce_order_snapshot_integrity`) and hardened role helpers.
-6. `006_prelaunch_security_hardening.sql` — Blocks rejected-listing bypass, locks `reserved_quantity`, restricts `seller_profiles` anonymous columns, revokes direct `anon` `INSERT` on `custom_requests`.
-7. `007_admin_control_center.sql` — Adds `platform_settings`, `admin_audit_logs`, verification/suspension columns, profile flag guards, and global auto-approve support.
-8. `008_verified_seller_auto_approve.sql` — Verified seller auto-approve, `submit_public_custom_request()` rate-limited RPC, explicit `service_role` grants.
-
-> **Important Database Rules:**
-> - **Next migration prefix must be `009_...`** — never duplicate an existing numeric prefix (causes `schema_migrations_pkey` collisions).
-> - **Data API "Automatically expose new tables" is DISABLED** — every new table, column, or RPC must include explicit `GRANT` statements for `anon`, `authenticated`, and `service_role`, followed by `NOTIFY pgrst, 'reload schema';`.
-> - **Supabase Auth Dashboard:** Keep **Confirm Email** disabled under **Authentication → Providers → Email** so phone-mapped synthetic email sign-ups work immediately, and register `<your-domain>/auth/callback` under **Authentication → URL Configuration → Redirect URLs** for Google OAuth.
-
----
-
-## CSV Bulk Inventory Import
-
-[`sample_spare_parts_import.csv`](./sample_spare_parts_import.csv) shows the supported import format (including one intentionally invalid row for parser testing). `partName`, `make`, `model`, and a positive numeric `price` are required; `quantity`, when provided, must be a positive whole number. Both sellers (`/seller_product_import`) and super-admins (uploading on behalf of a seller in `/admin`) reuse the shared parser in [`csv-import.js`](./csv-import.js).
-
----
-
-## Further Documentation
-
-- **[Deep Technical Handoff & Architecture Guide (`docs/ARCHITECTURE_AND_ONBOARDING.md`)](./docs/ARCHITECTURE_AND_ONBOARDING.md)** — Mermaid topology, ER diagram, order lifecycle sequence diagram, security guardrails, and prioritized CTO roadmap.
-- **[Interactive Architecture Explorer (`docs/architecture.html`)](./docs/architecture.html)** — Open `/architecture` in your browser for zoomable diagrams, clickable component inspection, RLS matrices, and a searchable file/API reference.
+- **2-Level Spare Parts Taxonomy & Position System** — 10 main categories, 107 sub-parts, 4 position presets (`none`, `4_corners`, `front_rear`, `left_right`), consumable toggling (`SHOW_CONSUMABLES`), bilingual `search_aliases`, and smart set-matching (`product-categories.js`).
+- **Interactive Visual Car Explorer (`/explorer`)** — 11 built-in `16:9` cutaway plates (`public/diagrams/`), clickable SVG `hitZones` polygons, pinpoint leader lines, mobile zoom counter-scaling, and live vehicle/stock synchronization (`src/data/visualDiagrams.js`, `visual-finder-ui.js`).
+- **AI Handwritten Sheet Scanner (`/api/scan-handwritten-sheet`)** — Compresses photos in-browser and uses Gemini Vision structured JSON extraction for both **Inventory** and **Sales Orders** with Arabic-Indic numeral normalization, bundle pricing reconciliation, and human review (`handwritten-sheet-ui.js`, `src/lib/handwritten-sheet-scanner.js`).
+- **CSV/XLSX Bulk Import & Printable A4 Onboarding Checklist** — Arabic ExcelJS dropdown workbooks (`GET /api/import-template.xlsx`, `POST /api/import/parse-xlsx`), CSV batch upserts (`csv-import.js`), and a `@media print` A4 RTL seller inventory checklist (`src/lib/seller-onboarding-checklist.js`).
+- **Zero-Login Guest Orders, Lead Tracking & Nationwide Shipping Monitor** — Direct `طلب شراء` checkout without mandatory sign-up, automatic phone-based order claiming upon later buyer registration, silent WhatsApp/Call ROI tracking (`public.seller_leads`), and Admin nationwide shipping monitoring across all 27 Egyptian governorates (`src/lib/order-leads-shipping.js`).
+- **Seller Verification, Dynamic Warranties & Moderated Reviews** — Per-seller warranty policies (`src/lib/warranty-policy.js`), automatic star ratings + admin-moderated written reviews (`src/lib/ratings.js`), and verified-seller listing auto-approval.

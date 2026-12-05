@@ -275,13 +275,14 @@
   </dialog>
 
   <script type="module">
-    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings } from "/supabase-client.js?v=20261201-ratings";
-    import { formatOrderDate } from "/order-date.js";
+    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer } from "/supabase-client.js?v=20261204-guestorders";
+    import { formatOrderDate, formatOrderDeliveredDate } from "/order-date.js?v=20261202-1";
     import { getOrderNumber } from "/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js?v=20261125-pagination";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
     import { formatVehicleDisplay } from "/src/lib/vehicle-catalog.js";
     import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml, MAX_REVIEW_TEXT_LENGTH } from "/src/lib/ratings.js";
+    import { getShippingStatusMeta, resolveGovernorate } from "/src/lib/order-leads-shipping.js";
 
     const BUYER_ORDERS_PAGE_SIZE = 10;
     const authPanel = document.getElementById("buyer-auth-panel");
@@ -546,6 +547,7 @@
             password,
             buyerName: document.getElementById("buyer-register-name").value
           });
+          await claimGuestOrdersForBuyer();
           const returnUrl = safeReturnUrl();
           if (returnUrl) {
             redirecting = true;
@@ -558,6 +560,7 @@
             phone: document.getElementById("buyer-auth-phone").value,
             password: document.getElementById("buyer-auth-password").value
           });
+          await claimGuestOrdersForBuyer();
         }
         authSubmitInProgress = false;
         await showAccount(user, { forceRefresh: true });
@@ -676,12 +679,19 @@
         const price = Number(order.listingPrice);
         const status = escapeHtml(labels[order.status] || order.status || "قيد المراجعة");
         const statusStyle = statusStyles[order.status] || "bg-slate-100 text-slate-700";
+        const deliveredDate = formatOrderDeliveredDate(order, document.documentElement.lang);
+        const shippingMeta = getShippingStatusMeta(order.shippingStatus, order.status);
+        const shippingLabel = document.documentElement.lang === "en" ? shippingMeta.en : shippingMeta.ar;
 
         return `<article class="p-4 sm:p-5 space-y-3 bg-white">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${statusStyle}">
                 <span>${status}</span>
+              </span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold ${shippingMeta.badgeClass}">
+                <span class="material-symbols-outlined text-[13px]" aria-hidden="true">local_shipping</span>
+                <span>${escapeHtml(shippingLabel)}</span>
               </span>
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 font-mono text-xs font-bold text-slate-800" dir="ltr" title="رقم الطلب">
                 <span class="text-[10px] text-slate-500 font-sans font-medium">#</span>${escapeHtml(orderNumber)}
@@ -714,6 +724,19 @@
               <span class="text-slate-500 block">التاجر</span>
               <strong class="font-bold text-slate-900" data-preserve-language>${escapeHtml(order.sellerName || "التاجر")}</strong>
             </div>
+            ${order.governorate ? (() => {
+              const isEn = document.documentElement.lang === "en";
+              const govRec = resolveGovernorate(order.governorate);
+              const govLabel = isEn ? (govRec?.en || order.governorate) : (govRec?.ar || order.governorate);
+              return `<div class="col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
+                <span class="text-slate-600 font-semibold"><span>${isEn ? "Shipping to:" : "الشحن إلى:"}</span> <strong class="text-slate-900">${escapeHtml(govLabel)}</strong>${order.addressNotes ? ` — <span data-preserve-language>${escapeHtml(order.addressNotes)}</span>` : ""}</span>
+                ${order.trackingCode ? `<span class="font-mono text-[11px] font-bold text-slate-700 bg-white border border-slate-200 rounded px-2 py-0.5" dir="ltr">${escapeHtml(order.trackingCode)}</span>` : ""}
+              </div>`;
+            })() : ""}
+            ${deliveredDate ? `<div class="col-span-2 flex items-center justify-between gap-2 rounded-lg bg-emerald-50/80 border border-emerald-200/80 px-3 py-2 text-xs text-emerald-900">
+              <span class="inline-flex items-center gap-1.5 font-bold text-emerald-800"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">task_alt</span><span>تاريخ ووقت التسليم</span></span>
+              <strong class="font-bold tabular-nums" dir="auto" data-order-delivered-at>${escapeHtml(deliveredDate)}</strong>
+            </div>` : ""}
             <div class="col-span-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
               <span class="text-slate-500 font-semibold">التقييم</span>
               <div>${renderBuyerOrderRatingCell(order)}</div>
@@ -727,6 +750,9 @@
         const vehicle = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear });
         const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
         const price = Number(order.listingPrice);
+        const deliveredDate = formatOrderDeliveredDate(order, document.documentElement.lang);
+        const shippingMeta = getShippingStatusMeta(order.shippingStatus, order.status);
+        const shippingLabel = document.documentElement.lang === "en" ? shippingMeta.en : shippingMeta.ar;
         return `<tr>
           <td class="whitespace-nowrap px-4 py-4 font-mono font-bold text-xs" dir="ltr">
             <span class="rounded bg-slate-100 px-2.5 py-1 text-slate-800">${escapeHtml(orderNumber)}</span>
@@ -734,12 +760,27 @@
           <td class="min-w-64 px-4 py-4">
             <a class="font-extrabold text-blue-700 hover:underline" href="${listingHref}" data-preserve-language>${escapeHtml(order.partName || "قطعة غيار")}</a>
             <p class="mt-1 text-xs text-slate-600">${vehicle ? `<span data-preserve-language>${escapeHtml(vehicle)}</span>` : "<span>تفاصيل التوافق غير متوفرة</span>"}${order.partNumber ? ` · <span>رقم القطعة:</span> <span data-preserve-language>${escapeHtml(order.partNumber)}</span>` : ""}</p>
+            ${order.governorate ? (() => {
+              const isEn = document.documentElement.lang === "en";
+              const govRec = resolveGovernorate(order.governorate);
+              const govLabel = isEn ? (govRec?.en || order.governorate) : (govRec?.ar || order.governorate);
+              return `<p class="mt-1 text-[11px] text-slate-500"><span>${isEn ? "Shipping to:" : "الشحن إلى:"}</span> <strong class="text-slate-700">${escapeHtml(govLabel)}</strong>${order.trackingCode ? ` · <span class="font-mono font-bold text-slate-700" dir="ltr">${escapeHtml(order.trackingCode)}</span>` : ""}</p>`;
+            })() : ""}
           </td>
           <td class="whitespace-nowrap px-4 py-4">${escapeHtml(order.quantity)}</td>
           <td class="whitespace-nowrap px-4 py-4">${Number.isFinite(price) && price > 0 ? `${price.toLocaleString(document.documentElement.lang === "en" ? "en-GB" : "ar-EG")} <span>ج.م</span>` : "—"}</td>
           <td class="min-w-32 px-4 py-4">${order.sellerName ? `<span data-preserve-language>${escapeHtml(order.sellerName)}</span>` : "<span>التاجر</span>"}</td>
           <td class="whitespace-nowrap px-4 py-4"><span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span></td>
-          <td class="whitespace-nowrap px-4 py-4"><span class="rounded-full px-3 py-1 text-xs font-bold ${statusStyles[order.status] || "bg-slate-100 text-slate-700"}">${escapeHtml(labels[order.status] || order.status || "قيد المراجعة")}</span></td>
+          <td class="whitespace-nowrap px-4 py-4">
+            <div class="flex flex-col items-start gap-1">
+              <span class="rounded-full px-3 py-1 text-xs font-bold ${statusStyles[order.status] || "bg-slate-100 text-slate-700"}">${escapeHtml(labels[order.status] || order.status || "قيد المراجعة")}</span>
+              <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${shippingMeta.badgeClass}">
+                <span class="material-symbols-outlined text-[12px]" aria-hidden="true">local_shipping</span>
+                <span>${escapeHtml(shippingLabel)}</span>
+              </span>
+            </div>
+            ${deliveredDate ? `<span class="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-emerald-700 tabular-nums" dir="auto" data-order-delivered-at title="تاريخ ووقت التسليم"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">task_alt</span><span>${escapeHtml(deliveredDate)}</span></span>` : ""}
+          </td>
           <td class="whitespace-nowrap px-4 py-4">${renderBuyerOrderRatingCell(order)}</td>
         </tr>`;
       }).join("");

@@ -129,8 +129,9 @@ test('seller creation, dashboard, listing, and product detail pages wire New/Use
   assert.match(dashboardHtml, /data-action="edit-condition"/);
 
   const listingHtml = fs.readFileSync(path.join(ROOT, 'listing_page', 'code.html'), 'utf8');
-  assert.match(listingHtml, /formatPartConditionBadge/);
-  assert.match(listingHtml, /data-part-condition-badge/);
+  const productCardJs = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'product-card.js'), 'utf8');
+  assert.match(`${listingHtml}\n${productCardJs}`, /formatPartConditionBadge/);
+  assert.match(`${listingHtml}\n${productCardJs}`, /data-part-condition-badge/);
 
   const detailHtml = fs.readFileSync(path.join(ROOT, 'product_info_page', 'code.html'), 'utf8');
   assert.match(detailHtml, /id="detail-condition-badge"/);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v56';
+const CACHE_NAME = 'seller-app-shell-v94';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -10,8 +10,21 @@ const STATIC_CACHE_PATHS = new Set([
   '/app.css',
   '/locales/en.json',
   '/src/data/egypt-vehicles.json',
+  '/src/data/visualDiagrams.js',
+  '/diagrams/full-car.jpg',
+  '/diagrams/engine.jpg',
+  '/diagrams/suspension.jpg',
+  '/diagrams/brakes.jpg',
+  '/diagrams/cooling.jpg',
+  '/diagrams/ac.jpg',
+  '/diagrams/electrical.jpg',
+  '/diagrams/body.jpg',
+  '/diagrams/lights.jpg',
+  '/diagrams/interior.jpg',
+  '/diagrams/fuel.jpg',
   '/src/lib/vehicle-catalog.js',
   '/src/lib/vehicle-combobox.js',
+  '/src/lib/nested-vehicle-search.js',
   '/src/lib/dummy-catalog.js',
   '/src/lib/seller-specialties.js',
   '/src/lib/part-placeholders.js',
@@ -19,6 +32,13 @@ const STATIC_CACHE_PATHS = new Set([
   '/src/lib/warranty-policy.js',
   '/src/lib/part-condition.js',
   '/src/lib/seller-location-map.js',
+  '/src/lib/seller-onboarding-checklist.js',
+  '/src/lib/visual-diagrams.js',
+  '/src/lib/product-card.js',
+  '/src/lib/handwritten-sheet-scanner.js',
+  '/src/lib/order-leads-shipping.js',
+  '/handwritten-sheet-ui.js',
+  '/visual-finder-ui.js',
   '/seller-app-icon.png',
   '/seller-app-icon.svg',
   '/seller-app.webmanifest',

@@ -120,7 +120,7 @@ test('exportListingsToCsv exports listing array with backend id column', () => {
     }
   ];
   const exported = exportListingsToCsv(listings);
-  assert.ok(exported.startsWith('id,partName,partNumber,make,model,year,category,subcategory,source,price,warrantyDays,quantity,photoUrl'));
+  assert.ok(exported.startsWith('id,partName,partNumber,make,model,year,category,subcategory,position,source,price,warrantyDays,quantity,photoUrl'));
   assert.ok(exported.includes('item_123'));
   assert.ok(exported.includes('"كباس تكييف, أصلي"'));
   assert.ok(exported.includes('OEM-9988'));
@@ -317,5 +317,144 @@ test('formatCompactYearField compacts long multi-year lists within the 40-char l
   assert.ok(compactedScattered.length <= 40);
   assert.equal(validateImportRow({ partName: 'إكصدام أمامي', make: 'toyota', model: 'yaris', year: compactedScattered }).isValid, true);
 });
+
+test('parses semicolon-delimited CSV and Arabic headers with Excel dropdown prefixes', () => {
+  const csv = [
+    'اسم القطعة *;الماركة *;الموديل *;سنة الصنع *;التصنيف;نوع القطعة;حالة القطعة;درجة الحالة (للاستيراد);بلد التصنيع (للجديد);السعر (ج.م);الضمان (أيام);الكمية',
+    'اسكترا كهرباء كاملة;تويوتا;تويوتا | كورولا (2014-2019) E170;٢٠١٤-٢٠١٩;عفشة;عفشة | دركسيون (جريدة);استيراد (مستعمل أصلي);ممتازة (كسر زيرو);;٦٩٠٠;14;2',
+    'مساعدين أمامي;;هيونداي | إلنترا AD (2017-2020);2019;;عفشة | مساعدين أمامي;جديد;;كوريا الجنوبية;5100;30;1'
+  ].join('\r\n');
+
+  const rows = parseImportRows(csv);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].make, 'toyota');
+  assert.equal(rows[0].model, 'corolla_e170');
+  assert.equal(rows[0].year, '2014-2019');
+  assert.equal(rows[0].category, 'عفشة ودركسيون');
+  assert.equal(rows[0].subcategory, 'اسكترا');
+  assert.equal(rows[0].position, '');
+  assert.equal(rows[0].partType, 'used');
+  assert.equal(rows[0].conditionGrade, 'perfect');
+  assert.equal(rows[0].price, '6900');
+  assert.equal(validateImportRow(rows[0]).isValid, true);
+
+  // Auto-fills make and category from "الماركة | الموديل" and "التصنيف | نوع القطعة" and infers directional position
+  assert.equal(rows[1].make, 'hyundai');
+  assert.equal(rows[1].model, 'elantra_ad');
+  assert.equal(rows[1].category, 'عفشة ودركسيون');
+  assert.equal(rows[1].subcategory, 'مساعد');
+  assert.equal(rows[1].position, 'front_set');
+  assert.equal(rows[1].partType, 'new');
+  assert.equal(rows[1].manufacturerCountry, 'كوريا الجنوبية');
+  assert.equal(validateImportRow(rows[1]).isValid, true);
+});
+
+test('validates dynamic position requirements for directional vs non-directional sub-parts in CSV imports', () => {
+  const base = { partName: 'مساعد أصلي', make: 'toyota', model: 'corolla_e170', year: '2018', price: '1800' };
+
+  // Directional part (4_corners) requires a valid position
+  assert.equal(validateImportRow({ ...base, category: 'عفشة ودركسيون', subcategory: 'مساعد', position: '' }).isValid, false);
+  assert.equal(validateImportRow({ ...base, category: 'عفشة ودركسيون', subcategory: 'مساعد', position: 'front_right' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, category: 'عفشة ودركسيون', subcategory: 'مساعد', position: 'أمامي يمين' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, category: 'عفشة ودركسيون', subcategory: 'مساعد', position: 'pair' }).isValid, false);
+
+  // Directional part (front_rear) accepts front / rear / full_set only
+  assert.equal(validateImportRow({ ...base, partName: 'تيل فرامل', category: 'فرامل', subcategory: 'تيل فرامل', position: '' }).isValid, false);
+  assert.equal(validateImportRow({ ...base, partName: 'تيل فرامل', category: 'فرامل', subcategory: 'تيل فرامل', position: 'front' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, partName: 'تيل فرامل', category: 'فرامل', subcategory: 'تيل فرامل', position: 'front_right' }).isValid, false);
+
+  // Directional part (left_right) accepts right / left / pair only
+  assert.equal(validateImportRow({ ...base, partName: 'مراية باب', category: 'فوانيس ومرايات', subcategory: 'مراية باب', position: 'right' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, partName: 'مراية باب', category: 'فوانيس ومرايات', subcategory: 'مراية باب', position: 'pair' }).isValid, true);
+  assert.equal(validateImportRow({ ...base, partName: 'مراية باب', category: 'فوانيس ومرايات', subcategory: 'مراية باب', position: 'front' }).isValid, false);
+
+  // Non-directional part (position_type === "none") passes with empty position
+  assert.equal(validateImportRow({ ...base, partName: 'اسكترا', category: 'عفشة ودركسيون', subcategory: 'اسكترا', position: '' }).isValid, true);
+});
+
+test('Excel (.xlsx) template includes native Data Validation dropdowns and round-trips through /api/import/parse-xlsx', async t => {
+  const { default: ExcelJS } = await import('exceljs');
+  const { createApp } = await import('../server.js');
+  const { validateSpreadsheetFile } = await import('../limits-and-guards.js');
+
+  // Client-side file validator accepts both .xlsx and .csv
+  assert.deepEqual(
+    validateSpreadsheetFile({ name: 'parts.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', size: 12_000 }),
+    { valid: true, format: 'xlsx' }
+  );
+  assert.deepEqual(
+    validateSpreadsheetFile({ name: 'parts.csv', type: 'text/csv', size: 2_000 }),
+    { valid: true, format: 'csv' }
+  );
+  assert.throws(() => validateSpreadsheetFile({ name: 'malware.exe', type: 'application/octet-stream', size: 500 }));
+
+  const app = createApp();
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve, reject) => {
+    server.once('listening', resolve);
+    server.once('error', reject);
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  // 1. Download template workbook
+  const tplRes = await fetch(`${base}/api/import-template.xlsx`);
+  assert.equal(tplRes.status, 200);
+  assert.match(tplRes.headers.get('content-type') || '', /spreadsheetml\.sheet/);
+  const buf = Buffer.from(await tplRes.arrayBuffer());
+  assert.equal(buf[0], 0x50); // 'P'
+  assert.equal(buf[1], 0x4b); // 'K'
+
+  // 2. Verify workbook sheets and native dropdown Data Validations on editable rows
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf);
+  const dataSheet = wb.getWorksheet('قائمة القطع');
+  const lookupSheet = wb.getWorksheet('القوائم');
+  const guideSheet = wb.getWorksheet('دليل الاستخدام');
+  assert.ok(dataSheet, 'has data sheet');
+  assert.ok(lookupSheet, 'has lookup sheet');
+  assert.ok(guideSheet, 'has guide sheet');
+  assert.equal(lookupSheet.state, 'hidden');
+
+  // Verify dropdown validations exist on make (B), model (C), year (D), category (E), subcategory (F),
+  // position (G), partType (H), conditionGrade (I), manufacturerCountry (J), warrantyDays (L), quantity (M)
+  for (const cellRef of ['B2', 'C2', 'D2', 'E2', 'F2', 'G2', 'H2', 'I2', 'J2', 'L2', 'M2', 'B501', 'C501']) {
+    const dv = dataSheet.getCell(cellRef).dataValidation;
+    assert.ok(dv && dv.type === 'list', `expected list dropdown validation on ${cellRef}`);
+    assert.ok(Array.isArray(dv.formulae) && dv.formulae[0].includes("'القوائم'!"), `expected lookup range formula on ${cellRef}`);
+  }
+
+  // 3. Round-trip upload via POST /api/import/parse-xlsx
+  const parseRes = await fetch(`${base}/api/import/parse-xlsx`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+    body: buf
+  });
+  assert.equal(parseRes.status, 200);
+  const parsed = await parseRes.json();
+  assert.equal(parsed.rowCount, 3);
+  assert.equal(parsed.rows.length, 3);
+  assert.equal(parsed.rows[0].make, 'toyota');
+  assert.equal(parsed.rows[0].model, 'corolla_e170');
+  assert.equal(parsed.rows[0].partType, 'used');
+  assert.equal(parsed.rows[0].conditionGrade, 'perfect');
+  assert.equal(parsed.rows[2].make, 'hyundai');
+  assert.equal(parsed.rows[2].model, 'elantra_ad');
+  assert.equal(parsed.rows[2].partType, 'new');
+  assert.equal(parsed.rows[2].manufacturerCountry, 'كوريا الجنوبية');
+  parsed.rows.forEach((row, idx) => {
+    const v = validateImportRow(row);
+    assert.equal(v.isValid, true, `sample Excel row ${idx + 1} should be valid: ${v.errors.join(', ')}`);
+  });
+
+  // 4. Reject non-xlsx binary payload with 400
+  const badRes = await fetch(`${base}/api/import/parse-xlsx`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream' },
+    body: Buffer.from('not an excel file')
+  });
+  assert.equal(badRes.status, 400);
+});
+
 
 

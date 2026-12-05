@@ -3,14 +3,14 @@
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
 <meta name="robots" content="noindex, nofollow">
 <script>document.documentElement.dataset.sellerAuthState = 'checking';</script>
-<title>سوق الأصلي - إضافة القطع عبر CSV</title>
+<title>سوق الأصلي - إضافة القطع عبر إكسل و CSV</title>
 <!-- Fonts -->
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;family=Cairo:wght@600;700;800&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css?v=20261201-warranty1"/>
+<link rel="stylesheet" href="/app.css?v=20261203-sidenav1"/>
 <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -35,6 +35,11 @@
     }
     body { font-family: 'Tajawal', sans-serif; }
     h1, h2, h3, h4, .font-cairo { font-family: 'Cairo', sans-serif; }
+    html[dir="rtl"] .staging-table select.row-edit-control {
+      padding-left: 2rem !important;
+      padding-right: 0.625rem !important;
+      background-position: left 0.45rem center !important;
+    }
 </style>
 <script>
   (function () {
@@ -124,6 +129,15 @@
 <span class="text-xs text-on-surface-variant mt-0.5">رفع شيت إكسل، تحديث قوائم الأسعار</span>
 </div>
 </a>
+<button type="button" data-open-inventory-scanner class="w-full text-right flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors cursor-pointer">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-on-surface text-sm">جرد وإضافة مخزون</span>
+<span class="text-xs text-on-surface-variant mt-0.5">تصوير ورقة جرد القطع والأسعار لإضافتها تلقائياً للمخزون بالذكاء الاصطناعي</span>
+</div>
+</button>
 </div>
 </div>
       <span id="user-badge" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-xs font-bold text-on-surface">
@@ -145,29 +159,33 @@
     <span>/</span>
     <a href="/seller_dashboard?view=products" class="hover:text-primary">المخزن</a>
     <span>/</span>
-    <span class="text-primary font-bold">الإضافة والتحديث الجماعي عبر CSV</span>
+    <span class="text-primary font-bold">الإضافة والتحديث الجماعي عبر إكسل و CSV</span>
   </div>
 </div>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-1 space-y-6 sm:space-y-8 pb-36 sm:pb-32">
   <!-- Hero banner -->
-  <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-    <div>
-      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold mb-2">
-        <span class="material-symbols-outlined text-sm">cloud_sync</span>
-        <span>مربوط بقاعدة بيانات Supabase</span>
-      </div>
-      <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-on-surface font-cairo">إضافة وتحديث قطع الغيار بملف CSV</h1>
-      <p class="text-sm text-on-surface-variant mt-1 max-w-2xl">
-        ارفع ملف CSV يحتوي على قطع غيار متجرك. يمكنك معاينة الحقول، اكتشاف النواقص، واعتماد القطع لتدخل مباشرة في مخزنك وتبدأ في حالة "قيد المراجعة" (Pending Review).
+  <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+    <div class="space-y-2 max-w-2xl">
+      <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-on-surface font-cairo">إضافة وتحديث قطع الغيار بملف إكسل (Excel) أو CSV</h1>
+      <p class="text-sm text-on-surface-variant leading-relaxed">
+        حمّل قالب إكسل الجاهز المزوّد بقوائم منسدلة للماركة والموديل والسنة والتصنيف ونوع القطعة وحالتها وبلد التصنيع والضمان، ثم ارفعه هنا لمراجعة القطع واعتمادها مباشرة في مخزنك.
       </p>
     </div>
-    <div class="flex flex-wrap gap-2 shrink-0 w-full md:w-auto">
-      <a href="/sample_spare_parts_import.csv" download="sample_spare_parts_import.csv" class="flex-1 md:flex-none min-h-[44px] px-4 py-2 bg-surface-container-low border border-outline-variant hover:bg-surface-container rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition">
-        <span class="material-symbols-outlined text-base text-secondary">download</span>
-        <span>تحميل قالب CSV معتمد</span>
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0 w-full lg:w-auto">
+      <a href="/api/import-template.xlsx" download="souq-al-asli-parts-template.xlsx" id="download-xlsx-template-btn" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition whitespace-nowrap">
+        <span class="material-symbols-outlined text-[18px]">table_view</span>
+        <span>تحميل قالب إكسل بالقوائم المنسدلة (.xlsx)</span>
       </a>
-      <button id="load-sample-btn" class="flex-1 md:flex-none min-h-[44px] px-4 py-2 bg-secondary text-white rounded-lg text-xs font-bold hover:bg-secondary/90 flex items-center justify-center gap-2 transition">
+      <a href="/sample_spare_parts_import.csv" download="sample_spare_parts_import.csv" class="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2.5 bg-surface-container-low border border-outline-variant hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+        <span class="material-symbols-outlined text-base text-secondary">download</span>
+        <span>قالب CSV</span>
+      </a>
+      <button id="scan-handwritten-sheet-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2.5 bg-surface-container-low border border-outline-variant hover:bg-primary hover:text-white text-on-surface rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer">
+        <span class="material-symbols-outlined text-base">document_scanner</span>
+        <span>مسح ورقة / فاتورة بخط اليد</span>
+      </button>
+      <button id="load-sample-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2.5 bg-primary text-white rounded-lg text-xs font-bold hover:bg-secondary flex items-center justify-center gap-1.5 transition whitespace-nowrap">
         <span class="material-symbols-outlined text-base">science</span>
         <span>تجربة تحميل عينة فوري</span>
       </button>
@@ -179,7 +197,7 @@
     <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex items-center justify-between">
       <div>
         <span class="text-xs text-on-surface-variant block">إجمالي الصفوف المقروءة</span>
-        <span id="kpi-total" class="text-2xl font-extrabold font-cairo text-on-surface mt-1 block">0</span>
+        <span id="kpi-total" class="text-2xl font-extrabold font-cairo tabular-nums text-on-surface mt-1 block">0</span>
       </div>
       <div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary">
         <span class="material-symbols-outlined">dataset</span>
@@ -188,7 +206,7 @@
     <div class="bg-surface-container-lowest border border-emerald-200 rounded-xl p-4 shadow-sm flex items-center justify-between bg-emerald-50/30">
       <div>
         <span class="text-xs text-emerald-800 font-bold block">جاهزة للإضافة (سليمة)</span>
-        <span id="kpi-valid" class="text-2xl font-extrabold font-cairo text-emerald-700 mt-1 block">0</span>
+        <span id="kpi-valid" class="text-2xl font-extrabold font-cairo tabular-nums text-emerald-700 mt-1 block">0</span>
       </div>
       <div class="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700">
         <span class="material-symbols-outlined">check_circle</span>
@@ -197,7 +215,7 @@
     <div class="bg-surface-container-lowest border border-red-200 rounded-xl p-4 shadow-sm flex items-center justify-between bg-red-50/30">
       <div>
         <span class="text-xs text-red-800 font-bold block">تحتوي أخطاء أو حقول ناقصة</span>
-        <span id="kpi-invalid" class="text-2xl font-extrabold font-cairo text-red-700 mt-1 block">0</span>
+        <span id="kpi-invalid" class="text-2xl font-extrabold font-cairo tabular-nums text-red-700 mt-1 block">0</span>
       </div>
       <div class="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center text-red-700">
         <span class="material-symbols-outlined">error</span>
@@ -278,83 +296,97 @@
   <!-- Step 1: Upload Dropzone -->
   <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-6 shadow-sm space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <span class="w-7 h-7 shrink-0 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">1</span>
-        <h2 class="font-bold text-lg font-cairo text-on-surface">اختيار ملف CSV من جهازك</h2>
+        <h2 class="font-bold text-lg font-cairo text-on-surface">اختيار ملف إكسل (.xlsx) أو CSV من جهازك</h2>
       </div>
-      <span class="text-xs text-outline">يدعم UTF-8 واللغة العربية</span>
+      <span class="text-xs text-on-surface-variant">يدعم قالب إكسل بالقوائم المنسدلة · UTF-8 · الأعمدة العربية والإنجليزية</span>
     </div>
 
     <!-- Hidden native input -->
-    <input type="file" id="csv-file-input" accept=".csv, text/csv" class="hidden">
+    <input type="file" id="csv-file-input" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
     <!-- Hidden per-row photo picker (opens the camera or gallery on mobile) -->
     <input type="file" id="row-photo-input" accept="image/*" class="hidden">
 
-    <div id="drop-zone" class="border-2 border-dashed border-outline-variant hover:border-primary rounded-xl p-8 text-center bg-surface-container-low transition cursor-pointer flex flex-col items-center justify-center gap-2">
-      <div class="w-14 h-14 rounded-full bg-surface-container flex items-center justify-center text-secondary">
+    <div id="drop-zone" role="button" tabindex="0" class="border-2 border-dashed border-outline-variant hover:border-primary rounded-xl p-6 sm:p-8 text-center bg-surface-container-low transition cursor-pointer flex flex-col items-center justify-center gap-2.5">
+      <div class="w-14 h-14 rounded-xl bg-surface-container flex items-center justify-center text-secondary">
         <span class="material-symbols-outlined text-3xl">upload_file</span>
       </div>
-      <p class="font-bold text-base text-on-surface font-cairo">اضغط هنا لاختيار ملف CSV أو اسحبه وأفلته هنا</p>
-      <p class="text-xs text-on-surface-variant max-w-md">
-        الأعمدة المدعومة: partName, partNumber, make, model, year, category, subcategory, source, price, warrantyDays, quantity, photoUrl
+      <p class="font-bold text-base text-on-surface font-cairo">اضغط هنا لاختيار ملف Excel (.xlsx) أو CSV أو اسحبه وأفلته هنا</p>
+      <p class="text-xs text-on-surface-variant max-w-2xl leading-relaxed">
+        الحقول المطلوبة: اسم القطعة، الماركة، الموديل، وسنة الصنع (مثل 2016 أو نطاق 2014-2019). بقية الحقول (التصنيف، نوع القطعة، الحالة، السعر، الكمية، الضمان، الكود، الصورة) اختيارية ويمكن تعديلها مباشرة في جدول المعاينة.
       </p>
-      <p class="text-xs text-on-surface-variant max-w-md">
-        سنة الصنع (year): يدعم سنة مفردة (مثل 2016) أو نطاق سنوات (مثل 2014-2019) أو سنوات متعددة مفصولة بفواصل (مثل 2014, 2015, 2016).
-      </p>
-      <p class="text-xs text-on-surface-variant max-w-md">
-        السعر اختياري: اتركه فارغاً وسيتواصل المشتري معك. الضمان اختياري: عدد أيام، والافتراضي 14 يوم.
-      </p>
-      <p class="text-xs text-emerald-700 font-bold max-w-md flex items-center gap-1 justify-center">
-        <span class="material-symbols-outlined text-sm">photo_camera</span>
-        عمود photoUrl اختياري: أضف صورة لكل قطعة بزر الكاميرا في جدول المعاينة مباشرة من كاميرا الموبايل أو الاستوديو (حد أقصى 5 ميجابايت للصورة).
-      </p>
-      <p class="text-[11px] text-outline max-w-md">
-        حد أقصى لحجم ملف CSV: 2 ميجابايت وبحد أقصى 500 صف لكل عملية استيراد.
-      </p>
-      <span id="file-name-badge" class="hidden mt-2 text-xs font-mono font-bold bg-primary text-white px-3 py-1 rounded-full"></span>
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-on-surface-variant pt-1">
+        <span class="text-emerald-700 font-bold">تصوير كل قطعة بالكاميرا مباشرة من جدول المعاينة</span>
+        <span aria-hidden="true">·</span>
+        <span>حد أقصى 5 ميجابايت لملفات Excel و 2 ميجابايت لملفات CSV</span>
+        <span aria-hidden="true">·</span>
+        <span>حتى 500 صف في كل عملية</span>
+      </div>
+      <div id="upload-loading-indicator" class="hidden mt-2 inline-flex items-center gap-2 text-xs font-bold text-primary">
+        <span class="h-4 w-4 animate-spin rounded-full border-2 border-outline-variant border-t-primary" aria-hidden="true"></span>
+        <span>جارٍ قراءة الملف وتجهيز المعاينة...</span>
+      </div>
+      <span id="file-name-badge" class="hidden mt-2 text-xs font-mono font-bold bg-primary text-white px-3.5 py-1 rounded-lg"></span>
     </div>
   </section>
 
   <!-- Step 2: Staging Preview Table -->
-  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden space-y-4">
-    <div class="p-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-4 bg-surface-container-low">
-      <div class="flex items-center gap-2">
-        <span class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">2</span>
-        <h2 class="font-bold text-lg font-cairo text-on-surface">معاينة الصفوف وفحص النواقص (Staging Preview)</h2>
+  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3 bg-surface-container-low">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 shrink-0 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">2</span>
+        <div>
+          <h2 class="font-bold text-base sm:text-lg font-cairo text-on-surface">معاينة الصفوف وتعديلها قبل الحفظ</h2>
+          <p class="text-[11px] text-on-surface-variant">يمكنك تعديل أي خلية مباشرة بالضغط على أيقونة القلم، أو إضافة صف يدوي جديد.</p>
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <button id="filter-all-btn" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-primary text-white font-bold">الكل (<span id="btn-count-all">0</span>)</button>
-        <button id="filter-valid-btn" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high font-bold">السليمة (<span id="btn-count-valid">0</span>)</button>
-        <button id="filter-invalid-btn" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-red-100 text-red-800 hover:bg-red-200 font-bold">بها نواقص (<span id="btn-count-invalid">0</span>)</button>
+        <div class="inline-flex items-center gap-1 p-1 bg-surface-container rounded-lg border border-outline-variant">
+          <button id="filter-all-btn" type="button" class="min-h-[36px] px-3 py-1.5 rounded-md bg-primary text-white font-bold transition whitespace-nowrap">الكل (<span id="btn-count-all" class="tabular-nums">0</span>)</button>
+          <button id="filter-valid-btn" type="button" class="min-h-[36px] px-3 py-1.5 rounded-md text-on-surface hover:bg-surface-container-lowest font-bold transition whitespace-nowrap">السليمة (<span id="btn-count-valid" class="tabular-nums">0</span>)</button>
+          <button id="filter-invalid-btn" type="button" class="min-h-[36px] px-3 py-1.5 rounded-md text-red-700 hover:bg-red-50 font-bold transition whitespace-nowrap">بها نواقص (<span id="btn-count-invalid" class="tabular-nums">0</span>)</button>
+        </div>
+        <button id="add-manual-row-btn" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[16px]">add</span>
+          <span>إضافة صف</span>
+        </button>
+        <button id="clear-staging-btn" type="button" class="hidden min-h-[40px] px-3 py-1.5 rounded-lg border border-red-200 bg-red-50/50 hover:bg-red-100 text-red-700 font-bold inline-flex items-center gap-1 transition whitespace-nowrap">
+          <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+          <span>مسح الكل</span>
+        </button>
       </div>
     </div>
 
     <!-- Table Container -->
     <div class="overflow-x-auto">
-      <table class="w-full text-right border-collapse text-xs">
+      <table class="staging-table w-full text-right border-collapse text-xs">
         <thead>
           <tr class="bg-surface-container border-b border-outline-variant text-on-surface font-bold">
-            <th class="p-3 w-12 text-center">#</th>
-            <th class="p-3">صورة المعاينة</th>
-            <th class="p-3">اسم القطعة</th>
-            <th class="p-3">الرقم التعريفي (اختياري)</th>
-            <th class="p-3">التصنيف</th>
-            <th class="p-3">نوع القطعة</th>
-            <th class="p-3">الماركة</th>
-            <th class="p-3">الموديل</th>
-            <th class="p-3 w-20">السنة</th>
-            <th class="p-3">السعر (ج.م)</th>
-            <th class="p-3 w-24">الضمان (أيام)</th>
-            <th class="p-3 text-center w-16">إجراء</th>
+            <th class="px-3 py-3 w-12 text-center whitespace-nowrap">#</th>
+            <th class="px-3 py-3 w-20 whitespace-nowrap">الصورة</th>
+            <th class="px-3 py-3 min-w-[210px] whitespace-nowrap">اسم القطعة *</th>
+            <th class="px-3 py-3 min-w-[140px] whitespace-nowrap">الرقم التعريفي (اختياري)</th>
+            <th class="px-3 py-3 min-w-[165px] whitespace-nowrap">التصنيف</th>
+            <th class="px-3 py-3 min-w-[180px] whitespace-nowrap">نوع القطعة</th>
+            <th class="px-3 py-3 min-w-[155px] whitespace-nowrap">الجهة / الموضع</th>
+            <th class="px-3 py-3 min-w-[160px] whitespace-nowrap">الماركة *</th>
+            <th class="px-3 py-3 min-w-[190px] whitespace-nowrap">الموديل *</th>
+            <th class="px-3 py-3 min-w-[130px] whitespace-nowrap">السنة *</th>
+            <th class="px-3 py-3 min-w-[200px] whitespace-nowrap">الحالة</th>
+            <th class="px-3 py-3 min-w-[135px] whitespace-nowrap">السعر (ج.م)</th>
+            <th class="px-3 py-3 min-w-[90px] whitespace-nowrap">الكمية</th>
+            <th class="px-3 py-3 min-w-[125px] whitespace-nowrap">الضمان (أيام)</th>
+            <th class="px-3 py-3 text-center w-14 whitespace-nowrap">إجراء</th>
           </tr>
         </thead>
         <tbody id="staging-table-body" class="divide-y divide-outline-variant text-on-surface">
           <!-- Empty State -->
           <tr id="empty-row">
-            <td colspan="12" class="p-12 text-center text-on-surface-variant">
-              <span class="material-symbols-outlined text-4xl text-outline mb-2">description</span>
-              <p class="font-bold text-sm">لم يتم رفع أو اختيار أي ملف CSV بعد</p>
-              <p class="text-xs text-outline mt-1">اضغط على "تجربة تحميل عينة فوري" بالأعلى لتجربة المنظومة فوراً أو اختر ملفك الخاص.</p>
+            <td colspan="15" class="p-12 text-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-4xl text-outline mb-2">table_view</span>
+              <p class="font-bold text-sm text-on-surface">لم يتم رفع أي ملف Excel أو CSV بعد</p>
+              <p class="text-xs text-on-surface-variant mt-1">حمّل قالب إكسل المزوّد بالقوائم المنسدلة بالأعلى، أو اضغط "تجربة تحميل عينة فوري" لمعاينة الجدول فوراً.</p>
             </td>
           </tr>
         </tbody>
@@ -431,18 +463,37 @@
 
 <!-- Supabase & Import Module -->
 <script type="module">
-  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261130-4';
+  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261202-1';
   import { escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js?v=4';
-  import { validateCsvFile } from '/limits-and-guards.js';
+  import { validateSpreadsheetFile } from '/limits-and-guards.js?v=20261202-1';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
-  import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '/product-categories.js';
-  import { auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261201-warranty1';
+  import {
+    POSITION_TYPES,
+    PRODUCT_CATEGORIES,
+    getCategories,
+    getCategoryRecord,
+    getPartPositionType,
+    getPartRecord,
+    getPositionLabel,
+    getPositionOptions,
+    getSubcategories
+  } from '/product-categories.js';
+  import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261201-warranty1';
+  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261203-7';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
   import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js?v=20261125-cam3';
   import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/lib/vehicle-catalog.js';
   import { createVehicleComboboxPair } from '/src/lib/vehicle-combobox.js';
   import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
+  import {
+    CONDITION_GRADE_META,
+    MANUFACTURER_COUNTRIES,
+    PART_TYPES,
+    formatPartConditionBadge,
+    formatPartConditionForStorage,
+    parsePartCondition
+  } from '/src/lib/part-condition.js';
   import {
     DEFAULT_INSURED_DELIVERY_TERMS,
     formatWarrantyLabel,
@@ -734,16 +785,16 @@
     }
 
     const frontHalfParts = [
-      { partName: 'موتور كامل', category: 'محرك', subcategory: 'موتور كامل' },
-      { partName: 'دينامو', category: 'كهرباء', subcategory: 'دينامو' },
-      { partName: 'إكصدام أمامي', category: 'صاج ودوكو', subcategory: 'إكصدام أمامي' },
-      { partName: 'فانوس أمامي', category: 'فوانيس وكشافات', subcategory: 'فانوس أمامي' }
+      { partName: 'موتور كامل', category: 'محرك وفتيس ونقل حركة', subcategory: 'موتور كامل', position: '' },
+      { partName: 'دينامو', category: 'كهرباء وكنترولات', subcategory: 'دينامو', position: '' },
+      { partName: 'إكصدام - أمامي', category: 'صاج وأجزاء خارجية', subcategory: 'إكصدام', position: 'front' },
+      { partName: 'كشاف أمامي - طقم يمين وشمال', category: 'فوانيس ومرايات', subcategory: 'كشاف أمامي', position: 'pair' }
     ];
 
     const rearHalfParts = [
-      { partName: 'باب شنطة', category: 'صاج ودوكو', subcategory: 'باب شنطة' },
-      { partName: 'إكصدام خلفي', category: 'صاج ودوكو', subcategory: 'إكصدام خلفي' },
-      { partName: 'فانوس خلفي', category: 'فوانيس وكشافات', subcategory: 'فانوس خلفي' }
+      { partName: 'باب - خلفي يمين', category: 'صاج وأجزاء خارجية', subcategory: 'باب', position: 'rear_right' },
+      { partName: 'إكصدام - خلفي', category: 'صاج وأجزاء خارجية', subcategory: 'إكصدام', position: 'rear' },
+      { partName: 'فانوس خلفي - طقم يمين وشمال', category: 'فوانيس ومرايات', subcategory: 'فانوس خلفي', position: 'pair' }
     ];
 
     const rawParts = type === 'front_half' ? frontHalfParts : (type === 'rear_half' ? rearHalfParts : [...frontHalfParts, ...rearHalfParts]);
@@ -896,6 +947,7 @@
         year: year,
         category: part.category,
         subcategory: part.subcategory,
+        position: part.position || '',
         price: rawPrice
       };
 
@@ -923,6 +975,7 @@
   const rowPhotoInput = document.getElementById('row-photo-input');
   let photoTargetRowId = null;
   const fileNameBadge = document.getElementById('file-name-badge');
+  const uploadLoadingIndicator = document.getElementById('upload-loading-indicator');
   const tableBody = document.getElementById('staging-table-body');
   const kpiTotal = document.getElementById('kpi-total');
   const kpiValid = document.getElementById('kpi-valid');
@@ -933,15 +986,77 @@
   const bottomStatusText = document.getElementById('bottom-status-text');
   const confirmBtn = document.getElementById('confirm-import-btn');
   const loadSampleBtn = document.getElementById('load-sample-btn');
+  const addManualRowBtn = document.getElementById('add-manual-row-btn');
+  const clearStagingBtn = document.getElementById('clear-staging-btn');
+  const filterAllBtn = document.getElementById('filter-all-btn');
+  const filterValidBtn = document.getElementById('filter-valid-btn');
+  const filterInvalidBtn = document.getElementById('filter-invalid-btn');
   let fileLoadSequence = 0;
+  let toastTimer = null;
 
   function resetRows() {
     parsedRows = [];
     stagingPage = 1;
   }
 
+  function setUploadLoading(isLoading) {
+    uploadLoadingIndicator?.classList.toggle('hidden', !isLoading);
+    dropZone.classList.toggle('opacity-70', isLoading);
+    dropZone.classList.toggle('pointer-events-none', isLoading);
+  }
+
+  function setActiveFilterBtn(targetBtn) {
+    [filterAllBtn, filterValidBtn, filterInvalidBtn].forEach(b => {
+      if (!b) return;
+      const isInvalidBtn = b.id === 'filter-invalid-btn';
+      b.className = `min-h-[36px] px-3 py-1.5 rounded-md font-bold transition whitespace-nowrap ${
+        isInvalidBtn
+          ? 'text-red-700 hover:bg-red-50'
+          : 'text-on-surface hover:bg-surface-container-lowest'
+      }`;
+    });
+    if (targetBtn) {
+      const isInvalidActive = targetBtn.id === 'filter-invalid-btn';
+      targetBtn.className = `min-h-[36px] px-3 py-1.5 rounded-md font-bold transition whitespace-nowrap shadow-sm ${
+        isInvalidActive
+          ? 'bg-red-700 text-white'
+          : 'bg-primary text-white'
+      }`;
+    }
+  }
+
+  function loadNormalizedRows(rows, sourceLabel) {
+    parsedRows = rows.map((row, index) => ({
+      id: 'row_' + Date.now() + '_' + (index + 1),
+      index: index + 1,
+      data: {
+        partType: row.partType || PART_TYPES.USED,
+        conditionGrade: row.conditionGrade || (row.partType === PART_TYPES.NEW ? '' : 'good'),
+        manufacturerCountry: row.manufacturerCountry || '',
+        quantity: row.quantity || '1',
+        ...row
+      },
+      editing: new Set(),
+      validation: validateImportRow(row)
+    }));
+    currentFilter = 'all';
+    stagingPage = 1;
+    setActiveFilterBtn(filterAllBtn);
+    if (sourceLabel) {
+      fileNameBadge.textContent = sourceLabel;
+      fileNameBadge.classList.remove('hidden');
+    }
+    renderTable();
+  }
+
   // Trigger file select
   dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
 
   // Drag & drop handlers
   dropZone.addEventListener('dragover', (e) => {
@@ -972,59 +1087,280 @@
     resetRows();
     renderTable();
     fileNameBadge.classList.add('hidden');
+    setUploadLoading(true);
     try {
       const res = await fetchWithTimeout('/sample_spare_parts_import.csv', { timeoutMs: DEFAULT_TIMEOUTS.fetchMs });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       if (sequence !== fileLoadSequence) return;
-      fileNameBadge.textContent = 'sample_spare_parts_import.csv (بيانات تجريبية)';
-      fileNameBadge.classList.remove('hidden');
-      processCSVContent(text);
+      processCSVContent(text, 'sample_spare_parts_import.csv (بيانات تجريبية)');
+      showToast('تم تحميل العينة التجريبية بنجاح. يمكنك تعديل أي صف أو حذف الصف الناقص.');
     } catch (err) {
       if (sequence === fileLoadSequence) showToast('تعذر تحميل ملف العينة: ' + err.message, true);
+    } finally {
+      if (sequence === fileLoadSequence) setUploadLoading(false);
     }
   });
 
-  function handleFile(file) {
+  const PENDING_HANDWRITTEN_INVENTORY_KEY = 'souq_pending_handwritten_inventory_v1';
+
+  function applyHandwrittenInventoryRows({ items = [], sheet_meta = {} } = {}) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    const startIdx = parsedRows.length;
+    for (let i = 0; i < items.length; i += 1) {
+      const it = items[i];
+      const catRec = it.category_id ? getCategoryRecord(it.category_id) : null;
+      const partRec = it.part_id ? getPartRecord(it.part_id) : null;
+      const rowData = {
+        partName: it.part_name_ar || partRec?.name_ar || it.raw_text || '',
+        partNumber: '',
+        make: '',
+        model: '',
+        year: '',
+        category: catRec?.name_ar || '',
+        subcategory: partRec?.name_ar || '',
+        position: it.position || '',
+        partType: PART_TYPES.USED,
+        conditionGrade: 'good',
+        manufacturerCountry: '',
+        price: it.unit_price != null ? String(it.unit_price) : '',
+        warrantyDays: '',
+        quantity: String(Math.max(1, Number(it.quantity) || 1)),
+        source: it.notes || sheet_meta?.vehicle_info || '',
+        photoUrl: ''
+      };
+      const rowNum = startIdx + i + 1;
+      parsedRows.push({
+        id: 'scan_' + Date.now() + '_' + rowNum,
+        index: rowNum,
+        data: rowData,
+        editing: new Set(['make', 'model', 'year']),
+        validation: validateImportRow(rowData)
+      });
+    }
+    currentFilter = 'all';
+    setActiveFilterBtn(filterAllBtn);
+    stagingPage = Math.max(1, Math.ceil(parsedRows.length / stagingPageSize));
+    renderTable();
+    scrollSectionIntoView(tableBody.closest('section'));
+    showToast(`تم نقل ${items.length} قطعة من الورقة إلى جدول المراجعة.`);
+  }
+
+  function openInventoryScanner() {
+    document.getElementById('add-part-dropdown-menu')?.classList.add('hidden');
+    openHandwrittenSheetScannerModal({
+      defaultMode: 'inventory',
+      lockedMode: true,
+      getAccessToken: async () => {
+        const sessionRes = await supabase?.auth?.getSession?.();
+        return sessionRes?.data?.session?.access_token || null;
+      },
+      onApplyInventoryRows: applyHandwrittenInventoryRows,
+      onToast: (msg, isError) => showToast(msg, Boolean(isError))
+    });
+  }
+
+  // Dedicated handwritten inventory scanner triggers (hero button + Add Part menu)
+  document.getElementById('scan-handwritten-sheet-btn')?.addEventListener('click', openInventoryScanner);
+  document.querySelectorAll('[data-open-inventory-scanner]').forEach((btn) => {
+    btn.addEventListener('click', openInventoryScanner);
+  });
+
+  // Load any scanned inventory rows handed off from the seller dashboard menu
+  try {
+    const rawPending = sessionStorage.getItem(PENDING_HANDWRITTEN_INVENTORY_KEY);
+    if (rawPending) {
+      sessionStorage.removeItem(PENDING_HANDWRITTEN_INVENTORY_KEY);
+      const parsedPending = JSON.parse(rawPending);
+      if (parsedPending && Array.isArray(parsedPending.items) && parsedPending.items.length > 0) {
+        applyHandwrittenInventoryRows(parsedPending);
+      }
+    }
+  } catch {}
+
+  if (new URLSearchParams(window.location.search).get('scan') === 'inventory') {
+    setTimeout(openInventoryScanner, 250);
+  }
+
+  // Add manual blank row
+  addManualRowBtn?.addEventListener('click', () => {
+    const nextIndex = parsedRows.length + 1;
+    const rowData = {
+      partName: '',
+      partNumber: '',
+      make: '',
+      model: '',
+      year: '',
+      category: '',
+      subcategory: '',
+      position: '',
+      partType: PART_TYPES.USED,
+      conditionGrade: 'good',
+      manufacturerCountry: '',
+      price: '',
+      warrantyDays: '',
+      quantity: '1',
+      source: '',
+      photoUrl: ''
+    };
+    parsedRows.push({
+      id: 'row_' + Date.now() + '_' + nextIndex,
+      index: nextIndex,
+      data: rowData,
+      editing: new Set(['partName', 'make', 'model', 'year']),
+      validation: validateImportRow(rowData)
+    });
+    currentFilter = 'all';
+    setActiveFilterBtn(filterAllBtn);
+    stagingPage = Math.max(1, Math.ceil(parsedRows.length / stagingPageSize));
+    renderTable();
+    scrollSectionIntoView(tableBody.closest('section'));
+  });
+
+  // Clear all rows
+  clearStagingBtn?.addEventListener('click', () => {
+    resetRows();
+    fileNameBadge.classList.add('hidden');
+    renderTable();
+  });
+
+  async function handleFile(file) {
     const sequence = ++fileLoadSequence;
     resetRows();
     renderTable();
     fileNameBadge.classList.add('hidden');
+
+    let validated;
     try {
-      validateCsvFile(file);
+      validated = validateSpreadsheetFile(file);
     } catch (validationErr) {
       showToast(window.sellerTranslate?.(validationErr.message) || validationErr.message, true);
       return;
     }
-    fileNameBadge.textContent = file.name;
-    fileNameBadge.classList.remove('hidden');
+
+    if (validated.format === 'xlsx') {
+      setUploadLoading(true);
+      try {
+        const res = await fetchWithTimeout('/api/import/parse-xlsx', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          },
+          body: file,
+          timeoutMs: DEFAULT_TIMEOUTS.fetchMs
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (sequence !== fileLoadSequence) return;
+        if (!res.ok) {
+          throw new Error(payload?.error || 'تعذر قراءة ملف Excel (.xlsx).');
+        }
+        const rows = Array.isArray(payload?.rows) ? payload.rows : [];
+        loadNormalizedRows(rows, `${file.name} (Excel)`);
+        showToast(`تمت قراءة ${rows.length} صف من ملف Excel بنجاح.`);
+      } catch (err) {
+        if (sequence === fileLoadSequence) {
+          showToast(err?.message || 'تعذر قراءة ملف Excel (.xlsx).', true);
+          renderTable();
+        }
+      } finally {
+        if (sequence === fileLoadSequence) setUploadLoading(false);
+      }
+      return;
+    }
+
+    setUploadLoading(true);
     const reader = new FileReader();
     reader.onload = (e) => {
-      if (sequence === fileLoadSequence) processCSVContent(e.target.result);
+      if (sequence !== fileLoadSequence) return;
+      setUploadLoading(false);
+      processCSVContent(e.target.result, `${file.name} (CSV)`);
     };
     reader.onerror = () => {
-      if (sequence === fileLoadSequence) showToast('تعذر قراءة ملف CSV.', true);
+      if (sequence !== fileLoadSequence) return;
+      setUploadLoading(false);
+      showToast('تعذر قراءة ملف CSV.', true);
     };
-    reader.readAsText(file);
+    reader.readAsText(file, 'utf-8');
   }
 
   // Parse CSV text into array of objects
-  function processCSVContent(csvText) {
+  function processCSVContent(csvText, sourceLabel = '') {
     parsedRows = [];
     stagingPage = 1;
     try {
-      parsedRows = parseImportRows(csvText).map((row, index) => ({
-        id: 'row_' + (index + 1),
-        index: index + 1,
-        data: row,
-        editing: new Set(),
-        validation: validateImportRow(row)
-      }));
+      const rows = parseImportRows(csvText);
+      loadNormalizedRows(rows, sourceLabel);
     } catch (error) {
       console.error('Could not parse CSV:', error);
       showToast(error.message, true);
+      renderTable();
     }
-    renderTable();
+  }
+
+  function applyControlCommit(control, { rerender = true } = {}) {
+    if (!control) return;
+    const row = parsedRows.find(r => r.id === control.getAttribute('data-id'));
+    if (!row) return;
+    const field = control.getAttribute('data-field');
+    if (!field) return;
+
+    row.data[field] = String(control.value ?? '').trim();
+    let nextFieldToOpen = null;
+
+    if (field === 'make') {
+      const models = modelsForMake(row.data.make);
+      if (row.data.model && !models.includes(String(row.data.model).toLowerCase())) {
+        row.data.model = '';
+      }
+      row.editing.add('model');
+      if (row.data.make) nextFieldToOpen = 'model';
+    } else if (field === 'category') {
+      const subs = getSubcategories(row.data.category);
+      if (row.data.subcategory && !subs.includes(row.data.subcategory)) {
+        row.data.subcategory = '';
+      }
+      row.data.position = '';
+      row.editing.add('subcategory');
+      if (row.data.category) nextFieldToOpen = 'subcategory';
+    } else if (field === 'subcategory') {
+      const posType = getPartPositionType(row.data.subcategory, row.data.category);
+      row.data.position = '';
+      if (posType !== POSITION_TYPES.NONE) {
+        row.editing.add('position');
+        nextFieldToOpen = 'position';
+      } else {
+        row.editing.delete('position');
+      }
+    } else if (field === 'partType') {
+      if (row.data.partType === PART_TYPES.NEW) {
+        row.data.conditionGrade = '';
+        row.editing.add('manufacturerCountry');
+        nextFieldToOpen = 'manufacturerCountry';
+      } else {
+        row.data.manufacturerCountry = '';
+        if (!row.data.conditionGrade) row.data.conditionGrade = 'good';
+        row.editing.add('conditionGrade');
+        nextFieldToOpen = 'conditionGrade';
+      }
+    }
+
+    row.editing.delete(field);
+    row.validation = validateImportRow(row.data);
+
+    if (rerender) {
+      renderTable();
+      if (nextFieldToOpen) {
+        const nextSelect = tableBody.querySelector(`.row-edit-control[data-id="${row.id}"][data-field="${nextFieldToOpen}"]`);
+        if (nextSelect) openSelectDropdown(nextSelect);
+      }
+    }
+  }
+
+  function flushActiveEditControl() {
+    const active = document.activeElement;
+    if (active && active.classList?.contains('row-edit-control')) {
+      applyControlCommit(active, { rerender: false });
+    }
   }
 
   // Render Table
@@ -1042,6 +1378,8 @@
     btnCountValid.textContent = validRows.length;
     btnCountInvalid.textContent = invalidRows.length;
 
+    clearStagingBtn?.classList.toggle('hidden', parsedRows.length === 0);
+
     bottomStatusText.textContent = `جاهز للإضافة: ${validRows.length} قطعة صالحة (${invalidRows.length} غير صالحة)`;
     confirmBtn.disabled = validRows.length === 0;
 
@@ -1055,7 +1393,20 @@
         stagingPaginationEl.classList.add('hidden');
         stagingPaginationEl.innerHTML = '';
       }
-      tableBody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-on-surface-variant font-bold">لا توجد صفوف تطابق هذا التصنيف</td></tr>`;
+      const emptyMsg = parsedRows.length === 0
+        ? 'لم يتم رفع أي ملف Excel أو CSV بعد'
+        : 'لا توجد صفوف تطابق هذا التصنيف';
+      const emptySub = parsedRows.length === 0
+        ? 'حمّل قالب إكسل المزوّد بالقوائم المنسدلة بالأعلى، أو اضغط "تجربة تحميل عينة فوري" لمعاينة الجدول فوراً.'
+        : 'اختر "الكل" لعرض جميع الصفوف.';
+      tableBody.innerHTML = `
+        <tr>
+          <td colspan="15" class="p-10 text-center text-on-surface-variant">
+            <span class="material-symbols-outlined text-4xl text-outline mb-2">table_view</span>
+            <p class="font-bold text-sm text-on-surface">${emptyMsg}</p>
+            <p class="text-xs text-on-surface-variant mt-1">${emptySub}</p>
+          </td>
+        </tr>`;
       return;
     }
 
@@ -1086,26 +1437,24 @@
     stagingPage = pageInfo.page;
     const visibleRows = filtered.slice(pageInfo.start, pageInfo.end);
 
-    const inputClass = (invalid) => `row-edit-control w-full rounded border px-2 py-1.5 text-xs focus:border-primary focus:ring-1 focus:ring-primary/30 ${invalid ? 'border-red-400 ring-1 ring-red-300 bg-red-50' : 'border-outline-variant bg-surface-container-lowest'}`;
+    const inputClass = (invalid) => `row-edit-control w-full min-h-[36px] rounded-lg border px-2.5 py-1.5 text-xs focus:border-primary focus:ring-1 focus:ring-primary/30 ${invalid ? 'border-red-400 ring-1 ring-red-300 bg-red-50' : 'border-outline-variant bg-surface-container-lowest'}`;
 
     const editIcon = (item, field) => `
-      <button data-id="${escapeHtml(item.id)}" data-field="${escapeHtml(field)}" class="edit-field-btn p-0.5 text-outline hover:text-primary transition shrink-0" title="تعديل">
-        <span class="material-symbols-outlined text-[14px]">edit</span>
+      <button type="button" data-id="${escapeHtml(item.id)}" data-field="${escapeHtml(field)}" class="edit-field-btn p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition shrink-0" title="تعديل">
+        <span class="material-symbols-outlined text-[15px]">edit</span>
       </button>`;
 
-    // Shows the saved value like the original design, with a small edit icon beside it.
-    // A control is shown only for invalid fields, missing mandatory fields, or while editing.
     const mandatoryFields = ['partName', 'make', 'model', 'year'];
     const cell = (item, field, control, viewHtml) => {
       const hasValue = String(item.data[field] || '').trim() !== '';
       const fieldInvalid = item.validation.errors.some(err => err.includes(`(${field})`));
       if (fieldInvalid || item.editing.has(field) || (!hasValue && mandatoryFields.includes(field))) return control;
-      return `<div class="flex items-center gap-1">${viewHtml}${editIcon(item, field)}</div>`;
+      return `<div class="flex items-center justify-between gap-1.5">${viewHtml}${editIcon(item, field)}</div>`;
     };
 
     const textControl = (item, field, placeholder, extra = '') => {
       const value = item.data[field] || '';
-      const invalid = !String(value).trim() || item.validation.errors.some(err => err.includes(`(${field})`));
+      const invalid = (mandatoryFields.includes(field) && !String(value).trim()) || item.validation.errors.some(err => err.includes(`(${field})`));
       return `<input data-id="${escapeHtml(item.id)}" data-field="${escapeHtml(field)}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" ${extra} class="${inputClass(invalid)}">`;
     };
 
@@ -1134,19 +1483,62 @@
       const value = String(item.data[field] || '');
       const list = [...options];
       if (value && !list.includes(value)) list.unshift(value);
-      const invalid = !value.trim();
-      return `<select data-id="${escapeHtml(item.id)}" data-field="${escapeHtml(field)}" class="${inputClass(invalid)}">
-        <option value="" disabled ${value ? '' : 'selected'}>${escapeHtml(placeholder)}</option>
-        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt === value ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+      const fieldInvalid = item.validation.errors.some(err => err.includes(`(${field})`));
+      const labelFor = (opt) => {
+        if (activeLang !== 'en') return opt;
+        if (field === 'category') return getCategoryRecord(opt)?.name_en || opt;
+        if (field === 'subcategory') return getPartRecord(opt, item.data.category)?.name_en || opt;
+        return opt;
+      };
+      return `<select data-id="${escapeHtml(item.id)}" data-field="${escapeHtml(field)}" class="${inputClass(fieldInvalid)}">
+        <option value="" ${value ? '' : 'selected'}>${escapeHtml(placeholder)}</option>
+        ${list.map(opt => `<option value="${escapeHtml(opt)}" ${opt === value ? 'selected' : ''}>${escapeHtml(labelFor(opt))}</option>`).join('')}
       </select>`;
+    };
+
+    const renderConditionCell = (item) => {
+      const d = item.data;
+      const parsedCond = parsePartCondition(d);
+      const badge = formatPartConditionBadge(parsedCond, activeLang);
+      const isEditingType = item.editing.has('partType');
+      const isEditingDetail =
+        item.editing.has('conditionGrade') ||
+        item.editing.has('manufacturerCountry') ||
+        item.validation.errors.some(err => err.includes('(conditionGrade)') || err.includes('(manufacturerCountry)'));
+
+      if (!isEditingType && !isEditingDetail) {
+        return `
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="min-w-0">
+              <span class="font-bold text-on-surface block truncate">${escapeHtml(badge.shortLabel)}</span>
+            </div>
+            ${editIcon(item, 'partType')}
+          </div>`;
+      }
+
+      const typeSelect = `
+        <select data-id="${escapeHtml(item.id)}" data-field="partType" class="${inputClass(false)}">
+          <option value="${PART_TYPES.USED}" ${parsedCond.partType === PART_TYPES.USED ? 'selected' : ''}>${activeLang === 'en' ? 'Imported Used (Original)' : 'استيراد (مستعمل أصلي)'}</option>
+          <option value="${PART_TYPES.NEW}" ${parsedCond.partType === PART_TYPES.NEW ? 'selected' : ''}>${activeLang === 'en' ? 'New' : 'جديد'}</option>
+        </select>`;
+
+      const detailControl = parsedCond.partType === PART_TYPES.NEW
+        ? `<select data-id="${escapeHtml(item.id)}" data-field="manufacturerCountry" class="${inputClass(item.validation.errors.some(err => err.includes('(manufacturerCountry)')))}">
+            <option value="" ${parsedCond.manufacturerCountry ? '' : 'selected'}>${activeLang === 'en' ? 'Select country of manufacture' : 'اختر بلد التصنيع'}</option>
+            ${MANUFACTURER_COUNTRIES.map(c => `<option value="${escapeHtml(c.ar)}" ${c.ar === parsedCond.manufacturerCountry ? 'selected' : ''}>${escapeHtml(activeLang === 'en' ? c.en : c.ar)}</option>`).join('')}
+          </select>`
+        : `<select data-id="${escapeHtml(item.id)}" data-field="conditionGrade" class="${inputClass(item.validation.errors.some(err => err.includes('(conditionGrade)')))}">
+            ${Object.values(CONDITION_GRADE_META).map(meta => `<option value="${escapeHtml(meta.value)}" ${(parsedCond.conditionGrade || 'good') === meta.value ? 'selected' : ''}>${escapeHtml(activeLang === 'en' ? meta.enLabel : meta.arLabel)}</option>`).join('')}
+          </select>`;
+
+      return `<div class="space-y-1.5">${typeSelect}${detailControl}</div>`;
     };
 
     visibleRows.forEach(item => {
       const d = item.data;
       const v = item.validation;
       const tr = document.createElement('tr');
-      tr.className = `align-middle hover:bg-surface-container-low transition ${!v.isValid ? 'bg-red-50/50' : ''}`;
-      if (!v.isValid) tr.title = v.errors.join(' • ');
+      tr.className = `align-middle hover:bg-surface-container-low/80 transition ${!v.isValid ? 'bg-red-50/60' : ''}`;
 
       const thumbMeta = {
         imageDataUrl: item.imageDataUrl,
@@ -1160,72 +1552,109 @@
 
       const yearModels = modelsForMake(d.make);
       const subcategories = getSubcategories(d.category);
+      const errorStrip = !v.isValid
+        ? `<div class="mt-1.5 text-[11px] font-bold text-red-700 leading-snug">${escapeHtml(v.errors.join(' · '))}</div>`
+        : '';
 
       tr.innerHTML = `
-        <td class="p-3 text-center font-mono font-bold">${item.index}</td>
-        <td class="p-3">
+        <td class="px-3 py-3 text-center font-mono tabular-nums font-bold ${v.isValid ? 'text-on-surface' : 'text-red-700'}">
+          <span>${item.index}</span>
+          ${v.isValid
+            ? '<span class="material-symbols-outlined text-[15px] text-emerald-600 block mx-auto mt-0.5" title="صف سليم">check_circle</span>'
+            : '<span class="material-symbols-outlined text-[15px] text-red-600 block mx-auto mt-0.5" title="يحتوي نواقص">error</span>'}
+        </td>
+        <td class="px-3 py-3">
           <div class="relative w-14">
-            <img src="${escapeHtml(photoSrc)}" data-full-src="${escapeHtml(photoSrc)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';" class="row-photo-view w-14 h-11 object-cover rounded border ${item.imageDataUrl ? 'border-emerald-400 ring-1 ring-emerald-300' : 'border-outline-variant'} bg-surface-container-low cursor-zoom-in" alt="معاينة" title="اضغط لتكبير الصورة">
-            <button data-id="${escapeHtml(item.id)}" class="row-photo-btn absolute -bottom-2 -left-2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow hover:bg-secondary transition" title="التقط صورة أو اخترها من الجهاز" aria-label="التقط صورة أو اخترها من الجهاز">
+            <img src="${escapeHtml(photoSrc)}" data-full-src="${escapeHtml(photoSrc)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';" class="row-photo-view w-14 h-11 object-cover rounded-lg border ${item.imageDataUrl ? 'border-emerald-500 ring-1 ring-emerald-300' : 'border-outline-variant'} bg-surface-container-low cursor-zoom-in" alt="معاينة" title="اضغط لتكبير الصورة">
+            <button type="button" data-id="${escapeHtml(item.id)}" class="row-photo-btn absolute -bottom-2 -left-2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow hover:bg-secondary transition" title="التقط صورة أو اخترها من الجهاز" aria-label="التقط صورة أو اخترها من الجهاز">
               <span class="material-symbols-outlined text-[16px]">photo_camera</span>
             </button>
           </div>
-          ${item.imageDataUrl ? '<span class="text-[9px] text-emerald-700 font-bold block mt-2">صورة من جهازك</span>' : ''}
+          ${item.imageDataUrl ? '<span class="text-[10px] text-emerald-700 font-bold block mt-2">صورة مرفوعة</span>' : ''}
         </td>
-        <td class="p-3 min-w-[160px]" data-preserve-language>
+        <td class="px-3 py-3 min-w-[210px]" data-preserve-language>
           ${cell(item, 'partName',
             textControl(item, 'partName', 'اسم القطعة (مطلوب)'),
-            `<span class="font-bold text-on-surface">${escapeHtml(d.partName)}</span>`)}
+            `<span class="font-bold text-on-surface leading-snug">${escapeHtml(d.partName)}</span>`)}
+          ${errorStrip}
         </td>
-        <td class="p-3 min-w-[120px]" data-preserve-language>
+        <td class="px-3 py-3 min-w-[140px]" data-preserve-language>
           ${cell(item, 'partNumber',
             textControl(item, 'partNumber', 'الرقم التعريفي (اختياري)', 'dir="ltr"'),
-            `<span class="font-mono font-bold text-on-surface" dir="ltr">${escapeHtml(d.partNumber || '-')}</span>`)}
+            `<span class="font-mono font-bold text-on-surface-variant" dir="ltr">${escapeHtml(d.partNumber || '—')}</span>`)}
         </td>
-        <td class="p-3 min-w-[110px]" data-preserve-language>
+        <td class="px-3 py-3 min-w-[165px]" data-preserve-language>
           ${cell(item, 'category',
-            categorySelectControl(item, 'category', getCategories(), 'اختر التصنيف'),
-            `<span class="font-bold text-on-surface">${escapeHtml(d.category || '-')}</span>`)}
+            categorySelectControl(item, 'category', getCategories(), activeLang === 'en' ? 'Select category' : 'اختر التصنيف'),
+            `<span class="font-bold text-on-surface">${escapeHtml(d.category ? (activeLang === 'en' ? (getCategoryRecord(d.category)?.name_en || d.category) : d.category) : '—')}</span>`)}
         </td>
-        <td class="p-3 min-w-[120px]" data-preserve-language>
+        <td class="px-3 py-3 min-w-[180px]" data-preserve-language>
           ${cell(item, 'subcategory',
             String(d.category || '').trim()
-              ? categorySelectControl(item, 'subcategory', subcategories, 'اختر نوع القطعة')
-              : `<span class="text-[11px] text-outline">اختر التصنيف أولاً</span>`,
-            `<span class="font-bold text-on-surface">${escapeHtml(d.subcategory || '-')}</span>`)}
+              ? categorySelectControl(item, 'subcategory', subcategories, activeLang === 'en' ? 'Select part type' : 'اختر نوع القطعة')
+              : `<span class="text-[11px] text-outline">${activeLang === 'en' ? 'Select category first' : 'اختر التصنيف أولاً'}</span>`,
+            `<span class="font-bold text-on-surface">${escapeHtml(d.subcategory ? (activeLang === 'en' ? (getPartRecord(d.subcategory, d.category)?.name_en || d.subcategory) : d.subcategory) : '—')}</span>`)}
         </td>
-        <td class="p-3 min-w-[110px]" data-preserve-language>
+        <td class="px-3 py-3 min-w-[155px]" data-preserve-language>
+          ${(() => {
+            const posType = d.subcategory ? getPartPositionType(d.subcategory, d.category) : POSITION_TYPES.NONE;
+            if (posType === POSITION_TYPES.NONE) {
+              return `<span class="text-[11px] text-outline">—</span>`;
+            }
+            const posOptions = getPositionOptions(posType);
+            const posInvalid = item.validation.errors.some(err => err.includes('(position)'));
+            const posVal = String(d.position || '').trim();
+            const posSelect = `<select data-id="${escapeHtml(item.id)}" data-field="position" class="${inputClass(posInvalid)}">
+              <option value="" ${posVal ? '' : 'selected'}>${activeLang === 'en' ? 'Select position / side' : 'اختر الجهة / الموضع'}</option>
+              ${posOptions.map(opt => `<option value="${escapeHtml(opt.id)}" ${opt.id === posVal ? 'selected' : ''}>${escapeHtml(activeLang === 'en' ? opt.en : opt.ar)}</option>`).join('')}
+            </select>`;
+            if (posInvalid || item.editing.has('position') || !posVal) {
+              return posSelect;
+            }
+            const posLabel = getPositionLabel(posVal, activeLang) || posVal;
+            return `<div class="flex items-center justify-between gap-1.5"><span class="font-bold text-on-surface">${escapeHtml(posLabel)}</span>${editIcon(item, 'position')}</div>`;
+          })()}
+        </td>
+        <td class="px-3 py-3 min-w-[160px]" data-preserve-language>
           ${cell(item, 'make',
-            selectControl(item, 'make', allMakeSlugs, 'اختر الماركة'),
+            selectControl(item, 'make', allMakeSlugs, activeLang === 'en' ? 'Select make' : 'اختر الماركة'),
             `<span class="font-bold text-on-surface">${escapeHtml(getMakeLabel(d.make, activeLang))}</span>`)}
         </td>
-        <td class="p-3 min-w-[110px]" data-preserve-language>
+        <td class="px-3 py-3 min-w-[190px]" data-preserve-language>
           ${cell(item, 'model',
             String(d.make || '').trim()
-              ? selectControl(item, 'model', yearModels, 'اختر الموديل')
-              : `<span class="text-[11px] text-outline">اختر الماركة أولاً</span>`,
+              ? selectControl(item, 'model', yearModels, activeLang === 'en' ? 'Select model' : 'اختر الموديل')
+              : `<span class="text-[11px] text-outline">${activeLang === 'en' ? 'Select make first' : 'اختر الماركة أولاً'}</span>`,
             `<span class="font-bold text-on-surface">${escapeHtml(getModelLabel(d.make, d.model, activeLang))}</span>`)}
         </td>
-        <td class="p-3" data-preserve-language>
+        <td class="px-3 py-3 min-w-[130px]" data-preserve-language>
           ${cell(item, 'year',
-            textControl(item, 'year', '2014-2019 أو 2016', 'dir="ltr"'),
-            `<span class="text-on-surface font-bold" dir="ltr">${escapeHtml(d.year)}</span>`)}
+            textControl(item, 'year', activeLang === 'en' ? '2014-2019 or 2016' : '2014-2019 أو 2016', 'dir="ltr"'),
+            `<span class="text-on-surface font-mono tabular-nums font-bold" dir="ltr">${escapeHtml(d.year)}</span>`)}
         </td>
-        <td class="p-3 min-w-[110px]">
+        <td class="px-3 py-3 min-w-[200px]" data-preserve-language>
+          ${renderConditionCell(item)}
+        </td>
+        <td class="px-3 py-3 min-w-[135px]">
           ${cell(item, 'price',
             `${textControl(item, 'price', 'بدون سعر', 'dir="ltr" inputmode="decimal"')}
-             <span class="text-[10px] text-amber-700 font-bold block mt-1">فارغ = سيتواصل المشتري معك</span>`,
+             <span class="text-[10px] text-amber-700 font-bold block mt-1">فارغ = تواصل للسعر</span>`,
             d.price?.trim()
-              ? `<span class="font-bold font-cairo text-sm text-primary">${parseFloat(d.price).toLocaleString()} ج.م</span>`
-              : `<span class="text-[11px] text-amber-700 font-bold leading-tight">بدون سعر<br>سيتواصل المشتري معك</span>`)}
+              ? `<span class="font-bold font-cairo tabular-nums text-sm text-primary whitespace-nowrap">${parseFloat(d.price).toLocaleString()} ج.م</span>`
+              : `<span class="text-[11px] text-amber-700 font-bold leading-tight">بدون سعر</span>`)}
         </td>
-        <td class="p-3">
+        <td class="px-3 py-3 min-w-[90px]">
+          ${cell(item, 'quantity',
+            textControl(item, 'quantity', '1', 'dir="ltr" inputmode="numeric" maxlength="4"'),
+            `<span class="font-mono tabular-nums font-bold text-on-surface">${escapeHtml(d.quantity || '1')}</span>`)}
+        </td>
+        <td class="px-3 py-3 min-w-[125px]">
           ${cell(item, 'warrantyDays',
             textControl(item, 'warrantyDays', String(resolveSellerWarrantyDaysForCategory(sellerWarrantyPolicy, d.category)), 'dir="ltr" inputmode="numeric" maxlength="3"'),
             `<span class="text-[11px] text-emerald-700 font-bold whitespace-nowrap">${escapeHtml(formatWarrantyLabel(d.warrantyDays?.trim() ? Number(d.warrantyDays) : resolveSellerWarrantyDaysForCategory(sellerWarrantyPolicy, d.category), 'ar'))}</span>`)}
         </td>
-        <td class="p-3 text-center">
-          <button data-id="${escapeHtml(item.id)}" class="delete-row-btn min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-1.5 rounded text-outline hover:text-red-600 hover:bg-red-50 transition" title="حذف هذا الصف" aria-label="حذف هذا الصف">
+        <td class="px-3 py-3 text-center">
+          <button type="button" data-id="${escapeHtml(item.id)}" class="delete-row-btn min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-1.5 rounded-lg text-outline hover:text-red-600 hover:bg-red-50 transition" title="حذف هذا الصف" aria-label="حذف هذا الصف">
             <span class="material-symbols-outlined text-base">delete</span>
           </button>
         </td>
@@ -1245,46 +1674,32 @@
       });
     });
 
-    // Inline editing: update the row data and re-validate when a field changes
+    // Inline editing: update the row data and re-validate when a field changes or Enter is pressed
     document.querySelectorAll('.row-edit-control').forEach(control => {
       control.addEventListener('change', () => {
-        const row = parsedRows.find(r => r.id === control.getAttribute('data-id'));
-        if (!row) return;
-        const field = control.getAttribute('data-field');
-        row.data[field] = control.value.trim();
-        let nextFieldToOpen = null;
-        if (field === 'make') {
-          // Keep the hierarchy: reset the model when it does not belong to the new make
-          const models = modelsForMake(row.data.make);
-          if (row.data.model && !models.includes(String(row.data.model).toLowerCase())) {
-            row.data.model = '';
-          }
-          row.editing.add('model');
-          if (row.data.make) nextFieldToOpen = 'model';
-        } else if (field === 'category') {
-          // Keep category -> subcategory hierarchy
-          const subs = getSubcategories(row.data.category);
-          if (row.data.subcategory && !subs.includes(row.data.subcategory)) {
-            row.data.subcategory = '';
-          }
-          row.editing.add('subcategory');
-          if (row.data.category) nextFieldToOpen = 'subcategory';
-        }
-        row.editing.delete(field);
-        row.validation = validateImportRow(row.data);
-        renderTable();
-        if (nextFieldToOpen) {
-          const nextSelect = tableBody.querySelector(`.row-edit-control[data-id="${row.id}"][data-field="${nextFieldToOpen}"]`);
-          if (nextSelect) openSelectDropdown(nextSelect);
-        }
+        applyControlCommit(control, { rerender: true });
       });
+      if (control.tagName === 'INPUT') {
+        control.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyControlCommit(control, { rerender: true });
+          }
+        });
+      }
     });
 
     // Restore focus to the control the seller just activated
     if (pendingFocus) {
       const target = tableBody.querySelector(`.row-edit-control[data-id="${pendingFocus.id}"][data-field="${pendingFocus.field}"]`);
       pendingFocus = null;
-      if (target) openSelectDropdown(target);
+      if (target) {
+        if (target.tagName === 'SELECT') openSelectDropdown(target);
+        else {
+          target.focus();
+          target.select?.();
+        }
+      }
     }
 
     // Thumbnails: click to view the photo enlarged
@@ -1314,7 +1729,7 @@
 
     // Delete buttons
     document.querySelectorAll('.delete-row-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', () => {
         const rowId = btn.getAttribute('data-id');
         parsedRows = parsedRows.filter(r => r.id !== rowId);
         renderTable();
@@ -1364,23 +1779,23 @@
     await attachPhotoToRow(targetRowId, file);
   });
 
-  // Filter Buttons
-  document.getElementById('filter-all-btn').addEventListener('click', (e) => {
+  // Filter Buttons (always use currentTarget so clicking inner count spans never breaks layout)
+  filterAllBtn.addEventListener('click', (e) => {
     currentFilter = 'all';
     stagingPage = 1;
-    setActiveFilterBtn(e.target);
+    setActiveFilterBtn(e.currentTarget);
     renderTable();
   });
-  document.getElementById('filter-valid-btn').addEventListener('click', (e) => {
+  filterValidBtn.addEventListener('click', (e) => {
     currentFilter = 'valid';
     stagingPage = 1;
-    setActiveFilterBtn(e.target);
+    setActiveFilterBtn(e.currentTarget);
     renderTable();
   });
-  document.getElementById('filter-invalid-btn').addEventListener('click', (e) => {
+  filterInvalidBtn.addEventListener('click', (e) => {
     currentFilter = 'invalid';
     stagingPage = 1;
-    setActiveFilterBtn(e.target);
+    setActiveFilterBtn(e.currentTarget);
     renderTable();
   });
 
@@ -1388,15 +1803,9 @@
     if (parsedRows.length > 0) renderTable();
   });
 
-  function setActiveFilterBtn(targetBtn) {
-    document.querySelectorAll('#filter-all-btn, #filter-valid-btn, #filter-invalid-btn').forEach(b => {
-      b.className = 'px-3 py-1.5 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high font-bold';
-    });
-    targetBtn.className = 'px-3 py-1.5 rounded-lg bg-primary text-white font-bold';
-  }
-
   // Confirm Import Action
   confirmBtn.addEventListener('click', async () => {
+    flushActiveEditControl();
     const validRows = parsedRows.filter(r => r.validation.isValid);
     if (validRows.length === 0) {
       showToast(window.sellerTranslate?.('لا توجد صفوف صالحة للإضافة.') || 'لا توجد صفوف صالحة للإضافة.', true);
@@ -1406,7 +1815,7 @@
     confirmBtn.disabled = true;
     confirmBtn.innerHTML = `
       <span class="material-symbols-outlined animate-spin text-base">progress_activity</span>
-      <span>جاري حفظ ${validRows.length} القطعة  ...</span>
+      <span>جاري حفظ ${validRows.length} قطعة...</span>
     `;
 
     try {
@@ -1424,6 +1833,9 @@
         const warrantyDays = d.warrantyDays?.trim()
           ? normalizeWarrantyDays(Number(d.warrantyDays), fallbackDays)
           : fallbackDays;
+        const parsedCond = parsePartCondition(d);
+        const conditionStr = formatPartConditionForStorage(parsedCond);
+        const safePhotoUrl = d.photoUrl ? sanitizeImageUrl(d.photoUrl, '') : '';
         const listing = {
           ...(d.id?.trim() ? { id: d.id.trim() } : {}),
           partName: d.partName,
@@ -1433,18 +1845,23 @@
           year: formatCompactYearField(d.year || ''),
           category: d.category?.trim() || '',
           subcategory: d.subcategory?.trim() || '',
+          position: d.position?.trim() || null,
+          partType: parsedCond.partType,
+          conditionGrade: parsedCond.conditionGrade,
+          manufacturerCountry: parsedCond.manufacturerCountry,
+          condition: conditionStr,
           // Empty price means the buyer should contact the seller for a quote
           price: d.price?.trim() ? Number(d.price) : 0,
           warrantyDays: warrantyDays,
           quantity: d.quantity ? Number(d.quantity) : 1,
-          photoUrls: item.imageDataUrl ? [item.imageDataUrl] : (d.photoUrl ? [d.photoUrl] : []),
+          photoUrls: item.imageDataUrl ? [item.imageDataUrl] : (safePhotoUrl ? [safePhotoUrl] : []),
           deliveryTerms: DEFAULT_INSURED_DELIVERY_TERMS,
           returnTerms: formatWarrantyLabel(warrantyDays, 'ar'),
           sellerId: sellerId,
           sellerName: sellerName,
           sellerContact: sellerProfile?.phone || localStorage.getItem('boop_merchant_phone') || '',
           sellerLocation: sellerProfile?.address || 'القاهرة الكبرى',
-          status: 'pending', // Starts as Pending review as instructed
+          status: 'pending',
           isAvailable: true,
           lastVerifiedDate: new Date().toISOString().split('T')[0]
         };
@@ -1471,7 +1888,7 @@
         confirmBtn.disabled = false;
         confirmBtn.innerHTML = `
           <span>تأكيد وإضافة القطع إلى المخزن</span>
-          <span class="material-symbols-outlined text-base">arrow_back</span>
+          <span class="material-symbols-outlined text-base ltr-mirror">arrow_back</span>
         `;
         renderTable();
         const firstError = errors[0]?.error || 'خطأ غير معروف';
@@ -1499,7 +1916,7 @@
       confirmBtn.disabled = false;
       confirmBtn.innerHTML = `
         <span>تأكيد وإضافة القطع إلى المخزن</span>
-        <span class="material-symbols-outlined text-base">arrow_back</span>
+        <span class="material-symbols-outlined text-base ltr-mirror">arrow_back</span>
       `;
     }
   });
@@ -1507,12 +1924,14 @@
   function showToast(msg, isError = false) {
     const toast = document.getElementById('toast');
     const toastMsg = document.getElementById('toast-message');
+    if (toastTimer) clearTimeout(toastTimer);
     toastMsg.textContent = msg;
-    toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-50 ${isError ? 'bg-red-700' : 'bg-primary'} text-white px-6 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-bold transition-all`;
+    toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md ${isError ? 'bg-red-700' : 'bg-primary'} text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-bold transition-all`;
     toast.classList.remove('hidden');
-    setTimeout(() => {
+    toastTimer = setTimeout(() => {
       toast.classList.add('hidden');
-    }, 3500);
+      toastTimer = null;
+    }, 3800);
   }
 </script>
 <script type="module" src="/seller-locale.js"></script>

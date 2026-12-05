@@ -136,6 +136,15 @@
 <span class="text-xs text-on-surface-variant mt-0.5">رفع شيت إكسل، تحديث قوائم الأسعار</span>
 </div>
 </a>
+<a href="/seller_product_import?scan=inventory" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-on-surface text-sm">جرد وإضافة مخزون</span>
+<span class="text-xs text-on-surface-variant mt-0.5">تصوير ورقة جرد القطع والأسعار لإضافتها تلقائياً للمخزون بالذكاء الاصطناعي</span>
+</div>
+</a>
 </div>
 </div>
 </div>
@@ -240,22 +249,31 @@
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">تصنيف القطعة (الفئة الرئيسية)</label>
+<label for="create-category" class="block font-label-md text-label-md text-on-surface mb-1">التصنيف الرئيسي</label>
 <select id="create-category" required class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
-<option value="" disabled selected>اختر التصنيف</option>
+<option value="" disabled selected>اختر التصنيف الرئيسي</option>
 </select>
 </div>
 <div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">نوع القطعة (التصنيف الفرعي)</label>
+<label for="create-subcategory" class="block font-label-md text-label-md text-on-surface mb-1">اسم القطعة (النوع)</label>
 <select id="create-subcategory" required class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
-<option value="" disabled selected>اختر التصنيف أولاً</option>
+<option value="" disabled selected>اختر التصنيف الرئيسي أولاً</option>
 </select>
 </div>
 </div>
+<div id="create-position-wrap" class="hidden rounded-xl border border-outline-variant bg-surface-container-low p-3.5 sm:p-4 space-y-2.5">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<label class="block font-label-md text-label-md text-on-surface font-bold">الجهة / الموضع <span class="text-error">*</span></label>
+<span id="create-position-hint" class="text-[11px] font-semibold text-on-surface-variant">اختر الجهة الدقيقة لتركيب القطعة في السيارة</span>
+</div>
+<div id="create-position-pills" role="radiogroup" aria-label="الجهة / الموضع" class="flex flex-wrap gap-2"></div>
+<p id="create-position-error" role="alert" class="hidden text-xs font-bold text-error">يرجى اختيار الجهة / الموضع قبل حفظ القطعة.</p>
+</div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
 <div class="md:col-span-2">
-<label class="block font-label-md text-label-md text-on-surface mb-1">اسم وتفاصيل القطعة المكتوبة للإعلان</label>
-<input id="create-part-name" required class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" placeholder="مثال: كباس تكييف استيراد أصلي بالبكرة والفيشة" type="text">
+<label for="create-part-name" class="block font-label-md text-label-md text-on-surface mb-1">اسم وتفاصيل القطعة المكتوبة للإعلان (اختياري)</label>
+<input id="create-part-name" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" placeholder="يتم توليده تلقائياً من اسم القطعة والجهة (يمكنك تعديله)" type="text">
+<p id="create-part-name-preview" class="mt-1.5 text-xs text-on-surface-variant">سيتم إنشاء اسم الإعلان تلقائياً من نوع القطعة والجهة المختارة، ويمكنك تعديله بحرية.</p>
 </div>
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-1">الرقم التعريفي (اختياري)</label>
@@ -534,12 +552,23 @@
 <script type="module">
   import { createListing, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, auth, onAuthStateChanged } from "/supabase-client.js?v=20261201-condition1";
   import { guardSellerPage } from "/seller-auth-guard.js";
-  import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from "/product-categories.js";
+  import {
+    POSITION_TYPES,
+    PRODUCT_CATEGORIES,
+    formatPartWithPosition,
+    getCategories,
+    getCategoryRecord,
+    getPartPositionType,
+    getPartRecord,
+    getPositionOptions,
+    getSubcategories,
+    resolveLegacyCategoryAndPart
+  } from "/product-categories.js";
   import { parseYearField, formatCompactYearField } from "/csv-import.js?v=20261130-4";
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js?v=4";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
   import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js?v=20261125-cam3";
-  import { formatVehicleDisplay, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/lib/vehicle-catalog.js";
+  import { buildDefaultPartName, formatVehicleDisplay, resolvePartName, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/lib/vehicle-catalog.js?v=20261202-1";
   import { createVehicleComboboxPair } from "/src/lib/vehicle-combobox.js";
   import {
     DEFAULT_INSURED_DELIVERY_TERMS,
@@ -575,6 +604,117 @@
   const createYearDoneBtn = document.getElementById('create-year-done');
   const categorySelect = document.getElementById('create-category');
   const subcategorySelect = document.getElementById('create-subcategory');
+  const positionWrap = document.getElementById('create-position-wrap');
+  const positionPillsEl = document.getElementById('create-position-pills');
+  const positionErrorEl = document.getElementById('create-position-error');
+  const partNameInput = document.getElementById('create-part-name');
+  const partNamePreview = document.getElementById('create-part-name-preview');
+
+  let activePositionType = POSITION_TYPES.NONE;
+  let selectedPosition = '';
+  let partNameManuallyEdited = false;
+
+  function computeCleanDefaultTitle() {
+    const sub = String(subcategorySelect?.value || '').trim();
+    if (!sub) return '';
+    if (activePositionType !== POSITION_TYPES.NONE && selectedPosition) {
+      return formatPartWithPosition(sub, selectedPosition, 'ar');
+    }
+    return sub;
+  }
+
+  function syncPositionSelectorUI() {
+    const cat = String(categorySelect?.value || '').trim();
+    const sub = String(subcategorySelect?.value || '').trim();
+    activePositionType = sub ? getPartPositionType(sub, cat) : POSITION_TYPES.NONE;
+
+    if (activePositionType === POSITION_TYPES.NONE) {
+      selectedPosition = '';
+      if (positionWrap) positionWrap.classList.add('hidden');
+      if (positionPillsEl) positionPillsEl.innerHTML = '';
+      if (positionErrorEl) positionErrorEl.classList.add('hidden');
+      return;
+    }
+
+    const options = getPositionOptions(activePositionType);
+    if (!options.some(opt => opt.id === selectedPosition)) {
+      selectedPosition = '';
+    }
+    if (positionWrap) positionWrap.classList.remove('hidden');
+    if (positionErrorEl) positionErrorEl.classList.add('hidden');
+
+    if (positionPillsEl) {
+      const isEn = String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
+      positionPillsEl.innerHTML = options.map(opt => {
+        const isActive = selectedPosition === opt.id;
+        return `<button
+          type="button"
+          role="radio"
+          aria-checked="${isActive ? 'true' : 'false'}"
+          data-position-option="${escapeHtml(opt.id)}"
+          data-preserve-language
+          class="min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+            isActive
+              ? 'bg-primary text-white border-primary shadow-sm'
+              : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-secondary hover:bg-surface-container'
+          }"
+        >${escapeHtml(isEn ? opt.en : opt.ar)}</button>`;
+      }).join('');
+    }
+  }
+
+  positionPillsEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-position-option]');
+    if (!btn) return;
+    selectedPosition = btn.getAttribute('data-position-option') || '';
+    if (positionErrorEl) positionErrorEl.classList.add('hidden');
+    syncPositionSelectorUI();
+    updatePartNamePreview({ autoPopulate: true });
+  });
+
+  function updatePartNamePreview({ autoPopulate = false } = {}) {
+    if (!partNameInput || !partNamePreview) return;
+    const cleanDefaultTitle = computeCleanDefaultTitle();
+    const fullAutoName = buildDefaultPartName({
+      subcategory: subcategorySelect?.value || '',
+      category: categorySelect?.value || '',
+      position: activePositionType !== POSITION_TYPES.NONE ? selectedPosition : '',
+      make: makeSelect?.value || '',
+      model: modelSelect?.value || '',
+      year: yearSelect?.value || '',
+      lang: 'ar'
+    });
+
+    if (autoPopulate && !partNameManuallyEdited) {
+      partNameInput.value = cleanDefaultTitle;
+    }
+
+    const defaultPlaceholder = window.sellerTranslate?.('يتم توليده تلقائياً من اسم القطعة والجهة (يمكنك تعديله)')
+      || 'يتم توليده تلقائياً من اسم القطعة والجهة (يمكنك تعديله)';
+    partNameInput.placeholder = cleanDefaultTitle || fullAutoName || defaultPlaceholder;
+
+    const currentValue = partNameInput.value.trim();
+    if (currentValue && partNameManuallyEdited) {
+      partNamePreview.className = 'mt-1.5 text-xs text-on-surface-variant';
+      partNamePreview.textContent = window.sellerTranslate?.('سيتم نشر الإعلان بالاسم المكتوب أعلاه.')
+        || 'سيتم نشر الإعلان بالاسم المكتوب أعلاه.';
+      return;
+    }
+
+    if (cleanDefaultTitle) {
+      const prefix = window.sellerTranslate?.('الاسم التلقائي للإعلان:') || 'الاسم التلقائي للإعلان:';
+      partNamePreview.className = 'mt-1.5 text-xs font-semibold text-emerald-800';
+      partNamePreview.textContent = `${prefix} ${cleanDefaultTitle}`;
+    } else if (fullAutoName) {
+      const prefix = window.sellerTranslate?.('الاسم التلقائي للإعلان:') || 'الاسم التلقائي للإعلان:';
+      partNamePreview.className = 'mt-1.5 text-xs font-semibold text-emerald-800';
+      partNamePreview.textContent = `${prefix} ${fullAutoName}`;
+    } else {
+      partNamePreview.className = 'mt-1.5 text-xs text-on-surface-variant';
+      partNamePreview.textContent = window.sellerTranslate?.('سيتم إنشاء اسم الإعلان تلقائياً من نوع القطعة والجهة المختارة، ويمكنك تعديله بحرية.')
+        || 'سيتم إنشاء اسم الإعلان تلقائياً من نوع القطعة والجهة المختارة، ويمكنك تعديله بحرية.';
+    }
+  }
 
   // Populate Multi-Select Year Dropdown Options (descending from 2027 down to 1980)
   const selectedCreateYears = new Set();
@@ -630,6 +770,7 @@
       label.classList.toggle('border-primary/30', checked);
     });
     updateCreateYearHoverPreview();
+    updatePartNamePreview();
   }
 
   Object.defineProperty(yearSelect, 'value', {
@@ -741,47 +882,68 @@
 
   makeSelect.addEventListener('change', () => {
     closeCreateYearDropdown(false);
+    updatePartNamePreview();
     if (makeSelect.value && !modelSelect.value) {
       openSelectDropdown(modelSelect);
     }
   });
 
   modelSelect.addEventListener('change', () => {
+    updatePartNamePreview();
     if (modelSelect.value) {
       openSelectDropdown(yearSelect);
     }
   });
 
   yearSelect.addEventListener('change', () => {
+    updatePartNamePreview();
     if (yearSelect.value.trim()) {
       openSelectDropdown(categorySelect);
     }
   });
 
   // Category -> Subcategories hierarchy
+  const isCreationEn = () => String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
 
-  getCategories().forEach(cat => {
-    const opt = document.createElement('option');
-    opt.value = cat;
-    opt.textContent = cat;
-    categorySelect.appendChild(opt);
-  });
+  function populateCategories() {
+    const en = isCreationEn();
+    const prev = categorySelect.value;
+    const firstOpt = categorySelect.options[0];
+    categorySelect.replaceChildren(firstOpt);
+    getCategories().forEach(cat => {
+      const rec = getCategoryRecord(cat);
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = en ? (rec?.name_en || cat) : (rec?.name_ar || cat);
+      opt.setAttribute('data-preserve-language', '');
+      categorySelect.appendChild(opt);
+    });
+    if (prev) categorySelect.value = prev;
+  }
+  populateCategories();
 
   function populateSubcategories(cat) {
+    const en = isCreationEn();
+    const prev = subcategorySelect.value;
     const subs = getSubcategories(cat);
     subcategorySelect.innerHTML = '';
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.disabled = true;
-    placeholder.selected = true;
-    placeholder.textContent = subs.length ? 'اختر نوع القطعة' : 'اختر التصنيف أولاً';
+    placeholder.selected = !prev || !subs.includes(prev);
+    placeholder.textContent = subs.length
+      ? (en ? 'Select part type' : 'اختر نوع القطعة')
+      : (en ? 'Select main category first' : 'اختر التصنيف أولاً');
     subcategorySelect.appendChild(placeholder);
     subs.forEach(sub => {
+      const rec = getPartRecord(sub, cat);
       const opt = document.createElement('option');
       opt.value = sub;
-      opt.textContent = sub;
+      opt.textContent = en ? (rec?.name_en || sub) : (rec?.name_ar || sub);
+      opt.setAttribute('data-preserve-language', '');
       subcategorySelect.appendChild(opt);
     });
+    if (prev && subs.includes(prev)) subcategorySelect.value = prev;
   }
 
   // Part Type (Used Imported vs New), 3-level condition grade, & Manufacturer Country
@@ -795,18 +957,34 @@
   const manufacturerCountryCustom = document.getElementById('create-manufacturer-country-custom');
   const sourceInputEl = document.getElementById('create-source');
 
-  if (manufacturerCountrySelect) {
+  function populateManufacturerCountries() {
+    if (!manufacturerCountrySelect) return;
+    const en = isCreationEn();
+    const prev = manufacturerCountrySelect.value;
+    const firstOpt = manufacturerCountrySelect.options[0];
+    manufacturerCountrySelect.replaceChildren(firstOpt);
     MANUFACTURER_COUNTRIES.forEach(c => {
       const opt = document.createElement('option');
       opt.value = c.value;
-      opt.textContent = `${c.ar} (${c.en})`;
+      opt.textContent = en ? c.en : `${c.ar} (${c.en})`;
+      opt.setAttribute('data-preserve-language', '');
       manufacturerCountrySelect.appendChild(opt);
     });
     const otherOpt = document.createElement('option');
     otherOpt.value = '__other__';
-    otherOpt.textContent = 'دولة أخرى (اكتبها يدوياً)...';
+    otherOpt.textContent = en ? 'Other country (enter manually)...' : 'دولة أخرى (اكتبها يدوياً)...';
+    otherOpt.setAttribute('data-preserve-language', '');
     manufacturerCountrySelect.appendChild(otherOpt);
+    if (prev) manufacturerCountrySelect.value = prev;
   }
+  populateManufacturerCountries();
+
+  window.addEventListener('seller-language-changed', () => {
+    populateCategories();
+    populateSubcategories(categorySelect.value);
+    syncPositionSelectorUI();
+    populateManufacturerCountries();
+  });
 
   function getSelectedPartType() {
     return partTypeNewRadio?.checked ? PART_TYPES.NEW : PART_TYPES.USED;
@@ -920,11 +1098,59 @@
 
   categorySelect.addEventListener('change', () => {
     populateSubcategories(categorySelect.value);
+    selectedPosition = '';
+    syncPositionSelectorUI();
     applyPolicyWarrantyToInput();
+    updatePartNamePreview({ autoPopulate: true });
     if (categorySelect.value) {
       openSelectDropdown(subcategorySelect);
     }
   });
+
+  subcategorySelect.addEventListener('change', () => {
+    selectedPosition = '';
+    syncPositionSelectorUI();
+    updatePartNamePreview({ autoPopulate: true });
+  });
+
+  partNameInput?.addEventListener('input', () => {
+    const val = partNameInput.value.trim();
+    partNameManuallyEdited = val.length > 0 && val !== computeCleanDefaultTitle();
+    updatePartNamePreview({ autoPopulate: false });
+  });
+
+  // Pre-fill from Visual Part Finder Seller Shortcut (?categoryId=&partId=&position=&make=&model=&year=)
+  (function applyVisualFinderPrefill() {
+    const params = new URLSearchParams(window.location.search);
+    const rawMake = (params.get('make') || '').trim();
+    const rawModel = (params.get('model') || '').trim();
+    const rawYear = (params.get('year') || '').trim();
+    const rawCat = (params.get('category') || params.get('categoryId') || '').trim();
+    const rawPart = (params.get('part') || params.get('partId') || '').trim();
+    const rawPos = (params.get('position') || '').trim();
+
+    if (rawMake || rawModel) {
+      vehiclePair.setValues({ make: rawMake, model: rawModel }, { silent: true });
+    }
+    if (rawYear) {
+      yearSelect.value = rawYear;
+    }
+    if (rawCat || rawPart) {
+      const resolved = resolveLegacyCategoryAndPart(rawCat, rawPart, rawPos);
+      if (resolved.category) {
+        categorySelect.value = resolved.category;
+        populateSubcategories(resolved.category);
+      }
+      if (resolved.subcategory) {
+        subcategorySelect.value = resolved.subcategory;
+      }
+      if (resolved.position) {
+        selectedPosition = resolved.position;
+      }
+      syncPositionSelectorUI();
+    }
+    updatePartNamePreview({ autoPopulate: Boolean(rawPart) });
+  })();
 
   let sellerTrackInventory = false;
 
@@ -1121,7 +1347,19 @@
     const year = yearInput.value.trim();
     const category = categorySelect.value;
     const subcategory = subcategorySelect.value;
-    const partName = document.getElementById('create-part-name').value.trim();
+    const posType = getPartPositionType(subcategory, category);
+    const position = posType === POSITION_TYPES.NONE ? null : (selectedPosition || null);
+    const rawPartName = document.getElementById('create-part-name').value.trim();
+    const defaultPartTitle = formatPartWithPosition(subcategory, position, 'ar');
+    const partName = rawPartName || defaultPartTitle || resolvePartName('', {
+      subcategory,
+      category,
+      position: position || '',
+      make,
+      model,
+      year,
+      lang: 'ar'
+    });
     const partNumber = document.getElementById('create-part-number').value.trim();
     const source = document.getElementById('create-source').value.trim();
     const price = Number(document.getElementById('create-price').value) || 0;
@@ -1145,6 +1383,14 @@
       draftBtn.innerHTML = originalDraft;
       submitBtn.innerHTML = originalSubmit;
     };
+
+    if (posType !== POSITION_TYPES.NONE && !position) {
+      if (positionErrorEl) positionErrorEl.classList.remove('hidden');
+      showCreationToast('يرجى اختيار الجهة / الموضع لهذه القطعة قبل الحفظ.', true);
+      positionWrap?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      restoreButtons();
+      return;
+    }
 
     if (!conditionCheck.ok) {
       showCreationToast(conditionCheck.error, true);
@@ -1227,7 +1473,8 @@
         sellerContact: profile?.phone || localStorage.getItem('boop_merchant_phone') || '',
         sellerLocation: profile?.address || 'القاهرة الكبرى',
         status: 'pending', // Always pending until reviewed and approved by admin
-        isAvailable: true
+        isAvailable: true,
+        position
       };
       if (category) newListing.category = category;
       if (subcategory) newListing.subcategory = subcategory;

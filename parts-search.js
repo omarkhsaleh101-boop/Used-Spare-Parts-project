@@ -1,57 +1,20 @@
-export const partCategories = [
-  { id: 'steering-suspension', ar: 'العفشة والدركسيون', en: 'Suspension & steering', parts: [
-    { id: 'steering-rack', ar: 'اسكترا / علبة دركسيون', en: 'Steering rack', terms: ['اسكترا', 'علبة دركسيون', 'steering rack', 'power steering rack'] },
-    { id: 'shocks', ar: 'مساعدين', en: 'Shock absorbers', terms: ['مساعد', 'مساعدين', 'shock absorber', 'shock', 'strut'] },
-    { id: 'control-arm', ar: 'مقصات', en: 'Control arms', terms: ['مقص', 'مقصات', 'control arm', 'wishbone'] },
-    { id: 'tie-rod', ar: 'بارات / أطراف دركسيون', en: 'Tie rods', terms: ['بار دركسيون', 'بارات', 'طرف دركسيون', 'tie rod'] },
-    { id: 'springs', ar: 'سوست عفشة', en: 'Suspension springs', terms: ['سوست', 'سوستة', 'coil spring', 'suspension spring'] }
-  ] },
-  { id: 'engine', ar: 'الموتور والتبريد', en: 'Engine & cooling', parts: [
-    { id: 'engine-assembly', ar: 'موتور / محرك', en: 'Engine', terms: ['موتور', 'ماتور', 'محرك', 'engine'] },
-    { id: 'radiator', ar: 'ردياتير', en: 'Radiator', terms: ['ردياتير', 'رديتر', 'radiator'] },
-    { id: 'water-pump', ar: 'طرمبة مياه', en: 'Water pump', terms: ['طرمبة مياه', 'طلمبة مياه', 'مضخة مياه', 'water pump'] },
-    { id: 'timing-belt', ar: 'سير كاتينة', en: 'Timing belt', terms: ['سير كاتينة', 'timing belt', 'timing chain'] },
-    { id: 'spark-plugs', ar: 'بوجيهات', en: 'Spark plugs', terms: ['بوجيه', 'بوجيهات', 'spark plug'] }
-  ] },
-  { id: 'transmission', ar: 'الفتيس ونقل الحركة', en: 'Transmission & drivetrain', parts: [
-    { id: 'gearbox', ar: 'فتيس / ناقل حركة', en: 'Gearbox', terms: ['فتيس', 'ناقل حركة', 'gearbox', 'transmission'] },
-    { id: 'cv-axle', ar: 'كبالن / عكس', en: 'CV axle & joints', terms: ['كوبلن', 'كبالن', 'عكس', 'cv joint', 'cv axle', 'drive shaft'] },
-    { id: 'clutch', ar: 'دبرياج', en: 'Clutch', terms: ['دبرياج', 'ديسك واسطوانة', 'clutch'] }
-  ] },
-  { id: 'brakes', ar: 'الفرامل', en: 'Brakes', parts: [
-    { id: 'brake-discs', ar: 'طنابير', en: 'Brake discs', terms: ['طنبورة', 'طنابير', 'brake disc', 'brake rotor'] },
-    { id: 'brake-pads', ar: 'تيل فرامل', en: 'Brake pads', terms: ['تيل فرامل', 'تيل', 'brake pad'] },
-    { id: 'calipers', ar: 'كاليبر فرامل', en: 'Brake calipers', terms: ['كاليبر', 'brake caliper'] }
-  ] },
-  { id: 'ac', ar: 'التكييف', en: 'Air conditioning', parts: [
-    { id: 'ac-compressor', ar: 'كباس تكييف', en: 'AC compressor', terms: ['كباس', 'كمبروسر', 'compressor'] },
-    { id: 'ac-condenser', ar: 'سربنتينة تكييف', en: 'AC condenser', terms: ['سربنتينة', 'مكثف تكييف', 'ac condenser', 'a/c condenser'] }
-  ] },
-  { id: 'electrical', ar: 'الكهرباء والإنارة', en: 'Electrical & lighting', parts: [
-    { id: 'headlights', ar: 'فوانيس', en: 'Vehicle lamps', terms: ['فانوس', 'فوانيس', 'headlight', 'headlamp', 'tail light', 'taillight'] },
-    { id: 'alternator', ar: 'دينامو', en: 'Alternator', terms: ['دينامو', 'alternator'] },
-    { id: 'starter', ar: 'مارش', en: 'Starter motor', terms: ['مارش', 'starter'] },
-    { id: 'battery', ar: 'بطارية', en: 'Battery', terms: ['بطارية', 'بطاريه', 'battery'] }
-  ] },
-  { id: 'body', ar: 'الصاج والهيكل', en: 'Body panels', parts: [
-    { id: 'bumper', ar: 'اكصدام', en: 'Bumper', terms: ['اكصدام', 'اكسدام', 'صدّام', 'صدام', 'bumper'] },
-    { id: 'fender', ar: 'رفرف', en: 'Fender', terms: ['رفرف', 'fender', 'wing panel'] },
-    { id: 'door', ar: 'باب', en: 'Door', terms: ['باب', 'door'] }
-  ] },
-  { id: 'fuel-filters', ar: 'الوقود والفلاتر', en: 'Fuel & filters', parts: [
-    { id: 'fuel-pump', ar: 'طرمبة بنزين', en: 'Fuel pump', terms: ['طرمبة بنزين', 'طلمبة بنزين', 'مضخة وقود', 'fuel pump'] },
-    { id: 'oil-filter', ar: 'فلتر زيت', en: 'Oil filter', terms: ['فلتر زيت', 'oil filter'] },
-    { id: 'air-filter', ar: 'فلتر هواء', en: 'Air filter', terms: ['فلتر هواء', 'فلتر هوا', 'air filter'] }
-  ] }
-];
-
-import { matchesYear, parseYearField } from './csv-import.js';
+import { matchesYear } from './csv-import.js';
 import {
-  PRODUCT_CATEGORIES,
+  CATALOG_CATEGORIES,
+  CATALOG_PARTS,
+  LEGACY_CATEGORY_TO_CANONICAL,
+  POSITION_TYPES,
   getCategories,
+  getCategoryRecord,
+  getCompatibleSetPositions,
+  getPartPositionType,
+  getPartRecord,
+  getPositionLabel,
   getSubcategories,
   isValidCategory,
-  isValidSubcategory
+  isValidSubcategory,
+  normalizePositionValue,
+  resolveLegacyCategoryAndPart
 } from './product-categories.js';
 import {
   formatVehicleDisplay,
@@ -63,90 +26,62 @@ import {
   resolveCanonicalModel
 } from './src/lib/vehicle-catalog.js';
 
-export const LEGACY_CATEGORY_MAP = {
-  'steering-suspension': 'عفشة',
-  'engine': 'محرك',
-  'transmission': 'ناقل الحركة (جير)',
+export const partCategories = CATALOG_CATEGORIES.map((category) => ({
+  id: category.id,
+  ar: category.name_ar,
+  en: category.name_en,
+  parts: category.parts.map((part) => ({
+    id: part.id,
+    ar: part.name_ar,
+    en: part.name_en,
+    position_type: part.position_type,
+    is_consumable: part.is_consumable,
+    terms: [...new Set([part.name_ar, part.name_en, ...(part.search_aliases || [])])]
+  }))
+}));
+
+export const LEGACY_CATEGORY_MAP = Object.freeze({
+  ...LEGACY_CATEGORY_TO_CANONICAL,
+  'steering-suspension': 'عفشة ودركسيون',
+  'engine': 'محرك وفتيس ونقل حركة',
+  'transmission': 'محرك وفتيس ونقل حركة',
   'brakes': 'فرامل',
   'ac': 'تكييف',
-  'electrical': 'كهرباء',
-  'body': 'بودي خارجي',
-  'fuel-filters': 'نظام الوقود'
-};
+  'electrical': 'كهرباء وكنترولات',
+  'body': 'صاج وأجزاء خارجية',
+  'fuel-filters': 'دورة وقود وفلاتر'
+});
 
-export const LEGACY_PART_MAP = {
-  'steering-rack': 'دركسيون (جريدة)',
-  'shocks': 'مساعدين أمامي',
-  'control-arm': 'مقصات',
-  'tie-rod': 'مفصلات (روتيلات)',
-  'springs': 'سوست',
+export const LEGACY_PART_MAP = Object.freeze({
+  'steering-rack': 'اسكترا',
+  'shocks': 'مساعد',
+  'control-arm': 'مقص',
+  'tie-rod': 'بارات دركسيون',
+  'springs': 'سوستة',
   'engine-assembly': 'موتور كامل',
   'radiator': 'رادياتير',
   'water-pump': 'طلمبة مياه',
-  'timing-belt': 'طقم كاتينة',
-  'spark-plugs': 'بوجيهات وكويلات',
-  'gearbox': 'جير أوتوماتيك',
+  'timing-belt': 'سير كاتينة',
+  'spark-plugs': 'بوجيهات',
+  'gearbox': 'فتيس أوتوماتيك',
   'cv-axle': 'كوبلن',
-  'clutch': 'طقم دبرياج',
-  'brake-discs': 'دسكات فرامل',
-  'brake-pads': 'تيل فرامل أمامي',
-  'calipers': 'كاليبر',
-  'ac-compressor': 'كمبروسر تكييف',
-  'ac-condenser': 'كوندنسر (رديتير تكييف)',
-  'headlights': 'فانوس أمامي',
+  'clutch': 'طقم دبرياج (ديسك وأسطوانة)',
+  'brake-discs': 'طنبورة',
+  'brake-pads': 'تيل فرامل',
+  'calipers': 'كاليبر فرامل',
+  'ac-compressor': 'كباس تكييف',
+  'ac-condenser': 'سربنتينة فريون',
+  'headlights': 'كشاف أمامي',
   'alternator': 'دينامو',
   'starter': 'مارش',
   'battery': 'بطارية',
-  'bumper': 'إكصدام أمامي',
+  'bumper': 'إكصدام',
   'fender': 'رفرف أمامي',
-  'door': 'قفل باب',
-  'fuel-pump': 'طرمبة بنزين',
+  'door': 'باب',
+  'fuel-pump': 'طلمبة بنزين',
   'oil-filter': 'فلتر زيت',
-  'air-filter': 'فلتر هوا'
-};
-
-const SUBCATEGORY_TERMS = {
-  'دركسيون (جريدة)': ['اسكترا', 'إسكترا', 'علبة دركسيون', 'دركسيون', 'جريدة دركسيون', 'جريدة', 'steering rack', 'power steering rack'],
-  'مساعدين أمامي': ['مساعدين أمامي', 'مساعدين امامي', 'مساعد أمامي', 'مساعد امامي', 'مساعدين أمامية', 'مساعدين امامية', 'مساعدين', 'مساعد', 'shock absorber', 'shock', 'strut'],
-  'مساعدين خلفي': ['مساعدين خلفي', 'مساعدين خلفية', 'مساعد خلفي', 'مساعدين', 'مساعد'],
-  'مقصات': ['مقص', 'مقصات', 'control arm', 'wishbone'],
-  'مفصلات (روتيلات)': ['مفصلات', 'روتيلات', 'روتيل', 'بار دركسيون', 'بارات', 'طرف دركسيون', 'tie rod'],
-  'سوست': ['سوست', 'سوستة', 'coil spring', 'suspension spring'],
-  'كوبلن': ['كوبلن', 'كبالن', 'عكس', 'cv joint', 'cv axle', 'drive shaft'],
-  'طرمبة دركسيون': ['طرمبة دركسيون', 'طلمبة دركسيون', 'مضخة دركسيون', 'طلمبة باور', 'طرمبة باور', 'power steering pump'],
-  'موتور كامل': ['موتور كامل', 'موتور', 'ماتور', 'محرك', 'engine'],
-  'رأس سلندر (وش سلندر)': ['رأس سلندر', 'راس سلندر', 'وش سلندر', 'سلندر', 'cylinder head'],
-  'طقم كاتينة': ['طقم كاتينة', 'سير كاتينة', 'جنزير كاتينة', 'كاتينة', 'timing belt', 'timing chain'],
-  'بوجيهات وكويلات': ['بوجيه', 'بوجيهات', 'كويل', 'كويلات', 'spark plug'],
-  'طرمبة زيت': ['طرمبة زيت', 'طلمبة زيت', 'مضخة زيت', 'oil pump'],
-  'طرمبة بنزين': ['طرمبة بنزين', 'طلمبة بنزين', 'مضخة وقود', 'مضخة بنزين', 'fuel pump'],
-  'تيربو': ['تيربو', 'turbo'],
-  'جير أوتوماتيك': ['جير أوتوماتيك', 'جير اوتوماتيك', 'فتيس أوتوماتيك', 'فتيس اوتوماتيك', 'فتيس اتوماتيك', 'فتيس', 'ناقل حركة', 'gearbox', 'transmission'],
-  'جير مانيوال': ['جير مانيوال', 'فتيس مانيوال', 'فتيس عادي'],
-  'طقم دبرياج': ['طقم دبرياج', 'دبرياج', 'ديسك واسطوانة', 'اسطوانة دبرياج', 'clutch'],
-  'تيل فرامل أمامي': ['تيل فرامل أمامي', 'تيل فرامل امامي', 'تيل فرامل', 'تيل', 'brake pad'],
-  'تيل فرامل خلفي': ['تيل فرامل خلفي', 'تيل فرامل', 'تيل'],
-  'دسكات فرامل': ['دسكات فرامل', 'ديسكات فرامل', 'طنابير', 'طنبورة', 'brake disc', 'brake rotor'],
-  'طنابير': ['طنابير', 'طنبورة', 'brake disc', 'brake drum'],
-  'كاليبر': ['كاليبر', 'brake caliper'],
-  'كمبروسر تكييف': ['كمبروسر تكييف', 'كمبروسر', 'كباس تكييف', 'كباس', 'compressor'],
-  'كوندنسر (رديتير تكييف)': ['كوندنسر', 'رديتير تكييف', 'سربنتينة تكييف', 'سربنتينة', 'ac condenser', 'a/c condenser'],
-  'فانوس أمامي': ['فانوس أمامي', 'فانوس امامي', 'فانوس', 'فوانيس', 'كشاف أمامي', 'كشاف', 'headlight', 'headlamp'],
-  'فانوس خلفي': ['فانوس خلفي', 'فوانيس خلفية', 'اسطب', 'استوب', 'tail light', 'taillight'],
-  'دينامو': ['دينامو', 'alternator'],
-  'مارش': ['مارش', 'starter', 'starter motor'],
-  'بطارية': ['بطارية', 'بطاريه', 'battery'],
-  'إكصدام أمامي': ['إكصدام أمامي', 'اكصدام أمامي', 'اكصدام امامي', 'اكصدام', 'اكسدام', 'صدّام', 'صدام', 'bumper'],
-  'إكصدام خلفي': ['إكصدام خلفي', 'اكصدام خلفي', 'اكصدام', 'اكسدام', 'صدام', 'bumper'],
-  'رفرف أمامي': ['رفرف أمامي', 'رفرف امامي', 'رفرف', 'fender', 'wing panel'],
-  'رفرف خلفي': ['رفرف خلفي', 'رفرف'],
-  'قفل باب': ['باب', 'قفل باب', 'door'],
-  'فلتر زيت': ['فلتر زيت', 'oil filter'],
-  'فلتر هوا': ['فلتر هوا', 'فلتر هواء', 'air filter'],
-  'فلتر بنزين': ['فلتر بنزين', 'fuel filter'],
-  'رادياتير': ['رادياتير', 'ردياتير', 'رديتر', 'radiator'],
-  'طلمبة مياه': ['طلمبة مياه', 'طرمبة مياه', 'مضخة مياه', 'water pump']
-};
+  'air-filter': 'فلتر هواء'
+});
 
 // Bilingual Arabic/English vehicle aliases so users searching in Arabic ("تويوتا كورولا")
 // match listings stored in English ("Toyota Corolla") and vice versa.
@@ -204,6 +139,36 @@ const VEHICLE_ALIAS_GROUPS = [
   ['geely', 'جيلي'],
   ['chery', 'شيري'],
   ['byd', 'بي واي دي']
+];
+
+// Single-token Arabic/Egyptian colloquial & singular/plural spare part synonyms
+const PART_TOKEN_SYNONYM_GROUPS = [
+  ['ذراع', 'دراع', 'اذرع', 'عصا'],
+  ['مساحة', 'مساحات', 'مساحه'],
+  ['طلمبة', 'طرمبة', 'طلمبه', 'طرمبه'],
+  ['كباس', 'كمبروسر', 'كومبريسور'],
+  ['مبينة', 'بوبينة', 'موبينة', 'كويل'],
+  ['رادياتير', 'رديتير', 'ريداتير', 'ردياتير'],
+  ['مراية', 'مرآة', 'مرايا', 'مرايه'],
+  ['إكصدام', 'اكصدام', 'صدام'],
+  ['مقص', 'مقصات'],
+  ['مساعد', 'مساعدين'],
+  ['طنبورة', 'طنابير', 'طنبوره'],
+  ['سوستة', 'سوست', 'ياي', 'يايات'],
+  ['كشاف', 'كشافات', 'فانوس', 'فوانيس'],
+  ['بطاحة', 'بطاحات', 'بطاحه'],
+  ['كوبلن', 'كبالن'],
+  ['رفرف', 'رفارف'],
+  ['بوجيه', 'بوجيهات', 'بواجي'],
+  ['فلتر', 'فلاتر'],
+  ['حساس', 'حساسات', 'سنسور'],
+  ['سير', 'سيور'],
+  ['قربة', 'قربه'],
+  ['باب', 'ابواب'],
+  ['إشارة', 'اشارة', 'اشارات', 'غماز', 'غمازات'],
+  ['زجاج', 'ازاز', 'قزاز'],
+  ['مفتاح', 'زرار', 'زراير', 'مفاتيح'],
+  ['دركسيون', 'طارة', 'طاره']
 ];
 
 const SEARCH_STOP_WORDS = new Set([
@@ -289,6 +254,9 @@ function registerSynonymGroup(terms) {
 for (const group of VEHICLE_ALIAS_GROUPS) {
   registerSynonymGroup(group);
 }
+for (const group of PART_TOKEN_SYNONYM_GROUPS) {
+  registerSynonymGroup(group);
+}
 // Enrich bilingual token synonyms from the full Egypt vehicle catalog
 for (const make of getAllMakes()) {
   registerSynonymGroup([make.slug, make.slug.replace(/_/g, ' '), make.en, make.ar]);
@@ -298,8 +266,12 @@ for (const { model } of getAllModelsWithMake()) {
   const shortAr = String(model.ar || '').replace(/\([^)]*\)/g, '').trim();
   registerSynonymGroup([model.slug, model.slug.replace(/_/g, ' '), shortEn, shortAr]);
 }
+// Enrich bilingual automotive part synonyms from the canonical 2-level catalog
+for (const part of CATALOG_PARTS) {
+  registerSynonymGroup([part.name_ar, part.name_en, ...(part.search_aliases || [])]);
+}
 
-function getTokenVariants(token) {
+export function getTokenVariants(token) {
   const variants = [token];
   const synonyms = tokenSynonymMap.get(token);
   if (synonyms) {
@@ -310,17 +282,46 @@ function getTokenVariants(token) {
 
 const GENERIC_PART_MODIFIERS = new Set([
   'امامي', 'اماميه', 'خلفي', 'خلفيه', 'جانبي', 'جانبيه', 'يمين', 'شمال', 'يسار',
-  'كامل', 'كامله', 'طقم', 'صغير', 'كبير', 'داخلي', 'خارجي', 'ثالث', 'قدام', 'غطاء'
+  'كامل', 'كامله', 'طقم', 'صغير', 'كبير', 'داخلي', 'داخليه', 'خارجي', 'خارجيه',
+  'ثالث', 'قدام', 'غطاء', 'بالموتور', 'بالسوستة', 'بالسوسته', 'والبطاحة', 'والبطاحه'
 ]);
 
 export function getSubcategoryTerms(sub) {
-  if (SUBCATEGORY_TERMS[sub]) return SUBCATEGORY_TERMS[sub];
   if (subcategoryTermsCache.has(sub)) return subcategoryTermsCache.get(sub);
-  const cleaned = String(sub || '').replace(/[()\/,-]/g, ' ').trim();
-  const words = cleaned.split(/\s+/).filter(w => w.length > 2 && !GENERIC_PART_MODIFIERS.has(normalizeSearchValue(w)));
-  const terms = [sub, ...words];
+  const raw = String(sub || '').trim();
+  const partRec = getPartRecord(raw);
+  const baseTerms = [];
+  if (raw) baseTerms.push(raw);
+  if (partRec) {
+    baseTerms.push(partRec.name_ar, partRec.name_en, ...(partRec.search_aliases || []));
+  }
+  const sourceForWords = partRec ? partRec.name_ar : raw;
+  const cleaned = String(sourceForWords || '').replace(/[()\/,-]/g, ' ').trim();
+  const words = cleaned
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !GENERIC_PART_MODIFIERS.has(normalizeSearchValue(w)));
+  const terms = [...new Set([...baseTerms, ...words].filter(Boolean))];
   setBoundedMap(subcategoryTermsCache, sub, terms);
   return terms;
+}
+
+/**
+ * Evaluates how a listing's position matches a buyer's target position filter.
+ * Returns:
+ *   - 'exact' when the listing position matches the target position directly
+ *   - 'compatible_set' when the listing is a broader set that includes the requested corner/side
+ *   - null when it does not match
+ */
+export function evaluatePositionMatch(itemPosition, targetPosition, positionType = '') {
+  const effectiveType = positionType && positionType !== POSITION_TYPES.NONE ? positionType : '';
+  const target = normalizePositionValue(targetPosition, effectiveType);
+  if (!target) return null;
+  const itemPos = normalizePositionValue(itemPosition, effectiveType);
+  if (!itemPos) return null;
+  if (itemPos === target) return 'exact';
+  const compatSets = getCompatibleSetPositions(effectiveType, target);
+  if (compatSets.includes(itemPos)) return 'compatible_set';
+  return null;
 }
 
 function getNormalizedListing(item) {
@@ -334,6 +335,10 @@ function getNormalizedListing(item) {
       oemCode: '',
       category: '',
       subcategory: '',
+      canonicalCategory: '',
+      canonicalSubcategory: '',
+      canonicalPosition: null,
+      positionType: POSITION_TYPES.NONE,
       fitmentEvidence: '',
       combinedText: '',
       searchFields: []
@@ -349,6 +354,7 @@ function getNormalizedListing(item) {
     cached.rawPartNumber === item.partNumber &&
     cached.rawCategory === item.category &&
     cached.rawSubcategory === item.subcategory &&
+    cached.rawPosition === item.position &&
     cached.rawFitmentEvidence === item.fitmentEvidence
   ) {
     return cached;
@@ -363,8 +369,42 @@ function getNormalizedListing(item) {
   const fitmentEvidence = normalizeSearchValue(item.fitmentEvidence);
   const category = normalizeSearchValue(item.category);
   const subcategory = normalizeSearchValue(item.subcategory);
-  const searchFields = [partName, partNumber, make, model, year, fitmentEvidence, category, subcategory];
-  const combinedText = searchFields.filter(Boolean).join(' ');
+
+  // Resolve legacy & canonical 2-level taxonomy + dynamic position metadata
+  const resolved = resolveLegacyCategoryAndPart(item.category, item.subcategory, item.position);
+  const canonicalCategory = normalizeSearchValue(resolved.category);
+  const canonicalSubcategory = normalizeSearchValue(resolved.subcategory);
+  const canonicalPosition = resolved.position;
+  const positionType = resolved.positionType;
+
+  const catRec = getCategoryRecord(resolved.category);
+  const partRec = getPartRecord(resolved.subcategory, resolved.category);
+  const aliasTokens = partRec
+    ? [partRec.name_en, ...(partRec.search_aliases || [])].map(normalizeSearchValue).filter(Boolean)
+    : [];
+  const catEn = catRec ? normalizeSearchValue(catRec.name_en) : '';
+  const posAr = canonicalPosition ? normalizeSearchValue(getPositionLabel(canonicalPosition, 'ar')) : '';
+  const posEn = canonicalPosition ? normalizeSearchValue(getPositionLabel(canonicalPosition, 'en')) : '';
+  const posSlug = canonicalPosition ? normalizeSearchValue(canonicalPosition.replace(/_/g, ' ')) : '';
+
+  const searchFields = [
+    partName,
+    partNumber,
+    make,
+    model,
+    year,
+    fitmentEvidence,
+    category,
+    subcategory,
+    canonicalCategory,
+    catEn,
+    canonicalSubcategory,
+    posAr,
+    posEn,
+    posSlug,
+    ...aliasTokens
+  ];
+  const combinedText = [...new Set(searchFields.filter(Boolean))].join(' ');
 
   const entry = {
     rawMake: item.make,
@@ -374,6 +414,7 @@ function getNormalizedListing(item) {
     rawPartNumber: item.partNumber,
     rawCategory: item.category,
     rawSubcategory: item.subcategory,
+    rawPosition: item.position,
     rawFitmentEvidence: item.fitmentEvidence,
     make,
     model,
@@ -384,6 +425,10 @@ function getNormalizedListing(item) {
     fitmentEvidence,
     category,
     subcategory,
+    canonicalCategory,
+    canonicalSubcategory,
+    canonicalPosition,
+    positionType,
     combinedText,
     searchFields
   };
@@ -394,9 +439,11 @@ function getNormalizedListing(item) {
 function getNormalizedPartTerms(category, part, resolvedPart) {
   const cacheKey = `${category}::${part}::${resolvedPart}`;
   if (resolvedPartTermsCache.has(cacheKey)) return resolvedPartTermsCache.get(cacheKey);
-  const legacyGroup = partCategories.find(c => c.id === category);
-  const legacyPart = legacyGroup?.parts.find(p => p.id === part);
-  const rawTerms = legacyPart?.terms ? legacyPart.terms : getSubcategoryTerms(resolvedPart);
+  const legacyGroup = partCategories.find((c) => c.id === category);
+  const legacyPart = legacyGroup?.parts.find((p) => p.id === part);
+  const rawTerms = legacyPart?.terms
+    ? [...legacyPart.terms, ...getSubcategoryTerms(resolvedPart)]
+    : getSubcategoryTerms(resolvedPart);
   const normalized = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
   setBoundedMap(resolvedPartTermsCache, cacheKey, normalized);
   return normalized;
@@ -405,15 +452,15 @@ function getNormalizedPartTerms(category, part, resolvedPart) {
 function getNormalizedCategoryTerms(category, resolvedCategory) {
   const cacheKey = `${category}::${resolvedCategory}`;
   if (resolvedCategoryTermsCache.has(cacheKey)) return resolvedCategoryTermsCache.get(cacheKey);
-  const legacyGroup = partCategories.find(c => c.id === category);
-  let rawTerms;
-  if (legacyGroup) {
-    rawTerms = legacyGroup.parts.flatMap(p => p.terms);
-  } else {
-    const subs = getSubcategories(resolvedCategory);
-    rawTerms = [resolvedCategory, ...subs.flatMap(s => getSubcategoryTerms(s))];
-  }
-  const normalized = [...new Set(rawTerms.map(normalizeSearchValue).filter(Boolean))];
+  const catRec = getCategoryRecord(resolvedCategory) || getCategoryRecord(category);
+  const subs = getSubcategories(resolvedCategory);
+  const rawTerms = [
+    resolvedCategory,
+    catRec?.name_en || '',
+    ...(catRec?.aliases || []),
+    ...subs.flatMap((s) => getSubcategoryTerms(s))
+  ];
+  const normalized = [...new Set(rawTerms.map(normalizeSearchValue).filter((term) => term && term.length >= 3))];
   setBoundedMap(resolvedCategoryTermsCache, cacheKey, normalized);
   return normalized;
 }
@@ -441,7 +488,7 @@ function scoreListingQueryMatch(item, norm, search, queryOem, tokens) {
     score += 35;
   }
 
-  // 3. Multi-token cross-field match (supports "فانوس كورولا 2018", "toyota alternator", etc.)
+  // 3. Multi-token cross-field match (supports "فانوس كورولا 2018", "toyota alternator", "ثلاجة تكييف", etc.)
   if (tokens.length > 0) {
     let matchedCount = 0;
     let tokenScore = 0;
@@ -462,12 +509,12 @@ function scoreListingQueryMatch(item, norm, search, queryOem, tokens) {
       }
 
       if (bestForToken === 0) {
-        if (norm.partName.includes(token) || norm.subcategory.includes(token)) {
+        if (norm.partName.includes(token) || norm.subcategory.includes(token) || norm.canonicalSubcategory.includes(token)) {
           bestForToken = 28;
-        } else if (norm.make.includes(token) || norm.model.includes(token) || norm.category.includes(token)) {
+        } else if (norm.make.includes(token) || norm.model.includes(token) || norm.category.includes(token) || norm.canonicalCategory.includes(token)) {
           bestForToken = 24;
         } else if (norm.combinedText.includes(token)) {
-          bestForToken = 16;
+          bestForToken = 18;
         } else {
           // Check bilingual/automotive synonyms
           const variants = getTokenVariants(token);
@@ -499,25 +546,61 @@ function scoreListingQueryMatch(item, norm, search, queryOem, tokens) {
 
 export function filterParts(listings, filters = {}) {
   if (!Array.isArray(listings) || listings.length === 0) return [];
-  const { make = '', model = '', year = '', queryText = '', category = '', part = '' } = filters;
+  const {
+    make = '',
+    model = '',
+    year = '',
+    queryText = '',
+    category = '',
+    part = '',
+    position = ''
+  } = filters;
 
   const hasCategory = Boolean(category && normalizeSearchValue(category) !== 'all');
   const hasPart = Boolean(part && normalizeSearchValue(part) !== 'all');
+  const hasPosition = Boolean(position && normalizeSearchValue(position) !== 'all');
 
-  const resolvedCategory = LEGACY_CATEGORY_MAP[category] || category;
-  const resolvedPart = LEGACY_PART_MAP[part] || part;
+  const mappedLegacyCategory = LEGACY_CATEGORY_MAP[category] || category;
+  const mappedLegacyPart = LEGACY_PART_MAP[part] || part;
+  const resolvedFilter = resolveLegacyCategoryAndPart(mappedLegacyCategory, mappedLegacyPart, position);
+
+  const directCategoryRecord = hasCategory ? getCategoryRecord(mappedLegacyCategory) : null;
+  let resolvedCategory = directCategoryRecord ? directCategoryRecord.name_ar : mappedLegacyCategory;
+  let resolvedPart = mappedLegacyPart;
 
   if (hasCategory) {
-    const isCatValid = isValidCategory(resolvedCategory) || partCategories.some(c => c.id === category);
+    const isCatValid = isValidCategory(resolvedCategory) || Boolean(directCategoryRecord);
     if (!isCatValid) return [];
   }
 
   if (hasPart) {
     if (!hasCategory) return [];
-    const isSubValid = (isValidCategory(resolvedCategory) && isValidSubcategory(resolvedCategory, resolvedPart))
-      || partCategories.find(c => c.id === category)?.parts.some(p => p.id === part);
+    const directPartRecord = getPartRecord(mappedLegacyPart, resolvedCategory);
+    if (directPartRecord && directPartRecord.category_ar === resolvedCategory) {
+      resolvedPart = directPartRecord.name_ar;
+    } else if (
+      resolvedFilter.category === resolvedCategory
+      && isValidSubcategory(resolvedCategory, resolvedFilter.subcategory)
+    ) {
+      resolvedPart = resolvedFilter.subcategory;
+    }
+
+    const isSubValid = isValidCategory(resolvedCategory) && isValidSubcategory(resolvedCategory, resolvedPart);
     if (!isSubValid) return [];
   }
+
+  const activePartPositionType = hasPart
+    ? getPartPositionType(resolvedPart, resolvedCategory)
+    : POSITION_TYPES.NONE;
+
+  // Allow explicit position filter or an inferred legacy position (e.g., filtering by legacy "مساعدين أمامي")
+  const explicitTargetPosition = hasPosition
+    ? normalizePositionValue(position, activePartPositionType !== POSITION_TYPES.NONE ? activePartPositionType : '')
+    : null;
+  if (hasPosition && !explicitTargetPosition) {
+    return [];
+  }
+  const targetPosition = explicitTargetPosition;
 
   const partTerms = hasPart ? getNormalizedPartTerms(category, part, resolvedPart) : null;
   const categoryTerms = (hasCategory && !hasPart) ? getNormalizedCategoryTerms(category, resolvedCategory) : null;
@@ -549,39 +632,60 @@ export function filterParts(listings, filters = {}) {
     }
 
     if (hasPart) {
-      if (norm.subcategory) {
-        if (norm.subcategory !== normResolvedPart) continue;
-      } else if (norm.category && norm.category !== normResolvedCategory) {
+      const itemSub = norm.canonicalSubcategory || norm.subcategory;
+      const itemCat = norm.canonicalCategory || norm.category;
+      if (itemSub) {
+        if (itemSub !== normResolvedPart) continue;
+      } else if (itemCat && itemCat !== normResolvedCategory) {
         continue;
       } else {
-        const nameMatch = partTerms && partTerms.some(term => norm.partName.includes(term));
+        const nameMatch = partTerms && partTerms.some((term) => norm.partName.includes(term) || norm.combinedText.includes(term));
         if (!nameMatch) continue;
       }
     } else if (hasCategory) {
-      if (norm.category) {
-        if (norm.category !== normResolvedCategory) continue;
+      const itemCat = norm.canonicalCategory || norm.category;
+      if (itemCat) {
+        if (itemCat !== normResolvedCategory) continue;
       } else {
-        const nameMatch = categoryTerms && categoryTerms.some(term => norm.partName.includes(term));
+        const nameMatch = categoryTerms && categoryTerms.some((term) => norm.partName.includes(term));
         if (!nameMatch) continue;
       }
     }
 
-    if (!search) {
-      matched.push({ item, score: 0, idx });
-      continue;
+    // Dynamic Position / Side filtering + Smart Set Matching
+    let positionTier = 0;
+    let isCompatSet = false;
+    if (targetPosition) {
+      const effectivePosType = activePartPositionType !== POSITION_TYPES.NONE
+        ? activePartPositionType
+        : norm.positionType;
+      const matchKind = evaluatePositionMatch(norm.canonicalPosition, targetPosition, effectivePosType);
+      if (!matchKind) continue;
+      if (matchKind === 'compatible_set') {
+        const compatOrder = getCompatibleSetPositions(effectivePosType, targetPosition);
+        const compatRank = compatOrder.indexOf(norm.canonicalPosition);
+        positionTier = 1 + (compatRank >= 0 ? compatRank : compatOrder.length);
+        isCompatSet = true;
+      }
     }
 
-    const score = scoreListingQueryMatch(item, norm, search, queryOem, tokens);
-    if (score > 0) {
-      matched.push({ item, score, idx });
+    let score = 0;
+    if (search) {
+      score = scoreListingQueryMatch(item, norm, search, queryOem, tokens);
+      if (score <= 0) continue;
     }
+
+    const resultItem = isCompatSet
+      ? { ...item, _isCompatibleSetMatch: true, _requestedPosition: targetPosition }
+      : item;
+    matched.push({ item: resultItem, positionTier, score, idx });
   }
 
-  if (search && matched.length > 1) {
-    matched.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+  if ((targetPosition || search) && matched.length > 1) {
+    matched.sort((a, b) => (a.positionTier - b.positionTier) || (b.score - a.score) || (a.idx - b.idx));
   }
 
-  return matched.map(entry => entry.item);
+  return matched.map((entry) => entry.item);
 }
 
 // Compute live category counts against current non-category filters in a single pass
@@ -602,9 +706,10 @@ export function computeCategoryCounts(listings, filters = {}) {
     let hitCount = 0;
     for (let i = 0; i < baseMatches.length; i += 1) {
       const norm = getNormalizedListing(baseMatches[i]);
-      if (norm.category) {
-        if (norm.category === normCat) hitCount += 1;
-      } else if (terms.some(term => norm.partName.includes(term))) {
+      const itemCat = norm.canonicalCategory || norm.category;
+      if (itemCat) {
+        if (itemCat === normCat) hitCount += 1;
+      } else if (terms.some((term) => norm.partName.includes(term))) {
         hitCount += 1;
       }
     }
@@ -681,22 +786,71 @@ export function extractSearchIntent(queryText, listings = []) {
     }
   }
 
-  // 3. Detect canonical subcategory & parent category
+  const vehicleAndYearTokens = new Set();
+  for (const token of tokens) {
+    if (token === intent.year) {
+      vehicleAndYearTokens.add(token);
+      continue;
+    }
+    const variants = getTokenVariants(token);
+    if (intent.make && variants.some((v) => v === normalizeSearchValue(intent.make) || makeMap.get(v) === intent.make || resolveCanonicalMake(v)?.slug === intent.make)) {
+      vehicleAndYearTokens.add(token);
+      continue;
+    }
+    if (intent.model && variants.some((v) => v === normalizeSearchValue(intent.model) || modelMap.get(v)?.model === intent.model || resolveCanonicalModel(intent.make, v))) {
+      vehicleAndYearTokens.add(token);
+    }
+  }
+
+  // 3. Detect canonical subcategory & parent category by best multi-token / full-phrase match
+  const partTokens = tokens.filter((t) => !vehicleAndYearTokens.has(t) && t.length >= 2);
+  const partPhrase = partTokens.join(' ');
   const categories = getCategories();
-  outer:
+  let bestPartMatch = null;
+
   for (const cat of categories) {
     const subs = getSubcategories(cat);
     for (const sub of subs) {
-      const terms = getSubcategoryTerms(sub).map(normalizeSearchValue);
-      for (const token of tokens) {
-        if (token.length < 3) continue;
-        if (terms.some(term => term === token || (term.length >= 4 && term.includes(token)))) {
-          intent.category = cat;
-          intent.part = sub;
-          break outer;
+      const normSub = normalizeSearchValue(sub);
+      const terms = getSubcategoryTerms(sub).map(normalizeSearchValue).filter(Boolean);
+      const haystack = `${normSub} ${terms.join(' ')}`;
+
+      let score = 0;
+      if (partPhrase && partPhrase.length >= 3) {
+        if (normSub === partPhrase || terms.includes(partPhrase)) {
+          score += 220;
+        } else if (normSub.includes(partPhrase) || terms.some((t) => t.includes(partPhrase))) {
+          score += 140;
         }
       }
+
+      let matchedTokenCount = 0;
+      for (const token of partTokens) {
+        if (token.length < 3) continue;
+        const variants = getTokenVariants(token);
+        const directHit = terms.some((term) => term === token || (term.length >= 4 && term.includes(token))) || normSub.includes(token);
+        if (directHit) {
+          matchedTokenCount += 1;
+          score += 45;
+        } else if (variants.some((v) => v.length >= 3 && haystack.includes(v))) {
+          matchedTokenCount += 1;
+          score += 35;
+        }
+      }
+
+      if (matchedTokenCount > 0 && partTokens.length > 1 && matchedTokenCount === partTokens.length) {
+        score += 50;
+      }
+
+      if (score > 0 && (!bestPartMatch || score > bestPartMatch.score)) {
+        bestPartMatch = { cat, sub, score };
+      }
     }
+  }
+
+  if (bestPartMatch) {
+    intent.category = bestPartMatch.cat;
+    intent.part = bestPartMatch.sub;
   }
 
   const detectedCount = [intent.make, intent.model, intent.year, intent.category].filter(Boolean).length;
@@ -719,7 +873,8 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
   // Compute popular part shortcuts dynamically from in-stock catalog
   const popularCounts = new Map();
   for (const item of safeListings) {
-    const label = String(item?.subcategory || item?.partName || '').trim();
+    const resolved = resolveLegacyCategoryAndPart(item?.category, item?.subcategory, item?.position);
+    const label = String(resolved.subcategory || item?.subcategory || item?.partName || '').trim();
     if (!label) continue;
     popularCounts.set(label, (popularCounts.get(label) || 0) + 1);
   }
@@ -732,26 +887,28 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
     return { categories: [], vehicles: [], products: [], intent: null, popular };
   }
 
-  // 1. Matching categories & subcategories with live counts
+  // 1. Matching categories & subcategories with live counts (searching name_ar, name_en, search_aliases, and token synonyms)
   const categoryHits = [];
-  const allCategories = getCategories();
-  for (const cat of allCategories) {
+  for (const catObj of CATALOG_CATEGORIES) {
+    const cat = catObj.name_ar;
     const subs = getSubcategories(cat);
     for (const sub of subs) {
       const normSub = normalizeSearchValue(sub);
-      const terms = getSubcategoryTerms(sub).map(normalizeSearchValue);
+      const terms = getSubcategoryTerms(sub).map(normalizeSearchValue).filter(Boolean);
+      const haystack = `${normSub} ${terms.join(' ')}`;
       const matchesSub = normSub.includes(normQuery)
-        || terms.some(t => t.includes(normQuery))
-        || (tokens.length > 0 && tokens.every(tok => normSub.includes(tok) || terms.some(t => t.includes(tok))));
+        || terms.some((t) => t.includes(normQuery))
+        || (tokens.length > 0 && tokens.every((tok) => {
+          if (normSub.includes(tok) || terms.some((t) => t.includes(tok))) return true;
+          return getTokenVariants(tok).some((v) => v.length >= 2 && haystack.includes(v));
+        }));
       if (matchesSub) {
         const count = filterParts(safeListings, { category: cat, part: sub }).length;
-        if (count > 0 || safeListings.length === 0) {
-          categoryHits.push({ category: cat, part: sub, label: sub, parentLabel: cat, count });
-        }
+        categoryHits.push({ category: cat, part: sub, label: sub, parentLabel: cat, count });
       }
     }
-    const normCat = normalizeSearchValue(cat);
-    if (normCat.includes(normQuery)) {
+    const catSearchStrings = [catObj.name_ar, catObj.name_en, ...(catObj.aliases || [])].map(normalizeSearchValue);
+    if (catSearchStrings.some((s) => s.includes(normQuery))) {
       const count = filterParts(safeListings, { category: cat }).length;
       if (count > 0 || safeListings.length === 0) {
         categoryHits.push({ category: cat, part: '', label: cat, parentLabel: '', count });
@@ -777,9 +934,9 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
     const enLabel = formatVehicleDisplay({ make: v.make, model: v.model }, 'en');
     const combined = normalizeSearchValue(`${v.make} ${v.model} ${arLabel} ${enLabel}`);
     const matchDirect = combined.includes(normQuery);
-    const matchTokens = tokens.length > 0 && tokens.every(tok => {
+    const matchTokens = tokens.length > 0 && tokens.every((tok) => {
       if (combined.includes(tok)) return true;
-      return getTokenVariants(tok).some(syn => combined.includes(syn));
+      return getTokenVariants(tok).some((syn) => combined.includes(syn));
     });
     if (matchDirect || matchTokens) {
       vehicleHits.push({
@@ -795,7 +952,7 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
   // 3. Top matching direct product previews
   const queryOem = normalizeOemCode(sanitized);
   const matchingListings = filterParts(safeListings, { queryText: sanitized });
-  const productHits = matchingListings.slice(0, maxProducts).map(item => {
+  const productHits = matchingListings.slice(0, maxProducts).map((item) => {
     const norm = getNormalizedListing(item);
     const matchedByOem = Boolean(queryOem.length >= 3 && norm.oemCode && norm.oemCode.includes(queryOem));
     return {
@@ -807,6 +964,7 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
       year: item.year || '',
       category: item.category || '',
       subcategory: item.subcategory || '',
+      position: item.position || null,
       price: Number(item.price) || 0,
       photoUrl: Array.isArray(item.photoUrls) && item.photoUrls[0] ? item.photoUrls[0] : '',
       matchedBy: matchedByOem ? 'oem' : 'text'
@@ -861,15 +1019,17 @@ export function buildZeroResultFallback(listings = [], filters = {}) {
     year: String(filters.year || '').trim(),
     category: String(filters.category || '').trim(),
     part: String(filters.part || '').trim(),
+    position: String(filters.position || '').trim(),
     queryText: sanitizeQueryInput(filters.queryText || '')
   };
 
   // 1. Smart filter relaxation (drop one constraint at a time in conversion priority order)
   const relaxations = [];
   const relaxationPlan = [
+    { key: 'position', patch: { position: '' }, labelAr: 'إزالة فلتر الجهة / الموضع', labelEn: 'Remove position filter' },
     { key: 'year', patch: { year: '' }, labelAr: 'إزالة فلتر السنة', labelEn: 'Remove year filter' },
-    { key: 'part', patch: { part: '' }, labelAr: 'توسيع نوع القطعة', labelEn: 'Broaden part type' },
-    { key: 'category', patch: { category: '', part: '' }, labelAr: 'البحث في كل التصنيفات', labelEn: 'Search all categories' },
+    { key: 'part', patch: { part: '', position: '' }, labelAr: 'توسيع نوع القطعة', labelEn: 'Broaden part type' },
+    { key: 'category', patch: { category: '', part: '', position: '' }, labelAr: 'البحث في كل التصنيفات', labelEn: 'Search all categories' },
     { key: 'model', patch: { model: '', year: '' }, labelAr: 'كل موديلات الماركة', labelEn: 'All models for this make' },
     { key: 'queryText', patch: { queryText: '' }, labelAr: 'عرض كل القطع المطابقة للسيارة', labelEn: 'Show all parts matching vehicle' },
     { key: 'make', patch: { make: '', model: '', year: '' }, labelAr: 'البحث في كل السيارات', labelEn: 'Search across all vehicles' }
@@ -956,6 +1116,11 @@ export function buildZeroResultFallback(listings = [], filters = {}) {
     model: cleanFilters.model,
     year: cleanFilters.year
   });
+  const posLabelAr = cleanFilters.position ? getPositionLabel(cleanFilters.position, 'ar') : '';
+  const partWithPos = cleanFilters.part && posLabelAr
+    ? `${cleanFilters.part} - ${posLabelAr}`
+    : (cleanFilters.part || cleanFilters.category);
+
   return {
     relaxations,
     didYouMean,
@@ -966,7 +1131,7 @@ export function buildZeroResultFallback(listings = [], filters = {}) {
       year: cleanFilters.year,
       car: [cleanFilters.make, cleanFilters.model, cleanFilters.year].filter(Boolean).join(' '),
       carLocalized: localizedCar,
-      part: [cleanFilters.queryText, cleanFilters.part || cleanFilters.category].filter(Boolean).join(' — ')
+      part: [cleanFilters.queryText, partWithPos].filter(Boolean).join(' — ')
     }
   };
 }
@@ -988,7 +1153,8 @@ function recentSearchKey(entry) {
     normalizeSearchValue(entry?.model || ''),
     normalizeSearchValue(entry?.year || ''),
     normalizeSearchValue(entry?.category || ''),
-    normalizeSearchValue(entry?.part || '')
+    normalizeSearchValue(entry?.part || ''),
+    normalizeSearchValue(entry?.position || '')
   ].join('|');
 }
 
@@ -1000,7 +1166,7 @@ export function loadRecentSearches(storage = getDefaultStorage()) {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter(item => item && typeof item === 'object' && (item.query || item.make || item.category))
+      .filter((item) => item && typeof item === 'object' && (item.query || item.make || item.category))
       .slice(0, MAX_RECENT_SEARCHES);
   } catch {
     return [];
@@ -1016,13 +1182,14 @@ export function saveRecentSearch(entry, storage = getDefaultStorage()) {
     year: sanitizeQueryInput(entry?.year || '', 20),
     category: sanitizeQueryInput(entry?.category || '', 60),
     part: sanitizeQueryInput(entry?.part || '', 60),
+    position: sanitizeQueryInput(entry?.position || '', 40),
     timestamp: Date.now()
   };
   if (!normalizedEntry.query && !normalizedEntry.make && !normalizedEntry.category) {
     return loadRecentSearches(storage);
   }
   const key = recentSearchKey(normalizedEntry);
-  const existing = loadRecentSearches(storage).filter(item => recentSearchKey(item) !== key);
+  const existing = loadRecentSearches(storage).filter((item) => recentSearchKey(item) !== key);
   const updated = [normalizedEntry, ...existing].slice(0, MAX_RECENT_SEARCHES);
   try {
     storage.setItem(RECENT_SEARCHES_STORAGE_KEY, JSON.stringify(updated));
@@ -1037,7 +1204,7 @@ export function removeRecentSearch(targetEntryOrKey, storage = getDefaultStorage
   const targetKey = typeof targetEntryOrKey === 'string'
     ? targetEntryOrKey
     : recentSearchKey(targetEntryOrKey);
-  const updated = loadRecentSearches(storage).filter(item => recentSearchKey(item) !== targetKey);
+  const updated = loadRecentSearches(storage).filter((item) => recentSearchKey(item) !== targetKey);
   try {
     storage.setItem(RECENT_SEARCHES_STORAGE_KEY, JSON.stringify(updated));
   } catch {
@@ -1090,6 +1257,16 @@ export function saveLastVehicle(vehicle, storage = getDefaultStorage()) {
   return payload;
 }
 
+export function clearLastVehicle(storage = getDefaultStorage()) {
+  if (!storage || typeof storage.removeItem !== 'function') return null;
+  try {
+    storage.removeItem(LAST_VEHICLE_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
 export function getRecentSearchKey(entry) {
   return recentSearchKey(entry);
 }
@@ -1100,7 +1277,6 @@ export function cleanVoiceTranscript(rawTranscript) {
   if (!sanitized) return '';
   return sanitized
     .replace(/^(?:(?:أنا|انا)\s+)?(?:عايز|عاوز|محتاج|ابحث\s+عن|أبحث\s+عن|دور\s+على|بدور\s+على|search\s+for|find\s+me|find)\s+/i, '')
-    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .trim();
 }
-

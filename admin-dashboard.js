@@ -3,6 +3,7 @@ import {
   clearAuthLocalStorage,
   completeOAuthCallback,
   getSessionAccessToken,
+  invalidateApprovedListingsCache,
   onAuthStateChanged,
   signInWithGoogle,
   signOut,
@@ -42,7 +43,32 @@ import {
   validateAdminLoginInput,
   validateAdminOtpRequest,
   validateAdminOtpVerify
-} from '/admin-helpers.js?v=20261127-admin6';
+} from '/admin-helpers.js?v=20261203-pos1';
+import {
+  CATALOG_CATEGORIES,
+  POSITION_TYPES,
+  SHOW_CONSUMABLES,
+  formatPartWithPosition,
+  getCategoryParts,
+  getPartPositionType,
+  getPositionOptions
+} from '/product-categories.js';
+import {
+  buildMarketplaceSupplyIndex,
+  buildSupplyModerationCsv,
+  filterAndSortSupplyRows
+} from '/src/lib/supply-moderation.js';
+import {
+  CHECKLIST_THEMES,
+  buildPrintableChecklistDocument,
+  getDefaultChecklistConfig
+} from '/src/lib/seller-onboarding-checklist.js';
+import {
+  EGYPT_GOVERNORATES,
+  SHIPPING_STATUSES,
+  SHIPPING_STATUS_META,
+  normalizeShippingStatus
+} from '/src/lib/order-leads-shipping.js';
 
 const adminLoginLimiter = createClientRateLimiter({
   windowMs: DEFAULT_RATE_LIMITS.authWindowMs,
@@ -58,6 +84,10 @@ const TAB_META = Object.freeze({
     title: 'Listings Moderation',
     subtitle: 'Review, paginate, approve, reject, edit, delete, or upload listings on behalf of sellers'
   },
+  supply: {
+    title: 'Supply Moderation',
+    subtitle: 'Monitor car model & year supply depth, active sellers, and zero-seller gaps for sales outreach'
+  },
   reviews: {
     title: 'Reviews Moderation',
     subtitle: 'Super Admin approval queue for written customer reviews before publishing on seller profiles'
@@ -70,6 +100,10 @@ const TAB_META = Object.freeze({
     title: 'All Orders',
     subtitle: 'Monitor marketplace orders, force-cancel active orders safely, and export CSV reports'
   },
+  'shipping-monitor': {
+    title: 'Orders & Shipping Monitor',
+    subtitle: 'Coordinate nationwide order confirmation, pickup, transit tracking codes, and delivery across all 27 Egyptian governorates'
+  },
   sellers: {
     title: 'Sellers',
     subtitle: 'Verify merchant storefronts, inspect catalogs, upload inventory for sellers, and manage status'
@@ -77,6 +111,10 @@ const TAB_META = Object.freeze({
   buyers: {
     title: 'Buyers',
     subtitle: 'Browse registered buyer accounts, review order activity, and manage suspensions'
+  },
+  'onboarding-checklist': {
+    title: 'Onboarding Sheet (PDF)',
+    subtitle: 'Configure and print A4 Arabic spare parts inventory checklists for rapid seller onboarding'
   },
   settings: {
     title: 'Site Settings',
@@ -96,12 +134,34 @@ const state = {
   listingsPage: 1,
   listingsPageSize: 20,
   selectedListingIds: new Set(),
+  supplyIndex: null,
+  supplyFilter: 'all',
+  supplyScope: 'all',
+  supplyMakeFilter: 'all',
+  supplyMissingYear: 'all',
+  supplySearch: '',
+  supplySort: 'gaps_first',
+  supplyPage: 1,
+  supplyPageSize: 25,
+  activeSupplyDetailKey: '',
   customRequests: [],
   requestFilter: 'all',
   requestSearch: '',
   orders: [],
   orderFilter: 'all',
   orderSearch: '',
+  shippingOrders: [],
+  shippingStatusFilter: 'all',
+  shippingGovernorateFilter: 'all',
+  shippingSearch: '',
+  shippingSummary: {
+    total: 0,
+    pending_confirmation: 0,
+    ready_for_pickup: 0,
+    in_transit: 0,
+    delivered: 0,
+    cancelled: 0
+  },
   sellers: [],
   sellerFilter: 'all',
   sellerSearch: '',
@@ -125,6 +185,7 @@ const state = {
     bannerTextAr: '',
     autoApproveListings: false,
     maintenanceMode: false,
+    showTrendingChips: false,
     trendingChips: [...DEFAULT_TRENDING_CHIPS],
     updatedAt: null
   },
@@ -133,7 +194,8 @@ const state = {
   usersApiAvailable: true,
   uploadMode: 'single',
   uploadPhotoUrls: [],
-  bulkParsed: { validItems: [], errors: [], totalRows: 0 }
+  bulkParsed: { validItems: [], errors: [], totalRows: 0 },
+  checklistConfig: getDefaultChecklistConfig()
 };
 
 // ---------------------------------------------------------------------------
@@ -443,6 +505,9 @@ function resetAdminMemoryState() {
   state.listingSellerFilter = 'all';
   state.listingsPage = 1;
   state.selectedListingIds.clear();
+  state.supplyIndex = null;
+  state.supplyPage = 1;
+  state.activeSupplyDetailKey = '';
   state.customRequests = [];
   state.orders = [];
   state.sellers = [];
@@ -767,6 +832,33 @@ async function loadAdminReviews() {
 
 async function loadPlatformSettings() {
   try {
+    const res = await fetch('/api/platform-settings', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (res.ok) {
+      const payload = await res.json();
+      const s = payload?.settings;
+      if (s && typeof s === 'object') {
+        state.settings = {
+          bannerEnabled: Boolean(s.bannerEnabled),
+          bannerTextEn: String(s.bannerTextEn || ''),
+          bannerTextAr: String(s.bannerTextAr || ''),
+          autoApproveListings: Boolean(s.autoApproveListings),
+          maintenanceMode: Boolean(s.maintenanceMode),
+          showTrendingChips: Boolean(s.showTrendingChips),
+          trendingChips: sanitizeTrendingChips(s.trendingChips),
+          updatedAt: s.updatedAt || null
+        };
+        return;
+      }
+    }
+  } catch {
+    // Fall back to direct Supabase read below
+  }
+
+  try {
     const { data, error } = await supabase
       .from('platform_settings')
       .select('*')
@@ -779,12 +871,31 @@ async function loadPlatformSettings() {
         bannerTextAr: String(data.banner_text_ar || ''),
         autoApproveListings: Boolean(data.auto_approve_listings),
         maintenanceMode: Boolean(data.maintenance_mode),
+        showTrendingChips: Boolean(data.show_trending_chips),
         trendingChips: sanitizeTrendingChips(data.trending_chips),
         updatedAt: data.updated_at || null
       };
     }
   } catch {
-    // Keep defaults if migration 006 hasn't been applied yet
+    // Keep defaults if migration 007 hasn't been applied yet
+  }
+}
+
+async function loadShippingMonitorOrders() {
+  try {
+    const data = await adminApiFetch('/api/admin/shipping-orders');
+    state.shippingOrders = Array.isArray(data?.orders) ? data.orders : [];
+    state.shippingSummary = data?.summary || {
+      total: state.shippingOrders.length,
+      pending_confirmation: 0,
+      ready_for_pickup: 0,
+      in_transit: 0,
+      delivered: 0,
+      cancelled: 0
+    };
+  } catch (err) {
+    console.warn('Could not load shipping monitor orders:', err?.message || err);
+    state.shippingOrders = [];
   }
 }
 
@@ -797,6 +908,7 @@ async function loadAllAdminData() {
       loadListings(),
       loadCustomRequests(),
       loadOrders(),
+      loadShippingMonitorOrders(),
       loadAuditLogs(),
       loadPlatformSettings(),
       loadAdminReviews()
@@ -1050,12 +1162,25 @@ function renderListingsTable() {
     return;
   }
 
+  const sellerById = new Map(state.sellers.map(s => [s.id, s]));
+
   tbody.innerHTML = visible.map(item => {
     const status = String(item.status || 'pending').toLowerCase();
     const checked = state.selectedListingIds.has(item.id);
     const photoUrl = resolveProductThumbnail(item);
     const fallbackImg = getPartPlaceholderUrl(item);
     const vehicle = [item.make, item.model, item.year].filter(Boolean).join(' · ') || 'Unspecified vehicle';
+    const sellerRecord = sellerById.get(item.seller_id || item.seller_profile_id) || null;
+    let hiddenReason = '';
+    if (status === 'approved') {
+      if (sellerRecord && sellerRecord.isSuspended) {
+        hiddenReason = 'Hidden on marketplace · Seller suspended';
+      } else if (sellerRecord && !sellerRecord.isVerified) {
+        hiddenReason = 'Hidden on marketplace · Verify seller';
+      } else if (item.is_available === false) {
+        hiddenReason = 'Hidden on marketplace · Marked unavailable';
+      }
+    }
 
     return `
       <tr class="hover:bg-neutral-50 ${checked ? 'bg-neutral-100/70' : ''}" data-listing-row="${escapeHtml(item.id)}">
@@ -1083,6 +1208,9 @@ function renderListingsTable() {
         </td>
         <td class="px-4 py-3 align-top">
           ${renderStatusDot(status)}
+          ${hiddenReason ? `
+            <p class="text-[11px] font-medium text-amber-700 mt-1 max-w-[200px] leading-snug" data-listing-hidden-reason>${escapeHtml(hiddenReason)}</p>
+          ` : ''}
           ${status === 'rejected' && item.rejection_reason ? `
             <p class="text-[11px] text-red-700 mt-1 max-w-[200px] leading-snug">${escapeHtml(item.rejection_reason)}</p>
           ` : ''}
@@ -1295,6 +1423,8 @@ function renderOrdersTable() {
     const canForceCancel = status === 'pending' || status === 'accepted';
     const qty = Math.max(1, Number(o.quantity || 1));
     const total = qty * Number(o.listing_price || 0);
+    const isDelivered = status === 'delivered' || status === 'completed';
+    const deliveredAt = o.delivered_at || o.deliveredAt || (isDelivered ? (o.updated_at || o.updatedAt || null) : null);
     return `
       <tr class="hover:bg-neutral-50">
         <td class="px-4 py-3.5 align-top whitespace-nowrap">
@@ -1317,6 +1447,7 @@ function renderOrdersTable() {
         </td>
         <td class="px-4 py-3.5 align-top whitespace-nowrap">
           ${renderStatusDot(status)}
+          ${deliveredAt ? `<p class="text-[11px] text-emerald-700 font-medium mt-1 tabular-nums" data-order-delivered-at title="Delivered timestamp">Delivered ${escapeHtml(formatAdminTimestamp(deliveredAt))}</p>` : ''}
         </td>
         <td class="px-4 py-3.5 align-top text-right whitespace-nowrap">
           ${canForceCancel ? `
@@ -1620,6 +1751,7 @@ function renderSettingsForm() {
   const bannerArEl = document.getElementById('setting-banner-ar');
   const autoApproveEl = document.getElementById('setting-auto-approve');
   const maintenanceEl = document.getElementById('setting-maintenance-mode');
+  const showTrendingEl = document.getElementById('setting-show-trending-chips');
   const updatedEl = document.getElementById('settings-last-updated');
 
   if (bannerEnabledEl) bannerEnabledEl.checked = Boolean(state.settings.bannerEnabled);
@@ -1627,6 +1759,7 @@ function renderSettingsForm() {
   if (bannerArEl) bannerArEl.value = state.settings.bannerTextAr || '';
   if (autoApproveEl) autoApproveEl.checked = Boolean(state.settings.autoApproveListings);
   if (maintenanceEl) maintenanceEl.checked = Boolean(state.settings.maintenanceMode);
+  if (showTrendingEl) showTrendingEl.checked = Boolean(state.settings.showTrendingChips);
   if (updatedEl) {
     updatedEl.textContent = `Last updated: ${formatAdminTimestamp(state.settings.updatedAt)}`;
   }
@@ -1769,14 +1902,606 @@ async function moderateCustomerReview(ratingId, decision, triggerBtn) {
   }
 }
 
+function getSupplyIndex() {
+  if (!state.supplyIndex) {
+    state.supplyIndex = buildMarketplaceSupplyIndex({
+      listings: state.listings,
+      sellers: state.sellers,
+      customRequests: state.customRequests
+    });
+  }
+  return state.supplyIndex;
+}
+
+function populateSupplyMakeSelect(makeSummaries = []) {
+  const select = document.getElementById('supply-make-filter');
+  if (!select) return;
+  const current = state.supplyMakeFilter || 'all';
+  const filteredMakes = state.supplyScope === 'popular'
+    ? makeSummaries.filter(m => m.isPopularMake)
+    : makeSummaries;
+
+  const options = ['<option value="all">All Makes</option>'];
+  for (const m of filteredMakes) {
+    const gapLabel = m.gapModels > 0 ? `${m.gapModels} gaps` : 'full';
+    options.push(
+      `<option value="${escapeHtml(m.makeSlug)}">${escapeHtml(m.makeName)} (${escapeHtml(gapLabel)} · ${m.coveredModels}/${m.totalModels})</option>`
+    );
+  }
+  select.innerHTML = options.join('');
+  if (current !== 'all' && filteredMakes.some(m => m.makeSlug === current)) {
+    select.value = current;
+  } else {
+    state.supplyMakeFilter = 'all';
+    select.value = 'all';
+  }
+}
+
+function renderSupplyKpis(index) {
+  const s = index.summary;
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+
+  setText('nav-badge-supply-gaps', s.gapModels);
+  setText('supply-kpi-coverage-pct', `${s.coveragePercent.toFixed(1)}%`);
+  setText(
+    'supply-kpi-covered-fraction',
+    `${s.coveredModels.toLocaleString('en-US')} / ${s.totalCatalogModels.toLocaleString('en-US')}`
+  );
+  setText('supply-kpi-gap-models', s.gapModels.toLocaleString('en-US'));
+  setText(
+    'supply-kpi-popular-gaps',
+    `${s.popularGapModels.toLocaleString('en-US')} / ${s.popularTotalModels.toLocaleString('en-US')}`
+  );
+  setText('supply-kpi-low-models', s.lowSupplyModels.toLocaleString('en-US'));
+  setText('supply-kpi-active-parts', s.totalActiveParts.toLocaleString('en-US'));
+  setText('supply-kpi-active-sellers', s.activeSellersWithInventory.toLocaleString('en-US'));
+  setText('supply-kpi-pending-parts', s.totalPendingParts.toLocaleString('en-US'));
+}
+
+function getSupplyBaseScopedRows(index) {
+  return filterAndSortSupplyRows(index.rows, {
+    status: 'all',
+    makeSlug: state.supplyMakeFilter,
+    scope: state.supplyScope,
+    missingYear: state.supplyMissingYear,
+    search: state.supplySearch,
+    sort: state.supplySort
+  });
+}
+
+function getFilteredSupplyRows() {
+  const index = getSupplyIndex();
+  return filterAndSortSupplyRows(index.rows, {
+    status: state.supplyFilter,
+    makeSlug: state.supplyMakeFilter,
+    scope: state.supplyScope,
+    missingYear: state.supplyMissingYear,
+    search: state.supplySearch,
+    sort: state.supplySort
+  });
+}
+
+function syncSupplyResetButton() {
+  const btn = document.getElementById('reset-supply-filters-btn');
+  if (!btn) return;
+  const isDirty =
+    state.supplyFilter !== 'all' ||
+    state.supplyScope !== 'all' ||
+    state.supplyMakeFilter !== 'all' ||
+    state.supplyMissingYear !== 'all' ||
+    Boolean(state.supplySearch.trim()) ||
+    state.supplySort !== 'gaps_first';
+  btn.classList.toggle('hidden', !isDirty);
+}
+
+function renderSupplyModerationTable() {
+  const index = getSupplyIndex();
+  renderSupplyKpis(index);
+
+  const scopedRows = getSupplyBaseScopedRows(index);
+  const statusCounts = {
+    all: scopedRows.length,
+    gap: scopedRows.filter(r => r.supplyStatus === 'gap').length,
+    low: scopedRows.filter(r => r.supplyStatus === 'low').length,
+    covered: scopedRows.filter(r => r.supplyStatus === 'covered').length,
+    has_pending: scopedRows.filter(r => r.pendingPartsCount > 0).length,
+    has_demand: scopedRows.filter(r => r.demandRequestsCount > 0).length
+  };
+  for (const [key, count] of Object.entries(statusCounts)) {
+    const el = document.querySelector(`[data-count-supply="${key}"]`);
+    if (el) el.textContent = count.toLocaleString('en-US');
+  }
+
+  syncSupplyResetButton();
+
+  const filtered = getFilteredSupplyRows();
+  const tableCountEl = document.getElementById('supply-table-count');
+  if (tableCountEl) tableCountEl.textContent = filtered.length.toLocaleString('en-US');
+
+  const pagination = paginateItems(filtered, state.supplyPage, state.supplyPageSize);
+  state.supplyPage = pagination.currentPage;
+
+  const tbody = document.getElementById('admin-supply-tbody');
+  if (!tbody) return;
+
+  const isSuperAdmin = state.adminRole === 'super_admin';
+
+  if (pagination.items.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="px-5 py-10 text-center text-xs text-neutral-500">
+          No car models match the selected supply filters. Try resetting filters or switching market scope.
+        </td>
+      </tr>
+    `;
+  } else {
+    tbody.innerHTML = pagination.items.map(row => {
+      const statusText = row.supplyStatus === 'gap'
+        ? '<span class="text-xs font-semibold text-red-700">No Sellers</span>'
+        : row.supplyStatus === 'low'
+          ? '<span class="text-xs font-semibold text-amber-700">Low Supply</span>'
+          : '<span class="text-xs font-semibold text-emerald-700">Covered</span>';
+
+      const statusSub = row.supplyStatus === 'gap'
+        ? (row.pendingPartsCount > 0 ? `${row.pendingPartsCount} pending review` : 'Zero live listings')
+        : row.supplyStatus === 'low'
+          ? (row.activeSellerCount === 1 ? 'Single-seller risk' : 'Under 3 active parts')
+          : 'Multi-seller depth';
+
+      const metaParts = [];
+      if (row.isPopularMake) metaParts.push('Top 12 Egypt');
+      if (!row.inCatalog) metaParts.push('Uncatalogued');
+      const metaSubLine = metaParts.length > 0
+        ? `<p class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(metaParts.join(' · '))}</p>`
+        : '';
+
+      const coveredSummary = row.coveredYearsLabel
+        ? `<p class="text-xs font-mono text-neutral-800 tabular-nums">${escapeHtml(row.coveredYearsLabel)}</p>`
+        : row.unspecifiedYearActiveParts > 0
+          ? '<p class="text-xs text-neutral-600">Year unspecified</p>'
+          : '<p class="text-xs font-medium text-red-700">No years covered</p>';
+
+      const missingSummary = row.missingTargetYears.length === 0
+        ? '<p class="text-[11px] text-emerald-700 mt-0.5">All 2015-2026 covered</p>'
+        : row.coveredTargetYears.length === 0
+          ? '<p class="text-[11px] text-neutral-500 mt-0.5">Missing all 2015-2026</p>'
+          : `<p class="text-[11px] text-neutral-500 mt-0.5 truncate max-w-[240px]" title="Missing: ${escapeHtml(row.missingTargetYearsLabel)}">Missing: ${escapeHtml(row.missingTargetYearsLabel)}</p>`;
+
+      const sellersSub = row.activeSellerCount > 0
+        ? `<p class="text-[11px] text-neutral-500 tabular-nums">${row.verifiedSellerCount} verified</p>`
+        : row.totalSellerCount > 0
+          ? `<p class="text-[11px] text-amber-700 tabular-nums">${row.totalSellerCount} pending/inactive</p>`
+          : '<p class="text-[11px] text-neutral-400">—</p>';
+
+      const partsSub = row.pendingPartsCount > 0
+        ? `<p class="text-[11px] text-amber-700 tabular-nums">+${row.pendingPartsCount} pending</p>`
+        : row.activeStockUnits > 0
+          ? `<p class="text-[11px] text-neutral-500 tabular-nums">${row.activeStockUnits.toLocaleString('en-US')} in stock</p>`
+          : '<p class="text-[11px] text-neutral-400">—</p>';
+
+      const demandHtml = row.demandRequestsCount > 0
+        ? `<span class="text-xs font-semibold tabular-nums ${row.supplyStatus === 'gap' ? 'text-red-700' : 'text-neutral-900'}">${row.demandRequestsCount}</span>${row.openDemandRequestsCount > 0 ? `<p class="text-[11px] text-amber-700 tabular-nums">${row.openDemandRequestsCount} open</p>` : ''}`
+        : '<span class="text-xs text-neutral-400 tabular-nums">—</span>';
+
+      const suggestedYear = row.missingTargetYears.length > 0
+        ? String(row.missingTargetYears[row.missingTargetYears.length - 1])
+        : '';
+
+      return `
+        <tr class="hover:bg-neutral-50/80 transition-colors">
+          <td class="px-4 py-3 align-top">
+            <p class="text-sm font-semibold text-neutral-900 leading-snug">${escapeHtml(row.makeName)} <span class="font-medium text-neutral-700">${escapeHtml(row.modelName)}</span></p>
+            ${metaSubLine}
+          </td>
+          <td class="px-4 py-3 align-top whitespace-nowrap">
+            ${statusText}
+            <p class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(statusSub)}</p>
+          </td>
+          <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+            <span class="text-sm font-bold tabular-nums ${row.activeSellerCount === 0 ? 'text-red-700' : 'text-neutral-900'}">${row.activeSellerCount.toLocaleString('en-US')}</span>
+            ${sellersSub}
+          </td>
+          <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+            <span class="text-sm font-bold tabular-nums ${row.activePartsCount === 0 ? 'text-neutral-400' : 'text-neutral-900'}">${row.activePartsCount.toLocaleString('en-US')}</span>
+            ${partsSub}
+          </td>
+          <td class="px-4 py-3 align-top">
+            ${coveredSummary}
+            ${missingSummary}
+          </td>
+          <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+            ${demandHtml}
+          </td>
+          <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              <button type="button" data-supply-action="inspect" data-supply-key="${escapeHtml(row.key)}" class="min-h-[32px] px-2.5 py-1 rounded-md border border-neutral-200 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
+                Inspect
+              </button>
+              ${isSuperAdmin ? `
+                <button type="button" data-supply-action="upload" data-supply-key="${escapeHtml(row.key)}" data-supply-year="${escapeHtml(suggestedYear)}" class="min-h-[32px] px-2.5 py-1 rounded-md bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer whitespace-nowrap">
+                  Add Part
+                </button>
+              ` : `
+                <button type="button" data-supply-action="listings" data-supply-key="${escapeHtml(row.key)}" class="min-h-[32px] px-2.5 py-1 rounded-md border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
+                  Listings
+                </button>
+              `}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  renderPaginationBar('admin-supply-pagination', pagination, {
+    target: 'supply',
+    itemLabel: 'car models',
+    pageSizeOptions: [15, 25, 50, 100]
+  });
+}
+
+function refreshSupplyModeration() {
+  state.supplyIndex = buildMarketplaceSupplyIndex({
+    listings: state.listings,
+    sellers: state.sellers,
+    customRequests: state.customRequests
+  });
+  populateSupplyMakeSelect(state.supplyIndex.makeSummaries);
+  renderSupplyModerationTable();
+  const detailDialog = document.getElementById('supply-detail-dialog');
+  if (detailDialog?.open && state.activeSupplyDetailKey) {
+    openSupplyDetailModal(state.activeSupplyDetailKey, { keepOpen: true });
+  }
+}
+
+function openSupplyDetailModal(rowKey, { keepOpen = false } = {}) {
+  const index = getSupplyIndex();
+  const row = index.rows.find(r => r.key === rowKey);
+  if (!row) return;
+  state.activeSupplyDetailKey = rowKey;
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+
+  const statusLabel = row.supplyStatus === 'gap'
+    ? 'No Sellers (Supply Gap)'
+    : row.supplyStatus === 'low'
+      ? 'Low Supply'
+      : 'Covered';
+
+  const tierLabel = row.isPopularMake
+    ? 'Top 12 Egypt Make'
+    : (row.inCatalog ? 'Standard Catalog' : 'Uncatalogued Model');
+
+  setText('supply-detail-title', `${row.makeName} ${row.modelName}`);
+  setText('supply-detail-subtitle', `${tierLabel} · ${statusLabel}`);
+  setText('supply-detail-sellers-count', row.activeSellerCount.toLocaleString('en-US'));
+  setText('supply-detail-parts-count', row.activePartsCount.toLocaleString('en-US'));
+  setText('supply-detail-pending-count', row.pendingPartsCount.toLocaleString('en-US'));
+  setText('supply-detail-demand-count', row.demandRequestsCount.toLocaleString('en-US'));
+  setText('supply-detail-action-text', row.recommendedAction || 'Review coverage');
+
+  const coveredCount = row.coveredTargetYears.length;
+  const totalTarget = row.yearCoverage.length;
+  setText('supply-detail-missing-summary', `${coveredCount}/${totalTarget} years covered`);
+
+  const isSuperAdmin = state.adminRole === 'super_admin';
+  const yearsGrid = document.getElementById('supply-detail-years-grid');
+  if (yearsGrid) {
+    yearsGrid.innerHTML = row.yearCoverage.map(yc => {
+      const hasSupply = yc.activeParts > 0;
+      const cellClass = hasSupply
+        ? 'border-emerald-200 bg-emerald-50/60 text-emerald-900'
+        : 'border-red-200 bg-red-50/50 text-red-800';
+      const subText = hasSupply
+        ? `${yc.activeParts}p · ${yc.sellerCount}s`
+        : 'No supply';
+      if (!hasSupply && isSuperAdmin) {
+        return `
+          <button type="button" data-supply-detail-add-year="${yc.year}" title="Upload part for ${escapeHtml(row.makeName)} ${escapeHtml(row.modelName)} ${yc.year}" class="rounded-lg border px-2.5 py-2 text-left transition-colors hover:border-neutral-900 cursor-pointer ${cellClass}">
+            <p class="font-mono text-xs font-bold tabular-nums">${yc.year}</p>
+            <p class="text-[11px] font-medium mt-0.5 tabular-nums">${escapeHtml(subText)}</p>
+          </button>
+        `;
+      }
+      return `
+        <div class="rounded-lg border px-2.5 py-2 ${cellClass}">
+          <p class="font-mono text-xs font-bold tabular-nums">${yc.year}</p>
+          <p class="text-[11px] font-medium mt-0.5 tabular-nums">${escapeHtml(subText)}</p>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const sellersBox = document.getElementById('supply-detail-sellers-container');
+  if (sellersBox) {
+    if (row.sellers.length === 0) {
+      sellersBox.innerHTML = `
+        <div class="px-4 py-6 text-center text-xs text-neutral-500 bg-neutral-50/60">
+          No sellers currently list parts for <strong>${escapeHtml(row.makeName)} ${escapeHtml(row.modelName)}</strong>. Use Export CSV to assign this gap to sales outreach or upload initial inventory on behalf of a seller.
+        </div>
+      `;
+    } else {
+      sellersBox.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <th class="px-3 py-2">Seller</th>
+                <th class="px-3 py-2">Contact &amp; Area</th>
+                <th class="px-3 py-2 text-right">Active</th>
+                <th class="px-3 py-2 text-right">Pending</th>
+                <th class="px-3 py-2">Years</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-200">
+              ${row.sellers.map(s => {
+                const loc = [s.governorate, s.area].filter(Boolean).join(', ');
+                const flags = [];
+                if (s.isVerified) flags.push('<span class="text-emerald-700 font-semibold">Verified</span>');
+                if (s.isSuspended) flags.push('<span class="text-red-700 font-semibold">Suspended</span>');
+                return `
+                  <tr class="hover:bg-neutral-50">
+                    <td class="px-3 py-2">
+                      <p class="font-semibold text-neutral-900">${escapeHtml(s.storeName)}</p>
+                      ${flags.length > 0 ? `<p class="text-[11px] mt-0.5">${flags.join(' · ')}</p>` : ''}
+                    </td>
+                    <td class="px-3 py-2 text-neutral-600">
+                      <p class="font-mono tabular-nums">${escapeHtml(s.phone || '—')}</p>
+                      ${loc ? `<p class="text-[11px] text-neutral-500">${escapeHtml(loc)}</p>` : ''}
+                    </td>
+                    <td class="px-3 py-2 text-right font-bold tabular-nums text-neutral-900">${s.activeParts}</td>
+                    <td class="px-3 py-2 text-right font-semibold tabular-nums ${s.pendingParts > 0 ? 'text-amber-700' : 'text-neutral-400'}">${s.pendingParts}</td>
+                    <td class="px-3 py-2 font-mono text-neutral-700 tabular-nums">${escapeHtml(s.coveredYearsLabel || '—')}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+  }
+
+  const catEl = document.getElementById('supply-detail-categories');
+  if (catEl) {
+    catEl.textContent = row.categories.length > 0
+      ? row.categories.map(c => `${c.label} (${c.count})`).join(' · ')
+      : 'No active part categories listed yet for this model.';
+  }
+
+  const uploadBtn = document.getElementById('supply-detail-upload-btn');
+  if (uploadBtn) {
+    uploadBtn.classList.toggle('hidden', !isSuperAdmin);
+    uploadBtn.classList.toggle('inline-flex', isSuperAdmin);
+  }
+
+  if (!keepOpen) {
+    openDialog('supply-detail-dialog');
+  }
+}
+
+function jumpFromSupplyToListings(row) {
+  if (!row) return;
+  closeDialog('supply-detail-dialog');
+  state.listingFilter = 'all';
+  state.listingSellerFilter = 'all';
+  state.listingSearch = `${row.makeName} ${row.modelName}`.trim();
+  state.listingsPage = 1;
+
+  const searchInput = document.getElementById('listings-search-input');
+  if (searchInput) searchInput.value = state.listingSearch;
+
+  document.querySelectorAll('.listing-filter-btn').forEach(btn => {
+    const active = btn.dataset.listingFilter === 'all';
+    btn.classList.toggle('bg-neutral-900', active);
+    btn.classList.toggle('text-white', active);
+    btn.classList.toggle('font-semibold', active);
+    btn.classList.toggle('text-neutral-600', !active);
+    btn.classList.toggle('hover:bg-neutral-100', !active);
+  });
+
+  setActiveTab('listings');
+  renderListingsTable();
+}
+
+function exportSupplyModerationCsv() {
+  const index = getSupplyIndex();
+  const filtered = getFilteredSupplyRows();
+  if (filtered.length === 0) {
+    showToast('There are no vehicle models in the current view to export.', 'error');
+    return;
+  }
+  const csv = buildSupplyModerationCsv(filtered, {
+    targetYearStart: index.targetYearStart,
+    targetYearEnd: index.targetYearEnd
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  const statusTag = state.supplyFilter === 'all' ? 'all' : state.supplyFilter;
+  a.href = url;
+  a.download = `souq-al-asli-supply-${statusTag}-${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${filtered.length.toLocaleString('en-US')} vehicle supply row(s) to CSV.`, 'success');
+}
+
+function populateShippingGovernorateSelect() {
+  const select = document.getElementById('shipping-governorate-filter');
+  if (!select || select.dataset.populated === '1') return;
+  select.innerHTML = [
+    '<option value="all">All Governorates (27)</option>',
+    ...EGYPT_GOVERNORATES.map(gov => `<option value="${escapeHtml(gov.ar)}">${escapeHtml(gov.en)} (${escapeHtml(gov.ar)})</option>`)
+  ].join('');
+  select.dataset.populated = '1';
+}
+
+function renderShippingMonitorTable() {
+  populateShippingGovernorateSelect();
+
+  const allOrders = Array.isArray(state.shippingOrders) ? state.shippingOrders : [];
+  const counts = {
+    all: allOrders.length,
+    pending_confirmation: 0,
+    ready_for_pickup: 0,
+    in_transit: 0,
+    delivered: 0,
+    cancelled: 0
+  };
+  for (const order of allOrders) {
+    const st = normalizeShippingStatus(order.shippingStatus, order.status);
+    if (counts[st] !== undefined) counts[st] += 1;
+  }
+
+  Object.entries(counts).forEach(([key, val]) => {
+    const el = document.querySelector(`[data-count-shipping="${key}"]`);
+    if (el) el.textContent = String(val);
+  });
+
+  const navBadge = document.getElementById('nav-badge-shipping-pending');
+  if (navBadge) navBadge.textContent = String(counts.pending_confirmation);
+
+  let filtered = allOrders;
+  if (state.shippingStatusFilter && state.shippingStatusFilter !== 'all') {
+    filtered = filtered.filter(o => normalizeShippingStatus(o.shippingStatus, o.status) === state.shippingStatusFilter);
+  }
+  if (state.shippingGovernorateFilter && state.shippingGovernorateFilter !== 'all') {
+    filtered = filtered.filter(o => o.governorate === state.shippingGovernorateFilter);
+  }
+  const q = String(state.shippingSearch || '').trim().toLowerCase();
+  if (q) {
+    filtered = filtered.filter(o => [
+      o.orderNumber,
+      o.partName,
+      o.sellerName,
+      o.sellerPhone,
+      o.buyerName,
+      o.buyerContact,
+      o.governorate,
+      o.addressNotes,
+      o.trackingCode,
+      o.monitoringNotes
+    ].join(' ').toLowerCase().includes(q));
+  }
+
+  const tbody = document.getElementById('admin-shipping-tbody');
+  if (!tbody) return;
+
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="px-5 py-10 text-center text-xs text-neutral-500">No orders match the current shipping monitor filters.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(order => {
+    const shippingStatus = normalizeShippingStatus(order.shippingStatus, order.status);
+    const meta = SHIPPING_STATUS_META[shippingStatus] || SHIPPING_STATUS_META.pending_confirmation;
+    const statusOptionsHtml = SHIPPING_STATUSES.map(code => {
+      const m = SHIPPING_STATUS_META[code];
+      return `<option value="${escapeHtml(code)}" ${code === shippingStatus ? 'selected' : ''}>${escapeHtml(m.en)}</option>`;
+    }).join('');
+    const total = (Number(order.listingPrice || 0) * Math.max(1, Number(order.quantity || 1)));
+    const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ');
+
+    return `<tr data-shipping-order-row="${escapeHtml(order.id)}" class="hover:bg-neutral-50/60 align-top">
+      <td class="px-4 py-3 whitespace-nowrap">
+        <div class="font-mono text-xs font-bold text-neutral-900">${escapeHtml(order.orderNumber || order.id.slice(0, 8))}</div>
+        <div class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(formatAdminTimestamp(order.createdAt))}</div>
+        <span class="mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}">${escapeHtml(meta.en)}</span>
+      </td>
+      <td class="px-4 py-3 min-w-[180px]">
+        <div class="font-semibold text-xs text-neutral-900">${escapeHtml(order.partName || 'Spare Part')}</div>
+        ${vehicle ? `<div class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(vehicle)}</div>` : ''}
+        <div class="text-[11px] font-mono font-bold text-neutral-800 mt-1">Qty ${escapeHtml(order.quantity || 1)} · ${escapeHtml(formatEgpAmount(total))}</div>
+      </td>
+      <td class="px-4 py-3 min-w-[140px]">
+        <div class="text-xs font-semibold text-neutral-900">${escapeHtml(order.sellerName || 'Seller')}</div>
+        <div class="font-mono text-[11px] text-neutral-600 mt-0.5">${escapeHtml(order.sellerPhone || '—')}</div>
+      </td>
+      <td class="px-4 py-3 min-w-[150px]">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-semibold text-neutral-900">${escapeHtml(order.buyerName || 'Buyer')}</span>
+          ${order.isGuestOrder ? '<span class="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">Guest</span>' : ''}
+        </div>
+        <div class="font-mono text-[11px] text-neutral-600 mt-0.5">${escapeHtml(order.buyerContact || '—')}</div>
+      </td>
+      <td class="px-4 py-3 min-w-[150px]">
+        <div class="text-xs font-bold text-neutral-900">${escapeHtml(order.governorate || 'Unspecified')}</div>
+        ${order.addressNotes ? `<div class="text-[11px] text-neutral-600 mt-0.5 line-clamp-2">${escapeHtml(order.addressNotes)}</div>` : '<div class="text-[11px] text-neutral-400 mt-0.5">No address notes</div>'}
+      </td>
+      <td class="px-4 py-3 min-w-[270px] space-y-2">
+        <select data-shipping-status-select class="w-full min-h-[34px] rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-semibold text-neutral-900">
+          ${statusOptionsHtml}
+        </select>
+        <input data-shipping-tracking-input type="text" maxlength="100" value="${escapeHtml(order.trackingCode || '')}" placeholder="Tracking code (e.g., Bosta / Aramex #)" class="w-full min-h-[32px] rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 font-mono text-xs text-neutral-900 focus:bg-white">
+        <input data-shipping-notes-input type="text" maxlength="1000" value="${escapeHtml(order.monitoringNotes || '')}" placeholder="Internal monitoring notes..." class="w-full min-h-[32px] rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs text-neutral-900 focus:bg-white">
+      </td>
+      <td class="px-4 py-3 text-right whitespace-nowrap">
+        <button type="button" data-save-shipping-order="${escapeHtml(order.id)}" class="inline-flex items-center gap-1 min-h-[34px] px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">save</span>
+          <span>Save</span>
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function handleSaveShippingOrder(orderId, rowEl, buttonEl) {
+  if (!orderId || !rowEl) return;
+  const statusSelect = rowEl.querySelector('[data-shipping-status-select]');
+  const trackingInput = rowEl.querySelector('[data-shipping-tracking-input]');
+  const notesInput = rowEl.querySelector('[data-shipping-notes-input]');
+
+  const payload = {
+    shippingStatus: statusSelect?.value || 'pending_confirmation',
+    trackingCode: trackingInput?.value?.trim() || '',
+    monitoringNotes: notesInput?.value?.trim() || ''
+  };
+
+  if (buttonEl) {
+    buttonEl.disabled = true;
+    buttonEl.textContent = 'Saving...';
+  }
+  try {
+    const result = await adminApiFetch(`/api/admin/orders/${encodeURIComponent(orderId)}/shipping`, {
+      method: 'PATCH',
+      body: payload
+    });
+    if (result?.order) {
+      const idx = state.shippingOrders.findIndex(o => o.id === orderId);
+      if (idx >= 0) {
+        state.shippingOrders[idx] = { ...state.shippingOrders[idx], ...result.order };
+      }
+      renderShippingMonitorTable();
+    }
+    showToast('Shipping monitoring status saved.', 'success');
+  } catch (err) {
+    showToast(err?.message || 'Could not update shipping status.', 'error');
+    if (buttonEl) {
+      buttonEl.disabled = false;
+      buttonEl.textContent = 'Save';
+    }
+  }
+}
+
 function renderAll() {
   renderOverview();
   renderAuditLogTable();
   populateSellerSelectors();
   renderListingsTable();
+  refreshSupplyModeration();
   renderReviewsModerationTable();
   renderCustomRequestsTable();
   renderOrdersTable();
+  renderShippingMonitorTable();
   renderSellersDirectory();
   renderBuyersDirectory();
   renderAdminTeamTable();
@@ -1871,20 +2596,35 @@ async function approveListings(ids) {
   }
 
   const affectedSellerIds = new Set();
+  let hasUnverifiedSeller = false;
+  const sellerById = new Map(state.sellers.map(s => [s.id, s]));
   for (const l of state.listings) {
     if (ids.includes(l.id)) {
       l.status = 'approved';
       l.rejection_reason = null;
       state.selectedListingIds.delete(l.id);
-      if (l.seller_id) affectedSellerIds.add(l.seller_id);
+      if (l.seller_id) {
+        affectedSellerIds.add(l.seller_id);
+        const sellerRec = sellerById.get(l.seller_id);
+        if (sellerRec && !sellerRec.isVerified) {
+          hasUnverifiedSeller = true;
+        }
+      }
     }
   }
   for (const sId of affectedSellerIds) {
     void syncSellerProfileVehiclesFromListings(sId);
   }
+  invalidateApprovedListingsCache();
   renderOverview();
   renderListingsTable();
-  showToast(ids.length === 1 ? 'Listing approved.' : `${ids.length} listings approved.`, 'success');
+  refreshSupplyModeration();
+  showToast(
+    hasUnverifiedSeller
+      ? 'Approved — note: seller is unverified, so this listing stays hidden on the marketplace until the seller is verified.'
+      : (ids.length === 1 ? 'Listing approved and published to marketplace.' : `${ids.length} listings approved and published to marketplace.`),
+    hasUnverifiedSeller ? 'info' : 'success'
+  );
   await logAuditAction(
     ids.length === 1 ? 'listing.approve' : 'listing.bulk_approve',
     'listing',
@@ -1937,9 +2677,11 @@ async function submitRejectListings(reason) {
       state.selectedListingIds.delete(l.id);
     }
   }
+  invalidateApprovedListingsCache();
   closeDialog('reject-listing-dialog');
   renderOverview();
   renderListingsTable();
+  refreshSupplyModeration();
   showToast(ids.length === 1 ? 'Listing rejected.' : `${ids.length} listings rejected.`, 'success');
   await logAuditAction(
     ids.length === 1 ? 'listing.reject' : 'listing.bulk_reject',
@@ -1996,9 +2738,11 @@ async function submitEditListingForm() {
   if (idx !== -1) {
     state.listings[idx] = { ...state.listings[idx], ...patch };
   }
+  invalidateApprovedListingsCache();
   closeDialog('edit-listing-dialog');
   renderOverview();
   renderListingsTable();
+  refreshSupplyModeration();
   showToast('Listing updated.', 'success');
   await logAuditAction('listing.edit', 'listing', id, {
     partName: patch.part_name,
@@ -2014,8 +2758,10 @@ async function deleteListingViaServer(listingId) {
     });
     state.listings = state.listings.filter(l => l.id !== listingId);
     state.selectedListingIds.delete(listingId);
+    invalidateApprovedListingsCache();
     renderOverview();
     renderListingsTable();
+    refreshSupplyModeration();
     await loadAuditLogs();
     renderAuditLogTable();
     showToast(
@@ -2243,7 +2989,10 @@ async function toggleSellerVerification(sellerId, nextVerified) {
 
   const seller = state.sellers.find(s => s.id === sellerId);
   if (seller) seller.isVerified = nextVerified;
+  invalidateApprovedListingsCache();
   renderUsersDirectory();
+  renderListingsTable();
+  refreshSupplyModeration();
   showToast(
     apiMessage || (nextVerified
       ? 'Seller verified. Verified badge is now active and new listings auto-approve.'
@@ -2274,7 +3023,10 @@ async function toggleUserSuspension(userId, accountType, suspended) {
     if (seller) seller.isSuspended = suspended;
     const buyer = state.buyers.find(b => b.id === userId);
     if (buyer) buyer.isSuspended = suspended;
+    if (seller) invalidateApprovedListingsCache();
     renderUsersDirectory();
+    renderListingsTable();
+    refreshSupplyModeration();
     await loadAuditLogs();
     renderAuditLogTable();
     showToast(res.message || (suspended ? 'Account suspended.' : 'Account activated.'), 'success');
@@ -2308,22 +3060,65 @@ async function savePlatformSettings() {
   const saveBtn = document.getElementById('save-platform-settings-btn');
   if (saveBtn) saveBtn.disabled = true;
 
-  const payload = {
-    id: 1,
-    banner_enabled: Boolean(document.getElementById('setting-banner-enabled')?.checked),
-    banner_text_en: String(document.getElementById('setting-banner-en')?.value || '').trim(),
-    banner_text_ar: String(document.getElementById('setting-banner-ar')?.value || '').trim(),
-    auto_approve_listings: Boolean(document.getElementById('setting-auto-approve')?.checked),
-    maintenance_mode: Boolean(document.getElementById('setting-maintenance-mode')?.checked),
-    trending_chips: sanitizeTrendingChips(state.settings.trendingChips),
-    updated_at: new Date().toISOString(),
-    updated_by: state.user?.uid || null
+  const nextSettings = {
+    bannerEnabled: Boolean(document.getElementById('setting-banner-enabled')?.checked),
+    bannerTextEn: String(document.getElementById('setting-banner-en')?.value || '').trim(),
+    bannerTextAr: String(document.getElementById('setting-banner-ar')?.value || '').trim(),
+    autoApproveListings: Boolean(document.getElementById('setting-auto-approve')?.checked),
+    maintenanceMode: Boolean(document.getElementById('setting-maintenance-mode')?.checked),
+    showTrendingChips: Boolean(document.getElementById('setting-show-trending-chips')?.checked),
+    trendingChips: sanitizeTrendingChips(state.settings.trendingChips)
   };
 
   try {
-    const { error } = await supabase
+    try {
+      const apiResult = await adminApiFetch('/api/admin/platform-settings', {
+        method: 'PUT',
+        body: nextSettings
+      });
+      const saved = apiResult?.settings || nextSettings;
+      state.settings = {
+        bannerEnabled: Boolean(saved.bannerEnabled),
+        bannerTextEn: String(saved.bannerTextEn || ''),
+        bannerTextAr: String(saved.bannerTextAr || ''),
+        autoApproveListings: Boolean(saved.autoApproveListings),
+        maintenanceMode: Boolean(saved.maintenanceMode),
+        showTrendingChips: Boolean(saved.showTrendingChips),
+        trendingChips: sanitizeTrendingChips(saved.trendingChips),
+        updatedAt: saved.updatedAt || new Date().toISOString()
+      };
+      renderSettingsForm();
+      showToast('Site settings saved and published.', 'success');
+      return;
+    } catch (apiErr) {
+      // Fall back to direct Supabase upsert if server API is unavailable
+      console.warn('Admin settings API failed, trying direct Supabase save:', apiErr?.message || apiErr);
+    }
+
+    const payload = {
+      id: 1,
+      banner_enabled: nextSettings.bannerEnabled,
+      banner_text_en: nextSettings.bannerTextEn,
+      banner_text_ar: nextSettings.bannerTextAr,
+      auto_approve_listings: nextSettings.autoApproveListings,
+      maintenance_mode: nextSettings.maintenanceMode,
+      show_trending_chips: nextSettings.showTrendingChips,
+      trending_chips: nextSettings.trendingChips,
+      updated_at: new Date().toISOString(),
+      updated_by: state.user?.uid || null
+    };
+
+    let { error } = await supabase
       .from('platform_settings')
       .upsert(payload, { onConflict: 'id' });
+
+    if (error && (error.code === '42703' || error.code === 'PGRST204' || String(error.message || '').includes('show_trending_chips'))) {
+      const { show_trending_chips: _omitted, ...legacyPayload } = payload;
+      const retry = await supabase
+        .from('platform_settings')
+        .upsert(legacyPayload, { onConflict: 'id' });
+      error = retry.error;
+    }
 
     if (error) {
       showToast('Failed to save site settings. Confirm migration 007_admin_control_center.sql has been applied.', 'error');
@@ -2336,6 +3131,7 @@ async function savePlatformSettings() {
       bannerTextAr: payload.banner_text_ar,
       autoApproveListings: payload.auto_approve_listings,
       maintenanceMode: payload.maintenance_mode,
+      showTrendingChips: payload.show_trending_chips,
       trendingChips: payload.trending_chips,
       updatedAt: payload.updated_at
     };
@@ -2345,6 +3141,7 @@ async function savePlatformSettings() {
       bannerEnabled: payload.banner_enabled,
       autoApproveListings: payload.auto_approve_listings,
       maintenanceMode: payload.maintenance_mode,
+      showTrendingChips: payload.show_trending_chips,
       trendingChipCount: payload.trending_chips.length
     });
   } finally {
@@ -2356,21 +3153,86 @@ async function savePlatformSettings() {
 // Super Admin Product Upload (Single & Bulk CSV on Behalf of Seller)
 // ---------------------------------------------------------------------------
 
+let adminAutoPartTitle = '';
+
+function updateAdminSinglePositionOptions(selectedPosition = '') {
+  const catVal = document.getElementById('admin-single-category')?.value || '';
+  const subVal = document.getElementById('admin-single-subcategory')?.value || '';
+  const posWrap = document.getElementById('admin-single-position-wrap');
+  const posSelect = document.getElementById('admin-single-position');
+  if (!posWrap || !posSelect) return;
+
+  const posType = subVal ? getPartPositionType(subVal, catVal) : POSITION_TYPES.NONE;
+  if (!posType || posType === POSITION_TYPES.NONE) {
+    posSelect.innerHTML = '<option value="">Not applicable</option>';
+    posSelect.value = '';
+    posSelect.disabled = true;
+    posSelect.required = false;
+    posWrap.classList.add('hidden');
+    return;
+  }
+
+  const options = getPositionOptions(posType);
+  posSelect.innerHTML = [
+    '<option value="">Select position / side...</option>',
+    ...options.map((opt) => `<option value="${escapeHtml(opt.id)}">${escapeHtml(`${opt.en} (${opt.ar})`)}</option>`)
+  ].join('');
+  posSelect.disabled = false;
+  posSelect.required = true;
+  posSelect.value = selectedPosition && options.some((o) => o.id === selectedPosition) ? selectedPosition : '';
+  posWrap.classList.remove('hidden');
+}
+
+function updateAdminSingleSubcategoryOptions(selectedSub = '', selectedPosition = '') {
+  const catVal = document.getElementById('admin-single-category')?.value || '';
+  const subSelect = document.getElementById('admin-single-subcategory');
+  if (!subSelect) return;
+  const parts = catVal ? getCategoryParts(catVal) : [];
+  if (!parts.length) {
+    subSelect.innerHTML = '<option value="">Select category first...</option>';
+    subSelect.value = '';
+    subSelect.disabled = true;
+    updateAdminSinglePositionOptions('');
+    return;
+  }
+  subSelect.innerHTML = [
+    '<option value="">Select part...</option>',
+    ...parts.map((part) => `<option value="${escapeHtml(part.name_ar)}">${escapeHtml(`${part.name_en} (${part.name_ar})`)}</option>`)
+  ].join('');
+  subSelect.disabled = false;
+  subSelect.value = selectedSub && parts.some((p) => p.name_ar === selectedSub) ? selectedSub : '';
+  updateAdminSinglePositionOptions(selectedPosition);
+}
+
+function syncAdminAutoPartName() {
+  const partNameInput = document.getElementById('admin-single-part-name');
+  const subVal = document.getElementById('admin-single-subcategory')?.value || '';
+  const posVal = document.getElementById('admin-single-position')?.value || '';
+  if (!partNameInput || !subVal) return;
+  const current = partNameInput.value.trim();
+  if (!current || current === adminAutoPartTitle) {
+    const nextTitle = formatPartWithPosition(subVal, posVal, 'ar');
+    partNameInput.value = nextTitle;
+    adminAutoPartTitle = nextTitle;
+  }
+}
+
 function initAdminUploadCatalogOptions() {
   const categorySelect = document.getElementById('admin-single-category');
   if (categorySelect) {
     categorySelect.innerHTML = [
       '<option value="">Select category...</option>',
-      ...ADMIN_CATEGORY_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
+      ...ADMIN_CATEGORY_OPTIONS.map(opt => `<option value="${escapeHtml(opt.value)}">${escapeHtml(`${opt.label} (${opt.value})`)}</option>`)
     ].join('');
   }
+  updateAdminSingleSubcategoryOptions('', '');
 
   const makesList = document.getElementById('admin-upload-makes-list');
   if (makesList) {
     try {
       const makes = getAllMakes() || [];
       makesList.innerHTML = makes
-        .map(m => `<option value="${escapeHtml(m.name_en || m.name || m.slug || '')}"></option>`)
+        .map(m => `<option value="${escapeHtml(m.en || m.name_en || m.name || m.slug || '')}"></option>`)
         .join('');
     } catch {
       // Non-fatal if vehicle catalog fails to hydrate
@@ -2384,7 +3246,7 @@ function updateAdminUploadModelsList(makeQuery) {
   try {
     const models = getModelsForMake(makeQuery) || [];
     modelsList.innerHTML = models
-      .map(m => `<option value="${escapeHtml(m.name_en || m.name || m.slug || '')}"></option>`)
+      .map(m => `<option value="${escapeHtml(m.en || m.name_en || m.name || m.slug || '')}"></option>`)
       .join('');
   } catch {
     modelsList.innerHTML = '';
@@ -2452,7 +3314,7 @@ function renderUploadPhotoPreviews() {
   `).join('');
 }
 
-function openAdminUploadModal({ sellerId = '', mode = 'single' } = {}) {
+function openAdminUploadModal({ sellerId = '', mode = 'single', make = '', model = '', year = '' } = {}) {
   if (state.adminRole !== 'super_admin') {
     showToast('Only the super administrator can upload products on behalf of sellers.', 'error');
     return;
@@ -2461,8 +3323,24 @@ function openAdminUploadModal({ sellerId = '', mode = 'single' } = {}) {
 
   const singleForm = document.getElementById('admin-single-upload-form');
   singleForm?.reset();
+  adminAutoPartTitle = '';
+  updateAdminSingleSubcategoryOptions('', '');
   const bulkForm = document.getElementById('admin-bulk-upload-form');
   bulkForm?.reset();
+
+  if (make) {
+    const makeInput = document.getElementById('admin-single-make');
+    if (makeInput) makeInput.value = make;
+    updateAdminUploadModelsList(make);
+  }
+  if (model) {
+    const modelInput = document.getElementById('admin-single-model');
+    if (modelInput) modelInput.value = model;
+  }
+  if (year) {
+    const yearInput = document.getElementById('admin-single-year');
+    if (yearInput) yearInput.value = year;
+  }
 
   state.uploadPhotoUrls = [];
   renderUploadPhotoPreviews();
@@ -2635,6 +3513,9 @@ async function submitAdminSingleUpload() {
     year: document.getElementById('admin-single-year')?.value || '',
     category: document.getElementById('admin-single-category')?.value || '',
     subcategory: document.getElementById('admin-single-subcategory')?.value || '',
+    position: document.getElementById('admin-single-position')?.disabled
+      ? null
+      : (document.getElementById('admin-single-position')?.value || null),
     source: document.getElementById('admin-single-source')?.value || '',
     price: document.getElementById('admin-single-price')?.value || '0',
     quantity: document.getElementById('admin-single-quantity')?.value || '1',
@@ -2685,10 +3566,12 @@ async function submitAdminSingleUpload() {
       bumpSellerListingCounts(sellerId, [createdListing]);
     }
     state.listingsPage = 1;
+    invalidateApprovedListingsCache();
     closeDialog('admin-upload-dialog');
     renderOverview();
     renderListingsTable();
     renderSellersDirectory();
+    refreshSupplyModeration();
     showToast(`Published "${validated.listing.part_name}" for ${seller.storeName || seller.sellerName || 'seller'}.`, 'success');
   } catch (err) {
     showToast(err?.message || 'Failed to upload product.', 'error');
@@ -2763,10 +3646,12 @@ async function submitAdminBulkUpload() {
       bumpSellerListingCounts(sellerId, insertedListings);
     }
     state.listingsPage = 1;
+    invalidateApprovedListingsCache();
     closeDialog('admin-upload-dialog');
     renderOverview();
     renderListingsTable();
     renderSellersDirectory();
+    refreshSupplyModeration();
     showToast(
       `Imported ${insertedListings.length} product(s) for ${seller.storeName || seller.sellerName || 'seller'}.`,
       'success'
@@ -3239,6 +4124,9 @@ function wireEventListeners() {
       if (target === 'listings') {
         state.listingsPage = nextPage;
         renderListingsTable();
+      } else if (target === 'supply') {
+        state.supplyPage = nextPage;
+        renderSupplyModerationTable();
       } else if (target === 'sellers') {
         state.sellersPage = nextPage;
         renderSellersDirectory();
@@ -3257,6 +4145,10 @@ function wireEventListeners() {
       state.listingsPageSize = nextSize;
       state.listingsPage = 1;
       renderListingsTable();
+    } else if (target === 'supply') {
+      state.supplyPageSize = nextSize;
+      state.supplyPage = 1;
+      renderSupplyModerationTable();
     } else if (target === 'sellers') {
       state.sellersPageSize = nextSize;
       state.sellersPage = 1;
@@ -3267,11 +4159,128 @@ function wireEventListeners() {
       renderBuyersDirectory();
     }
   };
-  for (const pagId of ['admin-listings-pagination', 'admin-sellers-pagination', 'admin-buyers-pagination']) {
+  for (const pagId of ['admin-listings-pagination', 'admin-supply-pagination', 'admin-sellers-pagination', 'admin-buyers-pagination']) {
     const el = document.getElementById(pagId);
     el?.addEventListener('click', handlePaginationInteraction);
     el?.addEventListener('change', handlePageSizeChange);
   }
+
+  // Supply Moderation filters, sorting, inspection, upload prefill, and CSV export
+  function setSupplyFilter(filter) {
+    state.supplyFilter = filter || 'all';
+    state.supplyPage = 1;
+    document.querySelectorAll('.supply-filter-btn').forEach(btn => {
+      const active = btn.dataset.supplyFilter === state.supplyFilter;
+      btn.classList.toggle('bg-neutral-900', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('font-semibold', active);
+      btn.classList.toggle('text-neutral-600', !active);
+      btn.classList.toggle('hover:bg-neutral-100', !active);
+    });
+    renderSupplyModerationTable();
+  }
+
+  document.querySelectorAll('.supply-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => setSupplyFilter(btn.dataset.supplyFilter));
+  });
+
+  document.querySelectorAll('[data-supply-quick-filter]').forEach(btn => {
+    btn.addEventListener('click', () => setSupplyFilter(btn.dataset.supplyQuickFilter));
+  });
+
+  document.getElementById('supply-search-input')?.addEventListener('input', e => {
+    state.supplySearch = e.target.value || '';
+    state.supplyPage = 1;
+    renderSupplyModerationTable();
+  });
+
+  document.getElementById('supply-scope-filter')?.addEventListener('change', e => {
+    state.supplyScope = e.target.value || 'all';
+    state.supplyPage = 1;
+    populateSupplyMakeSelect(getSupplyIndex().makeSummaries);
+    renderSupplyModerationTable();
+  });
+
+  document.getElementById('supply-make-filter')?.addEventListener('change', e => {
+    state.supplyMakeFilter = e.target.value || 'all';
+    state.supplyPage = 1;
+    renderSupplyModerationTable();
+  });
+
+  document.getElementById('supply-missing-year-filter')?.addEventListener('change', e => {
+    state.supplyMissingYear = e.target.value || 'all';
+    state.supplyPage = 1;
+    renderSupplyModerationTable();
+  });
+
+  document.getElementById('supply-sort-select')?.addEventListener('change', e => {
+    state.supplySort = e.target.value || 'gaps_first';
+    state.supplyPage = 1;
+    renderSupplyModerationTable();
+  });
+
+  document.getElementById('reset-supply-filters-btn')?.addEventListener('click', () => {
+    state.supplyScope = 'all';
+    state.supplyMakeFilter = 'all';
+    state.supplyMissingYear = 'all';
+    state.supplySearch = '';
+    state.supplySort = 'gaps_first';
+    state.supplyPage = 1;
+    const searchInput = document.getElementById('supply-search-input');
+    const scopeSel = document.getElementById('supply-scope-filter');
+    const yearSel = document.getElementById('supply-missing-year-filter');
+    const sortSel = document.getElementById('supply-sort-select');
+    if (searchInput) searchInput.value = '';
+    if (scopeSel) scopeSel.value = 'all';
+    if (yearSel) yearSel.value = 'all';
+    if (sortSel) sortSel.value = 'gaps_first';
+    populateSupplyMakeSelect(getSupplyIndex().makeSummaries);
+    setSupplyFilter('all');
+  });
+
+  document.getElementById('export-supply-csv-btn')?.addEventListener('click', exportSupplyModerationCsv);
+
+  document.getElementById('admin-supply-tbody')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-supply-action]');
+    if (!btn) return;
+    const action = btn.dataset.supplyAction;
+    const key = btn.dataset.supplyKey;
+    const row = getSupplyIndex().rows.find(r => r.key === key);
+    if (!row) return;
+    if (action === 'inspect') {
+      openSupplyDetailModal(key);
+    } else if (action === 'upload') {
+      const year = btn.dataset.supplyYear || '';
+      openAdminUploadModal({ make: row.makeName, model: row.modelName, year });
+    } else if (action === 'listings') {
+      jumpFromSupplyToListings(row);
+    }
+  });
+
+  document.getElementById('supply-detail-view-listings-btn')?.addEventListener('click', () => {
+    const row = getSupplyIndex().rows.find(r => r.key === state.activeSupplyDetailKey);
+    if (row) jumpFromSupplyToListings(row);
+  });
+
+  document.getElementById('supply-detail-upload-btn')?.addEventListener('click', () => {
+    const row = getSupplyIndex().rows.find(r => r.key === state.activeSupplyDetailKey);
+    if (!row) return;
+    closeDialog('supply-detail-dialog');
+    const suggestedYear = row.missingTargetYears.length > 0
+      ? String(row.missingTargetYears[row.missingTargetYears.length - 1])
+      : '';
+    openAdminUploadModal({ make: row.makeName, model: row.modelName, year: suggestedYear });
+  });
+
+  document.getElementById('supply-detail-years-grid')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-supply-detail-add-year]');
+    if (!btn) return;
+    const row = getSupplyIndex().rows.find(r => r.key === state.activeSupplyDetailKey);
+    if (!row) return;
+    const year = btn.dataset.supplyDetailAddYear || '';
+    closeDialog('supply-detail-dialog');
+    openAdminUploadModal({ make: row.makeName, model: row.modelName, year });
+  });
 
   // Sellers filters, search, verify toggle, quick upload, view catalog, suspend/activate
   document.querySelectorAll('.seller-filter-btn').forEach(btn => {
@@ -3383,6 +4392,16 @@ function wireEventListeners() {
   });
   document.getElementById('admin-single-make')?.addEventListener('input', e => {
     updateAdminUploadModelsList(e.target.value);
+  });
+  document.getElementById('admin-single-category')?.addEventListener('change', () => {
+    updateAdminSingleSubcategoryOptions('', '');
+  });
+  document.getElementById('admin-single-subcategory')?.addEventListener('change', () => {
+    updateAdminSinglePositionOptions('');
+    syncAdminAutoPartName();
+  });
+  document.getElementById('admin-single-position')?.addEventListener('change', () => {
+    syncAdminAutoPartName();
   });
 
   document.getElementById('admin-upload-photo-files')?.addEventListener('change', async e => {
@@ -3587,11 +4606,268 @@ function wireEventListeners() {
       await fn();
     }
   });
+
+  wireOnboardingChecklistConfigurator();
+}
+
+// ---------------------------------------------------------------------------
+// Printable Seller Onboarding Checklist Configurator & Live A4 Preview
+// ---------------------------------------------------------------------------
+
+function populateChecklistMakeDatalist() {
+  const makesList = document.getElementById('checklist-makes-datalist');
+  if (!makesList) return;
+  const makes = getAllMakes();
+  makesList.innerHTML = makes
+    .map((m) => `<option value="${escapeHtml(m.name_ar || m.name_en)}">${escapeHtml(m.name_en)}</option>`)
+    .join('');
+}
+
+function updateChecklistModelDatalist(makeInputValue) {
+  const modelsList = document.getElementById('checklist-models-datalist');
+  if (!modelsList) return;
+  const query = String(makeInputValue || '').trim().toLowerCase();
+  if (!query) {
+    modelsList.innerHTML = '';
+    return;
+  }
+  const matchedMake = getAllMakes().find(
+    (m) =>
+      String(m.name_en || '').toLowerCase() === query ||
+      String(m.name_ar || '').toLowerCase() === query ||
+      String(m.id || '').toLowerCase() === query
+  );
+  if (!matchedMake) {
+    modelsList.innerHTML = '';
+    return;
+  }
+  const models = getModelsForMake(matchedMake.id);
+  modelsList.innerHTML = models
+    .map((mod) => `<option value="${escapeHtml(mod.name_ar || mod.name_en)}">${escapeHtml(mod.name_en)}</option>`)
+    .join('');
+}
+
+function renderChecklistCategoryCheckboxes() {
+  const container = document.getElementById('checklist-categories-list');
+  if (!container) return;
+  const selectedSet = new Set(state.checklistConfig.selectedCategoryIds || []);
+  const includeConsumables = Boolean(state.checklistConfig.includeConsumables);
+
+  container.innerHTML = CATALOG_CATEGORIES.map((category) => {
+    const count = category.parts.filter((part) => includeConsumables || !part.is_consumable).length;
+    const checked = selectedSet.has(category.id);
+    return `<label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-neutral-50/70 hover:bg-neutral-100/70 transition-colors cursor-pointer select-none">
+      <span class="flex items-center gap-2 min-w-0">
+        <input type="checkbox" data-checklist-category-id="${escapeHtml(category.id)}" ${checked ? 'checked' : ''} class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-4 w-4 shrink-0 cursor-pointer">
+        <span class="min-w-0">
+          <span class="block text-xs font-semibold text-neutral-900 truncate" dir="rtl">${escapeHtml(category.name_ar)}</span>
+          <span class="block text-[10px] text-neutral-500 truncate">${escapeHtml(category.name_en)}</span>
+        </span>
+      </span>
+      <span class="text-[11px] font-mono font-semibold text-neutral-500 tabular-nums shrink-0">${count}</span>
+    </label>`;
+  }).join('');
+}
+
+function syncChecklistThemeButtons() {
+  const activeTheme = state.checklistConfig.theme || CHECKLIST_THEMES.BRANDED;
+  document.querySelectorAll('[data-checklist-theme-btn]').forEach((btn) => {
+    const isSelected = btn.dataset.checklistThemeBtn === activeTheme;
+    btn.setAttribute('aria-pressed', String(isSelected));
+    btn.classList.toggle('bg-white', isSelected);
+    btn.classList.toggle('text-neutral-900', isSelected);
+    btn.classList.toggle('font-semibold', isSelected);
+    btn.classList.toggle('shadow-sm', isSelected);
+    btn.classList.toggle('text-neutral-600', !isSelected);
+    btn.classList.toggle('font-medium', !isSelected);
+  });
+}
+
+function renderOnboardingChecklistPreview() {
+  const root = document.getElementById('admin-checklist-print-root');
+  if (!root) return;
+
+  const doc = buildPrintableChecklistDocument(state.checklistConfig);
+  root.innerHTML = doc.html;
+
+  const pagesEl = document.getElementById('checklist-stat-pages');
+  const catsEl = document.getElementById('checklist-stat-categories');
+  const partsEl = document.getElementById('checklist-stat-parts');
+  const metaEl = document.getElementById('checklist-preview-meta');
+
+  if (pagesEl) pagesEl.textContent = String(doc.stats.totalPages);
+  if (catsEl) catsEl.textContent = String(doc.stats.totalCategories);
+  if (partsEl) partsEl.textContent = String(doc.stats.totalParts);
+  if (metaEl) {
+    const themeLabel = doc.config.theme === CHECKLIST_THEMES.BW ? 'Ink-Saver B&W' : 'Branded Color';
+    const priceLabel = doc.config.includePriceColumn ? 'With Price Column' : 'Stock Ticking Only';
+    metaEl.textContent = `A4 Portrait (210 × 297 mm) · ${doc.stats.totalPages} ${doc.stats.totalPages === 1 ? 'page' : 'pages'} · ${themeLabel} · ${priceLabel}`;
+  }
+}
+
+function syncChecklistInputsFromState() {
+  const cfg = state.checklistConfig;
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+  setVal('checklist-seller-name', cfg.sellerName);
+  setVal('checklist-seller-phone', cfg.sellerPhone);
+  setVal('checklist-vehicle-make', cfg.vehicleMake);
+  setVal('checklist-vehicle-model', cfg.vehicleModel);
+  setVal('checklist-vehicle-year', cfg.vehicleYear);
+  setVal('checklist-default-condition', cfg.defaultCondition);
+
+  const consEl = document.getElementById('checklist-include-consumables');
+  if (consEl) consEl.checked = Boolean(cfg.includeConsumables);
+
+  const priceEl = document.getElementById('checklist-include-price');
+  if (priceEl) priceEl.checked = Boolean(cfg.includePriceColumn);
+
+  updateChecklistModelDatalist(cfg.vehicleMake);
+  renderChecklistCategoryCheckboxes();
+  syncChecklistThemeButtons();
+  renderOnboardingChecklistPreview();
+}
+
+function triggerOnboardingChecklistPrint() {
+  if ((state.checklistConfig.selectedCategoryIds || []).length === 0) {
+    showToast('Select at least one category before printing the onboarding sheet.', 'error');
+    return;
+  }
+  renderOnboardingChecklistPreview();
+  window.print();
+}
+
+function wireOnboardingChecklistConfigurator() {
+  const printRoot = document.getElementById('admin-checklist-print-root');
+  if (!printRoot) return;
+
+  populateChecklistMakeDatalist();
+  state.checklistConfig.includeConsumables = Boolean(SHOW_CONSUMABLES);
+  syncChecklistInputsFromState();
+
+  const bindText = (id, key, onChangeExtra = null) => {
+    document.getElementById(id)?.addEventListener('input', (event) => {
+      state.checklistConfig[key] = event.target.value;
+      if (typeof onChangeExtra === 'function') {
+        onChangeExtra(event.target.value);
+      }
+      renderOnboardingChecklistPreview();
+    });
+  };
+
+  bindText('checklist-seller-name', 'sellerName');
+  bindText('checklist-seller-phone', 'sellerPhone');
+  bindText('checklist-vehicle-make', 'vehicleMake', (val) => updateChecklistModelDatalist(val));
+  bindText('checklist-vehicle-model', 'vehicleModel');
+  bindText('checklist-vehicle-year', 'vehicleYear');
+
+  document.getElementById('checklist-default-condition')?.addEventListener('change', (event) => {
+    state.checklistConfig.defaultCondition = event.target.value;
+    renderOnboardingChecklistPreview();
+  });
+
+  document.getElementById('checklist-categories-list')?.addEventListener('change', (event) => {
+    const checkbox = event.target.closest('input[data-checklist-category-id]');
+    if (!checkbox) return;
+    const catId = checkbox.dataset.checklistCategoryId;
+    const nextSet = new Set(state.checklistConfig.selectedCategoryIds || []);
+    if (checkbox.checked) {
+      nextSet.add(catId);
+    } else {
+      nextSet.delete(catId);
+    }
+    state.checklistConfig.selectedCategoryIds = CATALOG_CATEGORIES
+      .map((c) => c.id)
+      .filter((id) => nextSet.has(id));
+    renderOnboardingChecklistPreview();
+  });
+
+  document.getElementById('checklist-select-all-cats-btn')?.addEventListener('click', () => {
+    state.checklistConfig.selectedCategoryIds = CATALOG_CATEGORIES.map((c) => c.id);
+    renderChecklistCategoryCheckboxes();
+    renderOnboardingChecklistPreview();
+  });
+
+  document.getElementById('checklist-clear-cats-btn')?.addEventListener('click', () => {
+    state.checklistConfig.selectedCategoryIds = [];
+    renderChecklistCategoryCheckboxes();
+    renderOnboardingChecklistPreview();
+  });
+
+  document.getElementById('checklist-include-consumables')?.addEventListener('change', (event) => {
+    state.checklistConfig.includeConsumables = Boolean(event.target.checked);
+    renderChecklistCategoryCheckboxes();
+    renderOnboardingChecklistPreview();
+  });
+
+  document.getElementById('checklist-include-price')?.addEventListener('change', (event) => {
+    state.checklistConfig.includePriceColumn = Boolean(event.target.checked);
+    renderOnboardingChecklistPreview();
+  });
+
+  document.querySelectorAll('[data-checklist-theme-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.checklistConfig.theme = btn.dataset.checklistThemeBtn === CHECKLIST_THEMES.BW
+        ? CHECKLIST_THEMES.BW
+        : CHECKLIST_THEMES.BRANDED;
+      syncChecklistThemeButtons();
+      renderOnboardingChecklistPreview();
+    });
+  });
+
+  document.getElementById('checklist-reset-btn')?.addEventListener('click', () => {
+    state.checklistConfig = getDefaultChecklistConfig();
+    syncChecklistInputsFromState();
+    showToast('Onboarding sheet settings reset to defaults.', 'info');
+  });
+
+  document.getElementById('checklist-print-btn')?.addEventListener('click', triggerOnboardingChecklistPrint);
+  document.getElementById('checklist-toolbar-print-btn')?.addEventListener('click', triggerOnboardingChecklistPrint);
 }
 
 // ---------------------------------------------------------------------------
 // Bootstrap (handles direct OAuth callback back to /admin + session state)
 // ---------------------------------------------------------------------------
+
+  document.querySelectorAll('.shipping-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.shippingStatusFilter = btn.dataset.shippingFilter || 'all';
+      document.querySelectorAll('.shipping-filter-btn').forEach(other => {
+        const active = other.dataset.shippingFilter === state.shippingStatusFilter;
+        other.classList.toggle('bg-neutral-900', active);
+        other.classList.toggle('text-white', active);
+        other.classList.toggle('font-semibold', active);
+        other.classList.toggle('text-neutral-600', !active);
+        other.classList.toggle('hover:bg-neutral-100', !active);
+      });
+      renderShippingMonitorTable();
+    });
+  });
+
+  document.getElementById('shipping-governorate-filter')?.addEventListener('change', event => {
+    state.shippingGovernorateFilter = event.target.value || 'all';
+    renderShippingMonitorTable();
+  });
+
+  document.getElementById('shipping-search-input')?.addEventListener('input', event => {
+    state.shippingSearch = event.target.value || '';
+    renderShippingMonitorTable();
+  });
+
+  document.getElementById('shipping-refresh-btn')?.addEventListener('click', async () => {
+    await loadShippingMonitorOrders();
+    renderShippingMonitorTable();
+  });
+
+  document.getElementById('admin-shipping-tbody')?.addEventListener('click', event => {
+    const saveBtn = event.target.closest('[data-save-shipping-order]');
+    if (!saveBtn) return;
+    const orderId = saveBtn.getAttribute('data-save-shipping-order');
+    const rowEl = saveBtn.closest('[data-shipping-order-row]');
+    handleSaveShippingOrder(orderId, rowEl, saveBtn);
+  });
 
 wireEventListeners();
 

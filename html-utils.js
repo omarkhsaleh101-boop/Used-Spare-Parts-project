@@ -129,10 +129,10 @@ function ensureChainedSelectStyles() {
       width: 100%;
       padding: 0.625rem 0.875rem;
       font-size: 0.875rem;
-      line-height: 1.25rem;
+      line-height: 1.35rem;
       font-weight: 600;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 0.5rem;
       background: transparent;
@@ -259,7 +259,7 @@ function openFloatingSelectMenu(select) {
     }
 
     const labelSpan = document.createElement('span');
-    labelSpan.className = 'truncate';
+    labelSpan.className = 'whitespace-normal break-words leading-snug';
     labelSpan.textContent = option.textContent || '';
     btn.appendChild(labelSpan);
 
@@ -304,7 +304,7 @@ function openFloatingSelectMenu(select) {
     const spaceAbove = rect.top - gap - margin;
     const openBelow = spaceBelow >= 140 || spaceBelow >= spaceAbove;
     const maxHeight = Math.max(120, Math.min(260, openBelow ? spaceBelow : spaceAbove));
-    const width = Math.min(Math.max(rect.width, 180), Math.max(180, viewportWidth - margin * 2));
+    const width = Math.min(Math.max(rect.width, 240), Math.max(200, viewportWidth - margin * 2));
 
     let left = isRtl ? rect.right - width : rect.left;
     left = Math.max(margin, Math.min(left, viewportWidth - width - margin));

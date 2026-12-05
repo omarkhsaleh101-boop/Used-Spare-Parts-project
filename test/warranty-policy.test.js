@@ -357,11 +357,13 @@ test('POST /api/seller/warranty-settings/apply updates seller listings by catego
 
 test('listing_page card is concise with vertical seller separator, dynamic warranty badge, and no COD delivery badge', () => {
   const listingHtml = fs.readFileSync(path.join(ROOT, 'listing_page', 'code.html'), 'utf8');
-  assert.doesNotMatch(listingHtml, /شحن ومعاينة قبل الدفع/, 'listing_page must not render the COD shipping badge');
+  const productCardJs = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'product-card.js'), 'utf8');
+  const listingCombined = `${listingHtml}\n${productCardJs}`;
+  assert.doesNotMatch(listingCombined, /شحن ومعاينة قبل الدفع/, 'listing_page must not render the COD shipping badge');
   assert.match(listingHtml, /import\s+\{\s*formatWarrantyLabel\s*\}\s+from\s+["']\/src\/lib\/warranty-policy\.js["']/);
-  assert.match(listingHtml, /data-warranty-badge/);
-  assert.match(listingHtml, /data-seller-segment="true"/);
-  assert.match(listingHtml, /lg:border-r\s+border-outline-variant\s+lg:pr-4/);
+  assert.match(listingCombined, /data-warranty-badge/);
+  assert.match(listingCombined, /data-seller-segment="true"/);
+  assert.match(listingCombined, /lg:border-r\s+border-outline-variant\s+lg:pr-4/);
 
   const sellerAccountHtml = fs.readFileSync(path.join(ROOT, 'seller_account', 'code.html'), 'utf8');
   assert.match(sellerAccountHtml, /id="warranty-settings"/);

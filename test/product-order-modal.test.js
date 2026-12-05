@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { resolveShippingVideo } from '../product-detail-helpers.js';
 
 const html = await readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8');
 
@@ -28,3 +29,32 @@ test('product info page contains buyer-order-success-modal popup with tracking a
   assert.ok(html.includes('successModal.showModal()'), 'script opens success modal via showModal()');
   assert.ok(html.includes('successModalClose?.addEventListener'), 'close event listener is attached');
 });
+
+test('product info page hides shipping video banner by default and shows it only when a captured shipping video exists', () => {
+  assert.ok(
+    !html.includes('تشغيل فيديو فحص التروس والفيشة'),
+    'hardcoded static inspection video banner text is removed'
+  );
+  assert.match(
+    html,
+    /id="detail-shipping-video-btn"[^>]*class="hidden\b/,
+    'shipping video banner is hidden by default until a captured video exists'
+  );
+  assert.ok(
+    html.includes('resolveShippingVideo(item)'),
+    'product info page checks resolveShippingVideo(item) before showing the video banner'
+  );
+
+  assert.equal(resolveShippingVideo({}), null);
+  assert.equal(resolveShippingVideo({ shippingVideoUrl: '' }), null);
+  assert.equal(resolveShippingVideo({ shippingVideoUrl: 'javascript:alert(1)' }), null);
+  assert.deepEqual(
+    resolveShippingVideo({ shippingVideoUrl: 'https://cdn.example.com/shipping-check.mp4', shippingVideoDuration: '0:42' }),
+    { url: 'https://cdn.example.com/shipping-check.mp4', duration: '0:42' }
+  );
+  assert.deepEqual(
+    resolveShippingVideo({ shipping_video_url: '/media/shipping-123.mp4' }),
+    { url: '/media/shipping-123.mp4', duration: '' }
+  );
+});
+

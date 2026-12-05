@@ -45,7 +45,7 @@
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css"/>
+<link rel="stylesheet" href="/app.css?v=20261204-home-vpf2"/>
 <style>
     .material-symbols-outlined {
       font-family: 'Material Symbols Outlined';
@@ -94,6 +94,172 @@
       inset-inline-start: 0;
       inset-inline-end: 0;
       z-index: 60;
+    }
+    /* Compact Technical-Manual Visual Car Explorer Secondary Entry */
+    .home-vpf-card {
+      display: block;
+      width: 100%;
+      border-radius: 0.75rem;
+      border: 1px solid transparent;
+      background-color: transparent;
+      padding: 0.375rem 0.25rem;
+      text-decoration: none;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+    .home-vpf-card:hover {
+      background-color: rgba(248, 250, 252, 0.9);
+      border-color: rgba(226, 232, 240, 0.95);
+    }
+    .home-vpf-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.875rem;
+    }
+    .home-vpf-copy {
+      flex: 1 1 0%;
+      min-width: 0;
+      width: 100%;
+      text-align: right;
+    }
+    html[dir="ltr"] .home-vpf-copy {
+      text-align: left;
+    }
+    .home-vpf-frame {
+      position: relative;
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 280px;
+      aspect-ratio: 16 / 9;
+      border-radius: 0.625rem;
+      overflow: hidden;
+      border: 1px solid rgba(30, 41, 59, 0.28);
+      background-color: #F7F3E9;
+      box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.1);
+      direction: ltr;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .home-vpf-card:hover .home-vpf-frame {
+      border-color: #2B6CB0;
+      box-shadow: 0 6px 16px -6px rgba(43, 108, 176, 0.28);
+    }
+    @media (min-width: 640px) {
+      .home-vpf-card {
+        padding: 0.5rem 0.625rem;
+      }
+      .home-vpf-layout {
+        flex-direction: row;
+        align-items: center;
+        gap: 1.25rem;
+      }
+      .home-vpf-frame {
+        width: 265px;
+        max-width: 265px;
+      }
+    }
+    @media (min-width: 768px) {
+      .home-vpf-frame {
+        width: 295px;
+        max-width: 295px;
+      }
+    }
+    @media (min-width: 1024px) {
+      .home-vpf-frame {
+        width: 320px;
+        max-width: 320px;
+      }
+    }
+    .home-vpf-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      transition: transform 260ms ease;
+    }
+    .home-vpf-card:hover .home-vpf-img {
+      transform: scale(1.025);
+    }
+    .home-vpf-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .home-vpf-line {
+      stroke: #1E293B;
+      stroke-width: 1.15;
+      stroke-linecap: round;
+      transition: stroke 180ms ease;
+    }
+    .home-vpf-card:hover .home-vpf-line {
+      stroke: #2B6CB0;
+    }
+    .home-vpf-pins-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .home-vpf-dot {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: #2B6CB0;
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      transform: translate(-50%, -50%);
+      z-index: 20;
+    }
+    .home-vpf-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      direction: rtl;
+      background-color: rgba(255, 253, 247, 0.96);
+      color: #1E293B;
+      border: 1px solid #1E293B;
+      border-radius: 4px;
+      padding: 1px 4.5px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1.3;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+      z-index: 30;
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+    @media (min-width: 1024px) {
+      .home-vpf-label {
+        font-size: 9.5px;
+        padding: 1.5px 5.5px;
+      }
+    }
+    html[dir="ltr"] .home-vpf-label {
+      direction: ltr;
+      font-family: 'Inter', 'Cairo', sans-serif;
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    @media (min-width: 1024px) {
+      html[dir="ltr"] .home-vpf-label {
+        font-size: 8.25px;
+        padding: 1.5px 5px;
+      }
+    }
+    .home-vpf-card:hover .home-vpf-label {
+      border-color: #2B6CB0;
+      background-color: #EBF4FF;
     }
   </style>
 <script>
@@ -199,36 +365,148 @@
 <div class="max-w-7xl mx-auto px-4 md:px-6">
 <!-- Hero Header -->
 <div class="max-w-3xl mx-auto text-center mb-6 md:mb-8">
-<h1 class="font-headline-xl text-headline-xl-mobile sm:text-headline-lg md:text-headline-xl text-on-surface font-extrabold tracking-tight mb-3 md:mb-4 leading-tight">قطع الغيار الأصلية لعربيتك، <span class="text-secondary">من غير متلف السوق كله</span>
+<h1 class="font-headline-xl text-headline-xl-mobile sm:text-headline-lg md:text-headline-xl text-on-surface font-extrabold tracking-tight mb-3 md:mb-4 leading-tight">قطع الغيار الأصلية لعربيتك، <span class="text-secondary">من غير ما تلف السوق كله</span>
 </h1>
-<p class="font-body-lg text-body-md sm:text-body-lg leading-relaxed text-on-surface-variant max-w-2xl mx-auto">
-          أول منصة مصرية موثقة لتوصيل قطع الغيار الأصلية المستوردة بضمان التجربة وتصوير بالفيديو للقطعة قبل الشحن.
+<div class="max-w-2xl mx-auto space-y-1.5">
+<p class="text-base sm:text-lg leading-relaxed font-medium text-[#475569]">
+          أول منصة مصرية موثقة لقطع الغيار الأصلية المستوردة
         </p>
+<p class="text-base sm:text-[17px] leading-relaxed font-semibold text-[#334155]">
+<span>بضمان التجربة</span><span class="mx-2 text-[#94A3B8]" aria-hidden="true">•</span><span>تصوير بالفيديو للقطعة قبل الشحن</span>
+</p>
 </div>
-<!-- Smart Fitment Filter Box (Chassis Selector) -->
+</div>
+<!-- Smart Fitment Filter Box (Unified Nested Cascading Selector) -->
 <div class="max-w-5xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-6 md:p-7 shadow-sm">
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5 border-b border-surface-container pb-3.5">
-<div class="flex items-center gap-2.5">
-<span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-[20px]" data-icon="tune" aria-hidden="true">tune</span>
-</span>
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 border-b border-surface-container pb-3.5">
+<div class="flex items-center">
 <span class="font-heading text-base sm:text-lg font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
 </div>
-<p data-parts-search-hint class="text-xs text-on-surface-variant">يبدأ البحث تلقائياً عند إكمال الحقول أو بالضغط على زر البحث في أي وقت</p>
+<p data-parts-search-hint class="hidden text-xs text-on-surface-variant"></p>
 </div>
-<form id="home-parts-search" data-parts-search class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end" action="/listing_page" method="GET">
-<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>ماركة السيارة</span><select name="make" data-loading-select class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low animate-pulse"><option value="">كل الماركات</option></select></label>
-<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>الموديل</span><select name="model" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low"><option value="">كل الموديلات</option></select></label>
-<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>سنة الصنع</span><select name="year" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low focus:bg-surface-container-lowest focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none transition-colors"><option value="">كل السنوات</option></select></label>
-<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>تصنيف القطعة</span><select name="category" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low focus:bg-surface-container-lowest focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none transition-colors"><option value="">كل التصنيفات</option></select></label>
-<label class="flex flex-col gap-1.5 text-xs sm:text-[13px] font-bold text-on-surface"><span>نوع القطعة</span><select name="part" class="w-full min-h-[48px] h-12 px-3 text-base md:text-sm font-medium text-on-surface border border-outline-variant rounded-lg bg-surface-container-low focus:bg-surface-container-lowest focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed" disabled><option value="">كل الأنواع</option></select></label>
-<div class="sm:col-span-2 lg:col-span-1">
-<button type="submit" data-parts-search-submit class="group w-full min-h-[52px] sm:min-h-[48px] sm:h-12 px-6 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-heading text-base font-bold rounded-lg border border-emerald-800/30 shadow-sm shadow-emerald-900/15 hover:shadow-md hover:shadow-emerald-900/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 transition-all duration-150 flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer"><span class="material-symbols-outlined text-[20px] leading-none" aria-hidden="true">search</span><span data-parts-search-submit-label>ابحث الآن</span><span class="material-symbols-outlined text-[18px] leading-none opacity-85 transition-transform duration-150 group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5" aria-hidden="true">arrow_back</span></button>
-</div>
-<p data-search-error role="alert" class="hidden text-error text-sm col-span-full">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
+<form id="home-parts-search" data-parts-search data-nested-vehicle-search class="space-y-2" action="/listing_page" method="GET">
+<input type="hidden" name="make" value="">
+<input type="hidden" name="model" value="">
+<input type="hidden" name="year" value="">
+<input type="hidden" name="category" value="">
+<input type="hidden" name="part" value="">
+<div data-nested-search-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختر ماركة السيارة ← الموديل ← السنة ← التصنيف ← نوع القطعة</div>
+<p data-search-error role="alert" class="hidden text-error text-sm">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
 </form>
-<!-- Quick Tags -->
-<div data-trending-chips class="mt-4 pt-3 border-t border-surface-container flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+<!-- Visual Part Finder Interactive Illustration Entry -->
+<div class="mt-4 pt-4 border-t border-surface-container">
+<a id="home-visual-explorer-cta" data-home-explorer-link href="/explorer?promptVehicle=1" aria-label="افتح رسم السيارة التفاعلي لتحديد القطعة المطلوبة" class="home-vpf-card group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]">
+<div class="home-vpf-layout">
+<div class="home-vpf-copy space-y-1">
+<div class="flex items-center">
+<span class="font-heading text-sm font-bold text-slate-800">مش عارف اسم القطعة بالظبط؟</span>
+</div>
+<p class="text-xs sm:text-[13px] text-slate-500 leading-relaxed">اضغط على رسم السيارة التفاعلي وحدد القطعة مباشرة على المخطط لتعرض المتوفر فوراً.</p>
+<div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B6CB0] group-hover:text-[#0F172A] transition-colors pt-0.5">
+<span>اضغط على المخطط لفتح التجربة التفاعلية الكاملة</span>
+<span class="material-symbols-outlined text-[15px] rtl-mirror transition-transform group-hover:-translate-x-1" aria-hidden="true">arrow_forward</span>
+</div>
+</div>
+<div class="home-vpf-frame" data-home-vpf-preview data-preserve-language>
+<img src="/diagrams/full-car.jpg" alt="رسم تفاعلي للسيارة لتحديد قطع الغيار" loading="lazy" decoding="async" class="home-vpf-img">
+<svg data-home-vpf-svg viewBox="0 0 100 100" preserveAspectRatio="none" class="home-vpf-svg" aria-hidden="true"></svg>
+<div data-home-vpf-pins class="home-vpf-pins-layer" aria-hidden="true"></div>
+</div>
+</div>
+</a>
+</div>
+<script type="module">
+  import { FULL_CAR_DIAGRAM_ID, getBuiltInDiagram } from '/src/data/visualDiagrams.js';
+
+  // Compact non-overlapping margin label anchors for the hero preview frame,
+  // bound strictly to catalog pin IDs and Arabic/English labels from visualDiagrams.js.
+  const PREVIEW_CALLOUT_ANCHORS = [
+    { id: 'fc_engine', labelX: 26, labelY: 11 },
+    { id: 'fc_fuel', labelX: 81, labelY: 12 },
+    { id: 'fc_lights_mirrors', labelX: 16, labelY: 34 },
+    { id: 'fc_cooling', labelX: 18, labelY: 87 },
+    { id: 'fc_brakes', labelX: 50, labelY: 89 },
+    { id: 'fc_suspension', labelX: 80, labelY: 86 }
+  ];
+
+  function renderHomeVisualPreviewCallouts() {
+    const frame = document.querySelector('[data-home-vpf-preview]');
+    const svg = frame?.querySelector('[data-home-vpf-svg]');
+    const pinsLayer = frame?.querySelector('[data-home-vpf-pins]');
+    if (!frame || !svg || !pinsLayer) return;
+
+    const diagram = getBuiltInDiagram(FULL_CAR_DIAGRAM_ID);
+    if (!diagram || !Array.isArray(diagram.pins)) return;
+
+    const pinById = new Map(diagram.pins.map((p) => [p.id, p]));
+    const isEn = String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    svg.replaceChildren();
+    pinsLayer.replaceChildren();
+
+    for (const anchor of PREVIEW_CALLOUT_ANCHORS) {
+      const pin = pinById.get(anchor.id);
+      if (!pin) continue;
+
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', String(pin.pinX));
+      line.setAttribute('y1', String(pin.pinY));
+      line.setAttribute('x2', String(anchor.labelX));
+      line.setAttribute('y2', String(anchor.labelY));
+      line.setAttribute('vector-effect', 'non-scaling-stroke');
+      line.setAttribute('class', 'home-vpf-line');
+      svg.appendChild(line);
+
+      const dot = document.createElement('span');
+      dot.className = 'home-vpf-dot';
+      dot.style.left = `${pin.pinX}%`;
+      dot.style.top = `${pin.pinY}%`;
+      pinsLayer.appendChild(dot);
+
+      const label = document.createElement('span');
+      label.className = 'home-vpf-label';
+      const clampX = isEn ? '52px' : '40px';
+      label.style.left = `clamp(${clampX}, ${anchor.labelX}%, calc(100% - ${clampX}))`;
+      label.style.top = `clamp(11px, ${anchor.labelY}%, calc(100% - 11px))`;
+      label.textContent = isEn ? pin.name_en : pin.name_ar;
+      pinsLayer.appendChild(label);
+    }
+  }
+
+  function syncHomeExplorerLinks() {
+    const form = document.getElementById('home-parts-search');
+    if (!form) return;
+    const params = new URLSearchParams();
+    const make = form.elements.make && form.elements.make.value ? form.elements.make.value.trim() : '';
+    const model = form.elements.model && form.elements.model.value ? form.elements.model.value.trim() : '';
+    const year = form.elements.year && form.elements.year.value ? form.elements.year.value.trim() : '';
+    if (make) params.set('make', make);
+    if (model) params.set('model', model);
+    if (year) params.set('year', year);
+    if (!(make && model && year)) {
+      params.set('promptVehicle', '1');
+    }
+    const href = params.toString() ? '/explorer?' + params.toString() : '/explorer';
+    document.querySelectorAll('a[data-home-explorer-link]').forEach((el) => {
+      el.setAttribute('href', href);
+    });
+  }
+
+  const form = document.getElementById('home-parts-search');
+  if (form) {
+    form.addEventListener('change', syncHomeExplorerLinks);
+    form.addEventListener('click', () => setTimeout(syncHomeExplorerLinks, 60));
+  }
+  document.querySelectorAll('a[data-home-explorer-link]').forEach((el) => {
+    el.addEventListener('click', syncHomeExplorerLinks);
+  });
+  renderHomeVisualPreviewCallouts();
+  syncHomeExplorerLinks();
+  window.addEventListener('seller-language-changed', renderHomeVisualPreviewCallouts);
+</script>
+<!-- Quick Tags (Hidden by default; controlled from Admin Panel) -->
+<div data-trending-chips class="hidden mt-4 pt-3 border-t border-surface-container flex flex-wrap items-center gap-2 text-xs sm:text-sm">
 <span class="text-on-surface-variant font-label-sm w-full sm:w-auto">الطلبات الأكثر نشاطاً اليوم:</span>
 <a class="inline-flex items-center min-h-[48px] px-3.5 py-2 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D8%A7%D8%B3%D9%83%D8%AA%D8%B1%D8%A7%20%D9%83%D9%88%D8%B1%D9%88%D9%84%D8%A7%202015">اسكترا كورولا 2015</a>
 <a class="inline-flex items-center min-h-[48px] px-3.5 py-2 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D9%83%D8%A8%D8%A7%D8%B3%20%D8%AA%D9%83%D9%8A%D9%8A%D9%81%20%D8%B3%D9%8A%D8%B1%D8%A7%D8%AA%D9%88">كباس تكييف كيا سيراتو</a>
@@ -266,8 +544,8 @@
 <div class="flex items-center justify-start sm:justify-center gap-3">
 <div class="w-12 h-12 shrink-0 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600"><span class="material-symbols-outlined text-3xl" data-icon="local_shipping">local_shipping</span></div>
 <div class="text-right min-w-0">
-<div class="font-headline-sm text-headline-sm font-bold text-on-surface">توصيل داخل القاهرة الكبرى</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">دفع كامل مقدماً ومحمي بالضمان</div>
+<div class="font-headline-sm text-headline-sm font-bold text-on-surface">شحن لجميع محافظات مصر</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">دفع آمن ومحمي بضمان التجربة</div>
 </div>
 </div>
 </div>
@@ -447,9 +725,9 @@
 <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm flex items-start gap-3">
 <div class="w-9 h-9 shrink-0 bg-purple-50 rounded-lg flex items-center justify-center text-purple-600"><span class="material-symbols-outlined text-xl" data-icon="payments">payments</span></div>
 <div class="min-w-0">
-<h3 class="font-heading text-sm font-bold text-on-surface mb-1">دفع كامل آمن ومحمي بالضمان</h3>
+<h3 class="font-heading text-sm font-bold text-on-surface mb-1">دفع آمن ومحمي بضمان التجربة</h3>
 <p class="text-xs text-on-surface-variant leading-relaxed">
-            عند طلب التوصيل، يتم دفع قيمة القطعة ورسوم الشحن بالكامل مقدماً لتأكيد الطلب والشحن؛ وحقك محفوظ بالكامل بفضل ضمان التجربة والاسترجاع المعتمد من التاجر على كل قطعة.
+            تأكيد طلبك وشحنه بأمان تام مع متابعة الشحن حتى الاستلام؛ وحقك محفوظ بالكامل بفضل ضمان التجربة والاسترجاع المعتمد من التاجر على كل قطعة.
           </p>
 </div>
 </div>
@@ -783,9 +1061,9 @@
   }
 </script>
 <script type="module">
-  import { fetchApprovedListings } from '/supabase-client.js';
-  import { sanitizeQueryInput, saveLastVehicle, saveRecentSearch } from '/parts-search.js?v=20261125-search';
-  import { attachEnhancedSearchBar } from '/search-bar-enhanced.js?v=20261130-search7';
+  import { fetchApprovedListings } from '/supabase-client.js?v=20261203-cache2';
+  import { sanitizeQueryInput, saveLastVehicle, saveRecentSearch } from '/parts-search.js?v=20261203-pos2';
+  import { attachEnhancedSearchBar } from '/search-bar-enhanced.js?v=20261203-search8';
 
   let homeCatalog = [];
   let homeCatalogLoading = false;
@@ -863,6 +1141,6 @@
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
-<script type="module" src="/parts-search-ui.js?v=4"></script>
+<script type="module" src="/parts-search-ui.js?v=20261204-searchbar1"></script>
 <script src="/seller-locale.js?v=20261130-1"></script>
 </body></html>

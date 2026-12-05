@@ -6,14 +6,24 @@
 // Set ENABLE_VIRTUAL_DUMMY_CATALOG = false before public launch to serve
 // strictly real Supabase database listings only.
 
-import { PRODUCT_CATEGORIES, getCategories, getSubcategories } from '../../product-categories.js';
+import {
+  CATALOG_CATEGORIES,
+  CATALOG_PARTS,
+  POSITION_TYPES,
+  formatPartWithPosition,
+  getCategories,
+  getCompatibleSetPositions,
+  getPartPositionType,
+  getPositionOptions,
+  getSubcategories,
+  normalizePositionValue,
+  resolveLegacyCategoryAndPart
+} from '../../product-categories.js';
 import {
   VEHICLE_YEAR_MAX,
   VEHICLE_YEAR_MIN,
-  getAllMakes,
   getMakeBySlug,
   getModelsForMake,
-  getPopularMakes,
   resolveCanonicalMake,
   resolveCanonicalModel,
   searchMakes,
@@ -22,8 +32,13 @@ import {
 import {
   LEGACY_CATEGORY_MAP,
   LEGACY_PART_MAP,
-  extractSearchIntent
-} from '../../parts-search.js';
+  extractSearchIntent,
+  filterParts,
+  getSubcategoryTerms,
+  getTokenVariants,
+  normalizeSearchValue,
+  tokenizeSearchQuery
+} from '../../parts-search.js?v=20261203-pos2';
 import { getPartPlaceholderUrl } from './part-placeholders.js';
 
 export const ENABLE_VIRTUAL_DUMMY_CATALOG = true;
@@ -111,27 +126,16 @@ export const SEED_SELLERS = Object.freeze([
 ]);
 
 const CATEGORY_META = Object.freeze({
-  'محرك': { base: 5200, bg: '0f172a', fg: 'f8fafc' },
-  'عفشة': { base: 2600, bg: '1e293b', fg: 'e2e8f0' },
-  'كهرباء': { base: 2100, bg: '172554', fg: 'dbeafe' },
+  'محرك وفتيس ونقل حركة': { base: 5400, bg: '0f172a', fg: 'f8fafc' },
+  'عفشة ودركسيون': { base: 2600, bg: '1e293b', fg: 'e2e8f0' },
   'فرامل': { base: 1650, bg: '3b0764', fg: 'f3e8ff' },
-  'زيوت وفلاتر': { base: 650, bg: '064e3b', fg: 'd1fae5' },
+  'دورة مياه وتبريد': { base: 2200, bg: '164e63', fg: 'cffafe' },
   'تكييف': { base: 3400, bg: '0c4a6e', fg: 'e0f2fe' },
-  'فوانيس وكشافات': { base: 2900, bg: '451a03', fg: 'fef3c7' },
-  'رديتير وتبريد': { base: 2200, bg: '164e63', fg: 'cffafe' },
-  'صاج ودوكو': { base: 4600, bg: '3f3f46', fg: 'f4f4f5' },
-  'إكسسوارات وقطع بلاستيك': { base: 1100, bg: '1e1b4b', fg: 'e0e7ff' },
-  'زجاج ومرايات': { base: 2400, bg: '134e4a', fg: 'ccfbf1' },
-  'كمبيوتر سيارات': { base: 3800, bg: '312e81', fg: 'e0e7ff' },
-  'إطارات': { base: 3100, bg: '27272a', fg: 'e4e4e7' },
-  'بطاريات': { base: 2950, bg: '422006', fg: 'fef9c3' },
-  'مفاتيح وريموتات': { base: 1400, bg: '1f2937', fg: 'f3f4f6' },
-  'ناقل الحركة (جير)': { base: 9500, bg: '4c0519', fg: 'ffe4e6' },
-  'عادم': { base: 2700, bg: '292524', fg: 'f5f5f4' },
-  'داخلية وتابلوه': { base: 3300, bg: '3b1d14', fg: 'ffedd5' },
-  'أبواب وأقفال': { base: 1450, bg: '14532d', fg: 'dcfce7' },
-  'نظام الوقود': { base: 2650, bg: '450a0a', fg: 'fee2e2' },
-  'سيور وجنازير': { base: 950, bg: '0f172a', fg: 'bae6fd' }
+  'كهرباء وكنترولات': { base: 2450, bg: '172554', fg: 'dbeafe' },
+  'صاج وأجزاء خارجية': { base: 4400, bg: '3f3f46', fg: 'f4f4f5' },
+  'فوانيس ومرايات': { base: 2850, bg: '451a03', fg: 'fef3c7' },
+  'صالون وداخلية': { base: 3100, bg: '3b1d14', fg: 'ffedd5' },
+  'دورة وقود وفلاتر': { base: 1150, bg: '064e3b', fg: 'd1fae5' }
 });
 
 const SOURCES = Object.freeze([
@@ -154,13 +158,12 @@ const CONDITIONS = Object.freeze([
 const EVIDENCES = Object.freeze([
   'مختوم برقم القطعة الأصلي ومطابق لرقم الشاسيه (VIN)',
   'فيديو فحص كامل للقطعة وتصوير الكود قبل الشحن',
-  'مفحوص على جهاز الاختبار الفني قبل التسليم',
   'مرفق كود القطعة الأصلي للمطابقة مع الميكانيكي قبل الدفع',
   'ضمان مطابقة كامل لرقم الموتور والموديل'
 ]);
 
 const CATEGORY_LIST = getCategories();
-const FEATURED_CATEGORY_INDICES = Object.freeze([0, 1, 2, 3, 5, 6, 7, 15]);
+const FEATURED_CATEGORY_INDICES = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]);
 const POPULAR_DEFAULT_VEHICLES = Object.freeze([
   { make: 'toyota', model: 'corolla_e170' },
   { make: 'nissan', model: 'sunny_n17' },
@@ -220,8 +223,9 @@ function buildVehicleCode(makeSlug, modelSlug) {
 }
 
 function resolveCategoryAndSubIndex(rawCategory, rawPart) {
-  const mappedCat = (LEGACY_CATEGORY_MAP && LEGACY_CATEGORY_MAP[rawCategory]) || rawCategory || '';
-  const mappedPart = (LEGACY_PART_MAP && LEGACY_PART_MAP[rawPart]) || rawPart || '';
+  const resolved = resolveLegacyCategoryAndPart(rawCategory, rawPart);
+  const mappedCat = resolved.category || (LEGACY_CATEGORY_MAP && LEGACY_CATEGORY_MAP[rawCategory]) || rawCategory || '';
+  const mappedPart = resolved.subcategory || (LEGACY_PART_MAP && LEGACY_PART_MAP[rawPart]) || rawPart || '';
 
   let catIdx = -1;
   if (mappedCat) {
@@ -264,14 +268,14 @@ function resolveCategoryAndSubIndex(rawCategory, rawPart) {
     }
   }
 
-  return { catIdx, subIdx };
+  return { catIdx, subIdx, inferredPosition: resolved.position || null };
 }
 
 /**
  * Deterministically builds a realistic dummy listing matching the exact shape
  * produced by mapListingRowToClient() in supabase-client.js.
  */
-export function buildDummyListing({ makeSlug, modelSlug, year = '', catIdx = 0, subIdx = 0, slot = 1 } = {}) {
+export function buildDummyListing({ makeSlug, modelSlug, year = '', catIdx = 0, subIdx = 0, slot = 1, position = '' } = {}) {
   const safeCatIdx = Math.max(0, Math.min(CATEGORY_LIST.length - 1, Number(catIdx) || 0));
   const category = CATEGORY_LIST[safeCatIdx];
   const subs = getSubcategories(category);
@@ -288,22 +292,37 @@ export function buildDummyListing({ makeSlug, modelSlug, year = '', catIdx = 0, 
   const seller = SEED_SELLERS[sellerIdx];
   const meta = CATEGORY_META[category] || { base: 2400, bg: '1e293b', fg: 'f8fafc' };
 
+  const positionType = getPartPositionType(subcategory, category);
+  let resolvedPosition = null;
+  if (positionType !== POSITION_TYPES.NONE) {
+    const requestedPos = normalizePositionValue(position, positionType);
+    const options = getPositionOptions(positionType);
+    resolvedPosition = requestedPos || (options.length > 0 ? options[(seed + safeSlot - 1) % options.length].id : null);
+  }
+
   let basePrice = meta.base;
-  if (subcategory === 'موتور كامل' || subcategory === 'جير أوتوماتيك' || subcategory === 'شاسيه') {
+  if (
+    subcategory === 'موتور كامل'
+    || subcategory === 'فتيس أوتوماتيك'
+    || subcategory.startsWith('نص أمامي كامل')
+  ) {
     basePrice *= 5.2;
   } else if (
-    subcategory === 'جير مانيوال'
+    subcategory === 'فتيس عادة'
+    || subcategory === 'شورت بلوك'
     || subcategory === 'تيربو'
-    || subcategory === 'كمبيوتر العربية (ECU)'
-    || subcategory === 'كمبروسر تكييف'
-    || subcategory === 'دركسيون (جريدة)'
-    || subcategory === 'تابلوه'
+    || subcategory === 'كنترول موتور'
+    || subcategory === 'كباس تكييف'
+    || subcategory === 'اسكترا'
+    || subcategory === 'تابلوه كامل'
   ) {
     basePrice *= 1.9;
   } else if (
     subcategory.startsWith('فلتر')
-    || subcategory.startsWith('غطاء')
-    || ['ريلاي', 'كلاكس', 'فيش وسوكتات', 'مسامير جنط', 'بطارية ريموت', 'جلدة إزاز'].includes(subcategory)
+    || subcategory === 'بوجيهات'
+    || subcategory === 'دواسة موكيت'
+    || subcategory === 'طقم دواسات كاوتش'
+    || subcategory === 'غماز رفرف'
   ) {
     basePrice = Math.max(250, Math.round(basePrice * 0.35));
   }
@@ -319,9 +338,11 @@ export function buildDummyListing({ makeSlug, modelSlug, year = '', catIdx = 0, 
   const makeAr = vehicle.make.ar || vehicle.make.en || vehicle.make.slug;
   const modelAr = vehicle.model.ar || vehicle.model.en || vehicle.model.slug;
   const carAr = `${makeAr} ${modelAr}`.trim();
-  const partName = `${subcategory} ${carAr} ${yearRange} أصلي`;
+  const basePartTitle = formatPartWithPosition(subcategory, resolvedPosition, 'ar');
+  const partName = `${basePartTitle} ${carAr} ${yearRange} أصلي`;
   const photoUrl = getPartPlaceholderUrl({ category, subcategory, partName });
-  const id = `${DUMMY_LISTING_ID_PREFIX}${vehicle.make.slug}__${vehicle.model.slug}__${yearRange}__c${safeCatIdx}__s${safeSubIdx}__n${safeSlot}`;
+  const posSuffix = resolvedPosition ? `__p_${resolvedPosition}` : '';
+  const id = `${DUMMY_LISTING_ID_PREFIX}${vehicle.make.slug}__${vehicle.model.slug}__${yearRange}__c${safeCatIdx}__s${safeSubIdx}__n${safeSlot}${posSuffix}`;
 
   return {
     id,
@@ -335,6 +356,7 @@ export function buildDummyListing({ makeSlug, modelSlug, year = '', catIdx = 0, 
     year: yearRange,
     category,
     subcategory,
+    position: resolvedPosition,
     source: SOURCES[(seed + safeSlot - 1) % SOURCES.length],
     fitmentEvidence: EVIDENCES[(seed + safeSlot) % EVIDENCES.length],
     condition: CONDITIONS[(seed + safeSlot - 1) % CONDITIONS.length],
@@ -371,12 +393,13 @@ export function getDummyListingById(id) {
   }
   const body = id.slice(DUMMY_LISTING_ID_PREFIX.length);
   const parts = body.split('__');
-  if (parts.length !== 6) return null;
-  const [makeSlug, modelSlug, yearTag, catToken, subToken, slotToken] = parts;
+  if (parts.length !== 6 && parts.length !== 7) return null;
+  const [makeSlug, modelSlug, yearTag, catToken, subToken, slotToken, posToken] = parts;
   const catMatch = /^c(\d+)$/.exec(catToken);
   const subMatch = /^s(\d+)$/.exec(subToken);
   const slotMatch = /^n([1-5])$/.exec(slotToken);
   if (!catMatch || !subMatch || !slotMatch) return null;
+  const posValue = posToken && posToken.startsWith('p_') ? posToken.slice(2) : '';
 
   return buildDummyListing({
     makeSlug,
@@ -384,7 +407,8 @@ export function getDummyListingById(id) {
     year: yearTag === 'all' ? '' : yearTag,
     catIdx: Number(catMatch[1]),
     subIdx: Number(subMatch[1]),
-    slot: Number(slotMatch[1])
+    slot: Number(slotMatch[1]),
+    position: posValue
   });
 }
 
@@ -396,10 +420,11 @@ export function getSiblingDummyListings(id) {
   const current = getDummyListingById(id);
   if (!current) return [];
   const parts = id.slice(DUMMY_LISTING_ID_PREFIX.length).split('__');
-  const [makeSlug, modelSlug, yearTag, catToken, subToken, slotToken] = parts;
+  const [makeSlug, modelSlug, yearTag, catToken, subToken, slotToken, posToken] = parts;
   const catIdx = Number(catToken.slice(1));
   const subIdx = Number(subToken.slice(1));
   const currentSlot = Number(slotToken.slice(1));
+  const posValue = posToken && posToken.startsWith('p_') ? posToken.slice(2) : (current.position || '');
 
   const siblings = [];
   for (let slot = 1; slot <= 5; slot += 1) {
@@ -410,17 +435,96 @@ export function getSiblingDummyListings(id) {
       year: yearTag === 'all' ? '' : yearTag,
       catIdx,
       subIdx,
-      slot
+      slot,
+      position: posValue
     });
     if (item) siblings.push(item);
   }
   return siblings;
 }
 
+function findMatchingCatalogParts(partTokens, partPhrase) {
+  const cleanPhrase = normalizeSearchValue(partPhrase);
+  const validTokens = (Array.isArray(partTokens) ? partTokens : []).filter((t) => t && t.length >= 2);
+  if (!cleanPhrase && validTokens.length === 0) return [];
+
+  const scored = [];
+  for (const partRec of CATALOG_PARTS) {
+    const normName = normalizeSearchValue(partRec.name_ar);
+    const normEn = normalizeSearchValue(partRec.name_en);
+    const aliasTerms = [
+      normName,
+      normEn,
+      ...(partRec.search_aliases || []).map(normalizeSearchValue),
+      ...getSubcategoryTerms(partRec.name_ar).map(normalizeSearchValue)
+    ].filter(Boolean);
+    const uniqueTerms = [...new Set(aliasTerms)];
+    const haystack = uniqueTerms.join(' ');
+
+    let score = 0;
+    if (cleanPhrase.length >= 2) {
+      if (normName === cleanPhrase || normEn === cleanPhrase || uniqueTerms.includes(cleanPhrase)) {
+        score = Math.max(score, 260);
+      } else if (normName.includes(cleanPhrase) || normEn.includes(cleanPhrase) || uniqueTerms.some((t) => t.includes(cleanPhrase))) {
+        score = Math.max(score, 190);
+      } else if (normName.length >= 3 && cleanPhrase.includes(normName)) {
+        score = Math.max(score, 175);
+      }
+    }
+
+    if (validTokens.length > 0) {
+      let directMatches = 0;
+      let synonymMatches = 0;
+      for (const token of validTokens) {
+        if (normName.includes(token) || normEn.includes(token) || uniqueTerms.some((t) => t.includes(token))) {
+          directMatches += 1;
+        } else {
+          const variants = getTokenVariants(token);
+          if (variants.some((v) => v.length >= 2 && haystack.includes(v))) {
+            synonymMatches += 1;
+          }
+        }
+      }
+      const totalMatched = directMatches + synonymMatches;
+      if (totalMatched === validTokens.length) {
+        const tokenScore = 120 + directMatches * 30 + synonymMatches * 22 + (validTokens.length > 1 ? 25 : 0);
+        score = Math.max(score, tokenScore);
+      }
+    }
+
+    if (score > 0) {
+      scored.push({
+        category: partRec.category_ar,
+        part: partRec.name_ar,
+        score
+      });
+    }
+  }
+
+  if (scored.length === 0) return [];
+  scored.sort((a, b) => b.score - a.score);
+  const topScore = scored[0].score;
+  const minThreshold = topScore >= 190 ? 150 : Math.max(120, topScore - 40);
+  const deduped = [];
+  const seen = new Set();
+  for (const hit of scored) {
+    if (hit.score < minThreshold) break;
+    const key = `${hit.category}::${hit.part}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(hit);
+    if (deduped.length >= 4) break;
+  }
+  return deduped;
+}
+
 function parseQueryFallbacks(queryText = '') {
   const clean = String(queryText || '').trim();
-  if (!clean) return { make: '', model: '', year: '', category: '', part: '', recognized: false };
+  if (!clean) {
+    return { make: '', model: '', year: '', category: '', part: '', matchedParts: [], recognized: false };
+  }
 
+  const tokens = tokenizeSearchQuery(clean);
   const intent = extractSearchIntent(clean, []) || {};
   let make = intent.make || '';
   let model = intent.model || '';
@@ -438,39 +542,83 @@ function parseQueryFallbacks(queryText = '') {
     }
   }
 
+  const consumedVehicleTokens = new Set();
+  if (year) consumedVehicleTokens.add(year);
+
+  for (const token of tokens) {
+    if (token === year) {
+      consumedVehicleTokens.add(token);
+      continue;
+    }
+    const resolvedMake = resolveCanonicalMake(token);
+    if (resolvedMake) {
+      if (!make) make = resolvedMake.slug;
+      consumedVehicleTokens.add(token);
+      continue;
+    }
+    const resolvedModel = resolveCanonicalModel(make, token);
+    if (resolvedModel) {
+      const modelSlug = resolvedModel.isLegacyFamily
+        ? resolvedModel.family.legacySlugs[0]
+        : resolvedModel.model.slug;
+      if (!model) model = modelSlug;
+      if (!make && resolvedModel.make) make = resolvedModel.make.slug;
+      consumedVehicleTokens.add(token);
+    }
+  }
+
   if (!make) {
-    const makeHits = searchMakes(clean);
-    if (makeHits.length > 0 && makeHits[0].score >= 80) {
-      make = makeHits[0].slug;
+    const directMake = resolveCanonicalMake(clean);
+    if (directMake) {
+      make = directMake.slug;
+    } else if (tokens.length === 1 && tokens[0].length >= 3) {
+      const makeSearch = searchMakes(tokens[0]);
+      const makeHits = Array.isArray(makeSearch?.results) ? makeSearch.results : [];
+      if (makeHits.length > 0) {
+        make = makeHits[0].slug;
+        consumedVehicleTokens.add(tokens[0]);
+      }
     }
   }
 
   if (!model) {
-    const modelHits = searchModels(clean, make || '', undefined, { limit: 3 });
-    if (modelHits.length > 0 && modelHits[0].score >= 80) {
-      make = make || modelHits[0].makeSlug;
-      model = modelHits[0].slug;
-    }
-  }
-
-  if (!category && !part) {
-    for (const cat of CATEGORY_LIST) {
-      const subs = getSubcategories(cat);
-      const matchedSub = subs.find(s => clean.includes(s));
-      if (matchedSub) {
-        category = cat;
-        part = matchedSub;
-        break;
-      }
-      if (clean.includes(cat)) {
-        category = cat;
-        break;
+    const directModel = resolveCanonicalModel(make, clean);
+    if (directModel) {
+      model = directModel.isLegacyFamily ? directModel.family.legacySlugs[0] : directModel.model.slug;
+      if (!make && directModel.make) make = directModel.make.slug;
+    } else if (tokens.length === 1 && tokens[0].length >= 3 && !make) {
+      const modelSearch = searchModels(tokens[0], '', undefined, { limit: 3 });
+      const modelHits = Array.isArray(modelSearch?.results) ? modelSearch.results : [];
+      if (modelHits.length > 0 && modelHits[0]?.model?.slug) {
+        make = modelHits[0].make?.slug || '';
+        model = modelHits[0].model.slug;
+        consumedVehicleTokens.add(tokens[0]);
       }
     }
   }
 
-  const recognized = Boolean(make || model || year || category || part);
-  return { make, model, year, category, part, recognized };
+  const partTokens = tokens.filter((t) => !consumedVehicleTokens.has(t));
+  const partPhrase = partTokens.join(' ');
+  const matchedParts = findMatchingCatalogParts(partTokens, partPhrase);
+
+  if (matchedParts.length > 0) {
+    category = matchedParts[0].category;
+    part = matchedParts[0].part;
+  } else if (!category && !part && partPhrase.length >= 2) {
+    const normPhrase = normalizeSearchValue(partPhrase);
+    for (const catObj of CATALOG_CATEGORIES) {
+      const catTerms = [catObj.name_ar, catObj.name_en, ...(catObj.aliases || [])]
+        .map(normalizeSearchValue)
+        .filter(Boolean);
+      if (catTerms.some((t) => t === normPhrase || t.includes(normPhrase) || normPhrase.includes(t))) {
+        category = catObj.name_ar;
+        break;
+      }
+    }
+  }
+
+  const recognized = Boolean(make || model || year || category || part || matchedParts.length > 0);
+  return { make, model, year, category, part, matchedParts, recognized };
 }
 
 /**
@@ -504,7 +652,9 @@ export function augmentListingsWithDummyCatalog(existingMatches = [], filters = 
     return base;
   }
 
-  const queryParsed = rawQuery ? parseQueryFallbacks(rawQuery) : { recognized: false };
+  const queryParsed = rawQuery
+    ? parseQueryFallbacks(rawQuery)
+    : { make: '', model: '', year: '', category: '', part: '', matchedParts: [], recognized: false };
   if (!hasStructured && !queryParsed.recognized) {
     return base;
   }
@@ -513,7 +663,15 @@ export function augmentListingsWithDummyCatalog(existingMatches = [], filters = 
   const effectiveModelInput = hasModel ? rawModel : (queryParsed.model || '');
   const effectiveYear = hasYear ? rawYear : (queryParsed.year || '');
   const effectiveCategory = hasCategory ? rawCategory : (queryParsed.category || '');
-  const effectivePart = hasPart ? rawPart : (queryParsed.part || '');
+  let effectivePart = hasPart ? rawPart : (queryParsed.part || '');
+  if (hasCategory && !hasPart && queryParsed.matchedParts.length > 0) {
+    const resolvedEffectiveCat = resolveCategoryAndSubIndex(effectiveCategory, '').catIdx;
+    const canonicalCatName = resolvedEffectiveCat >= 0 ? CATEGORY_LIST[resolvedEffectiveCat] : effectiveCategory;
+    const sameCatHit = queryParsed.matchedParts.find((m) => m.category === canonicalCatName);
+    if (sameCatHit) {
+      effectivePart = sameCatHit.part;
+    }
+  }
 
   // Resolve target vehicles (always 1 to 5 vehicles)
   const targetVehicles = [];
@@ -536,9 +694,10 @@ export function augmentListingsWithDummyCatalog(existingMatches = [], filters = 
       }
     }
   } else if (effectiveModelInput) {
-    const modelHits = searchModels(effectiveModelInput, '', undefined, { limit: 3 });
-    if (modelHits.length > 0) {
-      targetVehicles.push({ make: modelHits[0].makeSlug, model: modelHits[0].slug });
+    const modelSearch = searchModels(effectiveModelInput, '', undefined, { limit: 3 });
+    const modelHits = Array.isArray(modelSearch?.results) ? modelSearch.results : [];
+    if (modelHits.length > 0 && modelHits[0]?.make?.slug && modelHits[0]?.model?.slug) {
+      targetVehicles.push({ make: modelHits[0].make.slug, model: modelHits[0].model.slug });
     }
   }
 
@@ -549,33 +708,75 @@ export function augmentListingsWithDummyCatalog(existingMatches = [], filters = 
   }
 
   // Resolve target (catIdx, subIdx) pairs
-  const { catIdx, subIdx } = resolveCategoryAndSubIndex(effectiveCategory, effectivePart);
+  const { catIdx, subIdx, inferredPosition } = resolveCategoryAndSubIndex(effectiveCategory, effectivePart);
+  const rawPosition = String(filters?.position || '').trim();
+  const effectivePosition = (rawPosition && rawPosition.toLowerCase() !== 'all')
+    ? rawPosition
+    : (inferredPosition || '');
+
   const generated = [];
   const seenKeys = new Set(
-    base.map(item => `${item.sellerId || ''}|${item.make || ''}|${item.model || ''}|${item.subcategory || ''}`)
+    base.map(item => `${item.sellerId || ''}|${item.make || ''}|${item.model || ''}|${item.subcategory || ''}|${item.position || ''}`)
   );
 
   const pushUnique = (item) => {
     if (!item) return;
-    const key = `${item.sellerId}|${item.make}|${item.model}|${item.subcategory}`;
+    const key = `${item.sellerId}|${item.make}|${item.model}|${item.subcategory}|${item.position || ''}`;
     if (seenKeys.has(key)) return;
     seenKeys.add(key);
     generated.push(item);
   };
 
-  if (catIdx >= 0 && subIdx >= 0) {
+  if (!hasCategory && !hasPart && queryParsed.matchedParts.length > 1) {
+    // Free-text query matched multiple canonical parts (e.g. "ذراع مساحات" -> داخلي + خارجي)
+    const partsToBuild = queryParsed.matchedParts.slice(0, 3);
+    const slotsPerPart = partsToBuild.length === 2 ? 4 : 3;
+    for (let pIdx = 0; pIdx < partsToBuild.length; pIdx += 1) {
+      const target = partsToBuild[pIdx];
+      const resolvedTarget = resolveCategoryAndSubIndex(target.category, target.part);
+      if (resolvedTarget.catIdx < 0 || resolvedTarget.subIdx < 0) continue;
+      for (let slot = 1; slot <= slotsPerPart; slot += 1) {
+        const veh = targetVehicles[(pIdx + slot - 1) % targetVehicles.length];
+        pushUnique(buildDummyListing({
+          makeSlug: veh.make,
+          modelSlug: veh.model,
+          year: effectiveYear,
+          catIdx: resolvedTarget.catIdx,
+          subIdx: resolvedTarget.subIdx,
+          slot
+        }));
+      }
+    }
+  } else if (catIdx >= 0 && subIdx >= 0) {
     // Specific category + part type: guarantee 5 distinct sellers for this exact type
     const primaryVeh = targetVehicles[0];
+    const targetSub = getSubcategories(CATEGORY_LIST[catIdx])[subIdx] || '';
+    const posType = getPartPositionType(targetSub, CATEGORY_LIST[catIdx]);
+    const normalizedTargetPos = effectivePosition ? normalizePositionValue(effectivePosition, posType) : null;
+    const compatibleSets = normalizedTargetPos ? getCompatibleSetPositions(posType, normalizedTargetPos) : [];
+
     for (let slot = 1; slot <= 5; slot += 1) {
       const veh = targetVehicles.length > 1 ? targetVehicles[(slot - 1) % targetVehicles.length] : primaryVeh;
-      pushUnique(buildDummyListing({
+      let slotPosition = normalizedTargetPos || '';
+      let isCompatSet = false;
+      if (normalizedTargetPos && compatibleSets.length > 0 && slot >= 4) {
+        slotPosition = compatibleSets[(slot - 4) % compatibleSets.length];
+        isCompatSet = true;
+      }
+      const built = buildDummyListing({
         makeSlug: veh.make,
         modelSlug: veh.model,
         year: effectiveYear,
         catIdx,
         subIdx,
-        slot
-      }));
+        slot,
+        position: slotPosition
+      });
+      if (built && isCompatSet) {
+        built._isCompatibleSetMatch = true;
+        built._requestedPosition = normalizedTargetPos;
+      }
+      pushUnique(built);
     }
   } else if (catIdx >= 0) {
     // Specific category, all part types: cover multiple part types with 5 sellers each (up to 15 items)
@@ -615,5 +816,10 @@ export function augmentListingsWithDummyCatalog(existingMatches = [], filters = 
     }
   }
 
-  return [...base, ...generated];
+  // Ensure generated virtual items strictly match any active free-text query
+  const finalGenerated = rawQuery
+    ? filterParts(generated, { queryText: rawQuery })
+    : generated;
+
+  return [...base, ...finalGenerated];
 }

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html class="scroll-smooth" dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>استكشف السيارة تفاعلياً | سوق الأصلي</title>
+  <meta name="description" content="استكشف أجزاء سيارتك تفاعلياً عبر خرائط فنية واضحة للوصول الفوري لقطع الغيار الاستيراد الأصلية المتوفرة حسب الماركة والموديل وسنة الصنع.">
+  <link rel="canonical" href="/explorer">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="سوق الأصلي">
+  <meta property="og:locale" content="ar_EG">
+  <meta property="og:title" content="استكشف السيارة تفاعلياً | سوق الأصلي">
+  <meta property="og:description" content="حدد القطعة المطلوبة على الرسم التفاعلي للسيارة واعرض القطع المتوفرة فوراً من تجار سوق الأصلي المعتمدين.">
+  <meta property="og:image" content="/seller-app-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css?v=20261204-vpf2">
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    html:not(.icons-ready) .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      overflow: hidden;
+      color: transparent !important;
+      user-select: none;
+    }
+    .vpf-drafting-surface {
+      background-color: #F7F3E9;
+      border: 1px solid #1E293B;
+    }
+    .vpf-manual-card {
+      background-color: #FFFDF7;
+      border: 1px solid #1E293B;
+    }
+    .vpf-diagram-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: #F7F3E9;
+      overflow: hidden;
+    }
+    .vpf-leader-line {
+      stroke: #1E293B;
+      stroke-width: 1.25;
+      stroke-linecap: round;
+      transition: opacity 180ms ease, stroke 180ms ease, stroke-width 180ms ease;
+    }
+    .vpf-pin-dot,
+    .vpf-label-box {
+      transition: opacity 180ms ease, transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    }
+    .vpf-mobile-dot {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate(-50%, -50%) scale(var(--vpf-dot-scale, 1));
+      transform-origin: center center;
+      will-change: transform;
+      transition: opacity 160ms ease, transform 180ms ease-out;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (min-width: 768px) {
+      .vpf-mobile-dot {
+        display: none;
+      }
+    }
+    .vpf-mobile-pan-wrap.is-gesturing .vpf-mobile-dot {
+      transition: none;
+    }
+    .vpf-mobile-dot-badge {
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(43, 108, 176, 0.88);
+      border: 1.25px solid #ffffff;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "JetBrains Mono", monospace;
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      box-shadow: 0 1px 2.5px rgba(15, 23, 42, 0.32);
+      transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+    .vpf-mobile-dot.is-active {
+      z-index: 35;
+      transform: translate(-50%, -50%) scale(calc(var(--vpf-dot-scale, 1) * 1.18));
+    }
+    .vpf-mobile-dot.is-active .vpf-mobile-dot-badge {
+      background-color: #1E293B;
+      box-shadow: 0 0 0 2px rgba(43, 108, 176, 0.45), 0 2px 5px rgba(15, 23, 42, 0.35);
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-mobile-dot:not(.is-active) {
+      opacity: 0.55;
+    }
+    .vpf-hit-zone {
+      fill: transparent;
+      stroke: transparent;
+      stroke-width: 0.45;
+      stroke-linejoin: round;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: fill 160ms ease, stroke 160ms ease, opacity 160ms ease;
+    }
+    .vpf-hit-zone.is-active {
+      fill: rgba(43, 108, 176, 0.22);
+      stroke: #2B6CB0;
+      stroke-width: 0.45;
+    }
+    .vpf-sublabel-tooltip {
+      position: absolute;
+      z-index: 45;
+      pointer-events: none;
+      transform: translate(-50%, -130%);
+      background-color: rgba(255, 253, 247, 0.97);
+      border: 1px solid #1E293B;
+      border-radius: 0.5rem;
+      padding: 0.3rem 0.6rem;
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.28);
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 800;
+      color: #1E293B;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .vpf-sublabel-tooltip.hidden {
+      display: none;
+    }
+    /* Dim sibling lines & labels gently when any pin or part zone is hovered or selected */
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-leader-line {
+      opacity: 0.25;
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-label-box {
+      opacity: 0.35;
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot {
+      opacity: 0.45;
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-leader-line.is-active {
+      opacity: 1;
+      stroke: #2B6CB0;
+      stroke-width: 2.3;
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-label-box.is-active {
+      opacity: 1;
+      z-index: 40;
+      border-color: #2B6CB0;
+      background-color: #EBF4FF;
+      box-shadow: 0 6px 18px -4px rgba(43, 108, 176, 0.32);
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot.is-active {
+      opacity: 1;
+      z-index: 40;
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot.is-active .vpf-dot-core {
+      transform: scale(1.25);
+      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.25);
+    }
+    .vpf-pin-dot .vpf-dot-pulse {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .vpf-pin-dot:hover .vpf-dot-pulse,
+    .vpf-pin-dot:focus-visible .vpf-dot-pulse,
+    .vpf-pin-dot.is-active .vpf-dot-pulse {
+      opacity: 1;
+      animation: vpfPulseRing 1.45s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes vpfPulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      75% { transform: scale(2.25); opacity: 0; }
+      100% { transform: scale(2.35); opacity: 0; }
+    }
+    .vpf-mobile-pan-wrap {
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    .vpf-vehicle-spotlight {
+      border-color: #2B6CB0 !important;
+      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.2), 0 10px 24px -10px rgba(43, 108, 176, 0.28);
+      animation: vpfSpotlightPulse 1.45s ease-out 2;
+    }
+    .vpf-vehicle-editor-spotlight {
+      background: linear-gradient(180deg, rgba(235, 244, 255, 0.72) 0%, rgba(255, 253, 247, 0.96) 100%);
+      border-radius: 0.75rem;
+      padding: 0.875rem;
+      border: 1.5px solid rgba(43, 108, 176, 0.55) !important;
+      margin-top: 0.75rem;
+    }
+    .vpf-field-needs-attention input[type="text"],
+    .vpf-field-needs-attention select {
+      border-color: #2B6CB0 !important;
+      box-shadow: 0 0 0 2px rgba(43, 108, 176, 0.16);
+    }
+    @keyframes vpfSpotlightPulse {
+      0% { box-shadow: 0 0 0 0 rgba(43, 108, 176, 0.45), 0 10px 24px -10px rgba(43, 108, 176, 0.25); }
+      60% { box-shadow: 0 0 0 7px rgba(43, 108, 176, 0), 0 10px 24px -10px rgba(43, 108, 176, 0.25); }
+      100% { box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.2), 0 10px 24px -10px rgba(43, 108, 176, 0.28); }
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function hasLoadedMaterialIcons() {
+        if (!document.fonts) return true;
+        var loaded = false;
+        document.fonts.forEach(function (face) {
+          if (face.family.replace(/['"]/g, '') === 'Material Symbols Outlined' && face.status === 'loaded') {
+            loaded = true;
+          }
+        });
+        return loaded;
+      }
+      function revealIcons() {
+        if (root.classList.contains('icons-ready')) return true;
+        if (hasLoadedMaterialIcons()) {
+          root.classList.add('icons-ready');
+          return true;
+        }
+        return false;
+      }
+      if (revealIcons()) return;
+      if (document.fonts) {
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', revealIcons);
+        }
+        if (document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+          document.fonts.ready.then(revealIcons);
+        }
+      }
+      setTimeout(function () { root.classList.add('icons-ready'); }, 1800);
+    })();
+  </script>
+</head>
+<body class="bg-[#F2EFE8] text-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Top Storefront Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#1E293B]/15">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="/" class="flex items-center gap-2.5 shrink-0">
+          <span class="w-9 h-9 rounded-lg bg-[#1E293B] text-white flex items-center justify-center shadow-sm">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">directions_car</span>
+          </span>
+          <div class="leading-tight">
+            <span class="block font-heading text-base font-black text-[#1E293B]">سوق الأصلي</span>
+            <span class="hidden sm:block text-[10px] font-bold tracking-wide text-[#2B6CB0]">دليل القطع التفاعلي</span>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-1 mr-3 text-xs font-bold" aria-label="التنقل الرئيسي">
+          <a href="/" class="px-3 py-2 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors">الرئيسية</a>
+          <a href="/listing_page" class="px-3 py-2 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors">تصفح القطع</a>
+          <a href="/explorer" aria-current="page" class="px-3 py-2 rounded-lg bg-[#F7F3E9] border border-[#1E293B]/25 text-[#1E293B]">استكشف السيارة تفاعلياً</a>
+          <a href="/sellers" class="px-3 py-2 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors">التجار المعتمدون</a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a
+          id="vpf-browse-store-header-link"
+          href="/listing_page"
+          class="hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-bold text-neutral-800 transition-colors"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">storefront</span>
+          <span>المتجر</span>
+        </a>
+        <a
+          href="/account_access"
+          data-buyer-account-link
+          class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[#1E293B] text-white hover:bg-neutral-800 text-xs font-bold transition-colors"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person</span>
+          <span class="hidden sm:inline">حسابي</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Visual Car Explorer Workspace -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <!-- Top Control Strip: Back Button + Breadcrumb + Active Vehicle Filter Pill -->
+    <section
+      id="vpf-control-strip"
+      aria-label="شريط التنقل واختيار السيارة"
+      class="vpf-manual-card rounded-xl px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-sm mb-4 sm:mb-5 transition-all"
+    >
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Back to Full Car & Breadcrumb Navigation -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+          <button
+            id="vpf-back-btn"
+            type="button"
+            class="hidden inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-lg border border-[#1E293B] bg-[#F7F3E9] hover:bg-[#EFE9DA] text-xs font-extrabold text-[#1E293B] transition-colors cursor-pointer shrink-0"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            <span id="vpf-back-btn-label">رجوع للسيارة كاملة</span>
+          </button>
+
+          <nav id="vpf-breadcrumbs" aria-label="مسار الاستكشاف" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold flex-wrap min-w-0">
+            <!-- Rendered dynamically by visual-finder-ui.js -->
+          </nav>
+        </div>
+
+        <!-- Synced Active Vehicle Filter Pill & Live Parts Counter -->
+        <div class="flex items-center gap-2 flex-wrap justify-between lg:justify-end">
+          <div id="vpf-vehicle-pill-slot" class="flex items-center gap-2 flex-wrap">
+            <!-- Rendered dynamically by visual-finder-ui.js -->
+          </div>
+          <span
+            id="vpf-total-count-badge"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F7F3E9] border border-[#1E293B]/20 text-[11px] font-bold text-[#1E293B] font-mono tabular-nums"
+          >
+            ...
+          </span>
+        </div>
+      </div>
+
+      <!-- Inline Vehicle Selector Popover (collapsed until user clicks Change / Select Vehicle or arrives without vehicle selection) -->
+      <div id="vpf-vehicle-editor" class="hidden mt-3 pt-3 border-t border-[#1E293B]/15 transition-all">
+        <div id="vpf-vehicle-prompt-banner" class="hidden mb-3"></div>
+        <form id="vpf-vehicle-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end">
+          <div data-vpf-field="make">
+            <label for="vpf-make-select" class="block text-[11px] font-bold text-[#1E293B] mb-1">الماركة (Make)</label>
+            <select
+              id="vpf-make-select"
+              name="make"
+              class="w-full min-h-[40px] rounded-lg border border-[#1E293B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 focus:border-[#2B6CB0] focus:ring-1 focus:ring-[#2B6CB0]"
+            >
+              <option value="">كل الماركات</option>
+            </select>
+          </div>
+          <div data-vpf-field="model">
+            <label for="vpf-model-select" class="block text-[11px] font-bold text-[#1E293B] mb-1">الموديل (Model)</label>
+            <select
+              id="vpf-model-select"
+              name="model"
+              disabled
+              class="w-full min-h-[40px] rounded-lg border border-[#1E293B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-400 focus:border-[#2B6CB0] focus:ring-1 focus:ring-[#2B6CB0]"
+            >
+              <option value="">كل الموديلات</option>
+            </select>
+          </div>
+          <div data-vpf-field="year">
+            <label for="vpf-year-select" class="block text-[11px] font-bold text-[#1E293B] mb-1">سنة الصنع (Year)</label>
+            <select
+              id="vpf-year-select"
+              name="year"
+              class="w-full min-h-[40px] rounded-lg border border-[#1E293B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 focus:border-[#2B6CB0] focus:ring-1 focus:ring-[#2B6CB0]"
+            >
+              <option value="">كل السنوات</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="submit"
+              class="flex-1 inline-flex items-center justify-center gap-1 min-h-[40px] px-4 py-2 rounded-lg bg-[#2B6CB0] hover:bg-[#1E4E8C] text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+              <span>تطبيق</span>
+            </button>
+            <button
+              id="vpf-vehicle-cancel-btn"
+              type="button"
+              class="inline-flex items-center justify-center min-h-[40px] px-3 py-2 rounded-lg border border-[#1E293B]/25 bg-white hover:bg-neutral-100 text-xs font-bold text-neutral-700 cursor-pointer"
+            >
+              إغلاق
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Main Dynamic Stage (16:9 Technical-Manual Diagram with SVG Leader Lines OR Category Parts Picker) -->
+    <div id="vpf-main-stage" class="min-h-[480px]">
+      <div class="vpf-drafting-surface rounded-2xl p-8 min-h-[420px] flex flex-col items-center justify-center gap-3 text-center">
+        <span class="material-symbols-outlined text-4xl text-[#2B6CB0] animate-spin" aria-hidden="true">progress_activity</span>
+        <p class="text-sm font-bold text-[#1E293B]">جاري تجهيز الخريطة التفاعلية...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Level 3: Part Action Drawer Overlay (Slide-over on Desktop, Bottom Sheet on Mobile) -->
+  <div id="vpf-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[2px] transition-opacity"></div>
+  <aside
+    id="vpf-part-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="vpf-drawer-title"
+    class="hidden fixed z-[55] inset-x-0 bottom-0 max-h-[88dvh] lg:inset-y-0 lg:bottom-auto lg:max-h-none lg:inset-x-auto lg:left-0 lg:w-[480px] xl:w-[520px] bg-[#FFFDF7] border-t-2 lg:border-t-0 lg:border-r-2 border-[#1E293B] shadow-2xl rounded-t-2xl lg:rounded-none flex flex-col overflow-hidden"
+  >
+    <div id="vpf-drawer-content" class="flex flex-col h-full max-h-[88dvh] lg:max-h-screen overflow-hidden">
+      <!-- Rendered dynamically by visual-finder-ui.js -->
+    </div>
+  </aside>
+
+  <script type="module" src="/visual-finder-ui.js?v=20261205-all10diagrams"></script>
+  <script type="module" src="/buyer-navigation.js"></script>
+  <script type="module" src="/platform-settings-ui.js"></script>
+  <script src="/seller-locale.js?v=20261130-1"></script>
+</body>
+</html>

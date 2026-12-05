@@ -206,8 +206,8 @@ test('filterParts caches normalized listing fields via WeakMap and reflects in-p
     year: '2018',
     partName: i === 42 ? 'إسكترا دركسيون أصلي' : `قطعة ${i}`,
     partNumber: `PN-${i}`,
-    category: 'عفشة',
-    subcategory: 'دركسيون (جريدة)',
+    category: 'عفشة ودركسيون',
+    subcategory: 'سوستة',
     fitmentEvidence: ''
   }));
 
@@ -242,9 +242,8 @@ test('seller-locale.js, supabase-client.js, and SQL migration 002 include stabil
   assert.match(migration002, /get_available_vehicle_options/);
 });
 
-test('all 11 HTML pages use static /app.css without Tailwind Play CDN and server serves /app.css + /locales/en.json safely', async t => {
+test('all HTML pages use static /app.css without Tailwind Play CDN and server serves /app.css + /locales/en.json safely', async t => {
   const htmlPages = [
-    'index.html',
     'home_page/code.html',
     'listing_page/code.html',
     'product_info_page/code.html',

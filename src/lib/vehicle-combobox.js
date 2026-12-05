@@ -359,8 +359,8 @@ export function mountVehicleCombobox(targetEl, options = {}) {
         class="flex items-center justify-between gap-2 min-h-[44px] px-3.5 py-2 cursor-pointer text-sm transition-colors hover:bg-surface-container-low ${isSelected ? 'bg-surface-container-low/90 font-bold text-on-surface' : 'text-on-surface'}"
       >
         <div class="min-w-0 flex-1 flex flex-col">
-          <span class="truncate leading-snug">${primaryHtml}</span>
-          ${secondaryHtml ? `<span class="text-[11px] text-on-surface-variant truncate leading-tight mt-0.5">${secondaryHtml}</span>` : ''}
+          <span class="whitespace-normal break-words leading-snug">${primaryHtml}</span>
+          ${secondaryHtml ? `<span class="text-[11px] text-on-surface-variant whitespace-normal break-words leading-tight mt-0.5">${secondaryHtml}</span>` : ''}
         </div>
         <div class="shrink-0 flex items-center gap-1.5">
           ${badgeText ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-surface-container-high text-on-surface-variant border border-outline-variant/60 whitespace-nowrap">${escapeHtml(badgeText)}</span>` : ''}

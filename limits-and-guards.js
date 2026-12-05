@@ -21,6 +21,7 @@ export const MAX_TOTAL_PHOTOS_DATA_URL_LENGTH = 750_000;
 export const MAX_LISTING_PAYLOAD_BYTES = 900_000; // Stays safely under the 1 MiB single-request JSON payload budget
 
 export const MAX_CSV_FILE_BYTES = 2 * 1024 * 1024; // 2 MB max CSV upload
+export const MAX_XLSX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB max Excel (.xlsx) upload
 export const MAX_CSV_IMPORT_ROWS = 500;
 
 export const DEFAULT_RATE_LIMITS = Object.freeze({
@@ -139,6 +140,43 @@ export function validateCsvFile(file, { maxBytes = MAX_CSV_FILE_BYTES } = {}) {
     }
   }
   return { valid: true };
+}
+
+export function validateSpreadsheetFile(
+  file,
+  { maxCsvBytes = MAX_CSV_FILE_BYTES, maxXlsxBytes = MAX_XLSX_FILE_BYTES } = {}
+) {
+  if (!file || typeof file !== 'object') {
+    throw new Error('يرجى اختيار ملف بصيغة Excel (.xlsx) أو CSV (.csv).');
+  }
+  const fileName = String(file.name || '').trim().toLowerCase();
+  const mimeType = String(file.type || '').trim().toLowerCase();
+  const isXlsx =
+    fileName.endsWith('.xlsx') ||
+    mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const isCsv =
+    !isXlsx &&
+    (fileName.endsWith('.csv') || mimeType === 'text/csv' || mimeType === 'application/vnd.ms-excel');
+
+  if (!isXlsx && !isCsv) {
+    throw new Error('صيغة الملف غير مدعومة. يرجى اختيار ملف Excel (.xlsx) أو CSV (.csv).');
+  }
+
+  const maxBytes = isXlsx ? maxXlsxBytes : maxCsvBytes;
+  if (typeof file.size === 'number') {
+    if (file.size <= 0) {
+      throw new Error(isXlsx ? 'ملف Excel فارغ.' : 'ملف CSV فارغ.');
+    }
+    if (file.size > maxBytes) {
+      const maxMb = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
+      throw new Error(
+        isXlsx
+          ? `حجم ملف Excel يتجاوز الحد الأقصى المسموح به (${maxMb} ميجابايت).`
+          : `حجم ملف CSV يتجاوز الحد الأقصى المسموح به (${maxMb} ميجابايت).`
+      );
+    }
+  }
+  return { valid: true, format: isXlsx ? 'xlsx' : 'csv' };
 }
 
 export function assertCsvTextSize(text, { maxBytes = MAX_CSV_FILE_BYTES } = {}) {

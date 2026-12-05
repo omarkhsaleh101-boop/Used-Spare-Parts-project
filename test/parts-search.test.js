@@ -23,7 +23,15 @@ import {
   saveLastVehicle,
   saveRecentSearch
 } from '../parts-search.js';
-import { getCategories, getSubcategories } from '../product-categories.js';
+import {
+  CATALOG_CATEGORIES,
+  CATALOG_PARTS,
+  POSITION_PRESETS,
+  SHOW_CONSUMABLES,
+  formatPartWithPosition,
+  getCategories,
+  getSubcategories
+} from '../product-categories.js';
 
 const listings = [
   { id: 'a', partName: 'إسكترا دركسيون كهرباء', make: 'Toyota', model: 'Corolla', year: '2016', partNumber: 'EPS-5' },
@@ -66,7 +74,7 @@ test('filters using canonical Arabic product categories and subcategories', () =
 test('combines text search and exact year with structured filters', () => {
   assert.deepEqual(ids(filterParts(listings, { category: 'steering-suspension', queryText: 'eps-5' })), ['a']);
   assert.deepEqual(ids(filterParts(listings, { year: '16' })), []);
-  assert.deepEqual(ids(filterParts(listings, { queryText: 'اسكترا' })), ['a']);
+  assert.deepEqual(ids(filterParts(listings, { queryText: 'اسكترا' })), ['a', 'b']);
   assert.equal(filterParts(listings).length, listings.length);
   assert.equal(filterParts(listings, { make: 'all', model: 'all', year: 'all' }).length, listings.length);
 });
@@ -101,9 +109,9 @@ test('invalid or inconsistent category and part IDs never silently return all re
   const allParts = partCategories.flatMap(category => category.parts);
   assert.equal(new Set(allParts.map(part => part.id)).size, allParts.length);
 
-  // Validate all canonical product categories have subcategories
+  // Validate all 10 canonical 2-level product categories have subcategories
   const categories = getCategories();
-  assert.ok(categories.length >= 20);
+  assert.equal(categories.length, 10);
   for (const cat of categories) {
     const subs = getSubcategories(cat);
     assert.ok(Array.isArray(subs) && subs.length > 0, `Category ${cat} should have subcategories`);
@@ -224,7 +232,7 @@ test('builds grouped autocomplete suggestions, extracts structured intent, and c
   // Category counts respect vehicle filters
   const { total, counts } = computeCategoryCounts(richCatalog, { make: 'Toyota', model: 'Corolla' });
   assert.equal(total, 2);
-  assert.equal(counts.get('فوانيس وكشافات'), 1);
+  assert.equal(counts.get('فوانيس ومرايات'), 1);
   assert.equal(counts.get('فرامل'), 1);
   assert.equal(counts.get('تكييف') || 0, 0);
 });
@@ -345,4 +353,126 @@ test('product listing and search services avoid N+1 query bottlenecks via batchi
   // Verify listing_page filters already loaded listings on search submit instead of re-querying the database
   assert.match(listingPageHtml, /if \(hasLoadedListings\) \{\s*filterLoadedListings\(\);/);
 });
+
+test('2-level catalog defines 10 exact Main Categories, dynamic position_types, 7 consumables, and SHOW_CONSUMABLES flag', () => {
+  assert.equal(SHOW_CONSUMABLES, true);
+  assert.deepEqual(
+    CATALOG_CATEGORIES.map(c => c.name_ar),
+    [
+      'محرك وفتيس ونقل حركة',
+      'عفشة ودركسيون',
+      'فرامل',
+      'دورة مياه وتبريد',
+      'تكييف',
+      'كهرباء وكنترولات',
+      'صاج وأجزاء خارجية',
+      'فوانيس ومرايات',
+      'صالون وداخلية',
+      'دورة وقود وفلاتر'
+    ]
+  );
+
+  // Verify position preset sets
+  assert.deepEqual(POSITION_PRESETS['4_corners'].map(p => p.id), [
+    'front_right', 'front_left', 'rear_right', 'rear_left', 'front_set', 'rear_set', 'full_set'
+  ]);
+  assert.deepEqual(POSITION_PRESETS.front_rear.map(p => p.id), ['front', 'rear', 'full_set']);
+  assert.deepEqual(POSITION_PRESETS.left_right.map(p => p.id), ['right', 'left', 'pair']);
+
+  // Verify every sub-part carries required metadata fields
+  const allowedPositionTypes = new Set(['none', '4_corners', 'front_rear', 'left_right']);
+  for (const part of CATALOG_PARTS) {
+    assert.ok(part.id && part.category_id && part.name_ar && part.name_en);
+    assert.ok(allowedPositionTypes.has(part.position_type), `Invalid position_type on ${part.id}`);
+    assert.equal(typeof part.is_consumable, 'boolean');
+  }
+
+  // Verify exact consumable items
+  const consumables = CATALOG_PARTS.filter(p => p.is_consumable).map(p => p.name_ar).sort();
+  assert.deepEqual(consumables, ['بطارية', 'بوجيهات', 'تيل فرامل', 'سير كاتينة', 'فلتر بنزين', 'فلتر زيت', 'فلتر هواء'].sort());
+
+  // Verify formatPartWithPosition helper
+  assert.equal(formatPartWithPosition('مساعد', 'front_right', 'ar'), 'مساعد - أمامي يمين');
+  assert.equal(formatPartWithPosition('مساعد', 'front_right', 'en'), 'Shock Absorber - Front Right');
+  assert.equal(formatPartWithPosition('اسكترا', null, 'ar'), 'اسكترا');
+});
+
+test('Smart Set Matching ranks exact position matches before compatible sets and indexes bilingual search_aliases', () => {
+  const directionalCatalog = [
+    { id: 'shock-full', partName: 'مساعد كامل طقم 4', category: 'عفشة ودركسيون', subcategory: 'مساعد', position: 'full_set', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'shock-rear-r', partName: 'مساعد خلفي يمين', category: 'عفشة ودركسيون', subcategory: 'مساعد', position: 'rear_right', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'shock-front-set', partName: 'طقم مساعدين أمامي', category: 'عفشة ودركسيون', subcategory: 'مساعد', position: 'front_set', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'shock-front-r', partName: 'مساعد أمامي يمين', category: 'عفشة ودركسيون', subcategory: 'مساعد', position: 'front_right', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'shock-rear-set', partName: 'طقم مساعدين خلفي', category: 'عفشة ودركسيون', subcategory: 'مساعد', position: 'rear_set', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'pad-full', partName: 'طقم تيل فرامل كامل', category: 'فرامل', subcategory: 'تيل فرامل', position: 'full_set', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'pad-front', partName: 'تيل فرامل أمامي', category: 'فرامل', subcategory: 'تيل فرامل', position: 'front', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'pad-rear', partName: 'تيل فرامل خلفي', category: 'فرامل', subcategory: 'تيل فرامل', position: 'rear', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'mirror-pair', partName: 'طقم مرايات باب', category: 'فوانيس ومرايات', subcategory: 'مراية باب', position: 'pair', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'mirror-right', partName: 'مراية باب يمين', category: 'فوانيس ومرايات', subcategory: 'مراية باب', position: 'right', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'mirror-left', partName: 'مراية باب شمال', category: 'فوانيس ومرايات', subcategory: 'مراية باب', position: 'left', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'evap-1', partName: 'ثلاجة تكييف (كويل داخلي)', category: 'تكييف', subcategory: 'ثلاجة تكييف (كويل داخلي)', position: null, make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'blower-1', partName: 'مروحة تكييف داخلية (بلاور)', category: 'تكييف', subcategory: 'مروحة تكييف داخلية (بلاور)', position: null, make: 'toyota', model: 'corolla_e170', year: '2018' }
+  ];
+
+  // 4_corners Smart Set Matching: front_right -> exact first, then front_set & full_set, excluding rear_right/rear_set
+  const shockMatches = filterParts(directionalCatalog, {
+    category: 'عفشة ودركسيون',
+    part: 'مساعد',
+    position: 'front_right'
+  });
+  assert.deepEqual(ids(shockMatches), ['shock-front-r', 'shock-front-set', 'shock-full']);
+  assert.equal(Boolean(shockMatches[0]._isCompatibleSetMatch), false);
+  assert.equal(shockMatches[1]._isCompatibleSetMatch, true);
+  assert.equal(shockMatches[2]._isCompatibleSetMatch, true);
+
+  // front_rear Smart Set Matching: front -> exact first, then full_set, excluding rear
+  const padMatches = filterParts(directionalCatalog, {
+    category: 'فرامل',
+    part: 'تيل فرامل',
+    position: 'front'
+  });
+  assert.deepEqual(ids(padMatches), ['pad-front', 'pad-full']);
+  assert.equal(Boolean(padMatches[0]._isCompatibleSetMatch), false);
+  assert.equal(padMatches[1]._isCompatibleSetMatch, true);
+
+  // left_right Smart Set Matching: right -> exact first, then pair, excluding left
+  const mirrorMatches = filterParts(directionalCatalog, {
+    category: 'فوانيس ومرايات',
+    part: 'مراية باب',
+    position: 'right'
+  });
+  assert.deepEqual(ids(mirrorMatches), ['mirror-right', 'mirror-pair']);
+  assert.equal(Boolean(mirrorMatches[0]._isCompatibleSetMatch), false);
+  assert.equal(mirrorMatches[1]._isCompatibleSetMatch, true);
+
+  // Bilingual & search_aliases matching
+  assert.deepEqual(ids(filterParts(directionalCatalog, { queryText: 'evaporator' })), ['evap-1']);
+  assert.deepEqual(ids(filterParts(directionalCatalog, { queryText: 'بلاور' })), ['blower-1']);
+  assert.deepEqual(ids(filterParts(directionalCatalog, { queryText: 'blower' })), ['blower-1']);
+});
+
+test('matches partial Arabic and Egyptian colloquial queries like ذراع مساحات / دراع مساحات and ranks multi-token intent accurately', () => {
+  const wiperCatalog = [
+    { id: 'w1', partName: 'ذراع مساحات داخلي (عصا) تويوتا كورولا 2018', category: 'كهرباء وكنترولات', subcategory: 'ذراع مساحات داخلي (عصا)', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'w2', partName: 'ذراع مساحات خارجي تويوتا كورولا 2018', category: 'صاج وأجزاء خارجية', subcategory: 'ذراع مساحات خارجي', make: 'toyota', model: 'corolla_e170', year: '2018' },
+    { id: 'w3', partName: 'ذراع إشارات تويوتا كورولا 2018', category: 'كهرباء وكنترولات', subcategory: 'ذراع إشارات', make: 'toyota', model: 'corolla_e170', year: '2018' }
+  ];
+
+  // Exact and colloquial searches match both wiper stalk and wiper arm, excluding turn signal stalk
+  assert.deepEqual(ids(filterParts(wiperCatalog, { queryText: 'ذراع مساحات' })).sort(), ['w1', 'w2']);
+  assert.deepEqual(ids(filterParts(wiperCatalog, { queryText: 'دراع مساحات' })).sort(), ['w1', 'w2']);
+
+  // Multi-token intent prefers wiper arm/stalk over turn signal stalk ("ذراع إشارات")
+  const intent = extractSearchIntent('ذراع مساحات كورولا 2018', wiperCatalog);
+  assert.ok(intent);
+  assert.equal(intent.year, '2018');
+  assert.ok(intent.part.includes('ذراع مساحات'), `expected wiper stalk/arm intent, got "${intent.part}"`);
+
+  // Autocomplete surfaces matching catalog subcategories even when real DB has 0 rows of that subcategory
+  const sugg = buildSearchSuggestions([{ id: 'other', partName: 'كباس تكييف', make: 'kia', model: 'cerato', year: '2018' }], 'ذراع مساحات');
+  const suggestedLabels = sugg.categories.map(c => c.label);
+  assert.ok(suggestedLabels.includes('ذراع مساحات داخلي (عصا)'));
+  assert.ok(suggestedLabels.includes('ذراع مساحات خارجي'));
+});
+
 

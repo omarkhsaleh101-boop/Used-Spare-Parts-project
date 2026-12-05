@@ -116,7 +116,9 @@ function renderTrendingChips(settings) {
   const container = document.querySelector('[data-trending-chips]');
   if (!container) return;
   const chips = Array.isArray(settings?.trendingChips) ? settings.trendingChips : [];
-  if (chips.length === 0) return;
+  const shouldShow = Boolean(settings?.showTrendingChips) && chips.length > 0;
+  container.classList.toggle('hidden', !shouldShow);
+  if (!shouldShow) return;
 
   const existingLinks = container.querySelectorAll('a');
   existingLinks.forEach(link => link.remove());

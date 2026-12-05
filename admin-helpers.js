@@ -1,6 +1,16 @@
 // Pure, deterministic helper functions for the Souq Al-Asli Admin Control Center.
 // Decoupled from DOM / Supabase network calls so they can be unit-tested directly.
 
+import {
+  CATALOG_CATEGORIES,
+  LEGACY_CATEGORY_TO_CANONICAL,
+  POSITION_TYPES,
+  getCategoryRecord,
+  getPartPositionType,
+  normalizePositionValue,
+  resolveLegacyCategoryAndPart
+} from './product-categories.js';
+
 export const DEFAULT_TRENDING_CHIPS = Object.freeze([
   'اسكترا كورولا 2015',
   'كباس تكييف كيا سيراتو',
@@ -38,13 +48,17 @@ export function buildOrdersCsv(orders = []) {
     'Buyer Name',
     'Buyer Phone',
     'Seller Store',
-    'Created At'
+    'Created At',
+    'Delivered At'
   ];
 
   const rows = (Array.isArray(orders) ? orders : []).map(order => {
     const qty = Math.max(1, Number(order.quantity || 1));
     const unitPrice = Number(order.listingPrice ?? order.listing_price ?? 0);
     const total = qty * (Number.isFinite(unitPrice) ? unitPrice : 0);
+    const normalizedStatus = String(order.status || 'pending').trim().toLowerCase();
+    const isDelivered = normalizedStatus === 'delivered' || normalizedStatus === 'completed';
+    const deliveredAt = order.deliveredAt || order.delivered_at || (isDelivered ? (order.updatedAt || order.updated_at || '') : '');
     return [
       order.orderNumber || order.order_number || order.id || '',
       order.status || 'pending',
@@ -56,7 +70,8 @@ export function buildOrdersCsv(orders = []) {
       order.buyerName || order.buyer_name || '',
       order.buyerContact || order.buyer_contact || '',
       order.sellerName || order.seller_name || '',
-      order.createdAt || order.created_at || ''
+      order.createdAt || order.created_at || '',
+      deliveredAt
     ].map(escapeCsvCell).join(',');
   });
 
@@ -355,32 +370,15 @@ export const ADMIN_MAX_BULK_ITEMS = 500;
 export const ADMIN_MAX_LISTING_PHOTOS = 5;
 
 /**
- * Maps canonical storefront category keys (stored in public.listings.category)
+ * Maps canonical storefront 2-level Main Categories (stored in public.listings.category)
  * to clean English labels for the LTR English Admin Console.
  */
-export const ADMIN_CATEGORY_OPTIONS = Object.freeze([
-  { value: 'محرك', label: 'Engine' },
-  { value: 'عفشة', label: 'Suspension & Steering' },
-  { value: 'كهرباء', label: 'Electrical' },
-  { value: 'فرامل', label: 'Brakes' },
-  { value: 'زيوت وفلاتر', label: 'Oils & Filters' },
-  { value: 'تكييف', label: 'Air Conditioning' },
-  { value: 'فوانيس وكشافات', label: 'Lights & Headlamps' },
-  { value: 'رديتير وتبريد', label: 'Radiator & Cooling' },
-  { value: 'صاج ودوكو', label: 'Body & Exterior' },
-  { value: 'إكسسوارات وقطع بلاستيك', label: 'Accessories & Trim' },
-  { value: 'زجاج ومرايات', label: 'Glass & Mirrors' },
-  { value: 'كمبيوتر سيارات', label: 'ECU & Sensors' },
-  { value: 'إطارات', label: 'Tires & Rims' },
-  { value: 'بطاريات', label: 'Batteries' },
-  { value: 'مفاتيح وريموتات', label: 'Keys & Remotes' },
-  { value: 'ناقل الحركة (جير)', label: 'Transmission & Gearbox' },
-  { value: 'عادم', label: 'Exhaust' },
-  { value: 'داخلية وتابلوه', label: 'Interior & Dashboard' },
-  { value: 'أبواب وأقفال', label: 'Doors & Locks' },
-  { value: 'نظام الوقود', label: 'Fuel System' },
-  { value: 'سيور وجنازير', label: 'Belts & Chains' }
-]);
+export const ADMIN_CATEGORY_OPTIONS = Object.freeze(
+  CATALOG_CATEGORIES.map((category) => Object.freeze({
+    value: category.name_ar,
+    label: category.name_en
+  }))
+);
 
 const CATEGORY_ALIAS_MAP = new Map();
 for (const entry of ADMIN_CATEGORY_OPTIONS) {
@@ -393,16 +391,53 @@ for (const entry of ADMIN_CATEGORY_OPTIONS) {
     }
   }
 }
+for (const [legacyKey, canonicalVal] of Object.entries(LEGACY_CATEGORY_TO_CANONICAL)) {
+  CATEGORY_ALIAS_MAP.set(legacyKey.toLowerCase(), canonicalVal);
+}
+const EXTRA_ADMIN_CATEGORY_ALIASES = {
+  'engine': 'محرك وفتيس ونقل حركة',
+  'transmission & gearbox': 'محرك وفتيس ونقل حركة',
+  'exhaust': 'محرك وفتيس ونقل حركة',
+  'belts & chains': 'محرك وفتيس ونقل حركة',
+  'suspension & steering': 'عفشة ودركسيون',
+  'tires & rims': 'عفشة ودركسيون',
+  'brakes': 'فرامل',
+  'radiator & cooling': 'دورة مياه وتبريد',
+  'cooling system': 'دورة مياه وتبريد',
+  'air conditioning': 'تكييف',
+  'electrical': 'كهرباء وكنترولات',
+  'electrical & control modules': 'كهرباء وكنترولات',
+  'ecu & sensors': 'كهرباء وكنترولات',
+  'batteries': 'كهرباء وكنترولات',
+  'keys & remotes': 'كهرباء وكنترولات',
+  'body & exterior': 'صاج وأجزاء خارجية',
+  'body & exterior parts': 'صاج وأجزاء خارجية',
+  'doors & locks': 'صاج وأجزاء خارجية',
+  'lights & headlamps': 'فوانيس ومرايات',
+  'glass & mirrors': 'فوانيس ومرايات',
+  'lights & mirrors': 'فوانيس ومرايات',
+  'interior & dashboard': 'صالون وداخلية',
+  'interior & cabin': 'صالون وداخلية',
+  'accessories & trim': 'صالون وداخلية',
+  'oils & filters': 'دورة وقود وفلاتر',
+  'fuel system': 'دورة وقود وفلاتر',
+  'fuel system & filters': 'دورة وقود وفلاتر'
+};
+for (const [alias, canonicalVal] of Object.entries(EXTRA_ADMIN_CATEGORY_ALIASES)) {
+  CATEGORY_ALIAS_MAP.set(alias, canonicalVal);
+}
 
 /**
- * Resolves either an English category label or canonical Arabic category key
- * to the canonical database value (or preserves a trimmed custom category up to 100 chars).
+ * Resolves either an English category label, legacy category string, or canonical Arabic
+ * category key to the canonical 2-level Main Category value.
  */
 export function resolveAdminCategoryValue(rawCategory = '') {
   const trimmed = String(rawCategory || '').trim();
   if (!trimmed) return '';
   const exact = CATEGORY_ALIAS_MAP.get(trimmed.toLowerCase());
   if (exact) return exact;
+  const catRec = getCategoryRecord(trimmed);
+  if (catRec) return catRec.name_ar;
   return trimmed.slice(0, 100);
 }
 
@@ -518,8 +553,23 @@ export function validateAdminListingDraft(raw = {}, { defaultStatus = 'approved'
 
   const partNumber = String(raw.partNumber ?? raw.part_number ?? '').trim().slice(0, 100);
   const year = String(raw.year ?? '').trim().slice(0, 40);
-  const category = resolveAdminCategoryValue(raw.category ?? '');
-  const subcategory = String(raw.subcategory ?? '').trim().slice(0, 100);
+  const initialCategory = resolveAdminCategoryValue(raw.category ?? '');
+  const rawSubcategory = String(raw.subcategory ?? '').trim().slice(0, 100);
+  const rawPositionInput = String(raw.position ?? raw.side ?? '').trim();
+  const resolvedTax = resolveLegacyCategoryAndPart(initialCategory, rawSubcategory, rawPositionInput);
+  const category = resolvedTax.category || initialCategory;
+  const subcategory = (resolvedTax.subcategory || rawSubcategory).slice(0, 100);
+  const positionType = subcategory ? getPartPositionType(subcategory, category) : POSITION_TYPES.NONE;
+  let position = null;
+  if (positionType !== POSITION_TYPES.NONE) {
+    position = normalizePositionValue(rawPositionInput, positionType) || resolvedTax.position || null;
+    if (!position) {
+      return {
+        ok: false,
+        error: `Position / Side is required for "${subcategory}".`
+      };
+    }
+  }
   const source = String(raw.source ?? raw.condition ?? 'Used Original Import').trim().slice(0, 150);
   const condition = String(raw.condition ?? raw.source ?? 'Tested Original').trim().slice(0, 150);
   const fitmentEvidence = String(raw.fitmentEvidence ?? raw.fitment_evidence ?? '').trim().slice(0, 500);
@@ -541,6 +591,7 @@ export function validateAdminListingDraft(raw = {}, { defaultStatus = 'approved'
       year,
       category,
       subcategory,
+      position,
       source,
       condition,
       fitment_evidence: fitmentEvidence,
@@ -578,6 +629,12 @@ const CSV_HEADER_ALIASES = Object.freeze({
   category: 'category',
   subcategory: 'subcategory',
   sub_category: 'subcategory',
+  position: 'position',
+  side: 'position',
+  partposition: 'position',
+  part_position: 'position',
+  'الجهة': 'position',
+  'الموضع': 'position',
   source: 'source',
   origin: 'source',
   condition: 'condition',
@@ -728,6 +785,7 @@ export function parseAdminBulkCsv(rawText = '', { defaultStatus = 'approved' } =
           year: validated.listing.year,
           category: validated.listing.category,
           subcategory: validated.listing.subcategory,
+          position: validated.listing.position,
           source: validated.listing.source,
           condition: validated.listing.condition,
           fitmentEvidence: validated.listing.fitment_evidence,
@@ -763,6 +821,7 @@ export function buildAdminBulkTemplateCsv() {
     'year',
     'category',
     'subcategory',
+    'position',
     'source',
     'price',
     'warrantyDays',
@@ -771,12 +830,13 @@ export function buildAdminBulkTemplateCsv() {
   ];
   const sampleRows = [
     [
-      'Electric Power Steering Rack',
+      'اسكترا',
       '45510-02200',
       'Toyota',
       'Corolla',
       '2015-2019',
       'Suspension & Steering',
+      'اسكترا',
       '',
       'Used Original Import',
       '6850',
@@ -785,15 +845,16 @@ export function buildAdminBulkTemplateCsv() {
       ''
     ],
     [
-      'AC Compressor Assembly',
-      '97701-A7000',
+      'مساعد - أمامي يمين',
+      '54650-A7100',
       'Kia',
       'Cerato',
       '2014-2018',
-      'Air Conditioning',
-      '',
+      'Suspension & Steering',
+      'مساعد',
+      'front_right',
       'Used Original Import',
-      '5400',
+      '2400',
       '14',
       '3',
       ''

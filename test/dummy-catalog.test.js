@@ -91,3 +91,33 @@ test('locales/en.json translates كل الانواع and كل الأنواع to 
   assert.equal(dict['كل الانواع'], 'All Types');
   assert.equal(dict['كل الأنواع'], 'All Types');
 });
+
+test('augmentListingsWithDummyCatalog handles partial Arabic, colloquial, bilingual, and vehicle+part text queries', () => {
+  // Exact user scenario: searching "ذراع مساحات" should match BOTH internal stalk and external wiper arm
+  const wiperResults = augmentListingsWithDummyCatalog([], { queryText: 'ذراع مساحات' });
+  assert.ok(wiperResults.length >= 6, `expected >= 6 wiper arm/stalk listings, got ${wiperResults.length}`);
+  const wiperSubcats = new Set(wiperResults.map(r => r.subcategory));
+  assert.ok(wiperSubcats.has('ذراع مساحات داخلي (عصا)'), 'should include internal wiper stalk');
+  assert.ok(wiperSubcats.has('ذراع مساحات خارجي'), 'should include external wiper arm');
+  assert.equal(filterParts(wiperResults, { queryText: 'ذراع مساحات' }).length, wiperResults.length);
+
+  // Colloquial Egyptian spelling "دراع مساحات" should also return matching listings
+  const colloquialResults = augmentListingsWithDummyCatalog([], { queryText: 'دراع مساحات' });
+  assert.ok(colloquialResults.length >= 6);
+
+  // Combined part + vehicle + year query should return matching Toyota Corolla 2018 wiper listings
+  const combinedResults = augmentListingsWithDummyCatalog([], { queryText: 'ذراع مساحات كورولا 2018' });
+  assert.ok(combinedResults.length >= 5);
+  assert.ok(combinedResults.every(r => r.make === 'toyota'));
+  assert.equal(filterParts(combinedResults, { year: '2018' }).length, combinedResults.length);
+  assert.ok(combinedResults.every(r => r.partName.includes('ذراع مساحات')));
+
+  // English search alias query
+  const englishResults = augmentListingsWithDummyCatalog([], { queryText: 'wiper arm' });
+  assert.ok(englishResults.length >= 5);
+
+  // Gibberish query must never fabricate unrelated dummy listings (even with a vehicle filter active)
+  assert.deepEqual(augmentListingsWithDummyCatalog([], { queryText: 'xyznotapart999' }), []);
+  assert.deepEqual(augmentListingsWithDummyCatalog([], { make: 'toyota', queryText: 'xyznotapart999' }), []);
+});
+

@@ -41,7 +41,7 @@
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS v3 -->
-<link rel="stylesheet" href="/app.css?v=20261201-condition1"/>
+<link rel="stylesheet" href="/app.css?v=20261202-rowredesign1"/>
 <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -212,11 +212,17 @@
 <span class="text-outline-variant">/</span>
 <span class="text-primary font-bold" aria-current="page">قطع الغيار</span>
 </nav>
+<div class="flex flex-wrap items-center gap-2">
+<a data-explorer-link href="/explorer" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-[#1E293B]/30 bg-[#F7F3E9] hover:border-[#2B6CB0] hover:bg-[#EBF4FF] text-[#1E293B] text-xs font-bold transition-colors">
+<span class="material-symbols-outlined text-base text-[#2B6CB0] shrink-0" aria-hidden="true">pin_drop</span>
+<span>استكشف السيارة تفاعلياً</span>
+</a>
 <a data-custom-request-link href="/#custom-request-section" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:border-primary hover:bg-primary hover:text-white text-primary text-xs font-bold transition-colors">
 <span class="material-symbols-outlined text-base shrink-0" aria-hidden="true">campaign</span>
 <span>مش لاقي قطعتك؟ اطلب خدمة البحث الميداني المجانية</span>
 <span class="material-symbols-outlined text-sm rtl-mirror shrink-0" aria-hidden="true">arrow_forward</span>
 </a>
+</div>
 </div>
 <!-- Mobile Full-Width Search Bar (visible below 768px where desktop header search is hidden) -->
 <div class="md:hidden border-t border-outline-variant/60 bg-surface-container-lowest/80 px-4 py-3">
@@ -270,6 +276,7 @@
 <label class="block text-sm lg:text-xs font-bold">سنة الصنع<select name="year" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant"><option value="">كل السنوات</option></select></label>
 <label class="block text-sm lg:text-xs font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant"><option value="">كل التصنيفات</option></select></label>
 <label class="block text-sm lg:text-xs font-bold sm:col-span-2 lg:col-span-1">نوع القطعة<select name="part" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant" disabled><option value="">كل الأنواع</option></select></label>
+<label data-position-filter-wrap class="hidden block text-sm lg:text-xs font-bold sm:col-span-2 lg:col-span-1">الجهة / الموضع<select name="position" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant" disabled><option value="">كل الجهات</option></select></label>
 </div>
 <input type="hidden" name="q" value="">
 <p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
@@ -304,99 +311,72 @@
   <span id="listings-page-indicator" class="font-medium text-on-surface-variant tabular-nums"></span>
 </div>
 <!-- ================= PRODUCT CARDS ================= -->
-<div id="listings-container" class="space-y-4 min-h-[400px]" aria-busy="true">
-  <div data-skeleton="listings" role="status" aria-live="polite" class="space-y-4">
+<div id="listings-container" class="space-y-[14px] min-h-[400px]" aria-busy="true">
+  <div data-skeleton="listings" role="status" aria-live="polite" class="space-y-[14px]">
     <span class="sr-only">جاري تحميل قطع الغيار المتاحة...</span>
-    <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 animate-pulse" aria-hidden="true">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        <div class="md:col-span-4 rounded-lg bg-surface-container-high aspect-[4/3] w-full"></div>
-        <div class="md:col-span-5 space-y-3">
-          <div class="h-3 w-36 rounded bg-surface-container-high"></div>
-          <div class="h-5 w-4/5 rounded bg-surface-container-high"></div>
-          <div class="h-3.5 w-2/3 rounded bg-surface-container"></div>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <div class="h-6 w-32 rounded bg-surface-container"></div>
-            <div class="h-6 w-28 rounded bg-surface-container"></div>
-          </div>
-          <div class="pt-3 border-t border-outline-variant/60 flex items-center gap-2.5">
-            <div class="w-7 h-7 rounded-full bg-surface-container-high shrink-0"></div>
-            <div class="space-y-1.5 flex-1">
-              <div class="h-3 w-32 rounded bg-surface-container-high"></div>
-              <div class="h-2.5 w-24 rounded bg-surface-container"></div>
+    <article class="bg-white rounded-[12px] border border-[#E2E8F0] px-5 py-4 animate-pulse" aria-hidden="true">
+      <div class="flex flex-col lg:grid lg:grid-cols-[minmax(0,52fr)_minmax(0,24fr)_minmax(196px,24fr)] lg:items-center">
+        <div class="min-w-0 flex items-center gap-3.5 lg:pl-4">
+          <div class="w-16 h-16 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] shrink-0"></div>
+          <div class="flex-1 space-y-2 min-w-0">
+            <div class="h-4 w-4/5 rounded bg-surface-container-high"></div>
+            <div class="flex items-center gap-2">
+              <div class="h-5 w-20 rounded-md bg-surface-container"></div>
+              <div class="h-3.5 w-20 rounded bg-surface-container"></div>
             </div>
           </div>
         </div>
-        <div class="md:col-span-3 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-r border-outline-variant/60 pt-3 md:pt-0 md:pr-4 gap-4">
-          <div class="w-full space-y-2">
-            <div class="h-7 w-28 md:mr-auto rounded bg-surface-container-high"></div>
-            <div class="h-3 w-24 md:mr-auto rounded bg-surface-container"></div>
-          </div>
-          <div class="w-full space-y-2">
-            <div class="h-9 w-full rounded-lg bg-surface-container-high"></div>
-            <div class="h-9 w-full rounded-lg bg-surface-container"></div>
-          </div>
+        <div class="min-w-0 hidden lg:block border-r border-[#E2E8F0] pr-4 pl-4 space-y-2">
+          <div class="h-4 w-32 rounded bg-surface-container-high"></div>
+          <div class="h-3 w-24 rounded bg-surface-container"></div>
+        </div>
+        <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 lg:border-r border-[#E2E8F0] lg:pr-4 flex items-center justify-between gap-2.5">
+          <div class="h-6 w-20 rounded bg-surface-container-high"></div>
+          <div class="h-9 w-24 rounded-[8px] bg-surface-container-high"></div>
         </div>
       </div>
     </article>
-    <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 animate-pulse" aria-hidden="true">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        <div class="md:col-span-4 rounded-lg bg-surface-container-high aspect-[4/3] w-full"></div>
-        <div class="md:col-span-5 space-y-3">
-          <div class="h-3 w-32 rounded bg-surface-container-high"></div>
-          <div class="h-5 w-3/4 rounded bg-surface-container-high"></div>
-          <div class="h-3.5 w-1/2 rounded bg-surface-container"></div>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <div class="h-6 w-32 rounded bg-surface-container"></div>
-            <div class="h-6 w-28 rounded bg-surface-container"></div>
-          </div>
-          <div class="pt-3 border-t border-outline-variant/60 flex items-center gap-2.5">
-            <div class="w-7 h-7 rounded-full bg-surface-container-high shrink-0"></div>
-            <div class="space-y-1.5 flex-1">
-              <div class="h-3 w-28 rounded bg-surface-container-high"></div>
-              <div class="h-2.5 w-20 rounded bg-surface-container"></div>
+    <article class="bg-white rounded-[12px] border border-[#E2E8F0] px-5 py-4 animate-pulse" aria-hidden="true">
+      <div class="flex flex-col lg:grid lg:grid-cols-[minmax(0,52fr)_minmax(0,24fr)_minmax(196px,24fr)] lg:items-center">
+        <div class="min-w-0 flex items-center gap-3.5 lg:pl-4">
+          <div class="w-16 h-16 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] shrink-0"></div>
+          <div class="flex-1 space-y-2 min-w-0">
+            <div class="h-4 w-3/4 rounded bg-surface-container-high"></div>
+            <div class="flex items-center gap-2">
+              <div class="h-5 w-20 rounded-md bg-surface-container"></div>
+              <div class="h-3.5 w-20 rounded bg-surface-container"></div>
             </div>
           </div>
         </div>
-        <div class="md:col-span-3 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-r border-outline-variant/60 pt-3 md:pt-0 md:pr-4 gap-4">
-          <div class="w-full space-y-2">
-            <div class="h-7 w-24 md:mr-auto rounded bg-surface-container-high"></div>
-            <div class="h-3 w-20 md:mr-auto rounded bg-surface-container"></div>
-          </div>
-          <div class="w-full space-y-2">
-            <div class="h-9 w-full rounded-lg bg-surface-container-high"></div>
-            <div class="h-9 w-full rounded-lg bg-surface-container"></div>
-          </div>
+        <div class="min-w-0 hidden lg:block border-r border-[#E2E8F0] pr-4 pl-4 space-y-2">
+          <div class="h-4 w-28 rounded bg-surface-container-high"></div>
+          <div class="h-3 w-20 rounded bg-surface-container"></div>
+        </div>
+        <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 lg:border-r border-[#E2E8F0] lg:pr-4 flex items-center justify-between gap-2.5">
+          <div class="h-6 w-20 rounded bg-surface-container-high"></div>
+          <div class="h-9 w-24 rounded-[8px] bg-surface-container-high"></div>
         </div>
       </div>
     </article>
-    <article class="bg-surface rounded-xl border border-outline-variant p-4 sm:p-5 animate-pulse" aria-hidden="true">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        <div class="md:col-span-4 rounded-lg bg-surface-container-high aspect-[4/3] w-full"></div>
-        <div class="md:col-span-5 space-y-3">
-          <div class="h-3 w-40 rounded bg-surface-container-high"></div>
-          <div class="h-5 w-4/5 rounded bg-surface-container-high"></div>
-          <div class="h-3.5 w-3/5 rounded bg-surface-container"></div>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <div class="h-6 w-32 rounded bg-surface-container"></div>
-            <div class="h-6 w-28 rounded bg-surface-container"></div>
-          </div>
-          <div class="pt-3 border-t border-outline-variant/60 flex items-center gap-2.5">
-            <div class="w-7 h-7 rounded-full bg-surface-container-high shrink-0"></div>
-            <div class="space-y-1.5 flex-1">
-              <div class="h-3 w-36 rounded bg-surface-container-high"></div>
-              <div class="h-2.5 w-24 rounded bg-surface-container"></div>
+    <article class="bg-white rounded-[12px] border border-[#E2E8F0] px-5 py-4 animate-pulse" aria-hidden="true">
+      <div class="flex flex-col lg:grid lg:grid-cols-[minmax(0,52fr)_minmax(0,24fr)_minmax(196px,24fr)] lg:items-center">
+        <div class="min-w-0 flex items-center gap-3.5 lg:pl-4">
+          <div class="w-16 h-16 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] shrink-0"></div>
+          <div class="flex-1 space-y-2 min-w-0">
+            <div class="h-4 w-4/5 rounded bg-surface-container-high"></div>
+            <div class="flex items-center gap-2">
+              <div class="h-5 w-20 rounded-md bg-surface-container"></div>
+              <div class="h-3.5 w-20 rounded bg-surface-container"></div>
             </div>
           </div>
         </div>
-        <div class="md:col-span-3 flex flex-col justify-between items-start md:items-end border-t md:border-t-0 md:border-r border-outline-variant/60 pt-3 md:pt-0 md:pr-4 gap-4">
-          <div class="w-full space-y-2">
-            <div class="h-7 w-28 md:mr-auto rounded bg-surface-container-high"></div>
-            <div class="h-3 w-24 md:mr-auto rounded bg-surface-container"></div>
-          </div>
-          <div class="w-full space-y-2">
-            <div class="h-9 w-full rounded-lg bg-surface-container-high"></div>
-            <div class="h-9 w-full rounded-lg bg-surface-container"></div>
-          </div>
+        <div class="min-w-0 hidden lg:block border-r border-[#E2E8F0] pr-4 pl-4 space-y-2">
+          <div class="h-4 w-36 rounded bg-surface-container-high"></div>
+          <div class="h-3 w-24 rounded bg-surface-container"></div>
+        </div>
+        <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 lg:border-r border-[#E2E8F0] lg:pr-4 flex items-center justify-between gap-2.5">
+          <div class="h-6 w-20 rounded bg-surface-container-high"></div>
+          <div class="h-9 w-24 rounded-[8px] bg-surface-container-high"></div>
         </div>
       </div>
     </article>
@@ -466,8 +446,12 @@
 
 
 <script type="module">
-  import { fetchApprovedListings, getAvailableListingQuantity } from "/supabase-client.js?v=20261201-verifygate1";
-  import { augmentListingsWithDummyCatalog } from "/src/lib/dummy-catalog.js";
+  import {
+    APPROVED_LISTINGS_INVALIDATED_AT_KEY,
+    fetchApprovedListings,
+    getAvailableListingQuantity
+  } from "/supabase-client.js?v=20261203-cache2";
+  import { augmentListingsWithDummyCatalog } from "/src/lib/dummy-catalog.js?v=20261203-search9";
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
   import {
     LEGACY_CATEGORY_MAP,
@@ -479,8 +463,15 @@
     sanitizeQueryInput,
     saveLastVehicle,
     saveRecentSearch
-  } from "/parts-search.js?v=20261125-search";
-  import { attachEnhancedSearchBar } from "/search-bar-enhanced.js?v=20261130-search7";
+  } from "/parts-search.js?v=20261203-pos2";
+  import {
+    formatPartWithPosition,
+    getCategoryRecord,
+    getPartRecord,
+    getPositionLabel,
+    resolveLegacyCategoryAndPart
+  } from "/product-categories.js";
+  import { attachEnhancedSearchBar } from "/search-bar-enhanced.js?v=20261203-search8";
   import {
     DEFAULT_PAGE_SIZE_OPTIONS,
     getOrderPage,
@@ -497,10 +488,12 @@
   import {
     getPartPlaceholderUrl,
     isPartPlaceholderUrl,
+    prioritizeListingsWithUploadedPhotos,
     resolveProductThumbnail
-  } from "/src/lib/part-placeholders.js";
+  } from "/src/lib/part-placeholders.js?v=20261202-photoprio1";
   import { formatWarrantyLabel } from "/src/lib/warranty-policy.js";
   import { formatPartConditionBadge } from "/src/lib/part-condition.js";
+  import { renderMarketplaceProductCard } from "/src/lib/product-card.js";
 
   const LISTINGS_PAGE_SIZE = 10;
   let loadedListings = [];
@@ -513,15 +506,20 @@
 
   function getUrlParams() {
     const params = new URLSearchParams(window.location.search);
-    const rawCat = params.get("category") || "";
-    const rawPart = params.get("part") || "";
+    const rawCat = params.get("category") || params.get("categoryId") || "";
+    const rawPart = params.get("part") || params.get("partId") || "";
+    const rawPos = params.get("position") || "";
+    const mappedCat = LEGACY_CATEGORY_MAP[rawCat] || rawCat;
+    const mappedPart = LEGACY_PART_MAP[rawPart] || rawPart;
+    const resolved = resolveLegacyCategoryAndPart(mappedCat, mappedPart, rawPos);
     return {
       queryText: sanitizeQueryInput(params.get("q") || params.get("query") || ""),
       make: params.get("make") || "",
       model: params.get("model") || "",
       year: params.get("year") || "",
-      category: LEGACY_CATEGORY_MAP[rawCat] || rawCat,
-      part: LEGACY_PART_MAP[rawPart] || rawPart
+      category: resolved.category || mappedCat,
+      part: resolved.subcategory || mappedPart,
+      position: resolved.position || ""
     };
   }
 
@@ -553,8 +551,15 @@
       model: String(nextFilters.model ?? "").trim(),
       year: String(nextFilters.year ?? "").trim(),
       category: String(nextFilters.category ?? "").trim(),
-      part: String(nextFilters.part ?? "").trim()
+      part: String(nextFilters.part ?? "").trim(),
+      position: String(nextFilters.position ?? "").trim()
     };
+    if (!map.category) {
+      map.part = "";
+      map.position = "";
+    } else if (!map.part) {
+      map.position = "";
+    }
     currentUrl.searchParams.delete("query");
     for (const [k, v] of Object.entries(map)) {
       if (v) currentUrl.searchParams.set(k, v);
@@ -569,6 +574,7 @@
 
     syncSearchInputs(map.q);
     syncSidebarFormToFilters(map);
+    updateMobileFilterBadge();
     if (map.make) {
       saveLastVehicle({ make: map.make, model: map.model, year: map.year });
     }
@@ -588,28 +594,40 @@
         year: filters.year || ""
       }, { silent: true });
     }
-    const setSelect = (name, value) => {
-      const sel = form.elements[name];
-      if (!sel || sel.tagName !== "SELECT") return;
-      sel.value = value || "";
-      if (value && sel.value !== value) {
-        const opt = new Option(value, value, true, true);
-        opt.setAttribute("data-preserve-language", "");
-        sel.add(opt);
+    if (typeof form.__syncCategoryPartPosition === "function") {
+      form.__syncCategoryPartPosition({
+        category: filters.category || "",
+        part: filters.part || "",
+        position: filters.position || ""
+      });
+    } else {
+      const setSelect = (name, value) => {
+        const sel = form.elements[name];
+        if (!sel || sel.tagName !== "SELECT") return;
+        sel.value = value || "";
+        if (value && sel.value !== value) {
+          const opt = new Option(value, value, true, true);
+          opt.setAttribute("data-preserve-language", "");
+          sel.add(opt);
+        }
+        if (name === "part") sel.disabled = !filters.category && !value;
+        if (name === "position") sel.disabled = !filters.part && !value;
+      };
+      if (!form.__vehicleComboboxPair) {
+        setSelect("make", filters.make);
+        setSelect("model", filters.model);
+        setSelect("year", filters.year);
       }
-      if (name === "part") sel.disabled = !filters.category && !value;
-    };
-    if (!form.__vehicleComboboxPair) {
-      setSelect("make", filters.make);
-      setSelect("model", filters.model);
-      setSelect("year", filters.year);
+      setSelect("category", filters.category);
+      setSelect("part", filters.part);
+      setSelect("position", filters.position);
     }
-    setSelect("category", filters.category);
-    setSelect("part", filters.part);
     if (form.elements.q) form.elements.q.value = filters.q ?? filters.queryText ?? "";
   }
 
-  async function loadData() {
+  let lastLoadedListingsAt = 0;
+
+  async function loadData({ forceRefresh = true } = {}) {
     const filters = getUrlParams();
     currentPage = parsePageParam(window.location.search);
     currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
@@ -620,7 +638,8 @@
     isFetchingListings = true;
 
     try {
-      loadedListings = await fetchApprovedListings();
+      loadedListings = await fetchApprovedListings({ forceRefresh });
+      lastLoadedListingsAt = Date.now();
       hasLoadedListings = true;
       isFetchingListings = false;
       desktopSearchWidget?.refresh();
@@ -663,7 +682,8 @@
       const augmentedForVehicle = augmentListingsWithDummyCatalog([], {
         ...activeFilters,
         category: "",
-        part: ""
+        part: "",
+        position: ""
       });
       if (augmentedForVehicle.length > 0) {
         ({ total, counts } = computeCategoryCounts(augmentedForVehicle, activeFilters));
@@ -687,7 +707,11 @@
 
     bar.innerHTML = [
       chipBtn("", en ? "All categories" : "كل التصنيفات", total, !activeCat),
-      ...entries.map(([cat, count]) => chipBtn(cat, cat, count, activeCat === cat))
+      ...entries.map(([cat, count]) => {
+        const catRec = getCategoryRecord(cat);
+        const catLabel = en ? (catRec?.name_en || cat) : (catRec?.name_ar || cat);
+        return chipBtn(cat, catLabel, count, activeCat === cat);
+      })
     ].join("");
     bar.classList.remove("hidden");
   }
@@ -709,8 +733,20 @@
       chips.push({ key: "model", label: en ? `Model: ${modelLabel}` : `الموديل: ${modelLabel}` });
     }
     if (activeFilters.year) chips.push({ key: "year", label: en ? `Year: ${activeFilters.year}` : `السنة: ${activeFilters.year}` });
-    if (activeFilters.category) chips.push({ key: "category", label: en ? `Category: ${activeFilters.category}` : `التصنيف: ${activeFilters.category}` });
-    if (activeFilters.part) chips.push({ key: "part", label: en ? `Part: ${activeFilters.part}` : `النوع: ${activeFilters.part}` });
+    if (activeFilters.category) {
+      const catRec = getCategoryRecord(activeFilters.category);
+      const catLabel = en ? (catRec?.name_en || activeFilters.category) : (catRec?.name_ar || activeFilters.category);
+      chips.push({ key: "category", label: en ? `Category: ${catLabel}` : `التصنيف: ${catLabel}` });
+    }
+    if (activeFilters.part) {
+      const partRec = getPartRecord(activeFilters.part, activeFilters.category);
+      const partLabel = en ? (partRec?.name_en || activeFilters.part) : (partRec?.name_ar || activeFilters.part);
+      chips.push({ key: "part", label: en ? `Part: ${partLabel}` : `النوع: ${partLabel}` });
+    }
+    if (activeFilters.position) {
+      const posLabel = getPositionLabel(activeFilters.position, lang) || activeFilters.position;
+      chips.push({ key: "position", label: en ? `Position: ${posLabel}` : `الجهة: ${posLabel}` });
+    }
 
     if (chips.length === 0) {
       bar.classList.add("hidden");
@@ -754,11 +790,18 @@
 
     const lang = document.documentElement.lang || "ar";
     const en = lang === "en";
+    const intentPartRec = intent.part ? getPartRecord(intent.part, intent.category) : null;
+    const intentCatRec = intent.category ? getCategoryRecord(intent.category) : null;
+    const intentPartOrCat = intent.part
+      ? (en ? (intentPartRec?.name_en || intent.part) : (intentPartRec?.name_ar || intent.part))
+      : intent.category
+        ? (en ? (intentCatRec?.name_en || intent.category) : (intentCatRec?.name_ar || intent.category))
+        : "";
     const summary = [
       intent.make ? getMakeLabel(intent.make, lang) : "",
       intent.model ? getModelLabel(intent.make, intent.model, lang) : "",
       intent.year,
-      intent.part || intent.category
+      intentPartOrCat
     ].filter(Boolean).join(" · ");
     banner.dataset.intentJson = JSON.stringify(intent);
     banner.innerHTML = `
@@ -922,7 +965,10 @@
     if (filters.make) reqParams.set("make", filters.make);
     if (filters.model) reqParams.set("model", filters.model);
     if (filters.year) reqParams.set("year", filters.year);
-    const partValue = (filters.part || filters.queryText || "").trim();
+    const rawPart = (filters.part || filters.queryText || "").trim();
+    const partValue = filters.part && filters.position
+      ? formatPartWithPosition(filters.part, filters.position, lang)
+      : rawPart;
     if (partValue) reqParams.set("part", partValue);
     return `/${reqParams.toString() ? `?${reqParams.toString()}` : ""}#custom-request-section`;
   }
@@ -931,6 +977,14 @@
     const href = buildCustomRequestHref(activeFilters);
     document.querySelectorAll("a[data-custom-request-link]").forEach(link => {
       link.setAttribute("href", href);
+    });
+    const expParams = new URLSearchParams();
+    if (activeFilters?.make) expParams.set("make", activeFilters.make);
+    if (activeFilters?.model) expParams.set("model", activeFilters.model);
+    if (activeFilters?.year) expParams.set("year", activeFilters.year);
+    const explorerHref = expParams.toString() ? `/explorer?${expParams.toString()}` : "/explorer";
+    document.querySelectorAll("a[data-explorer-link]").forEach(link => {
+      link.setAttribute("href", explorerHref);
     });
   }
 
@@ -1005,122 +1059,9 @@
 
     const visibleListings = listings.slice(pageInfo.start, pageInfo.end);
 
-    container.innerHTML = visibleListings.map((item, idx) => {
-      const photo = resolveProductThumbnail(item);
-      const fallbackPhoto = getPartPlaceholderUrl(item);
-      const isPlaceholder = isPartPlaceholderUrl(photo);
-      const imgLoadingAttrs = idx < 2
-        ? 'loading="eager" fetchpriority="high" decoding="sync"'
-        : 'loading="lazy" decoding="async"';
-      const cleanContact = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
-      const fullContact = cleanContact.startsWith("20") ? cleanContact : ("20" + cleanContact.replace(/^0+/, ""));
-      const carDetails = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }, lang);
-      const waCarDetails = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }, "ar");
-      const waPriceText = Number(item.price) > 0 ? `بسعر ${item.price} ج.م. هل القطعة متاحة؟` : `ما هو السعر وهل القطعة متاحة؟`;
-      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${waCarDetails || "السيارة المذكورة بالإعلان"}، ${waPriceText}`);
-      const waLink = `https://wa.me/${fullContact}?text=${waMsg}`;
-      const hasValidSellerId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(item.sellerId || "").trim());
-      const productHref = `/product_info_page?id=${encodeURIComponent(item.id)}`;
-      const warrantyLabel = formatWarrantyLabel(item.warrantyDays, lang);
-      const conditionBadge = formatPartConditionBadge(item, lang);
-      const sellerNameHtml = hasValidSellerId
-        ? `<a href="/seller_profile?id=${encodeURIComponent(item.sellerId)}" class="font-bold text-primary hover:underline truncate" data-preserve-language>${escapeHtml(item.sellerName || "مركز الفرسان للاستيراد")}</a>`
-        : `<span class="font-bold text-primary truncate" data-preserve-language>${escapeHtml(item.sellerName || "مركز الفرسان للاستيراد")}</span>`;
-
-      const thumbnailHtml = isPlaceholder
-        ? `<a href="${productHref}" class="w-16 h-16 sm:w-[72px] sm:h-[72px] shrink-0 rounded-xl overflow-hidden border border-outline-variant bg-surface-container-low flex items-center justify-center p-1.5">
-            <img class="w-full h-full object-contain" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" width="72" height="72" ${imgLoadingAttrs} onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';" data-preserve-language>
-          </a>`
-        : `<a href="${productHref}" class="w-24 h-20 sm:w-32 sm:h-24 shrink-0 relative rounded-lg overflow-hidden border border-outline-variant bg-surface-container-low flex items-center justify-center">
-            <img class="w-full h-full object-cover" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || "")}" width="160" height="120" ${imgLoadingAttrs} onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';" data-preserve-language>
-            <span class="absolute bottom-1 left-1 bg-black/75 text-white text-[10px] px-1.5 py-0.5 rounded flex items-center gap-0.5 font-mono">
-              <span class="material-symbols-outlined text-[11px]">verified</span> فحص معتمد
-            </span>
-          </a>`;
-
-      const productInfoHtml = `
-        <div class="flex-1 min-w-0 space-y-1">
-          <span class="text-[11px] font-semibold text-secondary flex items-center gap-1 truncate">
-            <span class="material-symbols-outlined text-xs shrink-0">directions_car</span>
-            <span>متوافق:</span>
-            <span class="truncate" data-preserve-language>${escapeHtml(carDetails)}</span>
-          </span>
-          <h3 class="font-heading text-[15px] sm:text-base font-extrabold text-primary leading-snug line-clamp-1" data-preserve-language>
-            <a href="${productHref}" class="hover:underline">${escapeHtml(item.partName || "قطع غيار سيارات استيراد")}</a>
-          </h3>
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p class="font-mono text-[11px] text-outline">
-              <span>رقم القطعة (OEM):</span> <bdi dir="ltr" class="ltr-isolate text-on-surface font-semibold tabular-nums" data-preserve-language>${escapeHtml(item.partNumber || "خلع فابريكا")}</bdi>
-            </p>
-            <span data-part-condition-badge data-part-type="${escapeHtml(conditionBadge.partType)}" class="inline-flex items-center gap-1 border px-2 py-0.5 rounded font-semibold text-[11px] ${conditionBadge.badgeClass}">
-              <span class="material-symbols-outlined text-[13px]">${escapeHtml(conditionBadge.icon)}</span>
-              <span>${escapeHtml(conditionBadge.shortLabel)}</span>
-            </span>
-            <span data-warranty-badge class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold text-[11px]">
-              <span class="material-symbols-outlined text-[13px]">verified_user</span>
-              <span>${escapeHtml(warrantyLabel)}</span>
-            </span>
-          </div>
-          ${item.fitmentEvidence ? `<p class="text-[11px] text-on-surface-variant line-clamp-1">${escapeHtml(item.fitmentEvidence)}</p>` : ""}
-        </div>
-      `;
-
-      const sellerSegmentHtml = `
-        <div class="lg:w-44 xl:w-48 shrink-0 flex items-center gap-2.5 pt-2.5 lg:pt-0 border-t lg:border-t-0 lg:border-r border-outline-variant lg:pr-4 text-xs" data-seller-segment="true">
-          <span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center font-bold text-[11px] text-primary shrink-0">
-            ${escapeHtml((item.sellerName || "ت")[0])}
-          </span>
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <div class="flex flex-wrap items-center gap-1">
-              ${sellerNameHtml}
-              ${item.sellerIsVerified ? `<span data-verified-seller-badge class="inline-flex items-center gap-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0"><span class="material-symbols-outlined text-[12px]" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span><span>تاجر موثق</span></span>` : ""}
-            </div>
-            <span class="text-outline text-[11px] block truncate" data-preserve-language>${escapeHtml(item.sellerLocation || "القاهرة الكبرى")}</span>
-          </div>
-        </div>
-      `;
-
-      const pricingActionHtml = `
-        <div class="w-full flex items-baseline justify-between md:flex-col md:items-end gap-1">
-          <div class="flex items-baseline md:justify-end gap-1 whitespace-nowrap">
-            ${Number(item.price) > 0 ? `
-            <span dir="ltr" class="inline-block font-heading text-xl sm:text-2xl font-extrabold text-primary font-mono tabular-nums">${Number(item.price).toLocaleString()}</span>
-            <span class="text-xs text-secondary font-bold">ج.م</span>
-            ` : `
-            <span class="font-heading text-xs font-extrabold text-amber-700">تواصل مع التاجر لمعرفة السعر</span>
-            `}
-          </div>
-          <span class="text-[11px] text-emerald-700 font-semibold">متوفر وجاهز للمعاينة</span>
-        </div>
-
-        <div class="w-full grid grid-cols-2 md:grid-cols-1 gap-1.5">
-          <a href="${productHref}" class="w-full min-h-[44px] md:min-h-[38px] bg-primary hover:bg-surface-dark text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center flex items-center justify-center shadow-sm whitespace-nowrap">
-            طلب شراء
-          </a>
-          <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="w-full min-h-[44px] md:min-h-[38px] bg-emerald-700 hover:bg-emerald-800 text-white py-2 px-3 rounded-lg text-xs font-bold transition-colors text-center flex items-center justify-center gap-1 shadow-sm whitespace-nowrap">
-            <span class="material-symbols-outlined text-[15px]">chat</span>
-            <span>تواصل عبر واتساب</span>
-          </a>
-        </div>
-      `;
-
-      return `
-        <article class="bg-surface rounded-xl border border-outline-variant p-3.5 sm:p-4 hover:border-outline hover:shadow-sm transition-all" data-id="${escapeHtml(item.id)}"${isPlaceholder ? ' data-placeholder-card="true"' : ""}>
-          <div class="flex flex-col md:flex-row md:items-center gap-3 lg:gap-4">
-            <div class="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-4">
-              <div class="flex-1 min-w-0 flex items-center gap-3">
-                ${thumbnailHtml}
-                ${productInfoHtml}
-              </div>
-              ${sellerSegmentHtml}
-            </div>
-            <div class="w-full md:w-44 shrink-0 flex flex-col justify-center gap-2 border-t md:border-t-0 md:border-r border-outline-variant pt-2.5 md:pt-0 md:pr-4">
-              ${pricingActionHtml}
-            </div>
-          </div>
-        </article>
-      `;
-    }).join("");
+    container.innerHTML = visibleListings
+      .map((item, idx) => renderMarketplaceProductCard(item, { lang, index: idx, variant: "full" }))
+      .join("");
   }
 
   // Hook search submission (desktop + mobile inputs + clear buttons + enhanced combobox/voice/overlay kept in sync)
@@ -1156,10 +1097,17 @@
   function filterLoadedListings({ resetPage = false } = {}) {
     if (resetPage) currentPage = 1;
     const activeFilters = { ...getUrlParams(), queryText: getActiveSearchValue() };
-    const matched = augmentListingsWithDummyCatalog(
+    const combined = augmentListingsWithDummyCatalog(
       filterParts(loadedListings, activeFilters),
       activeFilters
     );
+    // Keep exact position matches strictly above compatible set matches while still prioritizing uploaded photos within each tier
+    const exactMatches = combined.filter(item => !item._isCompatibleSetMatch);
+    const compatibleSetMatches = combined.filter(item => item._isCompatibleSetMatch);
+    const matched = [
+      ...prioritizeListingsWithUploadedPhotos(exactMatches),
+      ...prioritizeListingsWithUploadedPhotos(compatibleSetMatches)
+    ];
     renderCards(matched, activeFilters);
     return matched;
   }
@@ -1176,6 +1124,29 @@
     window.history.pushState({}, "", currentUrl);
   }
 
+  function tryRelaxStaleCategoryForQuery(val) {
+    if (!val) return false;
+    const curParams = getUrlParams();
+    if (!curParams.category && !curParams.part && !curParams.position) return false;
+    const currentMatched = augmentListingsWithDummyCatalog(
+      filterParts(loadedListings, { ...curParams, queryText: val }),
+      { ...curParams, queryText: val }
+    );
+    if (currentMatched.length > 0) return false;
+
+    const relaxedParams = { ...curParams, category: "", part: "", position: "", queryText: val };
+    const relaxedMatched = augmentListingsWithDummyCatalog(
+      filterParts(loadedListings, relaxedParams),
+      relaxedParams
+    );
+    if (relaxedMatched.length > 0) {
+      applyStructuredFilters(relaxedParams);
+      saveRecentSearch({ ...relaxedParams, query: val });
+      return true;
+    }
+    return false;
+  }
+
   function handleSearchSubmit(e, sourceInput) {
     e.preventDefault();
     const val = sanitizeQueryInput(sourceInput?.value || "");
@@ -1187,9 +1158,14 @@
     currentPage = 1;
     if (hasLoadedListings) {
       filterLoadedListings();
-      const matched = filterParts(loadedListings, { ...getUrlParams(), queryText: val });
+      if (tryRelaxStaleCategoryForQuery(val)) return;
+      const curParams = getUrlParams();
+      const matched = augmentListingsWithDummyCatalog(
+        filterParts(loadedListings, { ...curParams, queryText: val }),
+        { ...curParams, queryText: val }
+      );
       if (val && matched.length > 0) {
-        saveRecentSearch({ ...getUrlParams(), query: val });
+        saveRecentSearch({ ...curParams, query: val });
       }
     } else {
       if (val) saveRecentSearch({ ...getUrlParams(), query: val });
@@ -1241,11 +1217,13 @@
     getListings: () => loadedListings,
     isLoadingListings: () => isFetchingListings,
     onSelectQuery: q => {
-      syncSearchInputs(q);
-      updateUrlQuery(q);
+      const cleaned = sanitizeQueryInput(q);
+      syncSearchInputs(cleaned);
+      updateUrlQuery(cleaned);
       currentPage = 1;
       if (hasLoadedListings) {
         filterLoadedListings({ resetPage: true });
+        tryRelaxStaleCategoryForQuery(cleaned);
       }
     },
     onSelectFilters: next => {
@@ -1279,12 +1257,12 @@
     if (!btn) return;
     const cat = btn.getAttribute("data-quick-category") || "";
     const cur = { ...getUrlParams(), queryText: getActiveSearchValue() };
-    applyStructuredFilters({ ...cur, category: cat, part: "" });
+    applyStructuredFilters({ ...cur, category: cat, part: "", position: "" });
   });
 
   document.getElementById("active-filters-bar")?.addEventListener("click", e => {
     if (e.target?.closest?.("[data-clear-all-filters]")) {
-      applyStructuredFilters({ queryText: "", make: "", model: "", year: "", category: "", part: "" });
+      applyStructuredFilters({ queryText: "", make: "", model: "", year: "", category: "", part: "", position: "" });
       return;
     }
     const btn = e.target?.closest?.("[data-remove-filter]");
@@ -1301,6 +1279,10 @@
     } else if (key === "category") {
       cur.category = "";
       cur.part = "";
+      cur.position = "";
+    } else if (key === "part") {
+      cur.part = "";
+      cur.position = "";
     } else if (key) {
       cur[key] = "";
     }
@@ -1398,7 +1380,7 @@
 
   function updateMobileFilterBadge() {
     const f = getUrlParams();
-    const count = [f.make, f.model, f.year, f.category, f.part].filter(Boolean).length;
+    const count = [f.make, f.model, f.year, f.category, f.part, f.position].filter(Boolean).length;
     if (filterBadge) {
       filterBadge.textContent = String(count);
       filterBadge.classList.toggle("hidden", count === 0);
@@ -1453,11 +1435,35 @@
     }
   });
 
+  // Refresh immediately if another tab (e.g. Admin or Seller Dashboard) approves/edits listings
+  function refreshIfInvalidatedAcrossTabs() {
+    if (isFetchingListings) return;
+    try {
+      const invalidatedAt = Number(localStorage.getItem(APPROVED_LISTINGS_INVALIDATED_AT_KEY) || 0);
+      if (invalidatedAt > lastLoadedListingsAt) {
+        void loadData({ forceRefresh: true });
+      }
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }
+
+  window.addEventListener("storage", event => {
+    if (event.key === APPROVED_LISTINGS_INVALIDATED_AT_KEY) {
+      void loadData({ forceRefresh: true });
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      refreshIfInvalidatedAcrossTabs();
+    }
+  });
+
   // Load listings on mount
-  loadData();
+  loadData({ forceRefresh: true });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
-<script type="module" src="/parts-search-ui.js?v=4"></script>
+<script type="module" src="/parts-search-ui.js?v=5"></script>
 <script src="/seller-locale.js?v=20261130-1"></script>
 </body></html>

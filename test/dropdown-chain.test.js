@@ -112,18 +112,18 @@ test('parts-search-ui.js auto-submits once all 5 search fields are filled and re
   const content = readFileSync(new URL('../parts-search-ui.js', import.meta.url), 'utf-8');
   assert.match(content, /function areAllFiveFieldsFilled\(\)/);
   assert.match(content, /function triggerAutoSearchIfComplete\(\)/);
-  assert.match(content, /part\?\.addEventListener\('change',\s*\(\) => \{\s*triggerAutoSearchIfComplete\(\);/s);
+  assert.match(content, /part\?\.addEventListener\('change',\s*\(\) => \{[\s\S]*?triggerAutoSearchIfComplete\(\);/);
   assert.match(content, /form\.requestSubmit\(\)/);
   assert.match(content, /window\.addEventListener\('pageshow'/);
 });
 
-test('home_page and listing_page render high-contrast emerald search CTA and inline search hint', () => {
+test('home_page uses unified nested cascading search without ابحث الآن CTA while listing_page keeps emerald search CTA', () => {
   const home = readFileSync(new URL('../home_page/code.html', import.meta.url), 'utf-8');
   assert.match(home, /data-parts-search-hint/);
-  assert.match(home, /data-parts-search-submit/);
-  assert.match(home, /data-parts-search-submit-label/);
-  assert.match(home, /bg-emerald-700/);
-  assert.match(home, /ابحث الآن/);
+  assert.match(home, /data-nested-vehicle-search/);
+  assert.match(home, /data-nested-search-root/);
+  assert.doesNotMatch(home, /data-parts-search-submit/);
+  assert.doesNotMatch(home, /ابحث الآن/);
 
   const listing = readFileSync(new URL('../listing_page/code.html', import.meta.url), 'utf-8');
   assert.match(listing, /data-parts-search-submit/);

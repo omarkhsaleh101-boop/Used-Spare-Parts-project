@@ -230,7 +230,7 @@
 <span class="material-symbols-outlined text-sm ltr-mirror">chevron_left</span>
 <a class="hover:text-secondary" href="/listing_page">قطع غيار تويوتا</a>
 <span class="material-symbols-outlined text-sm ltr-mirror">chevron_left</span>
-<a class="hover:text-secondary" href="/listing_page">عفشة ونظام التوجيه</a>
+<a id="detail-breadcrumb-category" class="hover:text-secondary" href="/listing_page">عفشة ودركسيون</a>
 <span class="material-symbols-outlined text-sm ltr-mirror">chevron_left</span>
 <span id="detail-breadcrumb-title" class="text-on-surface font-bold">اسكترا دركسيون كهرباء كورولا (2015 - 2019)</span>
 </div>
@@ -315,10 +315,10 @@
 <!-- Main High-Res Image -->
 <div class="w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden relative flex items-center justify-center border border-outline-variant">
 <img id="detail-main-img" width="800" height="600" loading="eager" fetchpriority="high" decoding="sync" alt="اسكترا دركسيون كهرباء كاملة تويوتا كورولا 2015-2019 خلع اليابان" class="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-300" data-alt="A studio-lit macro photograph of an authentic original Toyota Corolla electronic power steering rack with its angle sensor and servo motor, isolated on an industrial steel workbench in an authentic workshop, sharp mechanical details, metal gears visible, high clarity, clean lighting with slate and industrial orange accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJTkFcjtkW9Dj4ax_stVrignFMpvbrxNeZzYV0TnrnBsn1SC5JPSLmXY_LqiTNbnqtsTRU3P6sIPZWpt0YHKQE9_LJpUcgOK4Yg3cjyEzHZ8Noul0EnbgUS2N-s4z3SpP4uHu0t5QYJkxRHnczUSO39l5EegxEstp7xKusxxmLOuYq5oGfm-7hlQBZvDfHJllaniPaDqEDH1yAiUds8yRecXh5XAwgabwl-cSzjFk" data-preserve-language>
-<!-- Video Test Overlay CTA -->
-<button type="button" class="absolute inset-x-3 sm:inset-x-auto sm:left-4 bottom-3 sm:bottom-4 max-w-[calc(100%-1.5rem)] overflow-hidden min-h-[44px] bg-primary/85 hover:bg-primary text-on-primary px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-label-md font-label-md backdrop-blur-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95">
+<!-- Shipping Inspection Video Overlay CTA (only shown when a shipping/delivery video has been captured) -->
+<button id="detail-shipping-video-btn" type="button" class="hidden absolute inset-x-3 sm:inset-x-auto sm:left-4 bottom-3 sm:bottom-4 max-w-[calc(100%-1.5rem)] overflow-hidden min-h-[44px] bg-primary/85 hover:bg-primary text-on-primary px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-label-md font-label-md backdrop-blur-sm items-center justify-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer">
 <span class="material-symbols-outlined text-secondary-container shrink-0" style="font-variation-settings: &quot;FILL&quot; 1;">play_circle</span>
-<span class="min-w-0 truncate">تشغيل فيديو فحص التروس والفيشة (0:48 دقيقة)</span>
+<span id="detail-shipping-video-label" class="min-w-0 truncate">تشغيل فيديو فحص القطعة قبل الشحن</span>
 </button>
 <!-- Verification Stamp Watermark -->
 
@@ -357,6 +357,8 @@
 <span id="detail-car-badge" class="bg-surface-container-high text-on-surface px-2.5 py-0.5 rounded text-label-sm font-label-md">
                 تويوتا كورولا (Toyota Corolla E170 / E180)
               </span>
+<span id="detail-category-badge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-[#F1F5F9] text-[#334155]"></span>
+<span id="detail-part-position-badge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]"></span>
 <span id="detail-condition-badge" class="hidden inline-flex items-center gap-1 border px-2.5 py-0.5 rounded text-label-sm font-bold"></span>
 </div>
 <span id="detail-part-number" class="inline-flex items-center gap-1 text-xs text-outline"><span>كود القطعة:</span> <bdi dir="ltr" class="ltr-isolate font-mono tabular-nums" data-preserve-language>#JAP-89240</bdi></span>
@@ -380,27 +382,52 @@
 </div>
 <!-- Primary Actions Cluster -->
 <div class="flex flex-col gap-3 pt-2">
-<!-- Direct WhatsApp CTA (Green high-priority) -->
-<a id="detail-whatsapp-btn" class="w-full bg-emerald-700 hover:bg-emerald-800 text-on-primary py-3.5 px-4 rounded-lg font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]" href="https://wa.me/201029988770" target="_blank" rel="noopener noreferrer">
-<span class="material-symbols-outlined text-xl" style="font-variation-settings: &quot;FILL&quot; 1;">chat</span>
-<span class="">تواصل فوراً عبر واتساب مع التاجر</span>
-</a>
-<!-- Phone Call CTA -->
-<a id="detail-tel-btn" class="w-full bg-primary border-2 border-primary text-on-primary hover:bg-surface-dark py-3 px-4 rounded-lg font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all active:scale-[0.98]" href="tel:01029988770">
-<span class="material-symbols-outlined text-xl">call</span>
-<span class="">اتصال مباشر</span>
-</a>
-<!-- Hold for Inspection in Herafyeen -->
-<button id="request-order-open" type="button" class="w-full bg-primary hover:bg-surface-dark text-on-primary py-3 px-4 rounded-lg font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
-<span class="material-symbols-outlined text-xl">location_on</span>
+<!-- Primary Hero CTA: طلب شراء (ONLY solid filled button) -->
+<div class="space-y-1.5">
+<button id="request-order-open" type="button" class="w-full min-h-[54px] bg-[#0F172A] hover:bg-slate-800 text-white py-3.5 px-5 rounded-xl font-bold text-base flex items-center justify-center gap-2.5 shadow-sm transition-all active:scale-[0.98] cursor-pointer">
+<span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
 <span>طلب شراء</span>
 </button>
+<p id="request-order-helper" class="text-center text-xs text-slate-500 leading-relaxed">سجّل طلبك لحجز القطعة ومتابعة الشحن حتى بابك</p>
+</div>
+<!-- Secondary Contact Row (50/50 matching outlined buttons, zero login wall) -->
+<div class="grid grid-cols-2 gap-2.5">
+<a id="detail-whatsapp-btn" class="w-full min-h-[46px] bg-white hover:bg-slate-50 border border-[#E2E8F0] text-[#0F172A] py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]" href="https://wa.me/201029988770" target="_blank" rel="noopener noreferrer">
+<svg class="w-[19px] h-[19px] shrink-0" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .15 5.34.15 11.91c0 2.1.55 4.15 1.59 5.96L0 24l6.31-1.65a11.86 11.86 0 0 0 5.74 1.46h.01c6.57 0 11.91-5.34 11.91-11.91 0-3.18-1.24-6.17-3.45-8.42Zm-8.46 18.32h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/></svg>
+<span>واتساب</span>
+</a>
+<a id="detail-tel-btn" class="w-full min-h-[46px] bg-white hover:bg-slate-50 border border-[#E2E8F0] text-[#0F172A] py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]" href="tel:01029988770">
+<span class="material-symbols-outlined text-[19px] text-[#0F172A]" aria-hidden="true">call</span>
+<span>اتصال مباشر</span>
+</a>
+</div>
+<!-- Desktop Copy-Number Inline Popover (shown on desktop click of Direct Call) -->
+<div id="detail-phone-copy-toast" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900 shadow-sm" role="status" aria-live="polite">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="material-symbols-outlined text-[18px] text-slate-700 shrink-0" aria-hidden="true">call</span>
+      <div class="min-w-0">
+        <p class="text-[11px] font-medium text-slate-500">رقم هاتف التاجر للاتصال المباشر:</p>
+        <p id="detail-phone-copy-number" dir="ltr" class="font-mono text-sm font-extrabold text-slate-900 select-all">01029988770</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="detail-phone-copy-btn" type="button" class="inline-flex items-center gap-1 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+        <span id="detail-phone-copy-btn-label">نسخ الرقم</span>
+      </button>
+      <button id="detail-phone-copy-close" type="button" class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-200/70 transition-colors cursor-pointer" aria-label="إغلاق">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  </div>
+</div>
 <div id="buyer-order-success-panel" class="hidden p-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 space-y-3">
   <div class="flex items-start gap-2">
     <span class="material-symbols-outlined text-emerald-700 text-2xl shrink-0">check_circle</span>
     <div>
       <h3 class="font-bold text-sm">تم إرسال طلب الشراء بنجاح!</h3>
-      <p id="buyer-order-success-text" class="text-xs text-emerald-800 mt-1">الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.</p>
+      <p id="buyer-order-success-text" class="text-xs text-emerald-800 mt-1">سيتواصل معك فريق المنصة والتاجر لتأكيد توفر القطعة وتنسيق الشحن.</p>
     </div>
   </div>
   <a id="buyer-order-whatsapp-notify" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 transition-all active:scale-95" target="_blank" rel="noopener noreferrer">
@@ -409,36 +436,64 @@
   </a>
 </div>
 <p id="buyer-order-availability" class="hidden text-sm font-bold text-error" role="status" aria-live="polite"></p>
-<dialog id="buyer-order-modal" aria-labelledby="buyer-order-title" class="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50">
+<dialog id="buyer-order-modal" aria-labelledby="buyer-order-title" class="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/55">
   <form id="buyer-order-form" class="space-y-4 p-5 sm:p-6">
     <div class="flex items-start justify-between gap-4">
       <div>
-        <h2 id="buyer-order-title" class="font-headline-sm text-headline-sm font-bold">طلب شراء بانتظار تأكيد التاجر</h2>
-        <p class="mt-1 text-xs text-on-surface-variant">الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.</p>
+        <h2 id="buyer-order-title" class="font-headline-sm text-headline-sm font-bold text-[#0F172A]">تسجيل طلب شراء</h2>
+        <p class="mt-1 text-xs text-on-surface-variant">بدون الحاجة لتسجيل الدخول — سجّل بياناتك وسننسّق مع التاجر الشحن حتى بابك.</p>
       </div>
-      <button id="buyer-order-close" type="button" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] shrink-0 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container" aria-label="إغلاق النافذة" title="إغلاق"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+      <button id="buyer-order-close" type="button" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] shrink-0 rounded-lg p-2 text-on-surface-variant hover:bg-surface-container cursor-pointer" aria-label="إغلاق النافذة" title="إغلاق"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+    </div>
+    <!-- Compact Part Summary -->
+    <div id="buyer-order-part-summary" class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 space-y-1.5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p id="buyer-order-summary-part" class="text-sm font-bold text-[#0F172A] truncate">قطعة غيار أصلية</p>
+          <p id="buyer-order-summary-fitment" class="text-xs text-slate-600 mt-0.5">—</p>
+        </div>
+        <div class="shrink-0 text-left">
+          <span id="buyer-order-summary-price" dir="ltr" class="inline-block font-mono text-sm font-extrabold text-[#0F172A] tabular-nums">—</span>
+        </div>
+      </div>
+      <div id="buyer-order-summary-position-wrap" class="hidden pt-1">
+        <span id="buyer-order-summary-position" class="inline-flex items-center gap-1 rounded-md bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-700"></span>
+      </div>
     </div>
     <div id="buyer-order-listing-wrap" class="hidden">
       <label class="mb-1 block text-sm font-bold" for="buyer-order-listing">اختر إعلان البائع المطابق للقطعة</label>
       <p id="buyer-order-listing-help" class="mb-2 text-xs text-on-surface-variant">تحقق من اسم القطعة والموديل والسعر قبل الاختيار؛ لن يُرسل الطلب إلا للإعلان المحدد.</p>
-      <select id="buyer-order-listing" aria-describedby="buyer-order-listing-help" class="w-full min-h-[48px] rounded-lg border border-outline-variant bg-white p-3 text-base md:text-sm">
+      <select id="buyer-order-listing" aria-describedby="buyer-order-listing-help" class="w-full min-h-[46px] rounded-lg border border-outline-variant bg-white p-3 text-base md:text-sm">
         <option value="" disabled selected>اختر إعلانًا معتمدًا ومتاحًا</option>
       </select>
     </div>
-    <div>
-      <label class="mb-1 block text-sm font-bold" for="buyer-order-quantity">الكمية المطلوبة</label>
-      <input id="buyer-order-quantity" dir="ltr" class="w-full min-h-[48px] rounded-lg border border-outline-variant p-3 text-base md:text-sm tabular-nums" type="number" min="1" step="1" value="1" required>
-      <p class="mt-1 text-xs text-on-surface-variant">يمكنك طلب الكمية التي تحتاجها؛ الطلب يظل بانتظار تأكيد التاجر وتوفر الكمية.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="mb-1 block text-sm font-bold text-[#0F172A]" for="buyer-order-name">الاسم <span class="text-rose-600">*</span></label>
+        <input id="buyer-order-name" placeholder="مثال: أحمد محمود" class="w-full min-h-[46px] rounded-lg border border-outline-variant bg-white px-3 py-2.5 text-base md:text-sm" autocomplete="name" maxlength="120" required>
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-bold text-[#0F172A]" for="buyer-order-contact">رقم الموبايل <span class="text-rose-600">*</span></label>
+        <input id="buyer-order-contact" dir="ltr" placeholder="01012345678" class="w-full min-h-[46px] rounded-lg border border-outline-variant bg-white px-3 py-2.5 text-base md:text-sm text-left tabular-nums" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="sm:col-span-2">
+        <label class="mb-1 block text-sm font-bold text-[#0F172A]" for="buyer-order-governorate">المحافظة <span class="text-rose-600">*</span></label>
+        <select id="buyer-order-governorate" class="w-full min-h-[46px] rounded-lg border border-outline-variant bg-white px-3 py-2.5 text-base md:text-sm" required>
+          <option value="" disabled selected>اختر المحافظة للشحن</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-bold text-[#0F172A]" for="buyer-order-quantity">الكمية</label>
+        <input id="buyer-order-quantity" dir="ltr" class="w-full min-h-[46px] rounded-lg border border-outline-variant bg-white px-3 py-2.5 text-base md:text-sm tabular-nums" type="number" min="1" max="1000" step="1" value="1" required>
+      </div>
     </div>
     <div>
-      <label class="mb-1 block text-sm font-bold" for="buyer-order-name">الاسم</label>
-      <input id="buyer-order-name" class="w-full min-h-[48px] rounded-lg border border-outline-variant p-3 text-base md:text-sm" autocomplete="name" maxlength="120" required>
+      <label class="mb-1 block text-sm font-bold text-[#0F172A]" for="buyer-order-address-notes">المدينة / العنوان وملاحظات إضافية</label>
+      <textarea id="buyer-order-address-notes" rows="2" maxlength="500" placeholder="مثال: مدينة نصر — شارع عباس العقاد (اختياري)" class="w-full rounded-lg border border-outline-variant bg-white px-3 py-2.5 text-base md:text-sm resize-y"></textarea>
     </div>
-    <div>
-      <label class="mb-1 block text-sm font-bold" for="buyer-order-contact">رقم الهاتف</label>
-      <input id="buyer-order-contact" dir="ltr" class="w-full min-h-[48px] rounded-lg border border-outline-variant p-3 text-base md:text-sm text-left tabular-nums" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required>
-    </div>
-    <button id="buyer-order-submit" class="w-full min-h-[48px] rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800" type="submit">إرسال طلب الشراء</button>
+    <button id="buyer-order-submit" class="w-full min-h-[48px] rounded-xl bg-[#0F172A] hover:bg-slate-800 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors cursor-pointer" type="submit">تأكيد طلب الشراء</button>
     <p id="buyer-order-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
   </form>
 </dialog>
@@ -447,34 +502,35 @@
     <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
       <span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
     </div>
-    <h3 id="buyer-order-success-modal-title" class="mb-2 font-headline-sm text-lg sm:text-xl font-bold text-on-surface">تم إرسال طلب الشراء بنجاح</h3>
-    <div id="buyer-order-success-modal-number-wrap" class="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-3 py-1 text-xs text-on-surface-variant font-medium" dir="rtl">
-      <span>رقم الطلب:</span>
+    <h3 id="buyer-order-success-modal-title" class="mb-2 font-headline-sm text-lg sm:text-xl font-bold text-on-surface">تم تسجيل طلب الشراء بنجاح</h3>
+    <div id="buyer-order-success-modal-number-wrap" class="mb-2.5 inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-3 py-1.5 text-xs text-on-surface-variant font-medium" dir="rtl">
+      <span>رقم الطلب المرجعي:</span>
       <strong id="buyer-order-success-modal-number" class="font-mono font-bold text-on-surface tabular-nums" dir="ltr">—</strong>
     </div>
-    <p id="buyer-order-success-modal-message" class="mb-5 text-sm text-on-surface-variant leading-relaxed">تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.</p>
+    <p id="buyer-order-success-modal-message" class="mb-3 text-sm text-on-surface-variant leading-relaxed">سيتواصل معك فريق المنصة والتاجر لتأكيد توفر القطعة وتنسيق الشحن حتى بابك.</p>
+    <p id="buyer-order-success-guest-hint" class="hidden mb-4 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600 leading-relaxed">لو سجّلت حسابًا لاحقًا بنفس رقم الموبايل، سيظهر هذا الطلب تلقائيًا داخل سجل طلباتك.</p>
 
     <!-- Optional Direct WhatsApp Button (if seller contact is available) -->
-    <a id="buyer-order-success-whatsapp" target="_blank" rel="noopener noreferrer" class="hidden mb-3.5 min-h-[44px] flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all active:scale-95">
-      <span class="material-symbols-outlined text-[18px]">chat</span>
+    <a id="buyer-order-success-whatsapp" target="_blank" rel="noopener noreferrer" class="hidden mb-3.5 min-h-[44px] flex w-full items-center justify-center gap-2 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition-all active:scale-95">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .15 5.34.15 11.91c0 2.1.55 4.15 1.59 5.96L0 24l6.31-1.65a11.86 11.86 0 0 0 5.74 1.46h.01c6.57 0 11.91-5.34 11.91-11.91 0-3.18-1.24-6.17-3.45-8.42Zm-8.46 18.32h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/></svg>
       <span>إخطار التاجر عبر واتساب لتسريع الرد</span>
     </a>
 
-    <!-- Primary Action Buttons from Screenshot -->
+    <!-- Primary Action Buttons -->
     <div class="flex items-center gap-3">
-      <a id="buyer-order-success-track" href="/buyer_account#orders" class="flex-1 min-h-[44px] flex items-center justify-center rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white px-4 py-2.5 text-sm font-bold shadow-sm transition-all active:scale-95 text-center">
+      <a id="buyer-order-success-track" href="/buyer_account#orders" class="flex-1 min-h-[44px] flex items-center justify-center rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white px-4 py-2.5 text-sm font-bold shadow-sm transition-all active:scale-95 text-center">
         متابعة طلباتي
       </a>
-      <button id="buyer-order-success-close" type="button" class="flex-1 min-h-[44px] rounded-xl border border-outline-variant bg-surface hover:bg-surface-container text-on-surface px-4 py-2.5 text-sm font-bold transition-all active:scale-95 text-center">
+      <button id="buyer-order-success-close" type="button" class="flex-1 min-h-[44px] rounded-xl border border-outline-variant bg-surface hover:bg-surface-container text-on-surface px-4 py-2.5 text-sm font-bold transition-all active:scale-95 text-center cursor-pointer">
         حسناً
       </button>
     </div>
   </div>
 </dialog>
 </div>
-<div class="text-center text-xs text-outline flex items-center justify-center gap-2">
-<span class="material-symbols-outlined text-sm">local_shipping</span>
-<span class="">متاح الشحن الفوري لكافة محافظات مصر</span>
+<div id="detail-monitored-shipping-badge" class="text-center text-xs text-slate-600 flex items-center justify-center gap-1.5 pt-2 border-t border-slate-100">
+<span class="material-symbols-outlined text-[16px] text-slate-700" aria-hidden="true">local_shipping</span>
+<span class="font-medium">متاح الشحن لكافة محافظات مصر تحت إشراف ومتابعة المنصة</span>
 </div>
 </div>
 <!-- ================= MERCHANT TRUST CARD (Shared Logic Component) ================= -->
@@ -610,6 +666,20 @@
     </a>
   </div>
 </nav>
+<dialog id="detail-shipping-video-modal" class="rounded-2xl p-0 max-w-2xl w-[94vw] bg-surface-container-lowest text-on-surface border border-outline-variant shadow-2xl backdrop:bg-black/75">
+  <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-outline-variant">
+    <h3 class="font-heading text-sm sm:text-base font-bold text-primary flex items-center gap-2">
+      <span class="material-symbols-outlined text-secondary" aria-hidden="true">videocam</span>
+      <span>فيديو فحص القطعة قبل الشحن</span>
+    </h3>
+    <button id="detail-shipping-video-close" type="button" class="w-9 h-9 rounded-lg hover:bg-surface-container flex items-center justify-center text-on-surface-variant cursor-pointer" aria-label="إغلاق الفيديو">
+      <span class="material-symbols-outlined text-xl" aria-hidden="true">close</span>
+    </button>
+  </div>
+  <div class="p-3 bg-black">
+    <video id="detail-shipping-video-player" class="w-full max-h-[70vh] rounded-lg bg-black" controls playsinline preload="metadata"></video>
+  </div>
+</dialog>
 
 
 
@@ -628,11 +698,11 @@
 
 
 <script type="module">
-  import { auth, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity, fetchSellerPublicReviews, checkIsAdmin } from "/supabase-client.js?v=20261201-verifygate1";
+  import { auth, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity, fetchSellerPublicReviews, checkIsAdmin, getSessionAccessToken as getAccessToken } from "/supabase-client.js?v=20261204-guestorders";
   import { buildSellerWhatsAppNotificationUrl } from "/order-notifications.js";
   import { getSellerSpecialtyEntries } from "/src/lib/seller-specialties.js";
   import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
-  import { formatOemCode, selectAlternativeOffers, buildAlternativeOfferCardData } from "/product-detail-helpers.js";
+  import { formatOemCode, selectAlternativeOffers, buildAlternativeOfferCardData, resolveShippingVideo, buildWhatsAppChatUrl } from "/product-detail-helpers.js?v=20261202-video1";
   import { formatVehicleDisplay, getMakeLabel } from "/src/lib/vehicle-catalog.js";
   import { getSiblingDummyListings } from "/src/lib/dummy-catalog.js";
   import { renderStarsHtml } from "/src/lib/ratings.js";
@@ -644,6 +714,12 @@
   } from "/src/lib/part-placeholders.js";
   import { formatWarrantyDaysPhrase, formatWarrantyLabel } from "/src/lib/warranty-policy.js";
   import { formatPartConditionBadge } from "/src/lib/part-condition.js";
+  import { formatPartWithPosition, getCategoryRecord, getPositionLabel, resolveLegacyCategoryAndPart } from "/product-categories.js";
+  import {
+    EGYPT_GOVERNORATES,
+    buildMarketplaceWhatsAppLeadMessage,
+    normalizeEgyptianPhone
+  } from "/src/lib/order-leads-shipping.js";
 
   let currentListing = null;
   const orderForm = document.getElementById("buyer-order-form");
@@ -664,49 +740,178 @@
     availabilityMessage.classList.remove("hidden");
   }
 
-  function redirectToBuyerAccount() {
-    const returnParams = new URLSearchParams(window.location.search);
-    if (currentListing?.id && !returnParams.get("id")) {
-      returnParams.set("id", currentListing.id);
-    }
-    returnParams.set("order", "1");
-    const returnTo = `${window.location.pathname}?${returnParams.toString()}${window.location.hash}`;
-    window.location.assign(`/buyer_account?returnTo=${encodeURIComponent(returnTo)}`);
+  const orderGovernorateSelect = document.getElementById("buyer-order-governorate");
+  const orderAddressNotesInput = document.getElementById("buyer-order-address-notes");
+
+  function populateOrderGovernorates() {
+    if (!orderGovernorateSelect) return;
+    const isEn = String(document.documentElement.lang || "ar").toLowerCase().startsWith("en");
+    const prevVal = orderGovernorateSelect.value || "";
+    orderGovernorateSelect.innerHTML = [
+      `<option value="" disabled ${prevVal ? "" : "selected"}>${isEn ? "Select shipping governorate" : "اختر المحافظة للشحن"}</option>`,
+      ...EGYPT_GOVERNORATES.map(gov => `<option value="${escapeHtml(gov.ar)}" ${gov.ar === prevVal ? "selected" : ""}>${escapeHtml(isEn ? gov.en : gov.ar)}</option>`)
+    ].join("");
   }
+  populateOrderGovernorates();
+
+  function populateOrderModalSummary(listing) {
+    const partEl = document.getElementById("buyer-order-summary-part");
+    const fitmentEl = document.getElementById("buyer-order-summary-fitment");
+    const priceEl = document.getElementById("buyer-order-summary-price");
+    const posWrap = document.getElementById("buyer-order-summary-position-wrap");
+    const posEl = document.getElementById("buyer-order-summary-position");
+    const item = listing || currentListing;
+    const lang = String(document.documentElement.lang || "ar").toLowerCase().startsWith("en") ? "en" : "ar";
+
+    if (partEl) {
+      partEl.textContent = item?.partName || document.getElementById("detail-title")?.textContent?.trim() || (lang === "en" ? "Original Spare Part" : "قطعة غيار أصلية");
+    }
+    if (fitmentEl) {
+      const fitment = item
+        ? formatVehicleDisplay({ make: item.make, model: item.model, year: item.year, lang })
+        : "";
+      fitmentEl.textContent = fitment || (lang === "en" ? "Compatible with the listed vehicle" : "متوافقة مع السيارة الموضحة بالإعلان");
+    }
+    if (priceEl) {
+      const numericPrice = Number(item?.price);
+      priceEl.textContent = Number.isFinite(numericPrice) && numericPrice > 0
+        ? `${numericPrice.toLocaleString("en-US")} ${lang === "en" ? "EGP" : "ج.م"}`
+        : (lang === "en" ? "Contact for price" : "عند التواصل");
+    }
+    if (posWrap && posEl) {
+      const posLabel = item?.position ? getPositionLabel(item.position, lang) : "";
+      if (posLabel) {
+        posEl.textContent = lang === "en" ? `Position: ${posLabel}` : `الموضع: ${posLabel}`;
+        posWrap.classList.remove("hidden");
+      } else {
+        posWrap.classList.add("hidden");
+      }
+    }
+  }
+  window.addEventListener("seller-language-changed", () => {
+    populateOrderGovernorates();
+    if (currentListing) populateOrderModalSummary(currentListing);
+  });
+
+  async function trackSellerLeadSilent(leadType) {
+    const item = currentListing;
+    if (!item?.sellerId) return;
+    const payload = {
+      seller_id: item.sellerId,
+      product_id: item.id || null,
+      part_name: String(item.partName || "").slice(0, 200),
+      lead_type: leadType
+    };
+    try {
+      let token = null;
+      try {
+        token = await getAccessToken();
+      } catch {
+        token = null;
+      }
+      if (!token && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+        const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+        if (navigator.sendBeacon("/api/leads", blob)) {
+          return;
+        }
+      }
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      fetch("/api/leads", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(() => {});
+    } catch {
+      // Never block user contact actions if silent tracking fails
+    }
+  }
+
+  function isDesktopBrowser() {
+    if (typeof window === "undefined") return false;
+    const ua = navigator.userAgent || "";
+    const isMobileUa = /Android|iPhone|iPad|iPod|IEMobile|Opera Mini/i.test(ua);
+    const hasFinePointer = typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
+    return !isMobileUa && (hasFinePointer || window.innerWidth >= 768);
+  }
+
+  const phoneCopyToast = document.getElementById("detail-phone-copy-toast");
+  const phoneCopyNumberEl = document.getElementById("detail-phone-copy-number");
+  const phoneCopyBtn = document.getElementById("detail-phone-copy-btn");
+  const phoneCopyBtnLabel = document.getElementById("detail-phone-copy-btn-label");
+  const phoneCopyClose = document.getElementById("detail-phone-copy-close");
+
+  phoneCopyClose?.addEventListener("click", () => phoneCopyToast?.classList.add("hidden"));
+  phoneCopyBtn?.addEventListener("click", async () => {
+    const phoneVal = phoneCopyNumberEl?.textContent?.trim() || "";
+    if (!phoneVal) return;
+    try {
+      await navigator.clipboard.writeText(phoneVal);
+      if (phoneCopyBtnLabel) {
+        phoneCopyBtnLabel.textContent = "تم النسخ ✓";
+        setTimeout(() => {
+          phoneCopyBtnLabel.textContent = "نسخ الرقم";
+        }, 2000);
+      }
+    } catch {
+      // Fallback: select text via prompt-free range selection
+      const range = document.createRange();
+      if (phoneCopyNumberEl) {
+        range.selectNodeContents(phoneCopyNumberEl);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+    }
+  });
+
+  const detailWaBtnEl = document.getElementById("detail-whatsapp-btn");
+  const detailTelBtnEl = document.getElementById("detail-tel-btn");
+
+  detailWaBtnEl?.addEventListener("click", () => {
+    trackSellerLeadSilent("whatsapp");
+  });
+
+  detailTelBtnEl?.addEventListener("click", event => {
+    trackSellerLeadSilent("phone_call");
+    if (isDesktopBrowser() && phoneCopyToast && phoneCopyNumberEl) {
+      event.preventDefault();
+      const displayPhone = String(currentListing?.sellerContact || detailTelBtnEl.getAttribute("data-seller-phone") || "01029988770").trim();
+      phoneCopyNumberEl.textContent = displayPhone;
+      if (phoneCopyBtnLabel) phoneCopyBtnLabel.textContent = "نسخ الرقم";
+      phoneCopyToast.classList.remove("hidden");
+    }
+  });
 
   async function openOrderModal() {
     orderMessage.classList.add("hidden");
     orderMessage.textContent = "";
-    await waitForInitialAuthSession();
-    const activeUser = auth.currentUser;
-    if (!activeUser || activeUser.isAnonymous) {
-      redirectToBuyerAccount();
-      return;
-    }
+    populateOrderModalSummary(currentListing);
+
+    // Zero-login friction: open immediately for guests AND auto-fill if buyer is already logged in
     try {
-      let profile = await getBuyerProfile(activeUser.uid);
-      if (!profile && activeUser.email?.endsWith("@buyer-login.souqalasli.com")) {
-        const loginPhone = activeUser.email.match(/^(\d{10})@buyer-login\.souqalasli\.com$/)?.[1];
-        const fallbackName = String(activeUser.displayName || "").trim();
-        const fallbackPhone = String(activeUser.phoneNumber || (loginPhone ? `0${loginPhone}` : "")).trim();
-        if (fallbackName.length >= 2 && fallbackPhone) {
-          profile = { buyerName: fallbackName, phone: fallbackPhone };
-          saveBuyerProfile(profile, activeUser).catch(err => {
-            console.warn("Background buyer profile sync failed:", err);
-          });
+      await waitForInitialAuthSession();
+      const activeUser = auth.currentUser;
+      if (activeUser && !activeUser.isAnonymous) {
+        let profile = null;
+        try {
+          profile = await getBuyerProfile(activeUser.uid);
+        } catch {
+          profile = null;
         }
+        const loginPhone = activeUser.email?.match(/^(\d{10,11})@buyer-login\.souqalasli\.com$/)?.[1] || "";
+        const autoName = String(profile?.buyerName || activeUser.displayName || "").trim();
+        const autoPhone = String(profile?.phone || activeUser.phoneNumber || (loginPhone ? normalizeEgyptianPhone(loginPhone) : "")).trim();
+        const nameInput = document.getElementById("buyer-order-name");
+        const phoneInput = document.getElementById("buyer-order-contact");
+        if (nameInput && !nameInput.value.trim() && autoName) nameInput.value = autoName;
+        if (phoneInput && !phoneInput.value.trim() && autoPhone) phoneInput.value = autoPhone;
       }
-      if (!profile) {
-        redirectToBuyerAccount();
-        return;
-      }
-      document.getElementById("buyer-order-name").value = profile.buyerName || "";
-      document.getElementById("buyer-order-contact").value = profile.phone || "";
-    } catch (error) {
-      console.error("Could not load buyer profile before order:", error);
-      showAvailabilityMessage(`تعذر تحميل ملف المشتري: ${error.message}`);
-      return;
+    } catch {
+      // Guests proceed without any login wall
     }
+
     if (orderModal && !orderModal.open) {
       orderModal.showModal();
     }
@@ -732,6 +937,7 @@
     orderMessage.textContent = "";
     if (currentListing) {
       orderQuantity.value = "1";
+      populateOrderModalSummary(currentListing);
       const params = new URLSearchParams(window.location.search);
       params.set("id", currentListing.id);
       window.history.replaceState({}, "", `${window.location.pathname}?${params}`);
@@ -749,16 +955,34 @@
       listingChoice.focus();
       return;
     }
-    const buyerContact = document.getElementById("buyer-order-contact").value.trim();
-    const isPhone = /^\+?[\d\s()-]{7,20}$/.test(buyerContact);
-    if (!isPhone) {
-      orderMessage.textContent = "أدخل رقم هاتف صحيحًا.";
+
+    const buyerName = document.getElementById("buyer-order-name")?.value.trim() || "";
+    const buyerContact = document.getElementById("buyer-order-contact")?.value.trim() || "";
+    const governorate = orderGovernorateSelect?.value.trim() || "";
+    const addressNotes = orderAddressNotesInput?.value.trim() || "";
+
+    if (buyerName.length < 2) {
+      orderMessage.textContent = "يرجى إدخال الاسم بالكامل.";
       orderMessage.className = "text-sm font-bold text-error";
       return;
     }
 
+    const normalizedPhone = normalizeEgyptianPhone(buyerContact);
+    if (normalizedPhone.length < 7 || normalizedPhone.length > 15) {
+      orderMessage.textContent = "يرجى إدخال رقم موبايل صحيح للتواصل ومتابعة الشحن.";
+      orderMessage.className = "text-sm font-bold text-error";
+      return;
+    }
+
+    if (!governorate) {
+      orderMessage.textContent = "يرجى اختيار المحافظة للشحن.";
+      orderMessage.className = "text-sm font-bold text-error";
+      orderGovernorateSelect?.focus();
+      return;
+    }
+
     submitButton.disabled = true;
-    submitButton.textContent = "جارٍ إرسال الطلب...";
+    submitButton.textContent = "جارٍ تسجيل الطلب...";
     try {
       const loadedListing = currentListing || await listingLoadPromise;
       if (!loadedListing) {
@@ -767,13 +991,39 @@
       if (loadedListing.status?.toLowerCase() !== "approved" || loadedListing.isAvailable !== true) {
         throw new Error("هذه القطعة غير متاحة للطلب حاليًا.");
       }
-      const createdOrder = await createOrderRequest(loadedListing, {
-        buyerName: document.getElementById("buyer-order-name").value,
-        buyerContact,
-        quantity: orderQuantity.value
+
+      let accessToken = null;
+      try {
+        accessToken = await getAccessToken();
+      } catch {
+        accessToken = null;
+      }
+
+      const headers = { "Content-Type": "application/json" };
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+
+      const response = await fetch("/api/orders/request", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          listingId: loadedListing.id,
+          buyerName,
+          buyerPhone: normalizedPhone,
+          governorate,
+          addressNotes,
+          quantity: Number(orderQuantity?.value || 1) || 1
+        })
       });
 
-      const sellerPhone = loadedListing.sellerContact || "";
+      const responseData = await response.json().catch(() => ({}));
+      if (!response.ok || !responseData?.order) {
+        throw new Error(responseData?.error || "تعذر تسجيل طلب الشراء حاليًا.");
+      }
+
+      const createdOrder = responseData.order;
+      const sellerPhone = loadedListing.sellerContact || createdOrder.sellerPhone || "";
       const waUrl = buildSellerWhatsAppNotificationUrl({
         order: createdOrder,
         sellerPhone,
@@ -781,12 +1031,13 @@
       });
 
       orderForm.reset();
-      orderQuantity.value = "1";
+      if (orderQuantity) orderQuantity.value = "1";
       orderModal.close();
 
       const successModalNumber = document.getElementById("buyer-order-success-modal-number");
       const successModalNumberWrap = document.getElementById("buyer-order-success-modal-number-wrap");
       const successModalWhatsApp = document.getElementById("buyer-order-success-whatsapp");
+      const successGuestHint = document.getElementById("buyer-order-success-guest-hint");
       const orderNum = createdOrder.orderNumber;
 
       if (successModalNumber && orderNum) {
@@ -794,6 +1045,14 @@
         if (successModalNumberWrap) successModalNumberWrap.classList.remove("hidden");
       } else if (successModalNumberWrap) {
         successModalNumberWrap.classList.add("hidden");
+      }
+
+      if (successGuestHint) {
+        if (!accessToken) {
+          successGuestHint.classList.remove("hidden");
+        } else {
+          successGuestHint.classList.add("hidden");
+        }
       }
 
       if (successModalWhatsApp) {
@@ -805,18 +1064,16 @@
         }
       }
 
-      // Show the prominent success confirmation popup modal
       if (successModal && typeof successModal.showModal === "function") {
         successModal.showModal();
       } else {
-        showAvailabilityMessage(orderNum ? `تم تسجيل طلبك برقم ${orderNum}. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.` : "تم إرسال طلبك. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.");
+        showAvailabilityMessage(orderNum ? `تم تسجيل طلبك برقم ${orderNum}. سيتواصل معك فريق المنصة والتاجر لتأكيد التوفر وتنسيق الشحن.` : "تم تسجيل طلبك بنجاح.");
       }
 
-      // Update background status text without showing the inline green panel
       const successText = document.getElementById("buyer-order-success-text");
       const waBtn = document.getElementById("buyer-order-whatsapp-notify");
       if (successText && orderNum) {
-        successText.innerHTML = `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong>. الطلب غير مدفوع وغير مؤكد حتى يقبله التاجر.`;
+        successText.innerHTML = `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong>. سيتواصل معك فريق المنصة والتاجر لتأكيد التوفر وتنسيق الشحن.`;
       }
       if (waBtn && waUrl) {
         waBtn.href = waUrl;
@@ -825,11 +1082,11 @@
       availabilityMessage?.classList.add("text-emerald-700");
     } catch (error) {
       console.error("Failed to submit buyer order:", error);
-      orderMessage.textContent = `تعذر إرسال الطلب: ${error.message}`;
+      orderMessage.textContent = `تعذر تسجيل الطلب: ${error.message}`;
       orderMessage.className = "text-sm font-bold text-error";
     } finally {
       submitButton.disabled = false;
-      submitButton.textContent = "إرسال طلب الشراء";
+      submitButton.textContent = "تأكيد طلب الشراء";
     }
   });
 
@@ -935,8 +1192,11 @@
         numEl.innerHTML = `<span>كود القطعة:</span> <bdi dir="ltr" class="ltr-isolate font-mono tabular-nums" data-preserve-language>${escapeHtml(oemCode)}</bdi>`;
       }
 
+      const cleanFitmentEvidence = String(item.fitmentEvidence || "").trim() === "مفحوص على جهاز الاختبار الفني قبل التسليم"
+        ? ""
+        : String(item.fitmentEvidence || "").trim();
       const descEl = document.getElementById("detail-description");
-      if (descEl) descEl.textContent = item.fitmentEvidence || "قطعة استيراد أصلية مع ضمان التجربة والاسترجاع.";
+      if (descEl) descEl.textContent = cleanFitmentEvidence || "قطعة استيراد أصلية مع ضمان التجربة والاسترجاع.";
 
       const priceEl = document.getElementById("detail-price");
       const currencyEl = document.getElementById("detail-price-currency");
@@ -1008,6 +1268,53 @@
         } else {
           thumbsRow.classList.add("hidden");
         }
+      }
+
+      const shippingVideoBtn = document.getElementById("detail-shipping-video-btn");
+      const shippingVideoLabel = document.getElementById("detail-shipping-video-label");
+      const shippingVideoModal = document.getElementById("detail-shipping-video-modal");
+      const shippingVideoPlayer = document.getElementById("detail-shipping-video-player");
+      const shippingVideoClose = document.getElementById("detail-shipping-video-close");
+      const capturedVideo = resolveShippingVideo(item);
+      if (shippingVideoBtn) {
+        if (capturedVideo) {
+          if (shippingVideoLabel) {
+            shippingVideoLabel.textContent = capturedVideo.duration
+              ? `تشغيل فيديو فحص القطعة قبل الشحن (${capturedVideo.duration})`
+              : "تشغيل فيديو فحص القطعة قبل الشحن";
+          }
+          shippingVideoBtn.classList.remove("hidden");
+          shippingVideoBtn.classList.add("flex");
+          shippingVideoBtn.onclick = () => {
+            if (shippingVideoPlayer && shippingVideoModal) {
+              shippingVideoPlayer.src = capturedVideo.url;
+              if (!shippingVideoModal.open) shippingVideoModal.showModal();
+              shippingVideoPlayer.play().catch(() => {});
+            }
+          };
+        } else {
+          shippingVideoBtn.classList.add("hidden");
+          shippingVideoBtn.classList.remove("flex");
+          shippingVideoBtn.onclick = null;
+        }
+      }
+      if (shippingVideoClose && shippingVideoModal && !shippingVideoModal.dataset.boundClose) {
+        shippingVideoModal.dataset.boundClose = "1";
+        const closeVideoModal = () => {
+          if (shippingVideoPlayer) {
+            shippingVideoPlayer.pause();
+            shippingVideoPlayer.removeAttribute("src");
+            shippingVideoPlayer.load();
+          }
+          if (shippingVideoModal.open) shippingVideoModal.close();
+        };
+        shippingVideoClose.addEventListener("click", closeVideoModal);
+        shippingVideoModal.addEventListener("close", () => {
+          if (shippingVideoPlayer) shippingVideoPlayer.pause();
+        });
+        shippingVideoModal.addEventListener("click", (event) => {
+          if (event.target === shippingVideoModal) closeVideoModal();
+        });
       }
 
       const sellerEl = document.getElementById("detail-seller-name");
@@ -1135,21 +1442,29 @@
       };
       hydrateSellerReviews(item.sellerId);
 
-      // Contact setup
-      const cleanPhone = (item.sellerContact || "201029988770").replace(/[^0-9]/g, "");
-      const fullPhone = cleanPhone.startsWith("20") ? cleanPhone : ("20" + cleanPhone.replace(/^0+/, ""));
+      // Contact setup (zero-login WhatsApp with pre-filled Arabic message + Direct Call)
       const carDetails = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year, lang: "ar" });
-      const waPriceText = Number(item.price) > 0 ? `بسعر ${item.price} ج.م. هل القطعة متاحة؟` : `ما هو السعر وهل القطعة متاحة؟`;
-      const waMsg = encodeURIComponent(`السلام عليكم، أستفسر عن قطعة ${item.partName || ""} المتوافقة مع ${carDetails || "السيارة المذكورة بالإعلان"}، ${waPriceText}`);
+      const waMessageText = buildMarketplaceWhatsAppLeadMessage({
+        partTitle: item.partName || "",
+        carFitment: carDetails,
+        price: item.price
+      });
+      const builtWaUrl = buildWhatsAppChatUrl(item.sellerContact || "01029988770", waMessageText);
 
       const waBtn = document.getElementById("detail-whatsapp-btn");
-      if (waBtn) waBtn.href = `https://wa.me/${fullPhone}?text=${waMsg}`;
+      if (waBtn && builtWaUrl) {
+        waBtn.href = builtWaUrl;
+      }
 
       const telBtn = document.getElementById("detail-tel-btn");
       if (telBtn) {
-        const safeTel = sanitizeTelHref(item.sellerContact || "01029988770", "tel:01029988770");
+        const displayTel = String(item.sellerContact || "01029988770").trim();
+        const safeTel = sanitizeTelHref(displayTel, "tel:01029988770");
         telBtn.href = safeTel;
+        telBtn.setAttribute("data-seller-phone", displayTel);
       }
+
+      populateOrderModalSummary(item);
 
       // Dynamic seller-backed warranty banner title & part type/condition badge
       const updateWarrantyAndCondition = () => {
@@ -1166,6 +1481,39 @@
           condBadgeEl.className = `inline-flex items-center gap-1 border px-2.5 py-0.5 rounded text-xs font-bold ${badge.badgeClass}`;
           condBadgeEl.innerHTML = `<span class="material-symbols-outlined text-[14px]">${escapeHtml(badge.icon)}</span><span>${escapeHtml(badge.detailLabel)}</span>`;
         }
+        const resolvedTax = resolveLegacyCategoryAndPart(item.category, item.subcategory, item.position);
+        const catRec = resolvedTax.category ? getCategoryRecord(resolvedTax.category) : null;
+        const mainCatText = resolvedTax.category
+          ? (lang === "en" ? (catRec?.name_en || resolvedTax.category) : resolvedTax.category)
+          : "";
+        const catBadgeEl = document.getElementById("detail-category-badge");
+        if (catBadgeEl) {
+          if (mainCatText) {
+            catBadgeEl.textContent = mainCatText;
+            catBadgeEl.setAttribute("data-preserve-language", "");
+            catBadgeEl.classList.remove("hidden");
+          } else {
+            catBadgeEl.classList.add("hidden");
+          }
+        }
+        const breadcrumbCatEl = document.getElementById("detail-breadcrumb-category");
+        if (breadcrumbCatEl && resolvedTax.category) {
+          breadcrumbCatEl.textContent = mainCatText;
+          breadcrumbCatEl.setAttribute("href", `/listing_page?category=${encodeURIComponent(resolvedTax.category)}`);
+        }
+        const partPosText = resolvedTax.subcategory
+          ? formatPartWithPosition(resolvedTax.subcategory, resolvedTax.position, lang)
+          : "";
+        const partPosBadgeEl = document.getElementById("detail-part-position-badge");
+        if (partPosBadgeEl) {
+          if (partPosText) {
+            partPosBadgeEl.textContent = partPosText;
+            partPosBadgeEl.setAttribute("data-preserve-language", "");
+            partPosBadgeEl.classList.remove("hidden");
+          } else {
+            partPosBadgeEl.classList.add("hidden");
+          }
+        }
       };
       updateWarrantyAndCondition();
       window.addEventListener("seller-language-changed", updateWarrantyAndCondition);
@@ -1175,7 +1523,7 @@
       const vehicleLabel = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year });
       const dynamicWarrantyText = formatWarrantyLabel(item.warrantyDays, "ar");
       const fullSeoTitle = `${partTitle}${vehicleLabel ? " - " + vehicleLabel : ""} | سوق الأصلي`;
-      const fullSeoDesc = `${partTitle}${vehicleLabel ? " متوافق مع " + vehicleLabel : ""} — ${item.fitmentEvidence || `قطعة غيار أصلية مع ${dynamicWarrantyText} من تجار سوق الأصلي المعتمدين.`}`.slice(0, 160);
+      const fullSeoDesc = `${partTitle}${vehicleLabel ? " متوافق مع " + vehicleLabel : ""} — ${cleanFitmentEvidence || `قطعة غيار أصلية مع ${dynamicWarrantyText} من تجار سوق الأصلي المعتمدين.`}`.slice(0, 160);
       const canonicalHref = `${window.location.origin}/product_info_page?id=${encodeURIComponent(item.id)}`;
       const canonicalEl = document.querySelector('link[rel="canonical"]');
       if (canonicalEl) canonicalEl.setAttribute("href", canonicalHref);

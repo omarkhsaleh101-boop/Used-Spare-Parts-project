@@ -2,7 +2,6 @@
 module.exports = {
   darkMode: 'class',
   content: [
-    './index.html',
     './seller-app-offline.html',
     './admin/**/*.html',
     './home_page/**/*.html',
@@ -10,6 +9,7 @@ module.exports = {
     './product_info_page/**/*.html',
     './sellers_page/**/*.html',
     './seller_profile/**/*.html',
+    './visual_finder/**/*.html',
     './login/**/*.html',
     './account_access/**/*.html',
     './buyer_account/**/*.html',

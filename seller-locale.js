@@ -1,5 +1,5 @@
 const LANGUAGE_KEY = 'seller-app-language';
-const EN_LOCALE_URL = '/locales/en.json?v=20261130-2';
+const EN_LOCALE_URL = '/locales/en.json?v=20261204-full-en1';
 const EN_LOCALE_CACHE_KEY = `souq-en-locale-cache:${EN_LOCALE_URL}`;
 const normalizeText = text => String(text).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -161,6 +161,34 @@ function getTranslation(text) {
   if (delivered) return `${delivered[1]} parts delivered successfully`;
   const bulkSelected = text.match(/^تم تحديد (\d+) من (\d+) قطعة$/);
   if (bulkSelected) return `Selected ${bulkSelected[1]} of ${bulkSelected[2]} parts`;
+  const readyToAdd = text.match(/^جاهز للإضافة:\s*(\d+)\s*قطعة صالحة(?:\s*\((\d+)\s*غير صالحة\))?$/);
+  if (readyToAdd) {
+    const invalid = readyToAdd[2] ? ` (${readyToAdd[2]} invalid)` : '';
+    return `Ready to add: ${readyToAdd[1]} valid parts${invalid}`;
+  }
+  const shippingTo = text.match(/^الشحن إلى:\s*(.+)$/);
+  if (shippingTo) {
+    const rest = shippingTo[1].trim();
+    const mapped = translations.get(rest) || rest;
+    return `Shipping to: ${mapped}`;
+  }
+  const positionPrefix = text.match(/^الموضع:\s*(.+)$/);
+  if (positionPrefix) {
+    const pos = positionPrefix[1].trim();
+    return `Position: ${translations.get(pos) || pos}`;
+  }
+  const itemHash = text.match(/^بند #(\d+)$/);
+  if (itemHash) return `Item #${itemHash[1]}`;
+  const reviewsCount = text.match(/^(\d+)\s+تقييم$/);
+  if (reviewsCount) return `${reviewsCount[1]} ${reviewsCount[1] === '1' ? 'review' : 'reviews'}`;
+  const makesCount = text.match(/^(\d+)\s+ماركة$/);
+  if (makesCount) return `${makesCount[1]} ${makesCount[1] === '1' ? 'make' : 'makes'}`;
+  const newBadge = text.match(/^(\d+)\s+جديد$/);
+  if (newBadge) return `${newBadge[1]} new`;
+  const specialReqCount = text.match(/^(\d+)\s+طلب خاص$/);
+  if (specialReqCount) return `${specialReqCount[1]} ${specialReqCount[1] === '1' ? 'special request' : 'special requests'}`;
+  const noCatWarranty = text.match(/^لا توجد مدد مخصصة لتصنيفات محددة حالياً — تُستخدم المدة الافتراضية \((\d+) يوم\) لجميع التصنيفات\.$/);
+  if (noCatWarranty) return `No category-specific overrides set — the default (${noCatWarranty[1]} days) applies to all categories.`;
   return null;
 }
 

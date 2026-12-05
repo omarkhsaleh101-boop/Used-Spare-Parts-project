@@ -20,6 +20,8 @@ import {
   getMakeLabel,
   getModelLabel,
   formatVehicleDisplay,
+  buildDefaultPartName,
+  resolvePartName,
   getMakeQueryVariants,
   getModelQueryVariants,
   matchesVehicleMake,
@@ -27,7 +29,7 @@ import {
   searchMakes,
   searchModels
 } from '../src/lib/vehicle-catalog.js';
-import { buildPostgrestIlikeOrFilter } from '../supabase-client.js';
+import { buildPostgrestIlikeOrFilter, mapListingClientToRow } from '../supabase-client.js';
 import { filterParts, buildZeroResultFallback } from '../parts-search.js';
 
 test('Egyptian market vehicle catalog loads all 61 brands and 572 models cleanly', () => {
@@ -178,8 +180,8 @@ test('all buyer and seller pages wire the searchable combobox and localized vehi
     readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8')
   ]);
 
-  assert.ok(homeHtml.includes('/parts-search-ui.js?v=4'));
-  assert.ok(listingHtml.includes('/parts-search-ui.js?v=4'));
+  assert.match(homeHtml, /\/parts-search-ui\.js\?v=\d+/);
+  assert.match(listingHtml, /\/parts-search-ui\.js\?v=\d+/);
   assert.ok(listingHtml.includes('/src/lib/vehicle-catalog.js'));
   assert.ok(listingHtml.includes('#custom-request-section'));
   assert.ok(productHtml.includes('/src/lib/vehicle-catalog.js'));
@@ -191,3 +193,77 @@ test('all buyer and seller pages wire the searchable combobox and localized vehi
   assert.ok(dashboardHtml.includes('matchesVehicleMake'));
   assert.ok(buyerHtml.includes('formatVehicleDisplay'));
 });
+
+test('optional product name auto-generates from vehicle and part details on creation form and row mapper', async () => {
+  assert.equal(
+    buildDefaultPartName({
+      make: 'hyundai',
+      model: 'elantra_hd',
+      year: '2023-2024',
+      subcategory: 'تيل فرامل خلفي',
+      category: 'الفرامل'
+    }),
+    'تيل فرامل خلفي هيونداي إلنترا HD 2023-2024'
+  );
+
+  assert.equal(
+    buildDefaultPartName({
+      make: 'hyundai',
+      model: 'elantra_hd',
+      year: '2023-2024',
+      category: 'الفرامل'
+    }),
+    'الفرامل هيونداي إلنترا HD 2023-2024'
+  );
+
+  assert.equal(
+    resolvePartName('   ', {
+      make: 'hyundai',
+      model: 'elantra_hd',
+      year: '2023-2024',
+      subcategory: 'تيل فرامل خلفي'
+    }),
+    'تيل فرامل خلفي هيونداي إلنترا HD 2023-2024'
+  );
+
+  assert.equal(
+    resolvePartName('تيل فرامل خلفي أصلي كوري', {
+      make: 'hyundai',
+      model: 'elantra_hd',
+      year: '2023-2024',
+      subcategory: 'تيل فرامل خلفي'
+    }),
+    'تيل فرامل خلفي أصلي كوري'
+  );
+
+  const autoRow = mapListingClientToRow({
+    partName: '',
+    make: 'hyundai',
+    model: 'elantra_hd',
+    year: '2023-2024',
+    category: 'الفرامل',
+    subcategory: 'تيل فرامل خلفي',
+    price: 850
+  }, 'seller-1');
+  assert.equal(autoRow.part_name, 'تيل فرامل خلفي هيونداي إلنترا HD 2023-2024');
+
+  const customRow = mapListingClientToRow({
+    partName: 'تيل فرامل أصلي بالعلبة',
+    make: 'hyundai',
+    model: 'elantra_hd',
+    year: '2023-2024',
+    category: 'الفرامل',
+    subcategory: 'تيل فرامل خلفي',
+    price: 850
+  }, 'seller-1');
+  assert.equal(customRow.part_name, 'تيل فرامل أصلي بالعلبة');
+
+  const creationHtml = await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8');
+  const partNameInputMatch = creationHtml.match(/<input[^>]*id="create-part-name"[^>]*>/);
+  assert.ok(partNameInputMatch, 'create-part-name input exists');
+  assert.ok(!/\brequired\b/.test(partNameInputMatch[0]), 'create-part-name input must not be required');
+  assert.ok(creationHtml.includes('id="create-part-name-preview"'));
+  assert.ok(creationHtml.includes('updatePartNamePreview'));
+  assert.ok(creationHtml.includes('resolvePartName('));
+});
+

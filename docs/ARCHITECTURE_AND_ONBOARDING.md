@@ -1,63 +1,59 @@
-# Souq Al-Asli (سوق الأصلي) — Architecture & Technical Onboarding Guide
+# Souq Al-Asli (سوق الأصلي) — Architecture & Engineer Handoff Guide
 
-> **Audience:** Incoming CTO & Senior Software Engineers  
-> **Companion Tool:** Start the app (`npm run dev`) and open **`/architecture`** (`docs/architecture.html`) for a live, zoomable, interactive version of these diagrams, RLS matrices, and searchable API reference.
-
----
-
-## 1. Platform Overview & Surface Boundaries
-
-Souq Al-Asli is an Egyptian used automotive spare parts marketplace operating across Greater Cairo (القاهرة & الجيزة). The architecture deliberately keeps runtime complexity low — a single stateless Node.js/Express application serving modular vanilla JS pages backed by a hardened Supabase PostgreSQL database — while enforcing strict security boundaries at the database (RLS + `SECURITY DEFINER` triggers/RPCs) and server (secret isolation, origin validation, rate limiting) layers.
-
-- **Buyer Storefront (`/`, `/listing_page`, `/product_info_page`, `/buyer_account`):** Arabic RTL by default with English LTR support (`seller-locale.js`, `locales/en.json`). Reads public catalog directly via Supabase PostgREST using the publishable key; writes orders through authenticated PostgREST (guarded by BEFORE INSERT snapshot trigger) and submits custom sourcing requests through Express `POST /api/custom-requests` (with SQL RPC fallback).
-- **Seller Portal (`/seller_dashboard`, `/seller_orders`, `/seller_products`, `/seller_product_creation`, `/seller_product_import`):** Bilingual merchant workspace with real-time order WebSockets, inventory tracking toggle (`sync_seller_track_inventory`), camera-captured listing photos (`camera-capture.js`), and bulk CSV import (`csv-import.js`).
-- **Admin Control Center (`/admin`):** English-only internal operations portal. Not linked anywhere on the public storefront; authenticated via Google OAuth or Email OTP (`POST /api/admin/auth/send-otp`) and verified against `public.admins` plus the super-admin bootstrap email. Privileged mutations (user listing, suspension, seller verification, team management, on-behalf listing uploads, photo cleanup on listing delete) run through Express `/api/admin/*` routes backed by `SUPABASE_SECRET_KEY`.
+> **Audience:** Incoming Software Engineers & Technical Leads  
+> **Companion Visual Tool:** Start the server (`npm run dev`) and open **`/architecture`** (`docs/architecture.html`) for zoomable Mermaid diagrams and an interactive reference view.
 
 ---
 
-## 2. System Topology
+## 1. High-Level Architecture & Request Flow
+
+Souq Al-Asli is a **bilingual (Arabic RTL default / English LTR) Egyptian automotive spare parts marketplace** built on a deliberately lean, zero-bundler architecture: a single stateless Node.js/Express application (`server.js`) serving multi-page HTML documents (`*/code.html`) and native ES modules, backed by Supabase (PostgreSQL 15+, Auth, Realtime, Storage) and server-side proxies for privileged operations and Gemini Vision AI.
+
+### System Topology
 
 ```mermaid
 flowchart TD
     subgraph Clients["Browser Clients (Desktop & Mobile)"]
-        Buyer["Buyer Storefront<br/>AR RTL / EN LTR<br/>home_page, listing_page, product_info_page, buyer_account"]
-        Seller["Seller Dashboard<br/>Inventory, Orders & CSV Import<br/>seller_dashboard, seller_product_creation, seller_product_import"]
-        Admin["Admin Control Center<br/>English-Only Ops<br/>/admin"]
+        Buyer["Buyer Storefront (AR RTL / EN LTR)<br/>home_page, listing_page, product_info_page, visual_finder, sellers_page, seller_profile, buyer_account"]
+        Seller["Seller Workspace (AR RTL / EN LTR)<br/>seller_dashboard, seller_account, seller_product_creation, seller_product_import"]
+        Admin["Admin Control Center (EN LTR Only)<br/>/admin"]
     end
 
-    SW["Service Worker (sw.js)<br/>Cache: seller-app-shell-v37<br/>Network-first JS/CSS · Cache-first Icons · Offline Fallback"]
+    SW["Service Worker (sw.js)<br/>Cache: seller-app-shell-v94<br/>Network-first JS/CSS/Diagrams · Cache-first Icons · Offline Fallback"]
 
     subgraph Server["Node.js / Express Server (server.js)"]
-        Static["Static & Clean HTML Routes<br/>Security Headers · CSP · Compression · SEO"]
-        PublicAPI["Public & Media APIs<br/>/health · /api/config/public · /api/custom-requests<br/>/api/media/config · /api/media/presign · /api/monitoring/client-error"]
-        AdminAPI["Privileged Admin APIs (/api/admin/*)<br/>JWT Verification · Origin Check · Rate Limit<br/>supabase-server.js (SUPABASE_SECRET_KEY)"]
+        Pages["Clean HTML & Static Allowlist Routes<br/>CSP · Security Headers · Compression · SEO · /diagrams/*"]
+        PublicAPI["Public, Buyer & Seller APIs<br/>/api/config/public · /api/orders/request · /api/leads<br/>/api/custom-requests · /api/sellers/* · /api/ratings/*<br/>/api/import/* · /api/scan-handwritten-sheet · /api/media/*"]
+        AdminAPI["Privileged Admin APIs (/api/admin/*)<br/>Bearer JWT Check · Origin Guard · Tiered Rate Limits<br/>supabase-server.js (SUPABASE_SECRET_KEY)"]
     end
 
     subgraph Supabase["Supabase Platform (PostgreSQL 15+)"]
-        PostgREST["Data API (PostgREST)<br/>Auto-Expose: DISABLED<br/>Explicit GRANTs + Strict RLS"]
-        Auth["Supabase Auth (GoTrue)<br/>Synthetic Phone Email · Google OAuth · Email OTP"]
+        PostgREST["PostgREST Data API<br/>Auto-Expose: DISABLED<br/>Explicit GRANTs + Strict RLS"]
+        Auth["Supabase Auth (GoTrue)<br/>Synthetic Phone Email · Google OAuth · Admin OTP"]
         Realtime["Supabase Realtime (WebSockets)<br/>Publication: supabase_realtime (public.orders)"]
-        Storage["Supabase Storage<br/>Bucket: listing-photos (Public Read, 5MB, Image MIME)"]
-        PG[("PostgreSQL Database<br/>8 Tables · Triggers · Atomic RPCs")]
+        Storage["Supabase Storage<br/>Bucket: listing-photos (Public Read, 5MB)"]
+        PG[("PostgreSQL Database<br/>11 Tables · Triggers · Atomic RPCs")]
     end
 
-    subgraph External["Optional Production Integrations"]
-        Redis["Upstash Redis<br/>Distributed Rate Limits"]
-        Sentry["Sentry / Alert Webhook<br/>5xx & Client Error Monitoring"]
-        MediaCDN["S3 / Cloudflare R2 / Cloudinary<br/>Stateless Presigned Uploads"]
+    subgraph External["External / Optional Services"]
+        Gemini["Google Gemini Vision (@google/genai)<br/>Handwritten Sheet Extraction"]
+        Maps["Google Maps Platform<br/>Seller Directory Map & Geocoding"]
+        Redis["Upstash Redis (Optional)<br/>Distributed Rate Limits"]
+        Sentry["Sentry (Optional)<br/>Server & Client Error Monitoring"]
+        MediaCDN["S3 / R2 / Cloudinary (Optional)<br/>Stateless Presigned Uploads"]
     end
 
     Buyer --> SW
     Seller --> SW
-    Admin --> Static
+    Admin --> Pages
 
-    SW --> Static
+    SW --> Pages
     Buyer --> PublicAPI
     Seller --> PublicAPI
     Admin --> AdminAPI
 
-    Buyer -- "Publishable Key + User JWT" --> PostgREST
-    Seller -- "Publishable Key + User JWT" --> PostgREST
+    Buyer -- "Publishable Key + Optional User JWT" --> PostgREST
+    Seller -- "Publishable Key + Seller JWT" --> PostgREST
     Admin -- "Publishable Key + Admin JWT" --> PostgREST
 
     Buyer -- "Sign-in / OAuth" --> Auth
@@ -68,372 +64,507 @@ flowchart TD
     Seller -. "Live Order Queue" .-> Realtime
 
     Seller -- "Scoped Path: listings/{uid}/*" --> Storage
-    Admin -- "Signed Upload / Cleanup" --> Storage
-
-    PublicAPI -- "service_role (Custom Requests)" --> PostgREST
-    AdminAPI -- "service_role (Bypass RLS + Audit)" --> PostgREST
+    PublicAPI -- "service_role (Guest Orders, Leads, Requests, Ratings)" --> PostgREST
+    AdminAPI -- "service_role (Bypass RLS + Audit Logs)" --> PostgREST
     AdminAPI -- "JWT Verification / Auth Admin" --> Auth
-    AdminAPI -- "Photo Cleanup" --> Storage
+    AdminAPI -- "Storage Cleanup" --> Storage
+
+    PublicAPI -- "GEMINI_API_KEY" --> Gemini
+    PublicAPI -. "Optional" .-> Maps
+    PublicAPI -. "Optional" .-> MediaCDN
+    Server -. "Optional" .-> Redis
+    Server -. "Optional" .-> Sentry
 
     PostgREST --> PG
     Realtime --> PG
     Auth --> PG
-
-    Server -. "Optional" .-> Redis
-    Server -. "Optional" .-> Sentry
-    PublicAPI -. "Optional" .-> MediaCDN
 ```
+
+### Multi-Page Routing & Static Asset Serving (`server.js`)
+
+`server.js` does **not** expose the project root via generic `express.static`. Instead, it registers explicit allowlisted routes and returns `404` for sensitive server modules (`/server.js`, `/src/lib/supabase-server.js`, `/src/lib/gemini-handwritten-server.js`, `/supabase/*`, `/test/*`, `.sql`, `.md`, `.env*`):
+
+| Route(s) | Served File | Audience |
+| :--- | :--- | :--- |
+| `/`, `/index.html`, `/home`, `/home_page` | `home_page/code.html` | Public storefront landing page |
+| `/listing`, `/listing_page`, `/parts` | `listing_page/code.html` | Marketplace search & filtered browse |
+| `/product`, `/product_info_page` | `product_info_page/code.html` | Part detail, alternatives, leads & order modal |
+| `/explorer`, `/visual_finder` | `visual_finder/code.html` | Interactive 2D Visual Car Explorer |
+| `/sellers`, `/sellers_page` | `sellers_page/code.html` | Verified seller directory + Google Map |
+| `/seller_profile`, `/merchant` | `seller_profile/code.html` | Public merchant storefront & reviews |
+| `/account_access` | `account_access/code.html` | Unified buyer/seller login & registration |
+| `/login` | `login/code.html` | Seller login/signup page |
+| `/auth/callback` | Dynamic OAuth bridge HTML | Google OAuth popup/redirect handoff |
+| `/buyer_account` | `buyer_account/code.html` | Buyer profile, orders & guest-order claiming |
+| `/seller`, `/seller_dashboard`, `/seller_orders`, `/seller_products` | `seller_dashboard/code.html` | Seller orders, inventory, ROI & warranty settings |
+| `/seller_account` | `seller_account/code.html` | Seller store details, specialties & map pin |
+| `/seller_product_creation`, `/seller/create` | `seller_product_creation/code.html` | Single listing creation + camera + AI sheet scanner |
+| `/seller_product_import`, `/seller/import` | `seller_product_import/code.html` | Bulk CSV/XLSX import & template download |
+| `/admin` | `admin/code.html` | English-only Admin Control Center (`noindex`) |
+| `/architecture` | `docs/architecture.html` | Interactive internal architecture viewer (`noindex`) |
+| `/diagrams/:filename` | `public/diagrams/<filename>` | Allowlisted 11 built-in `.jpg` explorer plates |
+| `/assets/part-placeholders/:slug.svg` | Generated SVG via `part-placeholder-svgs.js` | Category fallback thumbnails |
+
+### Browser-to-Supabase vs. Express Proxy Boundary
+
+- **Direct Browser → Supabase PostgREST (`supabase-client.js` + `src/lib/supabase.js`):**
+  - Public catalog reads (`listings`, public `seller_profiles` columns, `platform_settings`), authenticated seller inventory CRUD, buyer/seller profile reads/updates, Realtime subscriptions on `public.orders`, and atomic `transition_order_status()` / `sync_seller_track_inventory()` RPC calls.
+  - Browser initializes Supabase using `{ supabaseUrl, supabasePublishableKey }` fetched from `GET /api/config/public` and loads the UMD bundle from `/vendor/supabase.js` (with an SRI-pinned jsDelivr fallback).
+- **Browser → Express `/api/*` (`server.js` + `src/lib/supabase-server.js`):**
+  - Used whenever `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, server-side rate limiting, XLSX parsing, or cross-table admin authority is required:
+    - Guest orders (`POST /api/orders/request`), silent lead tracking (`POST /api/leads`), buyer order claiming (`POST /api/buyer/claim-guest-orders`, `GET /api/buyer/orders`), seller ROI (`GET /api/seller/roi-stats`), custom sourcing requests (`POST /api/custom-requests`), ratings (`POST /api/ratings/*`), seller warranty settings (`/api/seller/warranty-settings*`), seller directory & map locations (`/api/sellers*`), XLSX template & parsing (`/api/import-template.xlsx`, `/api/import/parse-xlsx`), AI handwritten scanner (`POST /api/scan-handwritten-sheet`), media presigning (`POST /api/media/presign`), and all `/api/admin/*` endpoints.
+  - All state-changing `/api/*` routes enforce `enforceAllowedOrigin()` (checking `Origin`, `Referer`, and `Sec-Fetch-Site: same-origin`), JSON body limits, and tiered `express-rate-limit` middleware (backed by Upstash Redis when configured).
 
 ---
 
-## 3. Database Entity-Relationship Diagram
+## 2. Core Domain Systems
 
-All 8 application tables live in the `public` schema and link back to Supabase Auth's `auth.users` identity table.
+### 2.1 2-Level Spare Parts Taxonomy & Position System (`product-categories.js`)
+
+The marketplace uses a flat, strictly typed **2-level catalog** (no legacy 3-level `parent_group` hierarchy) serving as the single source of truth for search, listing creation, bulk import, Visual Car Explorer, and printable checklists:
+
+- **Structure:** **10 Main Categories** → **107 Sub-parts** (`100` core spare parts + `7` consumables).
+  1. `engine_transmission_drivetrain` (`محرك وفتيس ونقل حركة` / Engine, Transmission & Drivetrain)
+  2. `suspension_steering` (`عفشة ودركسيون` / Suspension & Steering)
+  3. `brakes` (`فرامل` / Brakes)
+  4. `cooling_system` (`دورة مياه وتبريد` / Cooling System)
+  5. `air_conditioning` (`تكييف` / Air Conditioning)
+  6. `electrical_controls` (`كهرباء وكنترولات` / Electrical & Control Units)
+  7. `body_exterior` (`صاج وأجزاء خارجية` / Body & Exterior)
+  8. `lights_mirrors` (`فوانيس ومرايات` / Lights & Mirrors)
+  9. `interior_cabin` (`صالون وداخلية` / Interior & Cabin)
+  10. `fuel_filters` (`دورة وقود وفلاتر` / Fuel System & Filters)
+- **Position System (`POSITION_TYPES` & `listings.position` column in migration `019`):**
+  - Every sub-part declares a `position_type`:
+    - `none` — Non-directional part (e.g. alternator, radiator, engine block).
+    - `4_corners` — Supports `front_right`, `front_left`, `rear_right`, `rear_left`, `front_pair`, `rear_pair`, `full_set`.
+    - `front_rear` — Supports `front`, `rear`, `pair`.
+    - `left_right` — Supports `right`, `left`, `pair`.
+- **Consumables Toggle (`is_consumable` & `SHOW_CONSUMABLES`):**
+  - 7 wear items (`timing_belt`, `brake_pads`, `spark_plugs`, `car_battery`, `oil_filter`, `air_filter`, `fuel_filter`) are tagged `is_consumable: true`.
+  - Flipping `SHOW_CONSUMABLES` (currently `true`) automatically shows or hides these items across dropdowns, search, Visual Car Explorer pins, and the printable onboarding checklist without duplicating part lists.
+- **Search Aliases & Smart Set-Matching:**
+  - Each sub-part carries Egyptian colloquial Arabic and English `search_aliases` (e.g., `مقص`, `كوبلن`, `اسكترا`, `دينامو`, `سلف`, `طلمبة ميه`) consumed by `parts-search.js` and `src/lib/nested-vehicle-search.js`.
+  - `getCompatibleSetPositions()` enables **smart set-matching**: when a buyer searches for `front_left` shock absorber, listings for `front_pair` or `full_set` also match (ranked after exact side matches).
+- **Vehicle Catalog (`src/data/egypt-vehicles.json` + `src/lib/vehicle-catalog.js`):**
+  - Covers **61 makes**, **572 models**, and model years **1980–2027** with Arabic/English normalization and fuzzy search (`src/lib/vehicle-combobox.js`).
+
+### 2.2 Interactive Visual Car Explorer (`/explorer`)
+
+Replaced the retired 3D explorer with a fast, technical-manual **2D SVG cutaway diagram explorer** (`visual_finder/code.html`, `visual-finder-ui.js`, `src/lib/visual-diagrams.js`, `src/data/visualDiagrams.js`):
+
+- **11 Built-in `16:9` Static Cutaway Plates (`public/diagrams/`):**
+  - Level 1 overview plate: `full-car.jpg` (maps all 10 categories, including multi-component hit zones like driveshaft `عمود كردان` and rear differential `دفرنسيل وكارونة` routing to `engine_transmission_drivetrain`).
+  - Level 2 subsystem plates (all 10 categories covered): `engine.jpg`, `suspension.jpg`, `brakes.jpg`, `cooling.jpg`, `ac.jpg`, `electrical.jpg`, `body.jpg`, `lights.jpg`, `interior.jpg`, `fuel.jpg`.
+- **SVG `hitZones` Polygons & Two-Way Hover Sync:**
+  - Every diagram overlays a `viewBox="0 0 100 100"` SVG layer containing clickable `<polygon>` `hitZones` sorted by `hitLayer` (`1` exterior body → `2` cabin/underlayer → `3` mechanical/foreground) so overlapping components always click accurately.
+  - Hovering any polygon, steel-blue pinpoint dot (`#2B6CB0`), or margin label box highlights all three together, dims unrelated labels, and displays a floating bilingual sub-component badge when a zone defines `subLabel`.
+  - Mobile uses compact numbered pin badges with inverse zoom counter-scaling (`--vpf-dot-scale`), native pinch-to-zoom, and double-tap zoom.
+- **Live Catalog, Vehicle & Stock Binding:**
+  - Pin labels resolve dynamically from `product-categories.js` (never duplicated), respect `SHOW_CONSUMABLES`, sync live approved listing counts against the active Make/Model/Year filter, and open the Level 3 **Part Action Drawer** with Position Selector and live `renderMarketplaceProductCard()` cards.
+  - Clicking the landing-page interactive car strip without a selected vehicle passes `?promptVehicle=1`, auto-opening and highlighting the vehicle selector bar.
+- **How to Adjust Coordinates or Add a New Category Diagram:**
+  1. Place the `16:9` `.jpg` plate in `public/diagrams/`.
+  2. Add its filename to `ALLOWED_DIAGRAM_FILES` in `server.js` and `STATIC_CACHE_PATHS` in `sw.js` (and bump `CACHE_NAME`).
+  3. Add or update its pin `(pinX, pinY, labelX, labelY)`, `hitLayer`, and `hitZones` polygon coordinates (`0–100` percentage space) in `RAW_BUILTIN_DIAGRAMS` inside `src/data/visualDiagrams.js`.
+  4. Run `node --test test/visual-part-finder.test.js` — `validateBuiltInDiagramsAgainstCatalog()` verifies 100% catalog ID integrity and asset availability automatically.
+
+### 2.3 Handwritten Paper Vision Scanner (`POST /api/scan-handwritten-sheet`)
+
+Allows sellers and admins to photograph handwritten Arabic/English workshop papers or stock lists and convert them into structured listings or sales orders (`handwritten-sheet-ui.js`, `src/lib/handwritten-sheet-scanner.js`, `src/lib/gemini-handwritten-server.js`):
+
+- **Client-Side Pipeline (`handwritten-sheet-ui.js`):**
+  - Captures or uploads a sheet photo, compresses and resizes it on an offscreen `<canvas>` before base64 submission to stay well within payload limits, and lets the user choose between **`inventory`** mode and **`sales_order`** mode.
+- **Server-Side Gemini Vision Extraction (`src/lib/gemini-handwritten-server.js`):**
+  - Authenticates the Seller or Admin Bearer JWT, enforces rate limits, and calls `@google/genai` using `GEMINI_API_KEY` (server-side only) with strict JSON response schemas (`buildHandwrittenScanResponseSchema()`), per-attempt timeouts (`25s`), retry budget (`38s`), and automatic fallback model handling on transient 429/5xx errors.
+- **Domain Normalization & Financial Reconciliation (`src/lib/handwritten-sheet-scanner.js`):**
+  - Converts Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`) and Egyptian shorthand into canonical numbers.
+  - Distinguishes **unit price vs. line total**, handles **bundle pricing** (multiple items grouped under one lump sum), reconciles **discounts, deposits (عربون), remaining balances, and line/order notes**, and maps extracted part names onto canonical 2-level categories, sub-parts, and `position` values.
+- **Human-in-the-Loop Review:**
+  - Extracted items render in an editable review modal flagging uncertain fields and math mismatches so the merchant confirms or adjusts every row before committing to Supabase.
+
+### 2.4 Bulk Import (CSV / XLSX) & Printable Onboarding Checklist
+
+- **CSV & Excel Bulk Import (`csv-import.js`, `src/lib/import-workbook.js`, `/seller_product_import`, `/admin`):**
+  - `GET /api/import-template.xlsx` generates a 3-sheet Arabic RTL ExcelJS workbook (`قائمة القطع` with 500 pre-validated rows + dropdowns, hidden `القوائم` lookup lists built dynamically from `vehicle-catalog.js` and `product-categories.js`, and `دليل الاستخدام`).
+  - `POST /api/import/parse-xlsx` parses uploaded `.xlsx` files safely (enforcing `MAX_XLSX_FILE_BYTES`, `MAX_CSV_IMPORT_ROWS = 500`, max 50 columns, cell length caps, and formula-injection neutralization) and feeds rows into the exact same validator (`normalizeImportRowObject`) as RFC-4180 CSV uploads.
+  - Required fields per row: `partName`, `make`, `model`, and positive numeric `price` (`quantity` must be a positive integer when provided). Upserts are idempotent via unique `(seller_id, external_key)`.
+- **Admin Printable Seller Onboarding Checklist (`src/lib/seller-onboarding-checklist.js`):**
+  - Generated inside `/admin` directly from `CATALOG_CATEGORIES`, `POSITION_TYPES`, and `SHOW_CONSUMABLES`.
+  - Supports **Branded** and **Black & White (print-saver)** themes, renders an A4 RTL `@media print` sheet with category headers, Arabic position legend (`أ.ي`, `أ.ش`, `خ.ي`, `خ.ش`, `طقم`), condition checkboxes (`استيراد`, `جديد`, `مستعمل`), and 6 extra blank rows so field ops can onboard traditional Cairo/Giza merchants on paper and then scan the filled sheets back in via the AI Vision Scanner.
+
+### 2.5 Lead Tracking, Zero-Login Guest Orders & Nationwide Shipping Monitor
+
+Implemented across `src/lib/order-leads-shipping.js`, `server.js`, `product_info_page/code.html`, `seller_dashboard/code.html`, `admin/code.html`, and migration `020_guest_orders_leads_shipping.sql`:
+
+- **Zero-Login Guest Order Modal (`POST /api/orders/request`):**
+  - Buyers click `طلب شراء` on `/product_info_page` and immediately submit name, Egyptian mobile number (normalized via `normalizeEgyptianPhone()` to 11-digit `01XXXXXXXXX`), one of all **27 Egyptian governorates**, and delivery address notes — no sign-up wall.
+  - Logged-in buyers get automatic profile prefill; guests create rows with `buyer_id = NULL` and `buyer_phone_normalized` populated.
+  - When a guest later registers or logs into `/buyer_account` with the same mobile number, `POST /api/buyer/claim-guest-orders` calls the `SECURITY DEFINER` RPC `claim_guest_orders_for_current_buyer()` (deriving the verified phone strictly server-side from the JWT/profile) to attach all matching historical guest orders to their account.
+- **Silent Lead Tracking & Seller ROI (`POST /api/leads`, `GET /api/seller/roi-stats`):**
+  - Clicking **WhatsApp** or **Call** on a product card/detail page fires a silent background `POST /api/leads` (`lead_type: 'whatsapp' | 'phone_call'`) into `public.seller_leads` without interrupting the buyer's action.
+  - `GET /api/seller/roi-stats` aggregates each seller's current-month WhatsApp leads, phone calls, and confirmed orders for the Seller Dashboard ROI strip.
+- **Nationwide Shipping Monitor (`GET /api/admin/shipping-orders`, `PATCH /api/admin/orders/:orderId/shipping`):**
+  - Admin operations manage nationwide fulfillment across 5 explicit shipping states:
+    `pending_confirmation` → `ready_for_pickup` → `in_transit` → `delivered` (or `cancelled`), recording `tracking_code` and `monitoring_notes` with full audit logging.
+
+---
+
+## 3. Database Schema & Security Overview
+
+### Entity-Relationship Diagram (11 Application Tables + `auth.users`)
 
 ```mermaid
 erDiagram
     AUTH_USERS {
         uuid id PK "Supabase Auth user UUID"
-        text email "Real email or synthetic phone-login / buyer-login email"
+        text email "Real email or synthetic phone/buyer email"
         jsonb raw_app_meta_data "Server-controlled role metadata"
-        jsonb raw_user_meta_data "Display name, phone"
+        jsonb raw_user_meta_data "Display metadata"
     }
 
     ADMINS {
-        uuid user_id PK, FK "REFERENCES auth.users(id) ON DELETE CASCADE"
-        text email UK "Unique admin email"
-        text role "CHECK: admin | super_admin"
+        uuid user_id PK, FK "REFERENCES auth.users(id)"
+        text email UK
+        text role "admin | super_admin"
         timestamptz created_at
     }
 
     BUYER_PROFILES {
-        uuid id PK, FK "REFERENCES auth.users(id) ON DELETE CASCADE"
-        text buyer_name "Length 2..120"
-        text phone "Length 7..30"
-        boolean is_suspended "Admin-only (007)"
+        uuid id PK, FK "REFERENCES auth.users(id)"
+        text buyer_name
+        text phone
+        boolean is_suspended "Admin-only"
         timestamptz created_at
         timestamptz updated_at
     }
 
     SELLER_PROFILES {
-        uuid id PK, FK "REFERENCES auth.users(id) ON DELETE CASCADE"
-        text seller_name "Private to owner/admin (hidden from anon)"
+        uuid id PK, FK "REFERENCES auth.users(id)"
+        text seller_name "Private (hidden from anon)"
         text store_name "Public storefront name"
-        text phone "Public WhatsApp / store contact"
-        text governorate "القاهرة | الجيزة"
-        text area "District / neighborhood"
+        text phone "Public WhatsApp / contact"
+        text governorate "Cairo / Giza hub"
+        text area
         text address_details "Private (hidden from anon)"
         text address "Public display address"
-        boolean track_inventory "Synced via sync_seller_track_inventory()"
-        boolean is_verified "Admin-only; enables badge + auto-approve (007/008)"
-        boolean is_suspended "Admin-only; blocks new listings (007)"
+        text[] stocked_makes "Dynamic from active listings (011/015)"
+        text[] stocked_models "Dynamic from active listings (015)"
+        integer default_warranty_days "Seller warranty policy (013)"
+        jsonb category_warranty_days "Per-category overrides (013)"
+        numeric latitude "Optional store map pin"
+        numeric longitude "Optional store map pin"
+        boolean track_inventory
+        boolean is_verified "Admin-only; enables badge + auto-approve"
+        boolean is_suspended "Admin-only"
         timestamptz created_at
         timestamptz updated_at
     }
 
     LISTINGS {
-        uuid id PK "gen_random_uuid()"
-        uuid seller_id FK "REFERENCES auth.users(id) ON DELETE CASCADE"
-        uuid seller_profile_id FK "REFERENCES seller_profiles(id) ON DELETE SET NULL"
-        text external_key "Unique per (seller_id, external_key) for CSV upserts"
-        text part_name "Length 1..200"
-        text part_number "OEM / reference code"
-        text make "Vehicle make"
-        text model "Vehicle model"
-        text year "Model year / range"
-        text category "Parts category"
-        text subcategory "Parts subcategory"
-        numeric price "NUMERIC(12,2) >= 0"
-        integer quantity "Total stock 0..100000"
-        integer reserved_quantity "Locked by transition_order_status() RPC"
+        uuid id PK
+        uuid seller_id FK "REFERENCES auth.users(id)"
+        uuid seller_profile_id FK "REFERENCES seller_profiles(id)"
+        text external_key "Unique per (seller_id, external_key)"
+        text part_name
+        text part_number "OEM code"
+        text make
+        text model
+        text year
+        text category "2-level Main Category"
+        text subcategory "2-level Sub-part"
+        text position "Side/corner preset or NULL (019)"
+        text part_type "used_imported | new (014)"
+        text condition_grade "Grade A/B/C (014)"
+        text manufacturer_country "Origin country (014)"
+        integer warranty_days "Listing warranty override (013)"
+        numeric price
+        integer quantity
+        integer reserved_quantity "Locked by transition_order_status()"
         boolean track_inventory
-        jsonb photo_urls "JSON array, max 5 URLs"
+        jsonb photo_urls "Max 5 URLs"
         text status "pending | approved | rejected"
         boolean is_available
-        text rejection_reason "Admin-only (007)"
-        date last_verified_date
+        text rejection_reason "Admin-only"
         timestamptz created_at
         timestamptz updated_at
     }
 
     ORDERS {
-        uuid id PK "gen_random_uuid()"
-        text order_number UK "Human-readable order code"
-        uuid listing_id FK "REFERENCES listings(id) ON DELETE RESTRICT"
-        uuid seller_id FK "REFERENCES auth.users(id) ON DELETE RESTRICT"
-        uuid buyer_id FK "REFERENCES auth.users(id) ON DELETE RESTRICT"
-        text part_name "Server-enforced snapshot (005)"
-        numeric listing_price "Server-enforced snapshot (005)"
-        integer quantity "1..10000"
+        uuid id PK
+        text order_number UK
+        uuid listing_id FK "REFERENCES listings(id)"
+        uuid seller_id FK "REFERENCES auth.users(id)"
+        uuid buyer_id FK "Nullable for guest orders (020)"
+        text part_name "Server-enforced snapshot"
+        numeric listing_price "Server-enforced snapshot"
+        integer quantity
         text buyer_name
         text buyer_contact
+        text buyer_phone_normalized "Normalized 11-digit phone (020)"
+        text governorate "1 of 27 Egyptian governorates (020)"
+        text address_notes "Delivery notes (020)"
         text status "pending | accepted | declined | cancelled | delivered"
-        boolean stock_reserved "True while accepted + tracked"
+        text shipping_status "pending_confirmation | ready_for_pickup | in_transit | delivered | cancelled"
+        text tracking_code "Courier tracking (020)"
+        text monitoring_notes "Admin ops notes (020)"
+        boolean stock_reserved
+        timestamptz delivered_at "Recorded on delivery (018)"
         timestamptz created_at
         timestamptz updated_at
     }
 
+    SELLER_LEADS {
+        uuid id PK "Added in 020"
+        uuid seller_id FK "REFERENCES auth.users(id)"
+        uuid product_id FK "Nullable REFERENCES listings(id)"
+        text part_name
+        text lead_type "whatsapp | phone_call"
+        uuid buyer_id FK "Nullable REFERENCES auth.users(id)"
+        timestamptz created_at
+    }
+
+    SELLER_RATINGS {
+        uuid id PK "Added in 012"
+        uuid order_id FK "Delivered/completed order"
+        uuid seller_id FK
+        uuid buyer_id FK
+        integer rating "1..5 stars (counted immediately)"
+        text review_text "Optional written review"
+        text review_status "none | pending | approved | rejected"
+        uuid moderated_by FK
+        timestamptz moderated_at
+        text moderation_note
+        timestamptz created_at
+    }
+
+    BUYER_RATINGS {
+        uuid id PK "Added in 012"
+        uuid order_id FK
+        uuid seller_id FK
+        uuid buyer_id FK
+        integer rating "1..5 stars only (no text)"
+        timestamptz created_at
+    }
+
     CUSTOM_REQUESTS {
-        uuid id PK "gen_random_uuid()"
-        uuid user_id FK "Nullable; REFERENCES auth.users(id) ON DELETE SET NULL"
-        text car_details "Vehicle make/model/year"
-        text vin "Optional VIN"
-        text part_description "Detailed part request"
-        text whatsapp_phone "Validated E.164 / local digits"
-        text requester_name "Optional contact name"
+        uuid id PK
+        uuid user_id FK "Nullable"
+        uuid assigned_seller_id FK "Matched seller (011)"
+        text car_details
+        text vin
+        text part_description
+        text whatsapp_phone
+        text requester_name
         text status "pending | contacted | fulfilled | closed"
-        text source "e.g. home_page"
-        text admin_notes "Internal ops notes (007)"
+        text source
+        text admin_notes
         timestamptz created_at
         timestamptz updated_at
     }
 
     PLATFORM_SETTINGS {
-        integer id PK "Singleton CHECK (id = 1) (007)"
+        integer id PK "Singleton id = 1"
         boolean banner_enabled
         text banner_text_ar
         text banner_text_en
-        boolean auto_approve_listings "Global listing auto-approve"
+        boolean auto_approve_listings
         boolean maintenance_mode
-        jsonb trending_chips "JSON array, max 12 search chips"
+        boolean show_trending_chips "Toggle homepage chips (017)"
+        jsonb trending_chips
         timestamptz updated_at
-        uuid updated_by FK "REFERENCES auth.users(id) ON DELETE SET NULL"
+        uuid updated_by FK
     }
 
     ADMIN_AUDIT_LOGS {
-        uuid id PK "gen_random_uuid() (007)"
-        uuid admin_id FK "REFERENCES auth.users(id) ON DELETE SET NULL"
+        uuid id PK
+        uuid admin_id FK
         text admin_email
-        text action "e.g. seller.verify, listing.delete"
-        text target_type "listing | seller | buyer | order | custom_request | team"
-        text target_id "Stringified target identifier"
-        jsonb details "Structured metadata payload"
+        text action
+        text target_type
+        text target_id
+        jsonb details
         timestamptz created_at
     }
 
-    AUTH_USERS ||--o| ADMINS : "grants admin role"
-    AUTH_USERS ||--o| BUYER_PROFILES : "has buyer profile"
-    AUTH_USERS ||--o| SELLER_PROFILES : "owns store profile"
-    AUTH_USERS ||--o{ LISTINGS : "publishes (seller_id)"
-    SELLER_PROFILES ||--o{ LISTINGS : "links store metadata (seller_profile_id)"
-    LISTINGS ||--o{ ORDERS : "ordered via (listing_id)"
-    AUTH_USERS ||--o{ ORDERS : "places as buyer (buyer_id)"
-    AUTH_USERS ||--o{ ORDERS : "fulfills as seller (seller_id)"
-    AUTH_USERS ||--o{ CUSTOM_REQUESTS : "optionally submits (user_id)"
-    AUTH_USERS ||--o{ PLATFORM_SETTINGS : "last updated by (updated_by)"
-    AUTH_USERS ||--o{ ADMIN_AUDIT_LOGS : "recorded by (admin_id)"
+    AUTH_USERS ||--o| ADMINS : "admin role"
+    AUTH_USERS ||--o| BUYER_PROFILES : "buyer profile"
+    AUTH_USERS ||--o| SELLER_PROFILES : "store profile"
+    AUTH_USERS ||--o{ LISTINGS : "publishes"
+    SELLER_PROFILES ||--o{ LISTINGS : "links store"
+    LISTINGS ||--o{ ORDERS : "ordered via"
+    AUTH_USERS ||--o{ ORDERS : "buyer or seller"
+    AUTH_USERS ||--o{ SELLER_LEADS : "receives leads"
+    LISTINGS ||--o{ SELLER_LEADS : "lead source"
+    ORDERS ||--o| SELLER_RATINGS : "buyer rates seller"
+    ORDERS ||--o| BUYER_RATINGS : "seller rates buyer"
+    AUTH_USERS ||--o{ CUSTOM_REQUESTS : "submits or assigned"
+    AUTH_USERS ||--o{ PLATFORM_SETTINGS : "updates"
+    AUTH_USERS ||--o{ ADMIN_AUDIT_LOGS : "records"
 ```
 
-### Schema Indexes & Performance Notes
+### Order & Inventory Lifecycle (Atomic RPC + Realtime)
 
-- **`public.listings`:** `idx_listings_public_browse (status, is_available, created_at DESC)`, partial index `idx_listings_public_approved_created (created_at DESC) WHERE status = 'approved' AND is_available = true` (004), `idx_listings_seller_status_created`, `idx_listings_seller_profile_id`, `idx_listings_make_model_year`, `idx_listings_category_subcategory`, `idx_listings_price`, `idx_listings_part_number`, `idx_listings_created_at`, and unique partial index `idx_listings_seller_external_key (seller_id, external_key) WHERE external_key IS NOT NULL` (enables idempotent CSV bulk upserts).
-- **`public.orders`:** `idx_orders_seller_created`, `idx_orders_buyer_created`, `idx_orders_listing_id`, `idx_orders_status`.
-- **`public.seller_profiles`:** `idx_seller_profiles_gov_area (governorate, area)`.
-- **`public.custom_requests`:** `idx_custom_requests_status_created`, `idx_custom_requests_user_id`.
-- **`public.admin_audit_logs`:** `idx_admin_audit_logs_created_at`, `idx_admin_audit_logs_action`, `idx_admin_audit_logs_target_type`.
-- **RLS Optimization (004):** All `auth.uid()` and `public.is_admin()` checks in RLS policies are wrapped in `(SELECT ...)` subqueries so PostgreSQL caches them as single-evaluation InitPlans instead of executing per row.
-
----
-
-## 4. Order & Inventory Lifecycle (Atomic RPC + Realtime)
-
-Direct `UPDATE` on `public.orders` was revoked from `authenticated` in migration `004`. Every status change MUST pass through `public.transition_order_status(p_order_id UUID, p_new_status TEXT)`, which acquires `FOR UPDATE` row locks on both `orders` and `listings` to guarantee race-free inventory accounting, then lets PostgreSQL's `supabase_realtime` publication broadcast the committed row to connected buyers and sellers.
+Direct `UPDATE` on `public.orders` is revoked from `authenticated`. All state transitions pass through `public.transition_order_status(p_order_id UUID, p_new_status TEXT)` with `FOR UPDATE` row locks on both `orders` and `listings`:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Buyer as Buyer Browser (/product_info_page)
+    actor Buyer as Buyer or Guest (/product_info_page)
+    participant API as Express Server (/api/orders/request)
     participant PG as PostgREST + PostgreSQL
-    participant Trigger as Order Snapshot Trigger (005)
     participant RPC as transition_order_status() RPC
     participant RT as Supabase Realtime (WebSocket)
     actor Seller as Seller Dashboard (/seller_dashboard)
-    actor Admin as Admin Portal (/admin)
+    actor Admin as Admin Shipping Monitor (/admin)
 
-    Note over Buyer,PG: Phase 1 — Order Creation (Server-Authoritative Snapshot)
-    Buyer->>PG: INSERT INTO public.orders (listing_id, quantity, buyer_name, buyer_contact)
-    PG->>Trigger: BEFORE INSERT enforce_order_snapshot_integrity()
-    Trigger->>PG: Verify listing is approved & is_available = true
-    Trigger-->>PG: Overwrite buyer_id=auth.uid(), seller_id, listing_price, part metadata and force status='pending', stock_reserved=false
-    PG-->>Buyer: 201 Created (order row)
-    PG-->>RT: WAL event: INSERT on public.orders
-    RT-->>Seller: Live notification + badge increment (order-notifications.js)
+    Note over Buyer,PG: Phase 1 - Order Creation (Zero-Login Guest or Authenticated Buyer)
+    Buyer->>API: POST /api/orders/request (listingId, qty, phone, governorate, address)
+    API->>PG: Validate approved listing, normalize phone, insert into public.orders
+    PG-->>API: 201 Created (order row with status=pending, shipping_status=pending_confirmation)
+    API-->>Buyer: Return order number and confirmation modal
+    PG-->>RT: WAL INSERT broadcast on public.orders
+    RT-->>Seller: Real-time alert and order badge increment
 
-    Note over Seller,RPC: Phase 2 — Seller Accepts Order (Atomic Stock Reservation)
-    Seller->>RPC: rpc('transition_order_status', { p_order_id, p_new_status: 'accepted' })
-    RPC->>PG: SELECT * FROM orders WHERE id = p_order_id FOR UPDATE
-    RPC->>PG: Verify seller_id = auth.uid() OR is_admin()
-    RPC->>PG: SELECT * FROM listings WHERE id = order.listing_id FOR UPDATE
-    RPC->>PG: Check available = (quantity - reserved_quantity) >= order.quantity
-    RPC->>PG: Set transaction-local GUC souq.allow_reserved_qty_update
-    RPC->>PG: UPDATE listings SET reserved_quantity += order.qty, is_available = (remaining > 0)
-    RPC->>PG: UPDATE orders SET status='accepted', stock_reserved=true
-    RPC-->>Seller: JSONB { order, remainingQuantity, remainingReserved, remainingAvailable, stockTracked }
-    PG-->>RT: WAL event: UPDATE on public.orders
-    RT-->>Buyer: Live order status updates to "Accepted"
+    Note over Seller,RPC: Phase 2 - Seller Accepts Order (Atomic Stock Reservation)
+    Seller->>RPC: rpc(transition_order_status, order_id, accepted)
+    RPC->>PG: Lock order and listing FOR UPDATE and verify seller_id or is_admin()
+    RPC->>PG: Increment listings.reserved_quantity and set orders.stock_reserved=true
+    RPC-->>Seller: Updated order and remaining available stock
+    PG-->>RT: WAL UPDATE broadcast on public.orders
+    RT-->>Buyer: Live order status updates
 
-    Note over Seller,Admin: Phase 3 — Completion or Cancellation (Seller or Admin Override)
-    alt Delivered (accepted to delivered)
-        Seller->>RPC: rpc('transition_order_status', { p_order_id, p_new_status: 'delivered' })
-        RPC->>PG: Lock order + listing FOR UPDATE
-        RPC->>PG: Decrement BOTH quantity & reserved_quantity and set stock_reserved=false
-        PG-->>RT: Broadcast status='delivered' to Buyer & Seller
-    else Cancelled after Acceptance (accepted to cancelled)
-        Admin->>RPC: rpc('transition_order_status', { p_order_id, p_new_status: 'cancelled' })
-        RPC->>PG: Lock order + listing FOR UPDATE
-        RPC->>PG: Release reserved_quantity and restore is_available if approved & stock > 0
-        PG-->>RT: Broadcast status='cancelled' to Buyer & Seller
-    else Declined while Pending (pending to declined)
-        Seller->>RPC: rpc('transition_order_status', { p_order_id, p_new_status: 'declined' })
-        RPC->>PG: Lock order FOR UPDATE and set status='declined' (zero stock mutation)
-        PG-->>RT: Broadcast status='declined' to Buyer
-    end
+    Note over Seller,Admin: Phase 3 - Nationwide Shipping and Delivery
+    Admin->>API: PATCH /api/admin/orders/:id/shipping (ready_for_pickup -> in_transit -> delivered)
+    API->>PG: Update shipping_status, tracking_code, monitoring_notes + admin_audit_logs
+    Seller->>RPC: rpc(transition_order_status, order_id, delivered)
+    RPC->>PG: Decrement quantity and reserved_quantity, stamp delivered_at
+    PG-->>RT: Broadcast delivered status (unlocks post-sale ratings)
 ```
 
----
+### SQL Migration History (`supabase/migrations/001`–`020`)
 
-## 5. Critical Architectural Guardrails
+Apply migrations strictly in numerical order. **Next migration prefix MUST be `021_...`** (duplicate prefixes collide on `schema_migrations_pkey`).
 
-These four rules represent the highest-leverage invariants in the codebase. Violating any of them will silently break production or introduce a security regression.
-
-### Guardrail 1: Data API "Automatically expose new tables" is DISABLED
-
-In this Supabase project, the Data API setting **"Automatically expose new tables"** is intentionally turned **OFF**. PostgREST will return `42501 permission denied for table ...` (even for `service_role`!) unless every new table, column, sequence, or RPC has explicit SQL `GRANT` statements and a schema cache reload.
-
-**Mandatory SQL template for every new table or RPC:**
-
-```sql
--- 1. Enable Row Level Security immediately
-ALTER TABLE public.my_new_table ENABLE ROW LEVEL SECURITY;
-
--- 2. Grant explicit privileges per role (principle of least privilege)
-GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
-GRANT SELECT ON TABLE public.my_new_table TO anon; -- only if publicly readable
-GRANT SELECT, INSERT, UPDATE ON TABLE public.my_new_table TO authenticated;
-GRANT ALL PRIVILEGES ON TABLE public.my_new_table TO service_role;
-
--- 3. For RPCs:
-GRANT EXECUTE ON FUNCTION public.my_new_rpc(...) TO authenticated, service_role;
-
--- 4. Force PostgREST to reload its schema cache immediately
-NOTIFY pgrst, 'reload schema';
-```
-
-> **Note on column-level `anon` grants:** Migration `006` revoked table-wide `SELECT` on `public.seller_profiles` from `anon` and granted column-level `SELECT (id, store_name, phone, governorate, area, address, track_inventory)` — later extended with `GRANT SELECT (is_verified)` in `007`/`008`. Whenever you add a new public storefront column to `seller_profiles`, you must explicitly `GRANT SELECT (<column>) ON TABLE public.seller_profiles TO anon;` without re-exposing private columns (`seller_name`, `address_details`).
-
-### Guardrail 2: Strictly Unique Sequential Migration Prefixes
-
-Supabase records applied migrations in `supabase_migrations.schema_migrations` keyed by the leading numeric version token. Two files sharing a prefix (e.g. two `007_*.sql` files) will fail with a `schema_migrations_pkey` primary-key violation.
-
-**Current applied migration sequence (`supabase/migrations/`):**
-
-| Prefix | File | Summary |
+| Prefix | File | Purpose |
 | :---: | :--- | :--- |
-| `001` | `001_initial_schema.sql` | 6 core tables, indexes, triggers, `transition_order_status` RPC, `sync_seller_track_inventory` RPC, `listing-photos` bucket, Realtime publication. |
-| `002` | `002_seller_self_confirm.sql` | Allows sellers to confirm/unconfirm own non-rejected listings. |
-| `003` | `003_update_synthetic_email_domains.sql` | Migrated synthetic domains from `.invalid` to `.souqalasli.com`. |
-| `004` | `004_performance_and_security_hardening.sql` | Revoked direct `UPDATE` on `orders`, InitPlan RLS optimization, partial browse index, `get_available_vehicle_options()` RPC. |
-| `005` | `005_security_audit_hardening.sql` | Authoritative `enforce_order_snapshot_integrity()` trigger on `orders`; hardened role helpers. |
-| `006` | `006_prelaunch_security_hardening.sql` | Blocked rejected-listing bypass, locked `reserved_quantity`, scoped `seller_profiles` public reads, revoked `anon` direct `INSERT` on `custom_requests`. |
-| `007` | `007_admin_control_center.sql` | Added `platform_settings` (singleton `id=1`), `admin_audit_logs`, `is_verified`/`is_suspended`/`rejection_reason`/`admin_notes`, profile flag guards. |
-| `008` | `008_verified_seller_auto_approve.sql` | Verified seller auto-approve, `submit_public_custom_request()` rate-limited RPC, explicit `service_role` table/function grants. |
+| `001` | `001_initial_schema.sql` | Core 6 tables (`admins`, `buyer_profiles`, `seller_profiles`, `listings`, `orders`, `custom_requests`), triggers, `transition_order_status()`, `sync_seller_track_inventory()`, `listing-photos` bucket, Realtime publication. |
+| `002` | `002_seller_self_confirm.sql` | Seller self-confirm/unconfirm rules inside listing moderation trigger. |
+| `003` | `003_update_synthetic_email_domains.sql` | Migrated synthetic phone auth domains to `@phone-login.souqalasli.com` / `@buyer-login.souqalasli.com`. |
+| `004` | `004_performance_and_security_hardening.sql` | Revoked direct `UPDATE` on `orders`, InitPlan RLS optimization, partial browse index, `get_available_vehicle_options()`. |
+| `005` | `005_security_audit_hardening.sql` | Authoritative `enforce_order_snapshot_integrity()` trigger and hardened role helper functions. |
+| `006` | `006_prelaunch_security_hardening.sql` | Blocked rejected-listing bypass, locked `reserved_quantity`, narrowed `anon` columns on `seller_profiles`, revoked direct `anon` inserts on `custom_requests`. |
+| `007` | `007_admin_control_center.sql` | Added `platform_settings` (singleton `id=1`), `admin_audit_logs`, verification/suspension columns, and profile flag guards. |
+| `008` | `008_verified_seller_auto_approve.sql` | Verified-seller auto-approve, rate-limited `submit_public_custom_request()` RPC, explicit `service_role` grants. |
+| `009` | `009_fix_rls_recursion_and_moderation.sql` | Eliminated RLS recursion via `SECURITY DEFINER` helpers (`is_seller_suspended`, `is_seller_verified`, `seller_has_active_listings`) and reconciled `enforce_listing_moderation_rules()`. |
+| `010` | `010_seed_dummy_catalog.sql` | Idempotent seed baseline for marketplace demo/verification. |
+| `011` | `011_seller_specialties_and_request_assignment.sql` | Seller stocked makes/models, request assignment (`assigned_seller_id`), and `enforce_custom_request_update_rules()`. |
+| `012` | `012_ratings_and_reviews.sql` | Added `seller_ratings` (stars + admin-moderated text) and `buyer_ratings` (stars only) tied to delivered orders. |
+| `013` | `013_seller_warranty_settings.sql` | Per-seller default warranty days, per-category warranty map, and per-listing warranty overrides. |
+| `014` | `014_part_type_and_condition.sql` | Part type (`used_imported` vs `new`), 3-level condition grade, and manufacturer country. |
+| `015` | `015_dynamic_seller_vehicles.sql` | Automatic trigger (`sync_seller_profile_vehicles`) syncing seller stocked makes/models from active listings. |
+| `016` | `016_unverified_seller_marketplace_gating.sql` | Gates public marketplace visibility to verified sellers (`is_seller_verified`). |
+| `017` | `017_trending_chips_visibility.sql` | Admin toggle (`show_trending_chips`) for homepage trending search chips. |
+| `018` | `018_order_delivered_timestamp.sql` | Stamps `orders.delivered_at` inside `transition_order_status()` and trigger. |
+| `019` | `019_listing_position.sql` | Adds `listings.position` side/corner attribute (nullable when `position_type = 'none'`). |
+| `020` | `020_guest_orders_leads_shipping.sql` | Nullable `orders.buyer_id`, normalized buyer phone, 27-governorate shipping monitor columns, `public.seller_leads` table, and `claim_guest_orders_for_current_buyer()` RPC. |
 
-**Rule:** The next migration file MUST start with **`009_`** (e.g., `009_fix_reserved_qty_guc_and_search.sql`) and be written idempotently (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, `DROP POLICY IF EXISTS`).
+### Auth Roles, RLS & Mandatory Database Guardrails
 
-### Guardrail 3: Authentication Architecture & Role Helper Functions
+| Role | Identity Mechanism | Access Boundaries |
+| :--- | :--- | :--- |
+| **Guest (`anon`)** | Unauthenticated visitor | Reads approved/available listings from verified sellers, public `seller_profiles` columns only (never `seller_name` or `address_details`), and `platform_settings`. Places guest orders via `POST /api/orders/request`, logs leads via `POST /api/leads`, and submits sourcing requests via `POST /api/custom-requests`. |
+| **Buyer (`authenticated`)** | Synthetic `<phone>@buyer-login.souqalasli.com` + password, or Google OAuth | Manages own `buyer_profiles` row (cannot self-delete to prevent role escalation), views/claims own orders by verified phone, submits post-delivery seller ratings. Determined by `public.is_buyer_user()` (never trusts client-editable `user_metadata`). |
+| **Seller (`authenticated`)** | Synthetic `<phone>@phone-login.souqalasli.com` + password, or Google OAuth | Manages own `seller_profiles` (cannot self-modify `is_verified` or `is_suspended`), CRUDs own listings, transitions own orders via `transition_order_status()`, views own `seller_leads`/ROI, sets warranty policies, uses AI handwritten scanner and CSV/XLSX bulk import. |
+| **Admin / Super Admin** | Google OAuth or Admin Email OTP (`POST /api/admin/auth/send-otp`) verified against `public.admins` | Full moderation, user verify/suspend, team management (Super Admin), on-behalf single/bulk listing uploads, shipping status updates, review moderation, and immutable `admin_audit_logs`. |
 
-Souq Al-Asli supports three login modalities over a single Supabase Auth user pool:
-
-1. **Phone-Mapped Synthetic Email + Password (Buyers & Sellers):**
-   - Egyptian mobile numbers are normalized to digits and mapped to synthetic emails so users sign in with phone + password without SMS gateway costs:
-     - **Sellers:** `<phone>@phone-login.souqalasli.com`
-     - **Buyers:** `<phone>@buyer-login.souqalasli.com`
-   - **Critical Dashboard Setting:** **Confirm Email MUST remain DISABLED** under *Supabase Dashboard → Authentication → Providers → Email* so Supabase never attempts to send confirmation links to non-routable synthetic addresses.
-2. **Google OAuth (Sellers, Buyers, Admins):**
-   - Browser opens an OAuth flow redirecting to `/auth/callback`.
-   - `server.js` renders a minimal HTML bridge (`renderOAuthCallbackHtml()`) that verifies `window.opener`, posts `{ type: 'SUPABASE_OAUTH_CALLBACK', hash, search }` strictly to `window.location.origin`, and closes the popup (or redirects to `/login` if opened full-page).
-3. **Admin Access (Google OAuth or Email OTP):**
-   - `POST /api/admin/auth/send-otp` verifies the caller's email exists in `public.admins` (or matches the super-admin bootstrap email) before triggering a Supabase OTP, preventing email enumeration and unauthorized OTP spam.
-   - `GET /api/admin/me` verifies the Bearer JWT via `verifySupabaseAccessToken()` (with a bounded 500-entry, 30s TTL LRU cache clamped to JWT `exp`).
-
-**Authoritative PostgreSQL Role Helpers (Hardened in `005`–`007`):**
-- `public.is_admin()`: Requires `auth.uid() IS NOT NULL`, `is_anonymous = false`, and either `public.admins` row match or primary super-admin email.
-- `public.is_buyer_user()`: Requires non-anonymous session AND (`email LIKE '%@buyer-login.souqalasli.com'` OR `app_metadata.account_type = 'buyer'` OR row exists in `public.buyer_profiles`). **Never trusts client-editable `user_metadata`** (removed in `006`). Buyers also cannot self-delete their `buyer_profiles` row (policy `buyer_profiles_delete_admin_only`) to prevent role escalation into seller privileges.
-- `public.is_seller_user()`: Non-anonymous authenticated user where `NOT public.is_buyer_user()`.
-
-### Guardrail 4: Secret Isolation, RLS & Moderation Triggers
-
-- **Key Isolation:**
-  - `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`) is browser-safe and served via `GET /api/config/public` to `src/lib/supabase.js`.
-  - `SUPABASE_SECRET_KEY` (`sb_secret_...`) is read **exclusively** inside `src/lib/supabase-server.js` via `process.env.SUPABASE_SECRET_KEY`. `server.js` explicitly returns HTTP `404` for `/src/lib/supabase-server.js`, `/server.js`, `/supabase/*`, `/test/*`, and `.sql`/`.md`/`.json` files.
-- **Origin & CSRF Defense:** State-changing `/api/*` endpoints pass through `enforceAllowedOrigin()` (checking `Origin`, `Referer`, and reverse-proxy `Sec-Fetch-Site: same-origin`) plus tiered rate limiters (`express-rate-limit` backed by Upstash Redis when configured).
-- **Database Moderation Guards:**
-  - `trg_listings_moderation_guard` (`enforce_listing_moderation_rules()`): Automatically sets `seller_profile_id`, rejects inserts from suspended sellers (`seller_profiles.is_suspended = true`), auto-approves inserts when `seller_profiles.is_verified = true` OR `platform_settings.auto_approve_listings = true` (otherwise forces `status = 'pending'`), locks `reserved_quantity` outside `transition_order_status()`, protects `rejection_reason`, and blocks sellers from overriding admin-rejected listings (`OLD.status = 'rejected'`).
-  - `trg_seller_profiles_admin_fields` & `trg_buyer_profiles_admin_fields`: Silently force/preserve `is_verified` and `is_suspended` for all non-admin callers so merchants cannot self-verify or self-unsuspend.
-  - **Custom Requests Anti-Spam:** `anon` direct `INSERT` on `public.custom_requests` is revoked (`006`). Storefront visitors submit through `POST /api/custom-requests` (Express rate-limited, server-side `service_role` insert) with automatic fallback to `public.submit_public_custom_request()` RPC (DB-enforced max 5 submissions / 15 min per WhatsApp phone).
+> **Critical Supabase Guardrail — Data API "Automatically expose new tables" is DISABLED:**  
+> Every new table, public column on `seller_profiles`, or RPC added in future migrations **MUST** include explicit `GRANT` statements for `anon`, `authenticated`, and `service_role`, followed by:
+>
+> ```sql
+> NOTIFY pgrst, 'reload schema';
+> ```
+>
+> Also keep **Confirm Email DISABLED** under *Supabase Auth → Providers → Email* so phone-mapped synthetic email accounts can sign up immediately without undeliverable confirmation emails.
 
 ---
 
-## 6. Express API & Codebase Map
+## 4. Testing & QA Guide
 
-### HTTP API Surface (`server.js`)
+Run the full verification suite before pushing:
 
-| Method & Path | Auth / Role | Rate Limit Tier | Responsibility |
-| :--- | :--- | :--- | :--- |
-| `GET /health`, `/healthz` | Public | None | Liveness probe + media/rate-limit/monitoring readiness metadata. |
-| `GET /api/config/public` | Public | Public | Returns `{ supabaseUrl, supabasePublishableKey }` (never secret key). |
-| `GET /api/media/config` | Public | Public | Active media upload provider (`supabase`, `s3`, `cloudinary`) & limits. |
-| `POST /api/media/presign` | Authenticated Seller/Admin JWT | Authenticated | Signs stateless upload URL for S3/R2 or Cloudinary. |
-| `POST /api/monitoring/client-error` | Public (origin-checked) | Monitoring | Forwards sanitized browser runtime errors to structured logs / Sentry. |
-| `POST /api/custom-requests` | Public (origin-checked) | Public Write | Validates & inserts special part sourcing requests via `service_role` (or RPC fallback). |
-| `POST /api/admin/auth/send-otp` | Admin Email Check | Strict Auth | Sends Supabase Email OTP only if email is an authorized admin. |
-| `GET /api/admin/me` | Admin JWT | Admin | Returns `{ isAdmin, role, email, userId }` for `/admin` session bootstrap. |
-| `GET /api/admin/users` | Admin JWT | Admin | Returns merged Auth + `seller_profiles` + `buyer_profiles` directory with listing/order stats. |
-| `POST /api/admin/users/:userId/suspend` | Admin JWT | Admin | Toggles `is_suspended` on seller/buyer profile + logs to `admin_audit_logs`. |
-| `POST /api/admin/sellers/:sellerId/verify` | Admin JWT | Admin | Toggles `seller_profiles.is_verified` (badge + auto-approve) + audit log. |
-| `POST /api/admin/team` | Super Admin JWT | Admin | Grants/revokes `public.admins` membership + audit log. |
-| `POST /api/admin/listings` | Super Admin JWT | Admin | Creates a single listing on behalf of any selected seller (`service_role`). |
-| `POST /api/admin/listings/bulk` | Super Admin JWT | Admin | Bulk upserts CSV listings on behalf of a selected seller (`service_role`). |
-| `DELETE /api/admin/listings/:listingId` | Admin JWT | Admin | Deletes listing and purges associated `listing-photos` objects + audit log. |
-| `GET /architecture` | Public (`noindex`) | Static | Serves interactive `docs/architecture.html` with route-scoped Mermaid CSP. |
+```bash
+npm run build   # Rebuilds app.css + runs test/syntax.test.js
+npm test        # Runs all 45 node:test suites (299 assertions)
+```
 
-### Key Frontend & Shared Modules
+### Complete Test Suite Inventory
 
-- `supabase-client.js` — Main browser data/auth/realtime/storage facade used across storefront, seller, and admin pages.
-- `src/lib/supabase.js` — Browser-safe Supabase client bootstrap (`/api/config/public` + local `/vendor/supabase.js` UMD loader with SRI CDN fallback).
-- `src/lib/supabase-server.js` — Server-only admin client (`SUPABASE_SECRET_KEY`) and JWT verification cache.
-- `src/lib/vehicle-catalog.js`, `src/lib/vehicle-combobox.js`, `src/data/egypt-vehicles.json` — Egyptian vehicle make/model/year dataset and accessible combobox.
-- `parts-search.js`, `parts-search-ui.js`, `search-bar-enhanced.js` — Bilingual search normalization, Arabic diacritic folding, and filter state.
-- `csv-import.js`, `bulk-inventory-actions.js` — RFC-4180 CSV parser, row validator, and batch upsert helpers.
-- `order-date.js`, `order-number.js`, `order-pagination.js`, `order-notifications.js` — Order formatting, pagination (`10`/page), and browser notifications.
-- `seller-locale.js`, `locales/en.json` — Arabic/English translation engine and RTL/LTR direction management.
-- `html-utils.js`, `limits-and-guards.js`, `network-guards.js`, `client-cache.js` — XSS escaping (`escapeHtml`), timeout/retry guards, and client TTL cache.
+| Test File | Coverage |
+| :--- | :--- |
+| `test/syntax.test.js` *(via `npm run lint`)* | Parses every `.js` module and every inline `<script>` inside all HTML pages to catch syntax errors before runtime. |
+| `test/server.test.js` | Port resolution (`NGINX_PORT` isolation), security headers & CSP, canonical HTML routes, `/architecture` viewer, and doc/key-leak checks. |
+| `test/security-and-auth.test.js` | Origin/CSRF enforcement, XSS escaping, `.gitignore` & `.env.example` hardening, migration `006` triggers, and error sanitization. |
+| `test/supabase-migration.test.js` | Sequential unique SQL migration prefixes, idempotent DDL, no hardcoded `sb_secret_`, public config isolation, and PostgreSQL row mappers. |
+| `test/admin-system.test.js` | `/admin` auth bootstrap, seller verification, user suspension, team CRUD, on-behalf listing uploads, and audit logging. |
+| `test/blocking-and-monitoring.test.js` | Suspended-seller blocking, client error reporting endpoint, and structured Sentry/error monitor forwarding. |
+| `test/rate-and-payload-limits.test.js` | Tiered Express rate limits, Upstash Redis store fallback, and request body size caps. |
+| `test/timeouts-and-pooling.test.js` | HTTP server timeouts, `withTimeout` / `fetchWithTimeout` abort handling, concurrency limiter, and client pooling. |
+| `test/caching.test.js` | Cache-Control headers (`no-cache` for mutable JS, immutable/SWR for images), `sw.js` cache behavior, and client TTL cache. |
+| `test/error-handling-and-compression.test.js` | Gzip/Brotli compression, JSON error envelopes, and 404/500 handler safety. |
+| `test/stateless-and-storage.test.js` | Stateless S3/R2 SigV4 presigning, Cloudinary upload config, and Supabase Storage photo upload/cleanup. |
+| `test/optimization-and-stability.test.js` | Static `/app.css` (zero Tailwind Play CDN), lightweight `seller-locale.js`, and Supabase admin client singleton caching. |
+| `test/skeleton-loading.test.js` | Skeleton loader components and non-blocking page hydration states. |
+| `test/mobile-rtl-ux.test.js` | RTL layout, Material Symbols FOUT prevention (`display=block` + `icons-ready`), SEO/JSON-LD, `viewport-fit=cover`, and mobile nav/headers. |
+| `test/buyer-navigation.test.js` | Shared header/bottom-nav visibility rules across guest, buyer, and seller sessions. |
+| `test/buyer-signup-order-redirect.test.js` | Buyer profile persistence before auth broadcast, safe `returnTo` redirect, and `?order=1` modal hydration. |
+| `test/seller-auth.test.js` | Phone-mapped synthetic email login, OAuth callback bridge, and seller session flows. |
+| `test/seller-role-guard.test.js` | Prevents buyer accounts from accessing seller-only dashboards and creation flows. |
+| `test/seller-dashboard.test.js` | Seller order queue, stock tracking toggle, bulk actions, and inventory filter behavior. |
+| `test/seller-onboarding-checklist.test.js` | Dynamic A4 RTL printable onboarding checklist generation (Branded & B&W themes, catalog/position sync). |
+| `test/seller-specialties-and-assignment.test.js` | Seller stocked makes/models derivation and admin custom-request seller assignment. |
+| `test/sellers-directory-and-profile.test.js` | Public `/sellers` directory, `/seller_profile` storefront data, and unverified-seller gating. |
+| `test/sellers-nearby-map.test.js` | Google Maps location pin rendering, geocoding proxy, and nearby seller distance sorting. |
+| `test/vehicle-catalog.test.js` | 61 makes / 572 models dataset, 1980–2027 years, Arabic normalization, bilingual fuzzy search, and combobox wiring. |
+| `test/parts-search.test.js` | Bilingual search normalization, colloquial Egyptian aliases, diacritic folding, and recent/voice search. |
+| `test/nested-search-and-trending.test.js` | Cascading Make → Model → Year → Category → Part search bar and admin-controlled trending chips. |
+| `test/dropdown-chain.test.js` | Dependent vehicle/category dropdown transitions and empty/reset state handling. |
+| `test/visual-part-finder.test.js` | All 11 static `/public/diagrams/*.jpg` assets, 100% catalog pin/hitZone integrity, consumable filtering, smart set-matching, and `/explorer` serving. |
+| `test/handwritten-sheet-scanner.test.js` | Gemini Vision schema & prompts, Arabic-Indic numerals, bundle pricing, discounts/deposits, and `POST /api/scan-handwritten-sheet`. |
+| `test/csv-import.test.js` | RFC-4180 CSV parser, ExcelJS XLSX template download, workbook parser, and row validation rules. |
+| `test/dummy-catalog.test.js` | Deterministic virtual dummy catalog fallback and real-vs-dummy listing blending. |
+| `test/part-condition.test.js` | Used-imported vs. new part types, 3-tier condition grades, and manufacturer countries. |
+| `test/part-placeholders.test.js` | Dynamic SVG part placeholder resolution and real photo precedence. |
+| `test/product-creation-camera.test.js` | Camera capture workflow, photo limits, and single listing creation validation. |
+| `test/product-order-modal.test.js` | Order confirmation modal UI and optional shipping video banner rendering. |
+| `test/product-redirect.test.js` | Canonical product URL routing and safe listing lookup redirects. |
+| `test/listing-action-text.test.js` | Consistent Arabic/English CTA labeling on marketplace listing cards. |
+| `test/order-date.test.js` | Order timestamp formatting and Cairo timezone consistency. |
+| `test/order-number.test.js` | Deterministic unique `ORD-...` generation and legacy order number fallback. |
+| `test/order-pagination.test.js` | 10-per-page seller/buyer order pagination logic and boundary handling. |
+| `test/order-notifications.test.js` | Browser desktop notification permissions, payload formatting, and SW click routing. |
+| `test/order-leads-shipping.test.js` | All 27 Egyptian governorates, phone normalization, guest order creation, phone-based claiming, silent WhatsApp/Call leads, Seller ROI, and Admin Shipping Monitor. |
+| `test/ratings-and-reviews.test.js` | Post-delivery rating eligibility, immediate star aggregation, admin written-review moderation, and seller-to-buyer star-only rules. |
+| `test/warranty-policy.test.js` | Per-seller dynamic warranty days (1–365), category overrides, bulk apply, and listing card warranty badges. |
+| `test/qa-fixes-b02-b03-b04.test.js` | Regression tests covering verified QA bug fixes across storefront and seller flows. |
 
 ---
 
-## 7. Prioritized CTO Engineering Roadmap
+## 5. Known Technical Debt & First-Week Engineer Priorities
 
-### P0 — Immediate Stability & Hardening (Week 1)
+To help an incoming engineer make high-impact improvements right away, here are the honest current trade-offs in the codebase:
 
-1. **Reconcile `souq.allow_reserved_qty_update` GUC mismatch in Migration `009`:**
-   - *Finding:* Migration `006` sets `set_config('souq.allow_reserved_qty_update', 'true', true)` inside `transition_order_status()`, whereas migration `008`'s rewritten `enforce_listing_moderation_rules()` checks `current_setting('souq.allow_reserved_qty_update', true) IS DISTINCT FROM '1'` and omits the `auth.role() = 'service_role'` bypass and `NEW.seller_id IS DISTINCT FROM OLD.seller_id` check.
-   - *Action:* Ship `009_reconcile_listing_moderation_trigger.sql` accepting both `'true'` and `'1'`, restoring the `service_role` early return and `seller_id` immutability guard, and adding `NOTIFY pgrst, 'reload schema';`.
-2. **Externalize Super-Admin Bootstrap Email & Remove Client Fallback Keys:**
-   - Move hardcoded super-admin email checks to a `SUPER_ADMIN_EMAILS` env var (for server) and `public.admins` table membership (for SQL/RLS).
-   - Remove hardcoded `DEFAULT_SUPABASE_URL` / `DEFAULT_SUPABASE_PUBLISHABLE_KEY` fallbacks once all environments inject env vars reliably.
-
-### P1 — Production Scale & Observability (Weeks 2–4)
-
-3. **Enable Distributed Rate Limiting & Error Monitoring:**
-   - Provision Upstash Redis (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) so rate limits hold across horizontally scaled Cloud Run instances, and wire `SENTRY_DSN` for real-time 5xx and client error alerting.
-4. **Database Search Indexing (`pg_trgm` / Arabic Full-Text Search):**
-   - Add GIN trigram indexes on `listings (part_name, part_number, make, model)` and move catalog filtering/pagination from client-side slices to a server-paginated PostgreSQL RPC as inventory scales past 10k listings.
-5. **CI/CD Quality Gates:**
-   - Add GitHub Actions running `npm run build`, `npm test`, secret scanning, and automated Playwright E2E smoke tests (buyer checkout, verified seller auto-approve, admin moderation) on every PR.
-
-### P2 — Platform Evolution (Quarter 2)
-
-6. **Automated Order & Sourcing Notifications:**
-   - Trigger WhatsApp Business API / SMS alerts via Supabase Database Webhooks or Edge Functions when a buyer places an order, a seller accepts/delivers it, or a custom part request is submitted.
-7. **Type Safety & Asset Fingerprinting:**
-   - Introduce JSDoc `checkJs` / TypeScript (`tsc --noEmit`) across `server.js` and shared modules, plus content-hashed static assets to unlock long-lived immutable browser caching without manual `sw.js` cache-name bumps.
+1. **Modularize `server.js` (High Priority):**
+   - `server.js` is currently ~6,000 lines housing middleware, HTML routing, auth helpers, admin APIs, seller APIs, guest orders, leads, ratings, XLSX import, and Gemini scanner endpoints in one file.
+   - **Recommended first step:** Split into focused Express routers under `src/routes/` (`admin.js`, `orders.js`, `sellers.js`, `imports.js`, `pages.js`) and extract shared auth/origin middleware into `src/middleware/` while keeping `createApp()` exported for `test/*.test.js`.
+2. **Remove Hardcoded Supabase Public Fallbacks Before Public Deployment:**
+   - `src/lib/supabase.js` (lines 5–6) and `src/lib/supabase-server.js` (lines 9–10) retain fallback constants for a live Supabase URL and browser publishable key so zero-config previews work out of the box.
+   - **Action:** Once all staging/production environments reliably inject `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, remove those hardcoded defaults so the repository is completely environment-agnostic.
+3. **Audit Supabase RLS Policies & Server-Side Admin/Seller Authorization:**
+   - Review migrations `001`–`020` collectively against the live database to confirm every column added in `011`–`020` (especially `seller_profiles` public vs. private columns, `orders` guest rows with `buyer_id IS NULL`, and `seller_leads`) has minimal least-privilege `GRANT`s and matching Express Bearer JWT + ownership checks on every `/api/admin/*` and `/api/seller/*` route.
+   - Also externalize the bootstrap super-admin email into an environment variable (e.g., `SUPER_ADMIN_EMAILS`) rather than relying on a single hardcoded bootstrap email.
+4. **Standardize Lockfiles (`bun.lock` vs. `package-lock.json`):**
+   - The repo currently tracks `bun.lock` while `package.json` scripts and CI instructions assume Node/npm. Pick one package manager for the team—either commit to Bun in CI/Docker or remove `bun.lock` and commit `package-lock.json`.
+5. **Production Scale & Search Readiness (Post-Week-1):**
+   - Configure Upstash Redis (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) and `SENTRY_DSN` before multi-instance production traffic.
+   - Once real inventory scales past ~10,000 listings, disable `ENABLE_VIRTUAL_DUMMY_CATALOG` in `src/lib/dummy-catalog.js` and migrate catalog search/filtering from client-side slices to a server-paginated PostgreSQL RPC backed by `pg_trgm` GIN indexes.

@@ -918,9 +918,10 @@ test('008_verified_seller_auto_approve.sql and storefront pages wire Verified Se
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.submit_public_custom_request/i);
   assert.match(sql, /GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role/i);
 
-  const [supabaseClient, listingHtml, productHtml, sellerDashHtml, creationHtml] = await Promise.all([
+  const [supabaseClient, listingHtml, productCardJs, productHtml, sellerDashHtml, creationHtml] = await Promise.all([
     readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
     readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../src/lib/product-card.js', import.meta.url), 'utf8'),
     readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')
@@ -928,7 +929,7 @@ test('008_verified_seller_auto_approve.sql and storefront pages wire Verified Se
 
   assert.match(supabaseClient, /seller_profile:seller_profiles\s*\([\s\S]*?is_verified/);
   assert.match(supabaseClient, /submit_public_custom_request/);
-  assert.match(listingHtml, /item\.sellerIsVerified[\s\S]*?data-verified-seller-badge/);
+  assert.match(`${listingHtml}\n${productCardJs}`, /item\.sellerIsVerified[\s\S]*?data-verified-seller-badge/);
   assert.match(productHtml, /id="detail-seller-verified-badge"/);
   assert.match(productHtml, /item\.sellerIsVerified/);
   assert.match(productHtml, /card\.sellerIsVerified/);
@@ -937,3 +938,26 @@ test('008_verified_seller_auto_approve.sql and storefront pages wire Verified Se
   assert.match(creationHtml, /profile\?\.isVerified/);
 });
 
+test('admin listing moderation invalidates cross-tab marketplace cache and warns when approved listing belongs to an unverified seller', async () => {
+  const [adminJs, supabaseClient, listingHtml] = await Promise.all([
+    readFile(new URL('../admin-dashboard.js', import.meta.url), 'utf8'),
+    readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
+    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8')
+  ]);
+
+  assert.match(supabaseClient, /export const APPROVED_LISTINGS_INVALIDATED_AT_KEY\s*=/);
+  assert.match(supabaseClient, /writeApprovedListingsInvalidatedAt\(/);
+  assert.match(supabaseClient, /isCacheEntryFresh\('approved_listings_cached_at'\)/);
+
+  assert.match(adminJs, /invalidateApprovedListingsCache/);
+  assert.match(adminJs, /async function approveListings[\s\S]*?invalidateApprovedListingsCache\(\)/);
+  assert.match(adminJs, /async function submitRejectListings[\s\S]*?invalidateApprovedListingsCache\(\)/);
+  assert.match(adminJs, /async function submitEditListingForm[\s\S]*?invalidateApprovedListingsCache\(\)/);
+  assert.match(adminJs, /async function toggleSellerVerification[\s\S]*?invalidateApprovedListingsCache\(\)/);
+  assert.match(adminJs, /Hidden on marketplace · Verify seller/);
+  assert.match(adminJs, /data-listing-hidden-reason/);
+
+  assert.match(listingHtml, /APPROVED_LISTINGS_INVALIDATED_AT_KEY/);
+  assert.match(listingHtml, /fetchApprovedListings\(\{\s*forceRefresh\s*\}\)/);
+  assert.match(listingHtml, /window\.addEventListener\("storage"/);
+});

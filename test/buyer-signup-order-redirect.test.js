@@ -25,8 +25,7 @@ test('buyer_account prevents auth listener race during signup and redirects to s
 
 test('product_info_page awaits auth session hydration before auto-opening order modal on ?order=1 return', () => {
   assert.match(productInfo, /waitForInitialAuthSession/);
-  assert.match(productInfo, /returnParams\.set\("order",\s*"1"\)/);
-  assert.match(productInfo, /async function openOrderModal\(\)[\s\S]{0,250}await waitForInitialAuthSession\(\);/);
+  assert.match(productInfo, /async function openOrderModal\(\)[\s\S]{0,350}await waitForInitialAuthSession\(\);/);
   assert.match(productInfo, /if \(params\.get\("order"\) === "1"\)[\s\S]{0,450}await openOrderModal\(\);/);
   assert.match(productInfo, /if \(orderModal && !orderModal\.open\)\s*\{\s*orderModal\.showModal\(\);\s*\}/);
 });

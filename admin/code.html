@@ -7,9 +7,9 @@
   <title>Admin Control Center | Souq Al-Asli</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261130-admin8">
+  <link rel="stylesheet" href="/app.css?v=20261204-checklist1">
   <style>
     .material-symbols-outlined {
       font-family: 'Material Symbols Outlined';
@@ -66,6 +66,794 @@
     }
     #admin-auth-gate input::placeholder {
       color: #737373;
+    }
+
+    /* ======================================================================
+       Printable Seller Onboarding Checklist — A4 Screen Preview & Print CSS
+       ====================================================================== */
+    .checklist-document {
+      font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+      color: #0f172a;
+      direction: rtl;
+      text-align: right;
+      line-height: 1.35;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .checklist-a4-page {
+      width: 210mm;
+      max-width: 100%;
+      min-height: 297mm;
+      background: #ffffff;
+      border: 1px solid #d4d4d8;
+      border-radius: 6px;
+      box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.22);
+      padding: 10mm;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4mm;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chk-page-content {
+      display: flex;
+      flex-direction: column;
+      gap: 3mm;
+      flex: 1 1 auto;
+    }
+
+    /* Branded Page 1 Header */
+    .chk-doc-header {
+      border: 1.5px solid #0f172a;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ffffff;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .chk-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 11px;
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .chk-brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .chk-brand-mark {
+      width: 28px;
+      height: 28px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .chk-brand-mark svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chk-brand-name {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin: 0;
+      color: #ffffff;
+    }
+
+    .chk-brand-tagline {
+      font-size: 9px;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin: 1px 0 0;
+    }
+
+    .chk-doc-title-block {
+      text-align: left;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chk-doc-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      margin: 0;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .chk-steps-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 11px;
+      background: #f8fafc;
+      border-top: 1px solid #cbd5e1;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .chk-step-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chk-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 3px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .chk-step-arrow {
+      color: #64748b;
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    /* Seller & Vehicle Info Box */
+    .chk-info-box {
+      border: 1.3px solid #334155;
+      border-radius: 6px;
+      padding: 6px 9px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .chk-info-grid-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .chk-info-field {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .chk-info-field--wide { flex: 1.8 1 0; }
+    .chk-info-field--phone { flex: 1.15 1 0; }
+    .chk-info-field--date { flex: 0.85 1 0; }
+    .chk-info-field--year { flex: 0.8 1 0; }
+    .chk-info-field--condition { flex: 1.65 1 0; align-items: center; }
+
+    .chk-info-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #1e293b;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chk-info-value {
+      flex: 1 1 auto;
+      min-width: 24px;
+      border-bottom: 1.2px dotted #475569;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0f172a;
+      padding: 0 3px 1px;
+      min-height: 15px;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chk-info-value--filled {
+      border-bottom-style: solid;
+      border-bottom-color: #0f172a;
+    }
+
+    .chk-condition-options {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    /* Visual Car Orientation Guide + Position Legend */
+    .chk-guide-box {
+      border: 1.2px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      padding: 6px 9px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 8px;
+      align-items: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .chk-guide-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .chk-guide-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .chk-guide-hint {
+      font-size: 9px;
+      font-weight: 600;
+      color: #475569;
+      margin: 1px 0 0;
+    }
+
+    .chk-legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 8px;
+    }
+
+    .chk-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .chk-legend-code {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      padding: 1px 4px;
+      border: 1.2px solid #0f172a;
+      border-radius: 3px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+
+    .chk-legend-eq {
+      color: #64748b;
+    }
+
+    .chk-guide-blueprint {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chk-blueprint-svg {
+      width: 100%;
+      max-width: 235px;
+      height: auto;
+      display: block;
+    }
+
+    /* Category Cards Stack */
+    .chk-categories-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 3mm;
+    }
+
+    .chk-category-card {
+      --chk-cat-accent: #0f172a;
+      --chk-cat-soft: #f1f5f9;
+      --chk-cat-border: #cbd5e1;
+      --chk-cat-icon: #0f172a;
+      border: 1.2px solid var(--chk-cat-border);
+      border-radius: 5px;
+      overflow: hidden;
+      background: #ffffff;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .chk-category-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      background: var(--chk-cat-soft);
+      border-bottom: 1.2px solid var(--chk-cat-border);
+    }
+
+    .chk-category-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .chk-category-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      color: var(--chk-cat-icon);
+      flex-shrink: 0;
+    }
+
+    .chk-cat-svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .chk-category-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--chk-cat-accent);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .chk-category-count {
+      font-size: 9px;
+      font-weight: 700;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .chk-category-body {
+      padding: 3px 7px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* 2-Column Compact Grid for Simple Parts (position_type === "none") */
+    .chk-simple-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 10px;
+      row-gap: 0;
+    }
+
+    .chk-dir-list {
+      display: flex;
+      flex-direction: column;
+      margin-top: 2px;
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 2px;
+    }
+
+    .chk-simple-grid:empty + .chk-dir-list {
+      border-top: 0;
+      margin-top: 0;
+      padding-top: 0;
+    }
+
+    /* Individual Part Rows */
+    .chk-part-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2.5px 2px;
+      min-height: 20px;
+      border-bottom: 0.75px solid #e2e8f0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .chk-simple-grid .chk-part-row:nth-last-child(1),
+    .chk-simple-grid .chk-part-row:nth-last-child(2):nth-child(odd),
+    .chk-dir-list .chk-part-row:last-child {
+      border-bottom: 0;
+    }
+
+    .chk-part-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .chk-part-name {
+      font-size: 9.8px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .chk-consumable-mark {
+      font-size: 8px;
+      font-weight: 600;
+      color: #64748b;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    .chk-part-row--directional {
+      gap: 8px;
+      padding: 3px 2px;
+    }
+
+    .chk-part-dir-name {
+      min-width: 96px;
+      max-width: 145px;
+      flex: 0 1 auto;
+    }
+
+    .chk-part-dir-boxes {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 9px;
+      flex: 1 1 auto;
+      justify-content: flex-start;
+    }
+
+    /* Pen-friendly 15px x 15px Crisp Checkboxes */
+    .chk-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 2px;
+      white-space: nowrap;
+    }
+
+    .chk-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      min-width: 15px;
+      min-height: 15px;
+      border: 1.5px solid #0f172a;
+      border-radius: 2px;
+      background: #ffffff;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+
+    .chk-box--checked {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .chk-box-tick {
+      width: 11px;
+      height: 11px;
+      display: block;
+    }
+
+    .chk-option-label {
+      font-size: 9.2px;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1;
+    }
+
+    /* Optional Dotted Price Blank */
+    .chk-price-blank {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      flex-shrink: 0;
+      margin-right: auto;
+    }
+
+    .chk-price-dots {
+      display: inline-block;
+      width: 40px;
+      border-bottom: 1.1px dotted #475569;
+      height: 11px;
+    }
+
+    .chk-price-unit {
+      font-size: 8.8px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    /* Extra Parts & Notes Box */
+    .chk-extra-box {
+      border: 1.3px solid #334155;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ffffff;
+      margin-top: 1mm;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .chk-extra-header {
+      padding: 5px 9px;
+      background: #f1f5f9;
+      border-bottom: 1.2px solid #cbd5e1;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chk-extra-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .chk-extra-sub {
+      font-size: 8.8px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .chk-extra-rows {
+      padding: 4px 9px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chk-extra-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-height: 19px;
+    }
+
+    .chk-extra-num {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #334155;
+      width: 14px;
+      flex-shrink: 0;
+    }
+
+    .chk-extra-line {
+      flex: 1 1 auto;
+      border-bottom: 1px dotted #475569;
+      height: 14px;
+    }
+
+    .chk-extra-price {
+      font-size: 9px;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chk-empty-notice {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 6px;
+      padding: 24px 16px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    /* Running Page Footer */
+    .chk-page-footer {
+      border-top: 1.2px solid #cbd5e1;
+      padding-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 9px;
+      font-weight: 700;
+      color: #334155;
+      flex-shrink: 0;
+    }
+
+    .chk-footer-brand {
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .chk-footer-hint {
+      color: #475569;
+      text-align: center;
+    }
+
+    .chk-footer-page {
+      color: #0f172a;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ======================================================================
+       Ink-Saver B&W Theme Overrides (Optimized for Office Laser Printers)
+       ====================================================================== */
+    .checklist-document[data-checklist-theme="bw"] .chk-brand-row {
+      background: #ffffff;
+      color: #000000;
+      border-bottom: 1.5px solid #000000;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-brand-mark,
+    .checklist-document[data-checklist-theme="bw"] .chk-brand-name,
+    .checklist-document[data-checklist-theme="bw"] .chk-doc-title {
+      color: #000000;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-brand-tagline {
+      color: #374151;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-steps-strip {
+      background: #ffffff;
+      border-top: 0;
+      color: #000000;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-step-num {
+      background: #ffffff;
+      color: #000000;
+      border: 1.3px solid #000000;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-guide-box,
+    .checklist-document[data-checklist-theme="bw"] .chk-extra-header {
+      background: #ffffff;
+      border-color: #000000;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-category-card {
+      --chk-cat-accent: #000000;
+      --chk-cat-soft: #f3f4f6;
+      --chk-cat-border: #111827;
+      --chk-cat-icon: #000000;
+      border-color: #111827;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-category-header {
+      background: #f3f4f6;
+      border-bottom-color: #111827;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-box {
+      border-color: #000000;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-box--checked {
+      background: #000000;
+      color: #ffffff;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-page-footer {
+      border-top-color: #000000;
+      color: #000000;
+    }
+
+    /* ======================================================================
+       Dedicated A4 Print Media Rules
+       ====================================================================== */
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    @media print {
+      html,
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
+      }
+
+      #admin-auth-gate,
+      #admin-workspace-shell > aside,
+      #admin-workspace-shell > div > header,
+      #admin-system-notice,
+      #admin-toast-container,
+      dialog,
+      [data-admin-panel]:not([data-admin-panel="onboarding-checklist"]),
+      .admin-checklist-config-panel,
+      .admin-checklist-preview-toolbar,
+      .no-print {
+        display: none !important;
+      }
+
+      #admin-workspace-shell,
+      #admin-workspace-shell > div,
+      #admin-workspace-shell main,
+      [data-admin-panel="onboarding-checklist"],
+      .admin-checklist-split,
+      .admin-checklist-preview-shell,
+      .admin-checklist-preview-stage {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+
+      .checklist-document {
+        display: block !important;
+        width: 100% !important;
+        gap: 0 !important;
+      }
+
+      .checklist-a4-page {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 274mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .checklist-a4-page:last-child {
+        break-after: auto !important;
+        page-break-after: auto !important;
+      }
+
+      .chk-category-card,
+      .chk-part-row,
+      .chk-info-box,
+      .chk-guide-box,
+      .chk-extra-box {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
     }
   </style>
   <script>
@@ -374,6 +1162,14 @@
         <span id="nav-badge-pending-listings" class="font-mono text-xs font-semibold tabular-nums text-amber-700">0</span>
       </button>
 
+      <button type="button" role="tab" data-admin-tab="supply" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">inventory_2</span>
+          <span class="truncate">Supply Moderation</span>
+        </span>
+        <span id="nav-badge-supply-gaps" class="font-mono text-xs font-semibold tabular-nums text-red-700">0</span>
+      </button>
+
       <button id="nav-tab-reviews" type="button" role="tab" data-admin-tab="reviews" aria-selected="false" class="admin-nav-btn hidden w-full items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
         <span class="flex items-center gap-2.5 min-w-0">
           <span class="material-symbols-outlined text-[19px]" aria-hidden="true">reviews</span>
@@ -398,6 +1194,14 @@
         <span id="nav-badge-total-orders" class="font-mono text-xs font-semibold tabular-nums text-neutral-500">0</span>
       </button>
 
+      <button type="button" role="tab" data-admin-tab="shipping-monitor" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">local_shipping</span>
+          <span class="truncate">Shipping Monitor</span>
+        </span>
+        <span id="nav-badge-shipping-pending" class="font-mono text-xs font-semibold tabular-nums text-amber-700">0</span>
+      </button>
+
       <button type="button" role="tab" data-admin-tab="sellers" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
         <span class="flex items-center gap-2.5 min-w-0">
           <span class="material-symbols-outlined text-[19px]" aria-hidden="true">storefront</span>
@@ -412,6 +1216,13 @@
           <span class="truncate">Buyers</span>
         </span>
         <span id="nav-badge-total-buyers" class="font-mono text-xs font-semibold tabular-nums text-neutral-500">0</span>
+      </button>
+
+      <button type="button" role="tab" data-admin-tab="onboarding-checklist" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">print</span>
+          <span class="truncate">Onboarding Sheet (PDF)</span>
+        </span>
       </button>
 
       <button type="button" role="tab" data-admin-tab="settings" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
@@ -474,11 +1285,14 @@
         <div class="flex items-center gap-1.5 w-max" role="tablist">
           <button type="button" role="tab" data-admin-tab="overview" aria-selected="true" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white whitespace-nowrap cursor-pointer">Overview</button>
           <button type="button" role="tab" data-admin-tab="listings" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Listings</button>
+          <button type="button" role="tab" data-admin-tab="supply" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Supply Moderation</button>
           <button id="mobile-tab-reviews" type="button" role="tab" data-admin-tab="reviews" aria-selected="false" class="admin-mobile-tab hidden min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Reviews</button>
           <button type="button" role="tab" data-admin-tab="requests" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Custom Requests</button>
           <button type="button" role="tab" data-admin-tab="orders" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">All Orders</button>
+          <button type="button" role="tab" data-admin-tab="shipping-monitor" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Shipping Monitor</button>
           <button type="button" role="tab" data-admin-tab="sellers" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Sellers</button>
           <button type="button" role="tab" data-admin-tab="buyers" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Buyers</button>
+          <button type="button" role="tab" data-admin-tab="onboarding-checklist" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Onboarding Sheet (PDF)</button>
           <button type="button" role="tab" data-admin-tab="settings" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Site Settings</button>
         </div>
       </nav>
@@ -644,6 +1458,174 @@
       </section>
 
       <!-- ============================================================ -->
+      <!-- TAB 2B: SUPPLY MODERATION                                    -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="supply" class="hidden space-y-5">
+        <!-- 4 Supply Health KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Model Coverage</span>
+              <span class="material-symbols-outlined text-emerald-700 text-[20px]" aria-hidden="true">analytics</span>
+            </div>
+            <div class="space-y-1">
+              <p id="supply-kpi-coverage-pct" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+              <p class="text-xs text-neutral-500 tabular-nums">
+                <span id="supply-kpi-covered-fraction" class="font-semibold text-neutral-800">—</span> catalog models with active supply
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Zero-Seller Gaps</span>
+              <span class="material-symbols-outlined text-red-700 text-[20px]" aria-hidden="true">warning</span>
+            </div>
+            <div class="flex items-end justify-between gap-2">
+              <div class="space-y-1">
+                <p id="supply-kpi-gap-models" class="text-3xl font-extrabold tracking-tight text-red-700 tabular-nums">—</p>
+                <p class="text-xs text-neutral-500 tabular-nums">
+                  <span id="supply-kpi-popular-gaps" class="font-semibold text-neutral-800">—</span> in Top 12 Egypt makes
+                </p>
+              </div>
+              <button type="button" data-supply-quick-filter="gap" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 whitespace-nowrap cursor-pointer">Show gaps</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Low Supply Models</span>
+              <span class="material-symbols-outlined text-amber-700 text-[20px]" aria-hidden="true">inventory</span>
+            </div>
+            <div class="flex items-end justify-between gap-2">
+              <div class="space-y-1">
+                <p id="supply-kpi-low-models" class="text-3xl font-extrabold tracking-tight text-amber-700 tabular-nums">—</p>
+                <p class="text-xs text-neutral-500">1 seller or under 3 active parts</p>
+              </div>
+              <button type="button" data-supply-quick-filter="low" class="text-xs font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 whitespace-nowrap cursor-pointer">Review low</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-neutral-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Live Supply Depth</span>
+              <span class="material-symbols-outlined text-neutral-700 text-[20px]" aria-hidden="true">storefront</span>
+            </div>
+            <div class="space-y-1">
+              <p id="supply-kpi-active-parts" class="text-3xl font-extrabold tracking-tight text-neutral-900 tabular-nums">—</p>
+              <p class="text-xs text-neutral-500 tabular-nums">
+                <span id="supply-kpi-active-sellers" class="font-semibold text-neutral-800">—</span> active sellers &middot; <span id="supply-kpi-pending-parts" class="font-semibold text-amber-700">—</span> pending
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Supply Filters & Sales Controls -->
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter vehicle models by supply status">
+              <button type="button" data-supply-filter="all" class="supply-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer whitespace-nowrap">All (<span data-count-supply="all" class="tabular-nums">0</span>)</button>
+              <button type="button" data-supply-filter="gap" class="supply-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">No Sellers (<span data-count-supply="gap" class="tabular-nums">0</span>)</button>
+              <button type="button" data-supply-filter="low" class="supply-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Low Supply (<span data-count-supply="low" class="tabular-nums">0</span>)</button>
+              <button type="button" data-supply-filter="covered" class="supply-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Covered (<span data-count-supply="covered" class="tabular-nums">0</span>)</button>
+              <button type="button" data-supply-filter="has_pending" class="supply-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Has Pending (<span data-count-supply="has_pending" class="tabular-nums">0</span>)</button>
+              <button type="button" data-supply-filter="has_demand" class="supply-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Buyer Demand (<span data-count-supply="has_demand" class="tabular-nums">0</span>)</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button id="reset-supply-filters-btn" type="button" class="hidden min-h-[38px] px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
+                Reset filters
+              </button>
+              <button id="export-supply-csv-btn" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 pt-2 border-t border-neutral-100">
+            <div class="relative md:col-span-4">
+              <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="supply-search-input" type="search" placeholder="Search make, model, or seller..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            </div>
+
+            <div class="md:col-span-2">
+              <select id="supply-scope-filter" aria-label="Filter by market tier" class="w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                <option value="all">All 61 Makes</option>
+                <option value="popular">Top 12 Egypt Makes</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <select id="supply-make-filter" aria-label="Filter by car make" class="w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                <option value="all">All Makes</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <select id="supply-missing-year-filter" aria-label="Filter models missing a specific year" class="w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                <option value="all">Any Year Coverage</option>
+                <option value="2026">Missing 2026</option>
+                <option value="2025">Missing 2025</option>
+                <option value="2024">Missing 2024</option>
+                <option value="2023">Missing 2023</option>
+                <option value="2022">Missing 2022</option>
+                <option value="2021">Missing 2021</option>
+                <option value="2020">Missing 2020</option>
+                <option value="2019">Missing 2019</option>
+                <option value="2018">Missing 2018</option>
+                <option value="2017">Missing 2017</option>
+                <option value="2016">Missing 2016</option>
+                <option value="2015">Missing 2015</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <select id="supply-sort-select" aria-label="Sort vehicle supply rows" class="w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                <option value="gaps_first">Gaps First (Priority)</option>
+                <option value="demand_first">Buyer Demand First</option>
+                <option value="fewest_sellers">Fewest Sellers</option>
+                <option value="most_parts">Most Active Parts</option>
+                <option value="most_sellers">Most Sellers</option>
+                <option value="alphabetical">Alphabetical (A-Z)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Supply Coverage Matrix Table -->
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-neutral-900">Vehicle Supply Matrix (<span id="supply-table-count" class="tabular-nums">0</span>)</h2>
+              <p class="text-xs text-neutral-500">Track active sellers, part inventory depth, and uncovered model years (2015-2026) for sales outreach</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[1040px]">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-3">Vehicle Model</th>
+                  <th class="px-4 py-3">Supply Status</th>
+                  <th class="px-4 py-3 text-right">Sellers</th>
+                  <th class="px-4 py-3 text-right">Active Parts</th>
+                  <th class="px-4 py-3">Year Coverage (2015-2026)</th>
+                  <th class="px-4 py-3 text-right">Requests</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-supply-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="7" class="px-5 py-10 text-center text-xs text-neutral-500">Calculating marketplace supply coverage...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="admin-supply-pagination" class="px-4 py-3 border-t border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
       <!-- TAB 3: CUSTOM REQUESTS                                       -->
       <!-- ============================================================ -->
       <section data-admin-panel="requests" class="hidden space-y-4">
@@ -726,6 +1708,60 @@
               <tbody id="admin-orders-tbody" class="divide-y divide-neutral-200">
                 <tr>
                   <td colspan="7" class="px-5 py-10 text-center text-xs text-neutral-500">Loading orders...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- TAB 4B: NATIONWIDE ORDERS & SHIPPING MONITOR                 -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="shipping-monitor" class="hidden space-y-4">
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter orders by shipping status">
+              <button type="button" data-shipping-filter="all" class="shipping-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white cursor-pointer">All (<span data-count-shipping="all">0</span>)</button>
+              <button type="button" data-shipping-filter="pending_confirmation" class="shipping-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Pending Confirmation (<span data-count-shipping="pending_confirmation">0</span>)</button>
+              <button type="button" data-shipping-filter="ready_for_pickup" class="shipping-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Ready for Pickup (<span data-count-shipping="ready_for_pickup">0</span>)</button>
+              <button type="button" data-shipping-filter="in_transit" class="shipping-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">In Transit (<span data-count-shipping="in_transit">0</span>)</button>
+              <button type="button" data-shipping-filter="delivered" class="shipping-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Delivered (<span data-count-shipping="delivered">0</span>)</button>
+              <button type="button" data-shipping-filter="cancelled" class="shipping-filter-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 cursor-pointer">Cancelled (<span data-count-shipping="cancelled">0</span>)</button>
+            </div>
+            <button id="shipping-refresh-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 text-xs font-semibold cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+              <span>Refresh</span>
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <select id="shipping-governorate-filter" aria-label="Filter by governorate" class="min-h-[38px] px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0 sm:w-56">
+              <option value="all">All Governorates (27)</option>
+            </select>
+            <div class="relative flex-1">
+              <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="shipping-search-input" type="search" placeholder="Search order #, part, seller, buyer phone, governorate, tracking code..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm min-w-[1120px]">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th class="px-4 py-3">Order # &amp; Date</th>
+                  <th class="px-4 py-3">Part &amp; Price</th>
+                  <th class="px-4 py-3">Seller</th>
+                  <th class="px-4 py-3">Buyer</th>
+                  <th class="px-4 py-3">Destination</th>
+                  <th class="px-4 py-3">Shipping Status &amp; Monitoring</th>
+                  <th class="px-4 py-3 text-right">Save</th>
+                </tr>
+              </thead>
+              <tbody id="admin-shipping-tbody" class="divide-y divide-neutral-200">
+                <tr>
+                  <td colspan="7" class="px-5 py-10 text-center text-xs text-neutral-500">Loading shipping monitor orders...</td>
                 </tr>
               </tbody>
             </table>
@@ -890,6 +1926,177 @@
       </section>
 
       <!-- ============================================================ -->
+      <!-- TAB: PRINTABLE SELLER ONBOARDING CHECKLIST (PDF / A4)        -->
+      <!-- ============================================================ -->
+      <section data-admin-panel="onboarding-checklist" class="hidden space-y-5">
+        <div class="admin-checklist-split grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          <!-- Left Column: Pre-Export Configurator -->
+          <aside class="admin-checklist-config-panel xl:col-span-4 xl:sticky xl:top-20 bg-white border border-neutral-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-neutral-200 flex items-start justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-bold text-neutral-900">Printable Onboarding Sheet</h2>
+                <p class="text-xs text-neutral-500 mt-0.5">Configure &amp; export print-ready Arabic RTL A4 catalog sheets</p>
+              </div>
+              <button id="checklist-reset-btn" type="button" class="text-xs font-semibold text-neutral-600 hover:text-neutral-900 underline underline-offset-4 whitespace-nowrap cursor-pointer">
+                Reset
+              </button>
+            </div>
+
+            <div class="p-5 space-y-5 max-h-[calc(100vh-14rem)] overflow-y-auto">
+              <!-- Live Summary Strip -->
+              <div class="grid grid-cols-3 divide-x divide-neutral-200 border border-neutral-200 rounded-lg bg-neutral-50 text-center py-2.5">
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">A4 Pages</p>
+                  <p id="checklist-stat-pages" class="text-base font-extrabold text-neutral-900 tabular-nums">3</p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Categories</p>
+                  <p id="checklist-stat-categories" class="text-base font-extrabold text-neutral-900 tabular-nums">10</p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Parts</p>
+                  <p id="checklist-stat-parts" class="text-base font-extrabold text-neutral-900 tabular-nums">107</p>
+                </div>
+              </div>
+
+              <!-- 1. Optional Pre-fill Details -->
+              <div class="space-y-3">
+                <div class="border-b border-neutral-100 pb-1.5">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-700">1. Optional Pre-fill Details</h3>
+                  <p class="text-[11px] text-neutral-500">Leave blank to print empty handwritten write-in lines</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2.5">
+                  <div class="space-y-1">
+                    <label for="checklist-seller-name" class="block text-xs font-semibold text-neutral-700">
+                      Seller / Shop Name
+                    </label>
+                    <input id="checklist-seller-name" type="text" maxlength="120" dir="auto" placeholder="Leave blank or enter shop name..." class="w-full min-h-[38px] px-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="checklist-seller-phone" class="block text-xs font-semibold text-neutral-700">
+                      Phone Number
+                    </label>
+                    <input id="checklist-seller-phone" type="tel" maxlength="40" placeholder="e.g. 010xxxxxxxx" class="w-full min-h-[38px] px-3 py-1.5 text-xs font-mono rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="space-y-1">
+                    <label for="checklist-vehicle-make" class="block text-[11px] font-semibold text-neutral-700">Make</label>
+                    <input id="checklist-vehicle-make" type="text" list="checklist-makes-datalist" maxlength="80" dir="auto" placeholder="Toyota..." class="w-full min-h-[38px] px-2.5 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                    <datalist id="checklist-makes-datalist"></datalist>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="checklist-vehicle-model" class="block text-[11px] font-semibold text-neutral-700">Model</label>
+                    <input id="checklist-vehicle-model" type="text" list="checklist-models-datalist" maxlength="80" dir="auto" placeholder="Corolla..." class="w-full min-h-[38px] px-2.5 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                    <datalist id="checklist-models-datalist"></datalist>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="checklist-vehicle-year" class="block text-[11px] font-semibold text-neutral-700">Model Year</label>
+                    <input id="checklist-vehicle-year" type="text" maxlength="40" placeholder="2019-2023" class="w-full min-h-[38px] px-2.5 py-1.5 text-xs font-mono rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <label for="checklist-default-condition" class="block text-xs font-semibold text-neutral-700">
+                    Default Part Condition
+                  </label>
+                  <select id="checklist-default-condition" class="w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                    <option value="">Leave unchecked (seller ticks by pen)</option>
+                    <option value="import">Import (Estirad)</option>
+                    <option value="new">New</option>
+                    <option value="used">Used</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 2. Catalog Scope Controls -->
+              <div class="space-y-2.5 pt-2 border-t border-neutral-200">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-700">2. Catalog Scope</h3>
+                  <div class="flex items-center gap-2.5 text-[11px] font-semibold">
+                    <button id="checklist-select-all-cats-btn" type="button" class="text-neutral-700 hover:text-neutral-950 underline underline-offset-2 cursor-pointer">Select All</button>
+                    <button id="checklist-clear-cats-btn" type="button" class="text-neutral-500 hover:text-neutral-900 underline underline-offset-2 cursor-pointer">Clear</button>
+                  </div>
+                </div>
+
+                <div id="checklist-categories-list" class="grid grid-cols-1 gap-1.5 max-h-56 overflow-y-auto pr-1" role="group" aria-label="Main spare parts categories"></div>
+
+                <label class="flex items-center justify-between gap-3 pt-2 border-t border-neutral-100 cursor-pointer select-none">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-neutral-900">Include Consumables</p>
+                    <p class="text-[11px] text-neutral-500">Show spark plugs, filters, brake pads, batteries</p>
+                  </div>
+                  <input id="checklist-include-consumables" type="checkbox" checked class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-4 w-4 shrink-0 cursor-pointer">
+                </label>
+              </div>
+
+              <!-- 3. Sheet Layout Options -->
+              <div class="space-y-3 pt-2 border-t border-neutral-200">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-700">3. Sheet Layout Options</h3>
+
+                <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-neutral-900">Include Price Column</p>
+                    <p class="text-[11px] text-neutral-500">Print a dotted price blank beside each spare part</p>
+                  </div>
+                  <input id="checklist-include-price" type="checkbox" class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-4 w-4 shrink-0 cursor-pointer">
+                </label>
+
+                <div class="space-y-1.5">
+                  <span class="block text-xs font-semibold text-neutral-700">Print Theme</span>
+                  <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-neutral-100 border border-neutral-200" role="radiogroup" aria-label="Print theme">
+                    <button type="button" data-checklist-theme-btn="branded" aria-pressed="true" class="checklist-theme-btn min-h-[36px] px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-neutral-900 shadow-sm cursor-pointer">
+                      Branded Color
+                    </button>
+                    <button type="button" data-checklist-theme-btn="bw" aria-pressed="false" class="checklist-theme-btn min-h-[36px] px-2.5 py-1.5 rounded-md text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer">
+                      Ink-Saver B&amp;W
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sticky Primary Print / Export Action Footer -->
+            <div class="px-5 py-4 border-t border-neutral-200 bg-neutral-50 space-y-2">
+              <button id="checklist-print-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-bold hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
+                <span>Export PDF / Print Sheet</span>
+              </button>
+              <p class="text-[11px] text-neutral-500 text-center leading-snug">
+                Choose &ldquo;Save as PDF&rdquo; &middot; A4 Portrait in the print dialog for crisp Arabic vector output.
+              </p>
+            </div>
+          </aside>
+
+          <!-- Right Column: Live A4 Print Preview -->
+          <div class="admin-checklist-preview-shell xl:col-span-8 bg-neutral-100 border border-neutral-200 rounded-xl overflow-hidden">
+            <div class="admin-checklist-preview-toolbar px-4 py-3 bg-white border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-neutral-700" aria-hidden="true">description</span>
+                <div>
+                  <h3 class="text-xs font-bold text-neutral-900">Live A4 Print Preview</h3>
+                  <p id="checklist-preview-meta" class="text-[11px] text-neutral-500 tabular-nums">A4 Portrait (210 &times; 297 mm) &middot; Branded Color</p>
+                </div>
+              </div>
+              <button id="checklist-toolbar-print-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+
+            <div class="admin-checklist-preview-stage p-4 sm:p-6 overflow-x-auto">
+              <div id="admin-checklist-print-root"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ -->
       <!-- TAB 7: SITE SETTINGS & ADMIN TEAM                            -->
       <!-- ============================================================ -->
       <section data-admin-panel="settings" class="hidden space-y-6">
@@ -946,12 +2153,18 @@
 
           <!-- Trending Chips Editor -->
           <div class="bg-white border border-neutral-200 rounded-xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-200 pb-3">
               <div>
                 <h2 class="text-sm font-bold text-neutral-900">Homepage Trending Search Chips</h2>
-                <p class="text-xs text-neutral-500">Quick-search shortcuts displayed under the homepage vehicle selector (up to 12)</p>
+                <p class="text-xs text-neutral-500">Quick-search shortcuts displayed under the homepage vehicle selector (hidden by default, up to 12)</p>
               </div>
-              <button id="reset-trending-chips-btn" type="button" class="text-xs font-semibold text-neutral-600 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Reset defaults</button>
+              <div class="flex items-center gap-4">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input id="setting-show-trending-chips" type="checkbox" class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-4 w-4 cursor-pointer">
+                  <span class="text-xs font-semibold text-neutral-800">Show on Homepage</span>
+                </label>
+                <button id="reset-trending-chips-btn" type="button" class="text-xs font-semibold text-neutral-600 hover:text-neutral-900 underline underline-offset-4 cursor-pointer">Reset defaults</button>
+              </div>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2">
@@ -1245,15 +2458,24 @@
           </div>
 
           <div class="space-y-1">
-            <label for="admin-single-category" class="block text-xs font-semibold text-neutral-700">Category</label>
+            <label for="admin-single-category" class="block text-xs font-semibold text-neutral-700">Main Category</label>
             <select id="admin-single-category" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
               <option value="">Select category...</option>
             </select>
           </div>
 
           <div class="space-y-1">
-            <label for="admin-single-subcategory" class="block text-xs font-semibold text-neutral-700">Subcategory (optional)</label>
-            <input id="admin-single-subcategory" type="text" maxlength="100" placeholder="e.g. Steering Rack" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            <label for="admin-single-subcategory" class="block text-xs font-semibold text-neutral-700">Part / Sub-part</label>
+            <select id="admin-single-subcategory" disabled class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0 disabled:opacity-60">
+              <option value="">Select category first...</option>
+            </select>
+          </div>
+
+          <div id="admin-single-position-wrap" class="hidden sm:col-span-2 space-y-1">
+            <label for="admin-single-position" class="block text-xs font-semibold text-neutral-700">Position / Side *</label>
+            <select id="admin-single-position" disabled class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0 disabled:opacity-60">
+              <option value="">Select position / side...</option>
+            </select>
           </div>
 
           <div class="space-y-1">
@@ -1306,7 +2528,7 @@
       <form id="admin-bulk-upload-form" class="hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="text-xs text-neutral-600">
-            Required columns: <span class="font-mono font-semibold text-neutral-900">partName</span>, <span class="font-mono font-semibold text-neutral-900">make</span>, <span class="font-mono font-semibold text-neutral-900">model</span>. Optional: <span class="font-mono">partNumber, year, category, subcategory, source, price, warrantyDays, quantity, photoUrl</span>.
+            Required columns: <span class="font-mono font-semibold text-neutral-900">partName</span>, <span class="font-mono font-semibold text-neutral-900">make</span>, <span class="font-mono font-semibold text-neutral-900">model</span>. Optional: <span class="font-mono">partNumber, year, category, subcategory, position, source, price, warrantyDays, quantity, photoUrl</span>.
           </p>
           <button id="admin-download-csv-template-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
             <span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
@@ -1362,6 +2584,80 @@
     </div>
   </dialog>
 
+  <!-- Supply Model Detail & Year Coverage Modal -->
+  <dialog id="supply-detail-dialog" class="m-auto w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="supply-detail-title">
+    <div class="p-5 sm:p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3 border-b border-neutral-200 pb-4">
+        <div class="min-w-0">
+          <h3 id="supply-detail-title" class="text-base font-bold text-neutral-900 truncate">Vehicle Supply Breakdown</h3>
+          <p id="supply-detail-subtitle" class="text-xs text-neutral-500 mt-0.5"></p>
+        </div>
+        <button type="button" data-close-dialog="supply-detail-dialog" aria-label="Close supply detail dialog" class="inline-flex items-center justify-center h-8 w-8 rounded-lg text-neutral-500 hover:bg-neutral-100 cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Summary Metric Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-neutral-200 pb-4">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Active Sellers</p>
+          <p id="supply-detail-sellers-count" class="text-xl font-extrabold text-neutral-900 tabular-nums mt-0.5">0</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Active Parts</p>
+          <p id="supply-detail-parts-count" class="text-xl font-extrabold text-neutral-900 tabular-nums mt-0.5">0</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Pending Parts</p>
+          <p id="supply-detail-pending-count" class="text-xl font-extrabold text-amber-700 tabular-nums mt-0.5">0</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Buyer Requests</p>
+          <p id="supply-detail-demand-count" class="text-xl font-extrabold text-neutral-900 tabular-nums mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Recommended Sales Action -->
+      <div class="rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs text-neutral-700">
+        <span class="font-semibold text-neutral-900">Recommended Sales Action:</span>
+        <span id="supply-detail-action-text" class="ml-1"></span>
+      </div>
+
+      <!-- Year-by-Year Coverage Matrix (2015-2026) -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-700">Model Year Coverage (2015-2026)</h4>
+          <span id="supply-detail-missing-summary" class="text-xs font-mono text-neutral-500 tabular-nums"></span>
+        </div>
+        <div id="supply-detail-years-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+      </div>
+
+      <!-- Covering Sellers List -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-700">Sellers Listing This Model</h4>
+        <div id="supply-detail-sellers-container" class="border border-neutral-200 rounded-lg overflow-hidden"></div>
+      </div>
+
+      <!-- Covered Categories -->
+      <div class="space-y-1.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-700">Active Part Categories</h4>
+        <p id="supply-detail-categories" class="text-xs text-neutral-600 leading-relaxed"></p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+        <button type="button" data-close-dialog="supply-detail-dialog" class="min-h-[40px] px-4 py-2 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">Close</button>
+        <button id="supply-detail-view-listings-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-900 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
+          <span>View Listings</span>
+        </button>
+        <button id="supply-detail-upload-btn" type="button" class="hidden items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer whitespace-nowrap">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+          <span>Upload Part for Model</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Generic Confirmation Modal -->
   <dialog id="confirm-action-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="confirm-dialog-title">
     <div class="p-5 sm:p-6 space-y-4">
@@ -1379,6 +2675,6 @@
   <!-- Toast Notification Container -->
   <div id="admin-toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
-  <script type="module" src="/admin-dashboard.js?v=20261201-reviews1"></script>
+  <script type="module" src="/admin-dashboard.js?v=20261204-checklist1"></script>
 </body>
 </html>

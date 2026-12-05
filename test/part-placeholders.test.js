@@ -5,8 +5,10 @@ import { PRODUCT_CATEGORIES } from '../product-categories.js';
 import { PART_PLACEHOLDER_SLUGS, isValidPartPlaceholderSlug, renderPartPlaceholderSvg } from '../src/lib/part-placeholder-svgs.js';
 import {
   getPartPlaceholderUrl,
+  hasUploadedProductPhoto,
   isPartPlaceholderUrl,
   isPlaceholderOrEmptyPhotoUrl,
+  prioritizeListingsWithUploadedPhotos,
   resolvePartPlaceholderSlug,
   resolveProductThumbnail
 } from '../src/lib/part-placeholders.js';
@@ -92,7 +94,7 @@ test('resolveProductThumbnail preserves real uploaded images and replaces missin
   assert.equal(isPlaceholderOrEmptyPhotoUrl(realUrl), false);
   assert.equal(isPartPlaceholderUrl(getPartPlaceholderUrl({ partName: 'فانوس أمامي' })), true);
 
-  const dummyHeadlight = buildDummyListing({ makeSlug: 'toyota', modelSlug: 'corolla_e170', year: '2020', catIdx: 6, subIdx: 0 });
+  const dummyHeadlight = buildDummyListing({ makeSlug: 'toyota', modelSlug: 'corolla_e170', year: '2020', catIdx: 7, subIdx: 0 });
   assert.equal(dummyHeadlight.photoUrls[0], '/assets/part-placeholders/headlight.svg');
 });
 
@@ -132,3 +134,31 @@ test('server serves monochrome greyed-out part placeholder SVGs and rejects unkn
     server.close();
   }
 });
+
+test('prioritizeListingsWithUploadedPhotos puts real uploaded images first while preserving relative order', () => {
+  const real1 = { id: 'real-1', partName: 'جنزير كاتينة', photoUrls: ['https://bnmkyitgqwlmndhjxncp.supabase.co/storage/v1/object/public/listing-photos/a.jpg'] };
+  const real2 = { id: 'real-2', partName: 'فانوس أمامي', photo_urls: ['https://bnmkyitgqwlmndhjxncp.supabase.co/storage/v1/object/public/listing-photos/b.webp'] };
+  const empty = { id: 'empty-1', partName: 'دينامو', photoUrls: [] };
+  const placehold = { id: 'placehold-1', partName: 'مقصات', photoUrls: ['https://placehold.co/600x400/0f172a/f8fafc?text=NIS-SUN'] };
+  const svgDummy = buildDummyListing({ makeSlug: 'nissan', modelSlug: 'sunny_n16', year: '2017', catIdx: 0, subIdx: 1 });
+
+  assert.equal(hasUploadedProductPhoto(real1), true);
+  assert.equal(hasUploadedProductPhoto(real2), true);
+  assert.equal(hasUploadedProductPhoto(empty), false);
+  assert.equal(hasUploadedProductPhoto(placehold), false);
+  assert.equal(hasUploadedProductPhoto(svgDummy), false);
+
+  const input = [empty, placehold, real1, svgDummy, real2];
+  const prioritized = prioritizeListingsWithUploadedPhotos(input);
+
+  assert.deepEqual(
+    prioritized.map(item => item.id),
+    ['real-1', 'real-2', 'empty-1', 'placehold-1', svgDummy.id]
+  );
+  // Original array must not be mutated
+  assert.deepEqual(
+    input.map(item => item.id),
+    ['empty-1', 'placehold-1', 'real-1', svgDummy.id, 'real-2']
+  );
+});
+

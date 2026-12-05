@@ -21,7 +21,8 @@ import { buildCustomRequestPayload } from './custom-requests.js';
 import {
   getMakeQueryVariants,
   getModelQueryVariants,
-  resolveCanonicalVehicle
+  resolveCanonicalVehicle,
+  resolvePartName
 } from './src/lib/vehicle-catalog.js';
 import { getDummyListingById } from './src/lib/dummy-catalog.js';
 import {
@@ -40,18 +41,52 @@ import {
   parsePartCondition,
   validatePartCondition
 } from './src/lib/part-condition.js';
+import { prioritizeListingsWithUploadedPhotos } from './src/lib/part-placeholders.js';
+import {
+  POSITION_TYPES,
+  getPartPositionType,
+  normalizePositionValue
+} from './product-categories.js';
 
 export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
 
 // Install non-blocking client error monitoring automatically on every page
 installClientErrorMonitoring();
 
-const APPROVED_LISTINGS_TTL_MS = 3 * 60 * 1000;
-const VEHICLE_OPTIONS_TTL_MS = 15 * 60 * 1000;
+const APPROVED_LISTINGS_TTL_MS = 30 * 1000;
+const VEHICLE_OPTIONS_TTL_MS = 5 * 60 * 1000;
+export const APPROVED_LISTINGS_INVALIDATED_AT_KEY = 'souq_alasli_v2_approved_listings_invalidated_at';
 const clientCache = createTimedCache({
   prefix: 'souq_alasli_v2_',
   defaultTtlMs: APPROVED_LISTINGS_TTL_MS
 });
+
+function readApprovedListingsInvalidatedAt() {
+  try {
+    if (typeof localStorage === 'undefined') return 0;
+    const raw = localStorage.getItem(APPROVED_LISTINGS_INVALIDATED_AT_KEY);
+    const ts = Number(raw);
+    return Number.isFinite(ts) && ts > 0 ? ts : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeApprovedListingsInvalidatedAt(ts = Date.now()) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(APPROVED_LISTINGS_INVALIDATED_AT_KEY, String(ts));
+  } catch {
+    // Ignore storage quota or private browsing restrictions
+  }
+}
+
+function isCacheEntryFresh(cachedAtKey) {
+  const invalidatedAt = readApprovedListingsInvalidatedAt();
+  if (!invalidatedAt) return true;
+  const cachedAt = Number(clientCache.get(cachedAtKey) || 0);
+  return cachedAt >= invalidatedAt;
+}
 
 const authActionLimiter = createClientRateLimiter({
   windowMs: DEFAULT_RATE_LIMITS.authWindowMs,
@@ -360,7 +395,7 @@ export async function updateCurrentUserProfile({ displayName, phone } = {}) {
   return normalized;
 }
 
-async function getAccessToken() {
+export async function getAccessToken() {
   try {
     const { data } = await supabase.auth.getSession();
     return data?.session?.access_token || null;
@@ -484,6 +519,7 @@ export function mapListingRowToClient(row) {
     year: row.year || '',
     category: row.category || '',
     subcategory: row.subcategory || '',
+    position: row.position || null,
     source: row.source || '',
     fitmentEvidence: row.fitment_evidence || '',
     condition: row.condition || '',
@@ -496,6 +532,8 @@ export function mapListingRowToClient(row) {
     trackInventory: Boolean(row.track_inventory),
     warrantyDays: normalizeWarrantyDays(row.warranty_days, DEFAULT_WARRANTY_DAYS),
     photoUrls,
+    shippingVideoUrl: row.shipping_video_url || row.inspection_video_url || row.video_url || '',
+    shippingVideoDuration: row.shipping_video_duration || row.video_duration || '',
     deliveryTerms: row.delivery_terms || '',
     returnTerms: row.return_terms || '',
     sellerName: row.seller_name || joinedSeller?.store_name || joinedSeller?.seller_name || '',
@@ -544,15 +582,33 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
     ? formatPartConditionForStorage(parsedCondition)
     : String(listingData.condition || '').trim();
 
+  const compactYear = formatCompactYearField(listingData.year, { maxLength: 40 });
+  const normalizedCategory = String(listingData.category || '').trim();
+  const normalizedSubcategory = String(listingData.subcategory || '').trim();
+  const partPosType = getPartPositionType(normalizedSubcategory, normalizedCategory);
+  const normalizedPosition = partPosType === POSITION_TYPES.NONE
+    ? null
+    : normalizePositionValue(listingData.position, partPosType);
+  const resolvedPartName = resolvePartName(listingData.partName, {
+    subcategory: normalizedSubcategory,
+    category: normalizedCategory,
+    position: normalizedPosition || '',
+    make: normalizedMake,
+    model: normalizedModel,
+    year: compactYear,
+    lang: 'ar'
+  });
+
   const row = {
     seller_id: sellerId || listingData.sellerId,
-    part_name: String(listingData.partName || '').trim(),
+    part_name: resolvedPartName,
     part_number: String(listingData.partNumber || '').trim(),
     make: normalizedMake,
     model: normalizedModel,
-    year: formatCompactYearField(listingData.year, { maxLength: 40 }),
-    category: String(listingData.category || '').trim(),
-    subcategory: String(listingData.subcategory || '').trim(),
+    year: compactYear,
+    category: normalizedCategory,
+    subcategory: normalizedSubcategory,
+    position: normalizedPosition,
     source: String(listingData.source || '').trim(),
     fitment_evidence: String(listingData.fitmentEvidence || '').trim(),
     condition: resolvedConditionText,
@@ -584,6 +640,8 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
 export function mapOrderRowToClient(row) {
   if (!row) return null;
   const joinedListing = Array.isArray(row.listing) ? row.listing[0] : (row.listing || null);
+  const normalizedStatus = String(row.status || 'pending').trim().toLowerCase();
+  const isDelivered = normalizedStatus === 'delivered' || normalizedStatus === 'completed';
   return {
     id: row.id,
     orderNumber: row.order_number || '',
@@ -601,10 +659,17 @@ export function mapOrderRowToClient(row) {
     quantity: Number(row.quantity ?? 1),
     buyerName: row.buyer_name || '',
     buyerContact: row.buyer_contact || '',
+    governorate: row.governorate || '',
+    addressNotes: row.address_notes || '',
+    shippingStatus: row.shipping_status || (isDelivered ? 'delivered' : (normalizedStatus === 'cancelled' || normalizedStatus === 'declined' ? 'cancelled' : 'pending_confirmation')),
+    trackingCode: row.tracking_code || '',
+    monitoringNotes: row.monitoring_notes || '',
+    isGuestOrder: !row.buyer_id,
     status: row.status || 'pending',
     stockReserved: Boolean(row.stock_reserved),
     createdAt: row.created_at || null,
-    updatedAt: row.updated_at || null
+    updatedAt: row.updated_at || null,
+    deliveredAt: row.delivered_at || (isDelivered ? (row.updated_at || null) : null)
   };
 }
 
@@ -1159,12 +1224,20 @@ export const INITIAL_APPROVED_LISTINGS = [
 ];
 
 export function getCachedVehicleOptions() {
+  if (!isCacheEntryFresh('vehicle_options_cached_at')) {
+    clientCache.remove('vehicle_options');
+    clientCache.remove('vehicle_options_cached_at');
+    return null;
+  }
   return clientCache.get('vehicle_options');
 }
 
 export function invalidateApprovedListingsCache() {
   clientCache.remove('approved_listings');
+  clientCache.remove('approved_listings_cached_at');
   clientCache.remove('vehicle_options');
+  clientCache.remove('vehicle_options_cached_at');
+  writeApprovedListingsInvalidatedAt(Date.now());
 }
 
 export function isListingAvailable(listing) {
@@ -1225,6 +1298,7 @@ const LISTING_CARD_SELECT = `
   year,
   category,
   subcategory,
+  position,
   fitment_evidence,
   condition,
   part_type,
@@ -1367,6 +1441,7 @@ export function isMissingVerifiedColumnError(error) {
     msg.includes('part_type') ||
     msg.includes('condition_grade') ||
     msg.includes('manufacturer_country') ||
+    msg.includes('position') ||
     msg.includes('assigned_seller_id') ||
     msg.includes('seller_response_status')
   );
@@ -1400,13 +1475,20 @@ async function runListingSelectWithFallback(kind, executeWithSelect, { timeoutMs
 
 async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
   if (!forceRefresh) {
-    const cached = clientCache.get('approved_listings');
-    if (Array.isArray(cached)) {
-      return cached;
+    if (isCacheEntryFresh('approved_listings_cached_at')) {
+      const cached = clientCache.get('approved_listings');
+      if (Array.isArray(cached)) {
+        return cached;
+      }
+    } else {
+      clientCache.remove('approved_listings');
+      clientCache.remove('approved_listings_cached_at');
     }
   }
 
   return dedupeInFlight('approved-listings', async () => {
+    const fetchStartedAt = Date.now();
+    const pageSize = DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit;
     const { data, error } = await runListingSelectWithFallback(
       'card',
       (selectClause) => supabase
@@ -1427,21 +1509,60 @@ async function fetchAllApprovedListingsCached({ forceRefresh = false } = {}) {
       throw mapSupabaseError(error, 'تعذر تحميل القطع المعتمدة.');
     }
 
-    const rawRows = Array.isArray(data) ? data : [];
-    const mapped = rawRows.map(mapListingRowToClient).filter(isListingVisibleOnMarketplace);
+    const firstBatch = Array.isArray(data) ? data : [];
+    const rawRows = [...firstBatch];
+    const seenIds = new Set(firstBatch.map((row) => row?.id).filter(Boolean));
+
+    // Load remaining pages when the marketplace has more approved listings than a single batch
+    if (firstBatch.length === pageSize) {
+      const MAX_EXTRA_PAGES = 3; // Up to 4 total pages (2,000 approved listings)
+      for (let pageIdx = 1; pageIdx <= MAX_EXTRA_PAGES; pageIdx += 1) {
+        const rangeStart = pageIdx * pageSize;
+        const rangeEnd = rangeStart + pageSize - 1;
+        const { data: nextData, error: nextError } = await runListingSelectWithFallback(
+          'card',
+          (selectClause) => supabase
+            .from('listings')
+            .select(selectClause)
+            .eq('status', 'approved')
+            .eq('is_available', true)
+            .order('created_at', { ascending: false })
+            .range(rangeStart, rangeEnd),
+          { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: `supabase:fetch-approved-listings:page-${pageIdx + 1}` }
+        );
+        if (nextError || !Array.isArray(nextData) || nextData.length === 0) break;
+        for (const row of nextData) {
+          if (row?.id && seenIds.has(row.id)) continue;
+          if (row?.id) seenIds.add(row.id);
+          rawRows.push(row);
+        }
+        if (nextData.length < pageSize) break;
+      }
+    }
+
+    const mapped = prioritizeListingsWithUploadedPhotos(
+      rawRows.map(mapListingRowToClient).filter(isListingVisibleOnMarketplace)
+    );
     const result = rawRows.length === 0 ? INITIAL_APPROVED_LISTINGS : mapped;
 
     clientCache.set('approved_listings', result, APPROVED_LISTINGS_TTL_MS);
+    clientCache.set('approved_listings_cached_at', fetchStartedAt, APPROVED_LISTINGS_TTL_MS);
     clientCache.set('vehicle_options', extractVehicleOptions(result), VEHICLE_OPTIONS_TTL_MS);
+    clientCache.set('vehicle_options_cached_at', fetchStartedAt, VEHICLE_OPTIONS_TTL_MS);
     return result;
   });
 }
 
 export async function fetchAvailableVehicleOptions({ forceRefresh = false } = {}) {
   if (!forceRefresh) {
-    const cached = clientCache.get('vehicle_options');
-    if (Array.isArray(cached) && cached.length > 0) {
-      return cached;
+    if (isCacheEntryFresh('vehicle_options_cached_at')) {
+      const cached = clientCache.get('vehicle_options');
+      if (Array.isArray(cached) && cached.length > 0) {
+        return cached;
+      }
+    } else {
+      clientCache.remove('vehicle_options');
+      clientCache.remove('vehicle_options_cached_at');
     }
   }
 
@@ -1450,7 +1571,9 @@ export async function fetchAvailableVehicleOptions({ forceRefresh = false } = {}
       const listings = await fetchAllApprovedListingsCached({ forceRefresh });
       const options = extractVehicleOptions(listings);
       if (options.length > 0) {
+        const now = Date.now();
         clientCache.set('vehicle_options', options, VEHICLE_OPTIONS_TTL_MS);
+        clientCache.set('vehicle_options_cached_at', now, VEHICLE_OPTIONS_TTL_MS);
         return options;
       }
     } catch (listingsErr) {
@@ -1511,10 +1634,15 @@ export async function fetchApprovedListings(filters = {}) {
   const hasSqlFilter = hasMakeFilter || hasCategoryFilter || hasPartFilter;
 
   if (!forceRefresh) {
-    const cached = clientCache.get('approved_listings');
-    const cacheMayBeTruncated = Array.isArray(cached) && cached.length >= DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit;
-    if (Array.isArray(cached) && (!hasSqlFilter || !cacheMayBeTruncated)) {
-      return filterParts(cached, filters);
+    if (isCacheEntryFresh('approved_listings_cached_at')) {
+      const cached = clientCache.get('approved_listings');
+      const cacheMayBeTruncated = Array.isArray(cached) && cached.length >= DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit;
+      if (Array.isArray(cached) && (!hasSqlFilter || !cacheMayBeTruncated)) {
+        return filterParts(cached, filters);
+      }
+    } else {
+      clientCache.remove('approved_listings');
+      clientCache.remove('approved_listings_cached_at');
     }
   }
 
@@ -1565,7 +1693,9 @@ export async function fetchApprovedListings(filters = {}) {
         throw mapSupabaseError(error, 'تعذر تحميل القطع المعتمدة.');
       }
 
-      const mapped = (data || []).map(mapListingRowToClient).filter(isListingVisibleOnMarketplace);
+      const mapped = prioritizeListingsWithUploadedPhotos(
+        (data || []).map(mapListingRowToClient).filter(isListingVisibleOnMarketplace)
+      );
       if (mapped.length > 0) {
         return mapped;
       }
@@ -1587,10 +1717,12 @@ export async function fetchApprovedListings(filters = {}) {
 
 export async function fetchListingById(id) {
   if (!id) return null;
-  const cachedApproved = clientCache.get('approved_listings');
-  if (Array.isArray(cachedApproved)) {
-    const cachedHit = cachedApproved.find(item => item.id === id);
-    if (cachedHit) return cachedHit;
+  if (isCacheEntryFresh('approved_listings_cached_at')) {
+    const cachedApproved = clientCache.get('approved_listings');
+    if (Array.isArray(cachedApproved)) {
+      const cachedHit = cachedApproved.find(item => item.id === id);
+      if (cachedHit) return cachedHit;
+    }
   }
 
   if (!isUuid(id)) {
@@ -1675,7 +1807,8 @@ function isMissingPartConditionColumnError(error) {
   return code === '42703' || code === 'PGRST204'
     || message.includes('part_type')
     || message.includes('condition_grade')
-    || message.includes('manufacturer_country');
+    || message.includes('manufacturer_country')
+    || message.includes('position');
 }
 
 function stripOptionalPartConditionColumns(payload) {
@@ -1683,6 +1816,7 @@ function stripOptionalPartConditionColumns(payload) {
   delete clean.part_type;
   delete clean.condition_grade;
   delete clean.manufacturer_country;
+  delete clean.position;
   return clean;
 }
 
@@ -1755,10 +1889,16 @@ export async function batchImportListings(listingsArray) {
     }
 
     if (uuidRows.length > 0) {
-      const { error } = await runDbOperation(
+      let { error } = await runDbOperation(
         () => supabase.from('listings').upsert(uuidRows.map(e => e.row), { onConflict: 'id' }),
         { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:batch-upsert-uuid' }
       );
+      if (error && isMissingPartConditionColumnError(error)) {
+        ({ error } = await runDbOperation(
+          () => supabase.from('listings').upsert(uuidRows.map(e => stripOptionalPartConditionColumns(e.row)), { onConflict: 'id' }),
+          { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:batch-upsert-uuid-compat' }
+        ));
+      }
       if (!error) {
         for (const entry of uuidRows) {
           imported.push(mapListingRowToClient(entry.row));
@@ -1767,10 +1907,16 @@ export async function batchImportListings(listingsArray) {
         const results = await Promise.all(
           uuidRows.map(async entry => {
             try {
-              const { error: rowErr } = await runDbOperation(
+              let { error: rowErr } = await runDbOperation(
                 () => supabase.from('listings').upsert(entry.row, { onConflict: 'id' }),
                 { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-uuid' }
               );
+              if (rowErr && isMissingPartConditionColumnError(rowErr)) {
+                ({ error: rowErr } = await runDbOperation(
+                  () => supabase.from('listings').upsert(stripOptionalPartConditionColumns(entry.row), { onConflict: 'id' }),
+                  { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-uuid-compat' }
+                ));
+              }
               return { entry, rowErr };
             } catch (rowErr) {
               return { entry, rowErr };
@@ -1785,10 +1931,16 @@ export async function batchImportListings(listingsArray) {
     }
 
     if (externalKeyRows.length > 0) {
-      const { error } = await runDbOperation(
+      let { error } = await runDbOperation(
         () => supabase.from('listings').upsert(externalKeyRows.map(e => e.row), { onConflict: 'seller_id,external_key' }),
         { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:batch-upsert-external' }
       );
+      if (error && isMissingPartConditionColumnError(error)) {
+        ({ error } = await runDbOperation(
+          () => supabase.from('listings').upsert(externalKeyRows.map(e => stripOptionalPartConditionColumns(e.row)), { onConflict: 'seller_id,external_key' }),
+          { timeoutMs: DEFAULT_TIMEOUTS.dbBatchWriteMs, label: 'supabase:batch-upsert-external-compat' }
+        ));
+      }
       if (!error) {
         for (const entry of externalKeyRows) {
           imported.push(mapListingRowToClient({ ...entry.row, id: entry.id }));
@@ -1797,10 +1949,16 @@ export async function batchImportListings(listingsArray) {
         const results = await Promise.all(
           externalKeyRows.map(async entry => {
             try {
-              const { error: rowErr } = await runDbOperation(
+              let { error: rowErr } = await runDbOperation(
                 () => supabase.from('listings').upsert(entry.row, { onConflict: 'seller_id,external_key' }),
                 { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-external' }
               );
+              if (rowErr && isMissingPartConditionColumnError(rowErr)) {
+                ({ error: rowErr } = await runDbOperation(
+                  () => supabase.from('listings').upsert(stripOptionalPartConditionColumns(entry.row), { onConflict: 'seller_id,external_key' }),
+                  { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:batch-row-external-compat' }
+                ));
+              }
               return { entry, rowErr };
             } catch (rowErr) {
               return { entry, rowErr };
@@ -1848,6 +2006,14 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
   if (updates.isAvailable !== undefined) safeUpdates.is_available = Boolean(updates.isAvailable);
   if (updates.partName !== undefined) safeUpdates.part_name = String(updates.partName).trim();
   if (updates.partNumber !== undefined) safeUpdates.part_number = String(updates.partNumber).trim();
+  if (updates.category !== undefined) safeUpdates.category = String(updates.category).trim();
+  if (updates.subcategory !== undefined) safeUpdates.subcategory = String(updates.subcategory).trim();
+  if (updates.position !== undefined) {
+    const posType = getPartPositionType(updates.subcategory || '', updates.category || '');
+    safeUpdates.position = updates.position
+      ? (normalizePositionValue(updates.position, posType === POSITION_TYPES.NONE ? '' : posType) || null)
+      : null;
+  }
   if (updates.year !== undefined) safeUpdates.year = formatCompactYearField(updates.year, { maxLength: 40 });
   if (updates.warrantyDays !== undefined) {
     const normalizedDays = normalizeWarrantyDays(updates.warrantyDays, DEFAULT_WARRANTY_DAYS);
@@ -2185,8 +2351,48 @@ export async function fetchSellerOrders(sellerId) {
   return (data || []).map(mapOrderRowToClient);
 }
 
+export async function claimGuestOrdersForBuyer() {
+  try {
+    const token = await getAccessToken();
+    if (!token) return { claimedCount: 0 };
+    const response = await fetch('/api/buyer/claim-guest-orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      }
+    });
+    if (!response.ok) return { claimedCount: 0 };
+    return await response.json();
+  } catch {
+    return { claimedCount: 0 };
+  }
+}
+
 async function fetchBuyerOrders(buyerId) {
   if (!buyerId) return [];
+  // Prefer the authenticated server endpoint which automatically claims any
+  // prior guest orders placed with the buyer's verified mobile number.
+  try {
+    const token = await getAccessToken();
+    if (token) {
+      const response = await fetch('/api/buyer/orders', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        if (Array.isArray(payload?.orders)) {
+          return payload.orders;
+        }
+      }
+    }
+  } catch {
+    // Fall back to direct Supabase query below
+  }
+
   const { data, error } = await runDbOperation(
     () => supabase
       .from('orders')
@@ -2357,6 +2563,7 @@ export async function updateOrderStatus(orderId, status) {
 
   invalidateApprovedListingsCache();
   return {
+    order: data?.order ? mapOrderRowToClient(data.order) : null,
     remainingQuantity: data?.remainingQuantity ?? null,
     remainingReserved: data?.remainingReserved ?? null,
     remainingAvailable: data?.remainingAvailable ?? null,
@@ -2845,6 +3052,7 @@ export const DEFAULT_PLATFORM_SETTINGS = Object.freeze({
   bannerTextEn: '',
   autoApproveListings: false,
   maintenanceMode: false,
+  showTrendingChips: false,
   trendingChips: [
     'اسكترا كورولا 2015',
     'كباس تكييف كيا سيراتو',
@@ -2858,7 +3066,11 @@ export function mapPlatformSettingsRowToClient(row) {
   if (!row || typeof row !== 'object') {
     return { ...DEFAULT_PLATFORM_SETTINGS, trendingChips: [...DEFAULT_PLATFORM_SETTINGS.trendingChips] };
   }
-  const rawChips = Array.isArray(row.trending_chips) ? row.trending_chips : DEFAULT_PLATFORM_SETTINGS.trendingChips;
+  const rawChips = Array.isArray(row.trending_chips)
+    ? row.trending_chips
+    : Array.isArray(row.trendingChips)
+      ? row.trendingChips
+      : DEFAULT_PLATFORM_SETTINGS.trendingChips;
   const trendingChips = rawChips
     .map(item => String(item || '').trim())
     .filter(Boolean)
@@ -2866,13 +3078,14 @@ export function mapPlatformSettingsRowToClient(row) {
 
   return {
     id: Number(row.id || 1),
-    bannerEnabled: Boolean(row.banner_enabled),
-    bannerTextAr: String(row.banner_text_ar || '').trim(),
-    bannerTextEn: String(row.banner_text_en || '').trim(),
-    autoApproveListings: Boolean(row.auto_approve_listings),
-    maintenanceMode: Boolean(row.maintenance_mode),
+    bannerEnabled: Boolean(row.banner_enabled ?? row.bannerEnabled),
+    bannerTextAr: String(row.banner_text_ar ?? row.bannerTextAr ?? '').trim(),
+    bannerTextEn: String(row.banner_text_en ?? row.bannerTextEn ?? '').trim(),
+    autoApproveListings: Boolean(row.auto_approve_listings ?? row.autoApproveListings),
+    maintenanceMode: Boolean(row.maintenance_mode ?? row.maintenanceMode),
+    showTrendingChips: Boolean(row.show_trending_chips ?? row.showTrendingChips ?? false),
     trendingChips,
-    updatedAt: row.updated_at || null
+    updatedAt: row.updated_at || row.updatedAt || null
   };
 }
 
@@ -2886,6 +3099,26 @@ export async function fetchPlatformSettings({ forceRefresh = false } = {}) {
 
   return dedupeInFlight('platform_settings', async () => {
     try {
+      if (typeof fetch === 'function' && typeof window !== 'undefined') {
+        try {
+          const res = await fetchWithTimeout('/api/platform-settings', {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+            timeoutMs: DEFAULT_TIMEOUTS.dbReadMs
+          });
+          if (res.ok) {
+            const payload = await res.json();
+            if (payload && payload.settings) {
+              const mapped = mapPlatformSettingsRowToClient(payload.settings);
+              clientCache.set('platform_settings', mapped, PLATFORM_SETTINGS_TTL_MS);
+              return mapped;
+            }
+          }
+        } catch {
+          // Fall back to direct Supabase read
+        }
+      }
+
       const { data, error } = await runDbOperation(
         () => supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
         { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:platform-settings' }

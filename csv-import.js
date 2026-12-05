@@ -1,10 +1,247 @@
 import { assertCsvTextSize, MAX_CSV_IMPORT_ROWS } from './limits-and-guards.js';
 import {
   getVehicleBucketKey,
-  matchesVehicleMake,
-  matchesVehicleModel,
   resolveCanonicalVehicle
 } from './src/lib/vehicle-catalog.js';
+import {
+  POSITION_TYPES,
+  getPartPositionType,
+  getPositionOptions,
+  isValidCategory,
+  isValidPositionForPart,
+  isValidSubcategory,
+  normalizePositionValue,
+  resolveLegacyCategoryAndPart
+} from './product-categories.js';
+import {
+  PART_TYPES,
+  localizeManufacturerCountry,
+  normalizeConditionGrade,
+  normalizePartType
+} from './src/lib/part-condition.js';
+
+const ARABIC_DIGIT_MAP = Object.freeze({
+  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+  '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
+  '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9'
+});
+
+function toAsciiDigits(value) {
+  return String(value ?? '').replace(/[٠-٩۰-۹]/g, ch => ARABIC_DIGIT_MAP[ch] || ch);
+}
+
+const HEADER_ALIAS_MAP = new Map([
+  // ID
+  ['id', 'id'],
+  ['listing_id', 'id'],
+  ['product_id', 'id'],
+  ['المعرف', 'id'],
+  ['معرف القطعة', 'id'],
+  ['كود النظام', 'id'],
+  // Part name
+  ['partname', 'partName'],
+  ['part_name', 'partName'],
+  ['part name', 'partName'],
+  ['name', 'partName'],
+  ['title', 'partName'],
+  ['اسم القطعة', 'partName'],
+  ['اسم القطعه', 'partName'],
+  ['القطعة', 'partName'],
+  // Part number / OEM
+  ['partnumber', 'partNumber'],
+  ['part_number', 'partNumber'],
+  ['part number', 'partNumber'],
+  ['oem', 'partNumber'],
+  ['sku', 'partNumber'],
+  ['الرقم التعريفي', 'partNumber'],
+  ['رقم القطعة', 'partNumber'],
+  ['رقم القطعه', 'partNumber'],
+  ['كود القطعة', 'partNumber'],
+  // Make
+  ['make', 'make'],
+  ['brand', 'make'],
+  ['car_make', 'make'],
+  ['الماركة', 'make'],
+  ['الماركه', 'make'],
+  ['ماركة السيارة', 'make'],
+  ['ماركه السياره', 'make'],
+  ['الشركة المصنعة', 'make'],
+  // Model
+  ['model', 'model'],
+  ['car_model', 'model'],
+  ['الموديل', 'model'],
+  ['موديل السيارة', 'model'],
+  ['موديل السياره', 'model'],
+  // Year
+  ['year', 'year'],
+  ['years', 'year'],
+  ['model_year', 'year'],
+  ['السنة', 'year'],
+  ['السنه', 'year'],
+  ['سنة الصنع', 'year'],
+  ['سنه الصنع', 'year'],
+  ['سنوات الصنع', 'year'],
+  // Category
+  ['category', 'category'],
+  ['التصنيف', 'category'],
+  ['تصنيف القطعة', 'category'],
+  ['التصنيف الرئيسي', 'category'],
+  ['القسم', 'category'],
+  // Subcategory
+  ['subcategory', 'subcategory'],
+  ['sub_category', 'subcategory'],
+  ['part_category', 'subcategory'],
+  ['نوع القطعة', 'subcategory'],
+  ['نوع القطعه', 'subcategory'],
+  ['التصنيف الفرعي', 'subcategory'],
+  // Position / Side
+  ['position', 'position'],
+  ['side', 'position'],
+  ['part_position', 'position'],
+  ['partposition', 'position'],
+  ['الجهة', 'position'],
+  ['الجهه', 'position'],
+  ['الموضع', 'position'],
+  ['الاتجاه', 'position'],
+  ['الجهة / الموضع', 'position'],
+  ['الجهه / الموضع', 'position'],
+  ['الجهة والموضع', 'position'],
+  ['جهة التركيب', 'position'],
+  // Part condition type (used/new)
+  ['parttype', 'partType'],
+  ['part_type', 'partType'],
+  ['part type', 'partType'],
+  ['condition', 'partType'],
+  ['حالة القطعة', 'partType'],
+  ['حاله القطعه', 'partType'],
+  ['نوع الحالة', 'partType'],
+  // Used condition grade
+  ['conditiongrade', 'conditionGrade'],
+  ['condition_grade', 'conditionGrade'],
+  ['condition grade', 'conditionGrade'],
+  ['grade', 'conditionGrade'],
+  ['درجة الحالة', 'conditionGrade'],
+  ['درجه الحاله', 'conditionGrade'],
+  ['درجة الحالة للاستيراد', 'conditionGrade'],
+  ['مستوى الحالة', 'conditionGrade'],
+  // Manufacturer country (new parts)
+  ['manufacturercountry', 'manufacturerCountry'],
+  ['manufacturer_country', 'manufacturerCountry'],
+  ['manufacturer country', 'manufacturerCountry'],
+  ['country', 'manufacturerCountry'],
+  ['بلد التصنيع', 'manufacturerCountry'],
+  ['بلد التصنيع للجديد', 'manufacturerCountry'],
+  ['بلد المنشأ', 'manufacturerCountry'],
+  ['بلد المنشا', 'manufacturerCountry'],
+  // Source / notes
+  ['source', 'source'],
+  ['المصدر', 'source'],
+  ['المصدر / ملاحظات', 'source'],
+  ['المصدر وملاحظات', 'source'],
+  ['ملاحظات', 'source'],
+  // Price
+  ['price', 'price'],
+  ['السعر', 'price'],
+  ['السعر ج.م', 'price'],
+  ['السعر بالجنيه', 'price'],
+  // Warranty days
+  ['warrantydays', 'warrantyDays'],
+  ['warranty_days', 'warrantyDays'],
+  ['warranty', 'warrantyDays'],
+  ['الضمان', 'warrantyDays'],
+  ['الضمان أيام', 'warrantyDays'],
+  ['الضمان ايام', 'warrantyDays'],
+  ['الضمان بالأيام', 'warrantyDays'],
+  ['أيام الضمان', 'warrantyDays'],
+  ['ايام الضمان', 'warrantyDays'],
+  ['مدة الضمان', 'warrantyDays'],
+  // Quantity
+  ['quantity', 'quantity'],
+  ['qty', 'quantity'],
+  ['stock', 'quantity'],
+  ['الكمية', 'quantity'],
+  ['الكميه', 'quantity'],
+  ['المخزون', 'quantity'],
+  // Photo URL
+  ['photourl', 'photoUrl'],
+  ['photo_url', 'photoUrl'],
+  ['image', 'photoUrl'],
+  ['image_url', 'photoUrl'],
+  ['رابط الصورة', 'photoUrl'],
+  ['رابط الصوره', 'photoUrl'],
+  ['الصورة', 'photoUrl']
+]);
+
+function normalizeHeaderLookupKey(rawHeader) {
+  return String(rawHeader ?? '')
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .replace(/[*✱★]/g, '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function mapImportHeader(rawHeader) {
+  const trimmed = String(rawHeader ?? '').replace(/^\uFEFF/, '').trim();
+  if (!trimmed) return '';
+  const directLower = trimmed.toLowerCase();
+  if (HEADER_ALIAS_MAP.has(directLower)) {
+    return HEADER_ALIAS_MAP.get(directLower);
+  }
+  const normalizedKey = normalizeHeaderLookupKey(trimmed);
+  if (HEADER_ALIAS_MAP.has(normalizedKey)) {
+    return HEADER_ALIAS_MAP.get(normalizedKey);
+  }
+  // Check Arabic aliases normalized with the same key transform
+  for (const [alias, canonical] of HEADER_ALIAS_MAP.entries()) {
+    if (normalizeHeaderLookupKey(alias) === normalizedKey) {
+      return canonical;
+    }
+  }
+  return trimmed;
+}
+
+function detectCsvDelimiter(input) {
+  let commaCount = 0;
+  let semicolonCount = 0;
+  let tabCount = 0;
+  let quoted = false;
+  let sawContent = false;
+
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    if (quoted) {
+      if (ch === '"' && input[i + 1] === '"') {
+        i += 1;
+      } else if (ch === '"') {
+        quoted = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      quoted = true;
+      sawContent = true;
+    } else if (ch === '\n' || ch === '\r') {
+      if (sawContent) break;
+    } else {
+      if (ch.trim() !== '') sawContent = true;
+      if (ch === ',') commaCount += 1;
+      else if (ch === ';') semicolonCount += 1;
+      else if (ch === '\t') tabCount += 1;
+    }
+  }
+
+  if (semicolonCount > commaCount && semicolonCount >= tabCount) return ';';
+  if (tabCount > commaCount && tabCount > semicolonCount) return '\t';
+  return ',';
+}
 
 export function parseCsv(text) {
   assertCsvTextSize(text);
@@ -14,6 +251,7 @@ export function parseCsv(text) {
   let quoted = false;
   let closedQuote = false;
   const input = text.replace(/^\uFEFF/, '');
+  const delimiter = detectCsvDelimiter(input);
 
   for (let i = 0; i < input.length; i++) {
     const char = input[i];
@@ -29,16 +267,16 @@ export function parseCsv(text) {
       }
     } else if (char === '"' && field === '' && !closedQuote) {
       quoted = true;
-    } else if (char === ',' || char === '\n' || char === '\r') {
+    } else if (char === delimiter || char === '\n' || char === '\r') {
       row.push(field);
       field = '';
       closedQuote = false;
-      if (char !== ',') {
+      if (char !== delimiter) {
         if (char === '\r' && input[i + 1] === '\n') i++;
         if (row.some(value => value.trim() !== '')) rows.push(row);
         row = [];
       }
-    } else if (closedQuote && (char === ' ' || char === '\t')) {
+    } else if (closedQuote && (char === ' ' || (delimiter !== '\t' && char === '\t'))) {
       continue;
     } else if (char === '"' || closedQuote) {
       throw new Error('ملف CSV غير صالح: تحقق من علامات الاقتباس.');
@@ -53,21 +291,143 @@ export function parseCsv(text) {
 }
 
 export function normalizeImportVehicleFields(row = {}) {
-  const rawMake = String(row.make ?? '').trim();
-  const rawModel = String(row.model ?? '').trim();
-  const rawYear = String(row.year ?? '').trim();
+  let rawMake = String(row.make ?? '').trim();
+  let rawModel = String(row.model ?? '').trim();
+  const rawYear = toAsciiDigits(String(row.year ?? '').trim());
+
+  // Support Excel dropdown format "الماركة | الموديل" (e.g. "تويوتا | كورولا (2014-2019) E170")
+  if (rawModel.includes('|')) {
+    const [prefixMake, ...restModel] = rawModel.split('|');
+    const cleanedModel = restModel.join('|').trim();
+    const cleanedPrefixMake = prefixMake.trim();
+    if (cleanedModel) {
+      rawModel = cleanedModel;
+      if (!rawMake && cleanedPrefixMake) {
+        rawMake = cleanedPrefixMake;
+      }
+    }
+  }
+
   if (!rawMake && !rawModel) return row;
 
-  const resolved = resolveCanonicalVehicle(rawMake, rawModel, {
+  let resolved = resolveCanonicalVehicle(rawMake, rawModel, {
     year: rawYear,
     inferGenerationFromYear: true
   });
+
+  // Fallback for dropdown labels with trailing year/generation parentheticals like "إلنترا AD (2017-2020)" or "كورولا (2014-2019) E170"
+  if (!resolved.modelEntry && rawModel) {
+    const strippedParen = rawModel.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    if (strippedParen && strippedParen !== rawModel) {
+      const retry = resolveCanonicalVehicle(rawMake, strippedParen, {
+        year: rawYear,
+        inferGenerationFromYear: true
+      });
+      if (retry.modelEntry || retry.legacyFamily) {
+        resolved = retry;
+      }
+    }
+    if (!resolved.modelEntry) {
+      const strippedCode = rawModel.replace(/\s+[A-Z]\d{2,3}\b/gi, '').replace(/\s+/g, ' ').trim();
+      if (strippedCode && strippedCode !== rawModel) {
+        const retryCode = resolveCanonicalVehicle(rawMake, strippedCode, {
+          year: rawYear,
+          inferGenerationFromYear: true
+        });
+        if (retryCode.modelEntry || retryCode.legacyFamily) {
+          resolved = retryCode;
+        }
+      }
+    }
+  }
 
   return {
     ...row,
     ...(rawMake ? { make: resolved.makeEntry ? resolved.makeSlug : rawMake } : {}),
     ...(rawModel ? { model: (resolved.modelEntry || resolved.legacyFamily) ? resolved.modelSlug : rawModel } : {})
   };
+}
+
+export function normalizeImportRowObject(rawRow = {}) {
+  const normalized = { ...rawRow };
+
+  // Convert Eastern Arabic / Persian numerals in numeric-like fields
+  for (const key of ['year', 'price', 'warrantyDays', 'quantity']) {
+    if (normalized[key] !== undefined && normalized[key] !== null) {
+      let cleaned = toAsciiDigits(String(normalized[key])).trim();
+      if (key === 'price' && cleaned) {
+        cleaned = cleaned.replace(/[,٬\s]+/g, '').replace(/(?:ج\.?م\.?|egp)$/i, '').trim();
+      }
+      normalized[key] = cleaned;
+    }
+  }
+
+  // Support Excel dropdown format "التصنيف | نوع القطعة" (e.g. "عفشة ودركسيون | مساعد")
+  let rawCategory = String(normalized.category ?? '').trim();
+  let rawSubcategory = String(normalized.subcategory ?? '').trim();
+  let rawPosition = String(normalized.position ?? '').trim();
+  if (rawSubcategory.includes('|')) {
+    const [prefixCat, ...restSub] = rawSubcategory.split('|');
+    const cleanedSub = restSub.join('|').trim();
+    const cleanedPrefixCat = prefixCat.trim();
+    if (cleanedSub) {
+      rawSubcategory = cleanedSub;
+      if (!rawCategory && cleanedPrefixCat) {
+        rawCategory = cleanedPrefixCat;
+      }
+    }
+  }
+
+  // Backward-compatible resolution for legacy category/subcategory strings into canonical 2-level catalog
+  if (rawCategory || rawSubcategory) {
+    const isAlreadyExact = rawCategory && isValidCategory(rawCategory) && (!rawSubcategory || isValidSubcategory(rawCategory, rawSubcategory));
+    if (!isAlreadyExact) {
+      const legacyMapped = resolveLegacyCategoryAndPart(rawCategory, rawSubcategory, rawPosition);
+      if (legacyMapped.category && isValidCategory(legacyMapped.category)) {
+        // Only rewrite when the legacy mapping produces a valid canonical category/part pair
+        if (!rawSubcategory || isValidSubcategory(legacyMapped.category, legacyMapped.subcategory)) {
+          rawCategory = legacyMapped.category;
+          rawSubcategory = legacyMapped.subcategory;
+          if (!rawPosition && legacyMapped.position) {
+            rawPosition = legacyMapped.position;
+          }
+        }
+      }
+    }
+  }
+
+  if (normalized.category !== undefined || rawCategory) normalized.category = rawCategory;
+  if (normalized.subcategory !== undefined || rawSubcategory) normalized.subcategory = rawSubcategory;
+
+  const partPositionType = rawSubcategory ? getPartPositionType(rawSubcategory, rawCategory) : POSITION_TYPES.NONE;
+  if (partPositionType === POSITION_TYPES.NONE) {
+    normalized.position = '';
+  } else if (rawPosition) {
+    const canonicalPos = normalizePositionValue(rawPosition, partPositionType);
+    normalized.position = canonicalPos || rawPosition;
+  } else if (normalized.position !== undefined) {
+    normalized.position = '';
+  }
+
+  // Normalize optional structured condition fields
+  const rawPartType = String(normalized.partType ?? '').trim();
+  if (rawPartType) {
+    normalized.partType = normalizePartType(rawPartType);
+  }
+
+  const rawGrade = String(normalized.conditionGrade ?? '').trim();
+  if (rawGrade) {
+    const canonicalGrade = normalizeConditionGrade(rawGrade);
+    normalized.conditionGrade = canonicalGrade || rawGrade;
+  }
+
+  const rawCountry = String(normalized.manufacturerCountry ?? '').trim();
+  if (rawCountry) {
+    normalized.manufacturerCountry = localizeManufacturerCountry(rawCountry, 'ar');
+  }
+
+  // Normalize vehicle make/model (including "الماركة | الموديل" dropdown values)
+  return normalizeImportVehicleFields(normalized);
 }
 
 export function parseImportRows(text, { maxRows = MAX_CSV_IMPORT_ROWS } = {}) {
@@ -77,7 +437,7 @@ export function parseImportRows(text, { maxRows = MAX_CSV_IMPORT_ROWS } = {}) {
   if (dataRows.length > maxRows) {
     throw new Error(`عدد الصفوف في ملف CSV يتجاوز الحد الأقصى المسموح به (${maxRows} صف لكل عملية استيراد).`);
   }
-  const headers = rows[0].map(header => header.trim());
+  const headers = rows[0].map(header => mapImportHeader(header));
   if (headers.some(header => !header) || new Set(headers).size !== headers.length) {
     throw new Error('ملف CSV غير صالح: أسماء الأعمدة فارغة أو مكررة.');
   }
@@ -86,11 +446,9 @@ export function parseImportRows(text, { maxRows = MAX_CSV_IMPORT_ROWS } = {}) {
       throw new Error(`ملف CSV غير صالح: يحتوي الصف ${index + 2} على أعمدة إضافية.`);
     }
     const rawRow = Object.fromEntries(headers.map((header, i) => [header, (values[i] || '').trim()]));
-    return normalizeImportVehicleFields(rawRow);
+    return normalizeImportRowObject(rawRow);
   });
 }
-
-import { isValidCategory, isValidSubcategory } from './product-categories.js';
 
 export function isValidYearValue(yearNum) {
   return Number.isInteger(yearNum) && yearNum >= 1900 && yearNum <= 2099;
@@ -110,7 +468,7 @@ function setYearCache(key, value) {
 }
 
 export function parseYearField(yearStr) {
-  const raw = String(yearStr ?? '').trim();
+  const raw = toAsciiDigits(String(yearStr ?? '')).trim();
   if (!raw) return { isValid: false, years: [], error: 'سنة الصنع مطلوبة (year)' };
 
   const cached = yearParseCache.get(raw);
@@ -230,7 +588,6 @@ export function formatCompactYearField(input, { maxLength = 40 } = {}) {
     return compact;
   }
 
-  // Fallback for very fragmented non-consecutive selections that still exceed maxLength
   const minYear = uniqueSorted[0];
   const maxYear = uniqueSorted[uniqueSorted.length - 1];
   const span = minYear === maxYear ? String(minYear) : `${minYear}-${maxYear}`;
@@ -348,7 +705,6 @@ export function findMatchingStockListing(stockListingsOrIndex, targetPart) {
   let bestWithPartNumber = null;
 
   for (const entry of bucket) {
-    // Two different specific generations within the same legacy family (e.g. corolla_e120 vs corolla_e170) shouldn't cross-match
     if (entry.canonicalModelSlug && targetModelSlug && entry.canonicalModelSlug !== targetModelSlug) continue;
     const iYearParsed = entry.yearParsed;
     const exactYearMatch = (tYearRaw && entry.yearRaw === tYearRaw) || (
@@ -426,13 +782,62 @@ export function validateImportRow(row) {
       errors.push(yearParsed.error);
     }
   }
-  if (row.category?.trim() && !isValidCategory(row.category.trim())) {
+  const rawCat = String(row.category ?? '').trim();
+  const rawSub = String(row.subcategory ?? '').trim();
+  const rawPosInput = String(row.position ?? '').trim();
+  let effectiveCat = rawCat;
+  let effectiveSub = rawSub;
+  let effectivePos = rawPosInput;
+  if (rawCat || rawSub) {
+    const isDirectValid = rawCat && isValidCategory(rawCat) && (!rawSub || isValidSubcategory(rawCat, rawSub));
+    if (!isDirectValid) {
+      const legacyResolved = resolveLegacyCategoryAndPart(rawCat, rawSub, rawPosInput);
+      if (rawCat && isValidCategory(legacyResolved.category)) {
+        if (!rawSub) {
+          effectiveCat = legacyResolved.category;
+        } else if (isValidSubcategory(legacyResolved.category, legacyResolved.subcategory)) {
+          // Only accept legacy subcategory when rawCat itself maps to that canonical category
+          const catOnlyResolved = resolveLegacyCategoryAndPart(rawCat, '', '');
+          if (catOnlyResolved.category === legacyResolved.category) {
+            effectiveCat = legacyResolved.category;
+            effectiveSub = legacyResolved.subcategory;
+            if (!effectivePos && legacyResolved.position) {
+              effectivePos = legacyResolved.position;
+            }
+          }
+        }
+      }
+    }
+  }
+  if (rawCat && !isValidCategory(effectiveCat)) {
     errors.push('تصنيف القطعة غير صالح (category)');
   }
-  if (row.subcategory?.trim()) {
-    if (!row.category?.trim() || !isValidSubcategory(row.category.trim(), row.subcategory.trim())) {
+  if (rawSub) {
+    if (!effectiveCat || !isValidSubcategory(effectiveCat, effectiveSub)) {
       errors.push('نوع القطعة غير متوافق مع التصنيف (subcategory)');
+    } else {
+      const posType = getPartPositionType(effectiveSub, effectiveCat);
+      if (posType !== POSITION_TYPES.NONE) {
+        if (!effectivePos) {
+          const allowed = getPositionOptions(posType).map(o => o.ar).join(' / ');
+          errors.push(`الجهة / الموضع مطلوبة لهذه القطعة: ${allowed} (position)`);
+        } else if (!isValidPositionForPart(effectiveSub, effectivePos, effectiveCat)) {
+          const allowed = getPositionOptions(posType).map(o => o.ar).join(' / ');
+          errors.push(`الجهة / الموضع غير صالحة لهذه القطعة. القيم المتاحة: ${allowed} (position)`);
+        }
+      }
     }
+  }
+  const normalizedType = row.partType?.trim() ? normalizePartType(row.partType) : null;
+  if (normalizedType === PART_TYPES.NEW) {
+    const country = String(row.manufacturerCountry || '').trim();
+    if (country.length < 2) {
+      errors.push('بلد التصنيع مطلوب للقطعة الجديدة (manufacturerCountry)');
+    } else if (country.length > 80) {
+      errors.push('اسم بلد التصنيع طويل جداً (manufacturerCountry)');
+    }
+  } else if (row.conditionGrade?.trim() && !normalizeConditionGrade(row.conditionGrade)) {
+    errors.push('درجة الحالة غير صالحة. اختر ممتازة أو جيدة جداً أو مقبولة (conditionGrade)');
   }
   if (row.price?.trim()) {
     const price = Number(row.price);
@@ -454,7 +859,7 @@ export function validateImportRow(row) {
 
 // Convert an array of objects to CSV string
 export function exportListingsToCsv(listings) {
-  const headers = ['id', 'partName', 'partNumber', 'make', 'model', 'year', 'category', 'subcategory', 'source', 'price', 'warrantyDays', 'quantity', 'photoUrl'];
+  const headers = ['id', 'partName', 'partNumber', 'make', 'model', 'year', 'category', 'subcategory', 'position', 'source', 'price', 'warrantyDays', 'quantity', 'photoUrl'];
   const escapeCsvValue = (val) => {
     if (val === undefined || val === null) return '';
     let str = String(val);

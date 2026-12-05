@@ -10,6 +10,7 @@ import {
   DEFAULT_RATE_LIMITS,
   MAX_IMAGE_FILE_BYTES,
   MAX_JSON_BODY_SIZE,
+  MAX_XLSX_FILE_BYTES,
   createClientRateLimiter
 } from './limits-and-guards.js';
 import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from './network-guards.js';
@@ -47,8 +48,7 @@ import {
   validateSellerToBuyerRatingPayload
 } from './src/lib/ratings.js';
 import { deriveSellerVehiclesFromListings } from './src/lib/seller-specialties.js';
-import { resolveCanonicalMake, resolveCanonicalModel } from './src/lib/vehicle-catalog.js';
-import { PRODUCT_CATEGORIES } from './product-categories.js';
+import { LEGACY_CATEGORY_TO_CANONICAL, PRODUCT_CATEGORIES } from './product-categories.js';
 import {
   DEFAULT_WARRANTY_DAYS,
   formatWarrantyLabel,
@@ -60,12 +60,36 @@ import {
 } from './src/lib/warranty-policy.js';
 import { parsePartCondition } from './src/lib/part-condition.js';
 import {
+  buildSellerImportTemplateWorkbook,
+  parseImportWorkbookBuffer
+} from './src/lib/import-workbook.js';
+import {
+  ALLOWED_SCAN_MIME_TYPES,
+  MAX_SCAN_IMAGE_BYTES,
+  SCAN_MODES,
+  postProcessInventoryScanResult,
+  postProcessSalesOrderScanResult
+} from './src/lib/handwritten-sheet-scanner.js';
+import { scanHandwrittenSheetWithGemini } from './src/lib/gemini-handwritten-server.js';
+import {
   buildSellerGeocodeQueries,
   GMP_ATTRIBUTION_ID,
   GMP_GEOCODE_CACHE_MAX_ENTRIES,
   GMP_GEOCODE_CACHE_TTL_MS,
   parseGoogleGeocodeResponse
 } from './src/lib/seller-location-map.js';
+import { generateOrderNumber } from './order-number.js';
+import {
+  computeMonthlySellerRoi,
+  extractVerifiedPhoneFromBuyerEmail,
+  isValidUuid,
+  normalizeEgyptianPhone,
+  normalizeShippingStatus,
+  phonesMatch,
+  validateGuestOrderPayload,
+  validateLeadPayload,
+  validateShippingUpdatePayload
+} from './src/lib/order-leads-shipping.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -92,7 +116,24 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/sw.js' ||
     cleanPath === '/supabase-client.js' ||
     cleanPath === '/admin-dashboard.js' ||
-    cleanPath === '/admin-helpers.js'
+    cleanPath === '/admin-helpers.js' ||
+    cleanPath === '/order-date.js' ||
+    cleanPath === '/product-detail-helpers.js' ||
+    cleanPath === '/parts-search-ui.js' ||
+    cleanPath === '/csv-import.js' ||
+    cleanPath === '/limits-and-guards.js' ||
+    cleanPath === '/src/lib/nested-vehicle-search.js' ||
+    cleanPath === '/src/lib/supply-moderation.js' ||
+    cleanPath === '/src/lib/seller-onboarding-checklist.js' ||
+    cleanPath === '/src/lib/visual-diagrams.js' ||
+    cleanPath === '/src/data/visualDiagrams.js' ||
+    cleanPath === '/src/lib/product-card.js' ||
+    cleanPath === '/src/lib/part-placeholders.js' ||
+    cleanPath === '/src/lib/dummy-catalog.js' ||
+    cleanPath === '/src/lib/handwritten-sheet-scanner.js' ||
+    cleanPath === '/src/lib/order-leads-shipping.js' ||
+    cleanPath === '/handwritten-sheet-ui.js' ||
+    cleanPath === '/visual-finder-ui.js'
   ) {
     return 'no-cache';
   }
@@ -100,8 +141,8 @@ export function resolveCacheControl(reqPath = '/') {
     return 'public, max-age=604800, stale-while-revalidate=86400';
   }
   if (
-    cleanPath === '/product-categories.js' ||
     cleanPath === '/app.css' ||
+    cleanPath === '/product-categories.js' ||
     cleanPath === '/locales/en.json' ||
     cleanPath === '/src/data/egypt-vehicles.json' ||
     /\.(webmanifest|csv|css)$/i.test(cleanPath)
@@ -221,7 +262,8 @@ const CANONICAL_DIR_ROUTES = Object.freeze({
   listing_page: '/listing_page',
   product_info_page: '/product_info_page',
   sellers_page: '/sellers',
-  seller_profile: '/seller_profile'
+  seller_profile: '/seller_profile',
+  visual_finder: '/explorer'
 });
 
 function renderNotFoundHtml() {
@@ -503,6 +545,10 @@ export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serv
       return;
     }
 
+    const routeTimeoutMs = req.path === '/api/scan-handwritten-sheet' && effectiveMs >= DEFAULT_TIMEOUTS.serverRequestMs
+      ? Math.max(effectiveMs, 60_000)
+      : effectiveMs;
+
     let finished = false;
     const timer = setTimeout(() => {
       if (finished || res.headersSent || res.writableEnded) return;
@@ -511,8 +557,9 @@ export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serv
       if (!controller.signal.aborted) {
         controller.abort(new Error('Request timed out'));
       }
-      res.status(504).json({ error: 'انتهت مهلة معالجة الطلب. يرجى المحاولة مرة أخرى.' });
-    }, effectiveMs);
+      const timeoutStatus = req.path === '/api/scan-handwritten-sheet' ? 408 : 504;
+      res.status(timeoutStatus).json({ error: 'انتهت مهلة معالجة الطلب. يرجى المحاولة مرة أخرى.' });
+    }, routeTimeoutMs);
     timer.unref?.();
 
     const cleanup = () => {
@@ -629,6 +676,8 @@ const PUBLIC_ROOT_FILES = [
   'camera-capture.js',
   'product-categories.js',
   'product-detail-helpers.js',
+  'handwritten-sheet-ui.js',
+  'visual-finder-ui.js',
   'custom-requests.js',
   'csv-import.js',
   'buyer-navigation.js',
@@ -652,6 +701,7 @@ const PUBLIC_PAGE_DIRS = [
   'product_info_page',
   'sellers_page',
   'seller_profile',
+  'visual_finder',
   'login',
   'account_access',
   'buyer_account',
@@ -678,6 +728,7 @@ export function createApp({
   getAdminClient = getSupabaseAdminClient,
   sendAdminOtp = requestSupabaseEmailOtp,
   geocodeFetcher = fetch,
+  scanHandwrittenSheet = scanHandwrittenSheetWithGemini,
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
   const instance = express();
@@ -740,7 +791,14 @@ export function createApp({
   });
 
   // Cap incoming JSON and form payloads to prevent memory exhaustion
-  instance.use(express.json({ limit: jsonBodyLimit }));
+  const defaultJsonParser = express.json({ limit: jsonBodyLimit });
+  instance.use((req, res, next) => {
+    if (req.path === '/api/scan-handwritten-sheet') {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
   instance.use(express.urlencoded({ extended: false, limit: jsonBodyLimit }));
 
   // Lightweight, non-blocking health checks for uptime monitors (/health) and load balancers (/healthz)
@@ -771,11 +829,12 @@ export function createApp({
     searchLimiter
   );
   instance.use(
-    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller/create', '/seller/import', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*'],
+    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller/create', '/seller/import', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*', '/api/import', '/api/import/*', '/api/scan-handwritten-sheet'],
     listingWriteLimiter
   );
   instance.use(['/api/monitoring', '/api/monitoring/*'], clientErrorLimiter);
-  instance.use(['/api/custom-requests', '/api/custom-requests/*'], customRequestLimiter);
+  instance.use(['/api/custom-requests', '/api/custom-requests/*', '/api/orders/request'], customRequestLimiter);
+  instance.use(['/api/leads'], clientErrorLimiter);
   instance.use(['/api/admin', '/api/admin/*'], adminLimiter);
 
   // Non-blocking client error ingestion endpoint (immediately acknowledges 202 and dispatches asynchronously)
@@ -1006,6 +1065,140 @@ export function createApp({
     res.set('Cache-Control', 'public, max-age=60');
     res.json(publicMediaConfig);
   });
+
+  // Downloadable Excel (.xlsx) seller import template with native dropdown menus
+  let cachedImportTemplateBuffer = null;
+  instance.get(['/api/import-template.xlsx', '/sample_spare_parts_import.xlsx'], asyncHandler(async (req, res) => {
+    if (!cachedImportTemplateBuffer) {
+      cachedImportTemplateBuffer = await buildSellerImportTemplateWorkbook();
+    }
+    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.set('Content-Disposition', 'attachment; filename="souq-al-asli-parts-template.xlsx"');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.status(200).send(cachedImportTemplateBuffer);
+  }));
+
+  // Parse uploaded Excel (.xlsx) files safely into normalized staging rows
+  instance.post(
+    '/api/import/parse-xlsx',
+    express.raw({
+      type: '*/*',
+      limit: MAX_XLSX_FILE_BYTES
+    }),
+    asyncHandler(async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      if (!isAllowedRequestOrigin(req, env)) {
+        res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+        return;
+      }
+      const rawBuffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      try {
+        const rows = await parseImportWorkbookBuffer(rawBuffer);
+        res.status(200).json({ rows, rowCount: rows.length });
+      } catch (parseErr) {
+        res.status(400).json({ error: parseErr?.message || 'تعذر قراءة ملف Excel (.xlsx).' });
+      }
+    })
+  );
+
+  // Vision AI Handwritten Sheet Scanner (Sales Order mode & Inventory mode)
+  instance.post(
+    '/api/scan-handwritten-sheet',
+    express.json({ limit: '12mb' }),
+    asyncHandler(async (req, res) => {
+      req.setTimeout?.(65_000);
+      res.setTimeout?.(65_000);
+      res.set('Cache-Control', 'no-store');
+      if (!isAllowedRequestOrigin(req, env)) {
+        res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+        return;
+      }
+
+      const authHeader = String(req.headers.authorization || '').trim();
+      if (!authHeader.toLowerCase().startsWith('bearer ')) {
+        res.status(401).json({ error: 'يجب تسجيل الدخول بحساب التاجر لاستخدام ماسح الأوراق.' });
+        return;
+      }
+      const token = authHeader.slice(7).trim();
+      let claims;
+      try {
+        claims = await verifyIdToken(token, { env, signal: req.abortSignal });
+      } catch (authErr) {
+        if (req.timedOut || res.headersSent) return;
+        res.status(authErr?.status || 401).json({ error: authErr?.message || 'جلسة التاجر غير صالحة.' });
+        return;
+      }
+      if (req.timedOut || res.headersSent) return;
+      if (!claims?.uid || claims.isAnonymous || !ADMIN_UUID_REGEX.test(claims.uid)) {
+        res.status(401).json({ error: 'مطلوب حساب تاجر مسجّل لاستخدام ماسح الأوراق.' });
+        return;
+      }
+      req.userId = claims.uid;
+
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const requestedMode = String(body.mode || SCAN_MODES.SALES_ORDER).trim().toLowerCase();
+      if (requestedMode !== SCAN_MODES.SALES_ORDER && requestedMode !== SCAN_MODES.INVENTORY) {
+        res.status(400).json({ error: 'وضع المسح غير صالح. استخدم sales_order أو inventory.' });
+        return;
+      }
+
+      let rawBase64 = String(body.imageBase64 || body.image || '').trim();
+      let mimeType = String(body.mimeType || '').trim().toLowerCase();
+      const dataUrlMatch = rawBase64.match(/^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
+      if (dataUrlMatch) {
+        mimeType = mimeType || dataUrlMatch[1].toLowerCase();
+        rawBase64 = dataUrlMatch[2];
+      }
+      rawBase64 = rawBase64.replace(/\s+/g, '');
+
+      if (!ALLOWED_SCAN_MIME_TYPES.includes(mimeType)) {
+        res.status(400).json({ error: 'نوع الصورة غير مدعوم. يرجى رفع صورة JPG أو PNG أو WebP.' });
+        return;
+      }
+      if (!rawBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(rawBase64)) {
+        res.status(400).json({ error: 'بيانات الصورة غير صالحة.' });
+        return;
+      }
+
+      const decodedBytes = Math.floor((rawBase64.length * 3) / 4) - (rawBase64.endsWith('==') ? 2 : (rawBase64.endsWith('=') ? 1 : 0));
+      if (decodedBytes <= 0 || decodedBytes > MAX_SCAN_IMAGE_BYTES) {
+        res.status(413).json({ error: 'حجم الصورة يتجاوز الحد المسموح (8 ميجابايت).' });
+        return;
+      }
+
+      const vehicleContext = typeof body.vehicleContext === 'string' ? body.vehicleContext.trim().slice(0, 160) : '';
+
+      try {
+        const rawExtraction = await scanHandwrittenSheet({
+          imageBase64: rawBase64,
+          mimeType,
+          mode: requestedMode,
+          vehicleContext,
+          env,
+          abortSignal: req.abortSignal
+        });
+        if (req.timedOut || res.headersSent) return;
+        const normalized = requestedMode === SCAN_MODES.SALES_ORDER
+          ? postProcessSalesOrderScanResult(rawExtraction)
+          : postProcessInventoryScanResult(rawExtraction);
+        res.status(200).json(normalized);
+      } catch (scanErr) {
+        if (req.timedOut || res.headersSent) return;
+        const upstreamStatus = Number(scanErr?.status || scanErr?.statusCode || 502);
+        // Map 502/503/504/403 away from reverse-proxy intercepted HTML error pages so JSON error always reaches the UI
+        const safeHttpStatus = upstreamStatus === 504
+          ? 408
+          : (upstreamStatus === 502 || upstreamStatus === 503 || upstreamStatus === 403)
+            ? 500
+            : (upstreamStatus >= 400 && upstreamStatus < 600 ? upstreamStatus : 500);
+        res.status(safeHttpStatus).json({
+          error: scanErr?.message || 'تعذر قراءة الورقة بخط اليد حالياً.',
+          upstreamStatus
+        });
+      }
+    })
+  );
 
   // Stateless SigV4 presigned PUT endpoint for direct browser -> Cloudflare R2 / AWS S3 uploads
   instance.post('/api/media/presign', asyncHandler(async (req, res) => {
@@ -1280,6 +1473,176 @@ export function createApp({
       isAdmin: Boolean(ctx.access.isAdmin),
       role: ctx.access.role || null,
       email: ctx.access.email || null
+    });
+  }));
+
+  const DEFAULT_TRENDING_CHIPS_LIST = [
+    'اسكترا كورولا 2015',
+    'كباس تكييف كيا سيراتو',
+    'فتيس نيسان صني سوبر صالون',
+    'مساعدين هيونداي MD'
+  ];
+
+  function sanitizePlatformTrendingChips(rawChips) {
+    const list = Array.isArray(rawChips) ? rawChips : DEFAULT_TRENDING_CHIPS_LIST;
+    const seen = new Set();
+    const clean = [];
+    for (const item of list) {
+      const text = String(item || '').trim().slice(0, 80);
+      if (!text || seen.has(text)) continue;
+      seen.add(text);
+      clean.push(text);
+      if (clean.length >= 12) break;
+    }
+    return clean;
+  }
+
+  function isMissingTrendingVisibilityColumnError(err) {
+    const code = String(err?.code || '').trim();
+    const msg = String(err?.message || err?.details || '').toLowerCase();
+    return code === '42703' || code === 'PGRST204' || msg.includes('show_trending_chips');
+  }
+
+  function normalizePlatformSettingsPayload(row = null, fallbackShowTrending = false) {
+    const raw = row && typeof row === 'object' ? row : {};
+    const showTrendingChips = typeof raw.show_trending_chips === 'boolean'
+      ? raw.show_trending_chips
+      : typeof raw.showTrendingChips === 'boolean'
+        ? raw.showTrendingChips
+        : Boolean(fallbackShowTrending);
+    return {
+      id: 1,
+      bannerEnabled: Boolean(raw.banner_enabled ?? raw.bannerEnabled),
+      bannerTextAr: String(raw.banner_text_ar ?? raw.bannerTextAr ?? '').trim().slice(0, 240),
+      bannerTextEn: String(raw.banner_text_en ?? raw.bannerTextEn ?? '').trim().slice(0, 240),
+      autoApproveListings: Boolean(raw.auto_approve_listings ?? raw.autoApproveListings),
+      maintenanceMode: Boolean(raw.maintenance_mode ?? raw.maintenanceMode),
+      showTrendingChips,
+      trendingChips: sanitizePlatformTrendingChips(raw.trending_chips ?? raw.trendingChips),
+      updatedAt: raw.updated_at || raw.updatedAt || null
+    };
+  }
+
+  async function readFallbackShowTrendingFlag(adminClient) {
+    if (!adminClient) return false;
+    try {
+      const { data: logs, error } = await adminClient
+        .from('admin_audit_logs')
+        .select('details')
+        .eq('action', 'settings.update')
+        .eq('target_type', 'platform_settings')
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (!error && Array.isArray(logs)) {
+        for (const entry of logs) {
+          if (typeof entry?.details?.showTrendingChips === 'boolean') {
+            return entry.details.showTrendingChips;
+          }
+        }
+      }
+    } catch {
+      // Ignore fallback read failure; default stays hidden (false)
+    }
+    return false;
+  }
+
+  // GET /api/platform-settings — public storefront settings including admin-controlled trending chips visibility
+  instance.get('/api/platform-settings', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    if (!adminClient) {
+      res.status(200).json({ settings: normalizePlatformSettingsPayload(null, false) });
+      return;
+    }
+
+    try {
+      const { data, error } = await adminClient
+        .from('platform_settings')
+        .select('*')
+        .eq('id', 1)
+        .maybeSingle();
+
+      if (error) {
+        const fallbackShow = await readFallbackShowTrendingFlag(adminClient);
+        res.status(200).json({ settings: normalizePlatformSettingsPayload(null, fallbackShow) });
+        return;
+      }
+
+      const hasColumn = data && typeof data.show_trending_chips === 'boolean';
+      const fallbackShow = hasColumn ? data.show_trending_chips : await readFallbackShowTrendingFlag(adminClient);
+      res.status(200).json({ settings: normalizePlatformSettingsPayload(data, fallbackShow) });
+    } catch {
+      res.status(200).json({ settings: normalizePlatformSettingsPayload(null, false) });
+    }
+  }));
+
+  // PUT /api/admin/platform-settings — admin only: update platform_settings & trending chips visibility toggle
+  instance.put('/api/admin/platform-settings', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const nowIso = new Date().toISOString();
+    const sanitized = {
+      banner_enabled: Boolean(body.bannerEnabled),
+      banner_text_en: String(body.bannerTextEn || '').trim().slice(0, 240),
+      banner_text_ar: String(body.bannerTextAr || '').trim().slice(0, 240),
+      auto_approve_listings: Boolean(body.autoApproveListings),
+      maintenance_mode: Boolean(body.maintenanceMode),
+      show_trending_chips: Boolean(body.showTrendingChips),
+      trending_chips: sanitizePlatformTrendingChips(body.trendingChips),
+      updated_at: nowIso,
+      updated_by: ctx.claims.uid || null
+    };
+
+    const fullPayload = { id: 1, ...sanitized };
+    let { error } = await adminClient
+      .from('platform_settings')
+      .upsert(fullPayload, { onConflict: 'id' });
+
+    // Graceful fallback if migration 017_trending_chips_visibility.sql has not been applied yet
+    if (error && isMissingTrendingVisibilityColumnError(error)) {
+      const { show_trending_chips: _omitted, ...legacyPayload } = fullPayload;
+      const retry = await adminClient
+        .from('platform_settings')
+        .upsert(legacyPayload, { onConflict: 'id' });
+      error = retry.error;
+    }
+
+    if (error) {
+      res.status(502).json({ error: 'Failed to save site settings. Please try again.' });
+      return;
+    }
+
+    await writeAdminAuditLog(
+      adminClient,
+      {
+        adminId: ctx.claims.uid,
+        adminEmail: String(ctx.access.email || ctx.claims.email || ''),
+        action: 'settings.update',
+        targetType: 'platform_settings',
+        targetId: '1',
+        details: {
+          bannerEnabled: sanitized.banner_enabled,
+          autoApproveListings: sanitized.auto_approve_listings,
+          maintenanceMode: sanitized.maintenance_mode,
+          showTrendingChips: sanitized.show_trending_chips,
+          trendingChipCount: sanitized.trending_chips.length
+        }
+      },
+      { logger }
+    );
+
+    res.status(200).json({
+      settings: normalizePlatformSettingsPayload(fullPayload, sanitized.show_trending_chips)
     });
   }));
 
@@ -2191,6 +2554,7 @@ export function createApp({
   // Seller Warranty / Part Insurance Settings & Bulk Apply APIs
   // ---------------------------------------------------------------------------
   const CANONICAL_PRODUCT_CATEGORIES = Object.keys(PRODUCT_CATEGORIES);
+  const ALLOWED_WARRANTY_CATEGORIES = [...new Set([...CANONICAL_PRODUCT_CATEGORIES, ...Object.keys(LEGACY_CATEGORY_TO_CANONICAL)])];
   const SELLER_WARRANTY_FALLBACK_TARGET = 'seller_warranty_settings';
 
   function isMissingWarrantyColumnsError(error) {
@@ -2210,10 +2574,10 @@ export function createApp({
         .maybeSingle();
 
       if (!error && data) {
-        return normalizeSellerWarrantyPolicy(data, CANONICAL_PRODUCT_CATEGORIES);
+        return normalizeSellerWarrantyPolicy(data, ALLOWED_WARRANTY_CATEGORIES);
       }
       if (error && !isMissingWarrantyColumnsError(error)) {
-        return normalizeSellerWarrantyPolicy({}, CANONICAL_PRODUCT_CATEGORIES);
+        return normalizeSellerWarrantyPolicy({}, ALLOWED_WARRANTY_CATEGORIES);
       }
     } catch {
       // Fall through to durable audit-log fallback if schema migration 013 is not applied yet
@@ -2230,17 +2594,17 @@ export function createApp({
         .limit(1);
 
       if (!logErr && Array.isArray(logs) && logs.length > 0 && logs[0]?.details) {
-        return normalizeSellerWarrantyPolicy(logs[0].details, CANONICAL_PRODUCT_CATEGORIES);
+        return normalizeSellerWarrantyPolicy(logs[0].details, ALLOWED_WARRANTY_CATEGORIES);
       }
     } catch {
       // Ignore fallback read failure and return defaults
     }
 
-    return normalizeSellerWarrantyPolicy({}, CANONICAL_PRODUCT_CATEGORIES);
+    return normalizeSellerWarrantyPolicy({}, ALLOWED_WARRANTY_CATEGORIES);
   }
 
   async function saveSellerWarrantyPolicyRecord(adminClient, claims, policy) {
-    const cleanPolicy = normalizeSellerWarrantyPolicy(policy, CANONICAL_PRODUCT_CATEGORIES);
+    const cleanPolicy = normalizeSellerWarrantyPolicy(policy, ALLOWED_WARRANTY_CATEGORIES);
     let savedToProfile = false;
     try {
       const { error } = await adminClient
@@ -2311,7 +2675,7 @@ export function createApp({
 
     const categoryWarrantyDays = {};
     if (rawCatMap && typeof rawCatMap === 'object') {
-      const allowedSet = new Set(CANONICAL_PRODUCT_CATEGORIES);
+      const allowedSet = new Set(ALLOWED_WARRANTY_CATEGORIES);
       for (const [rawCat, rawDays] of Object.entries(rawCatMap)) {
         const cat = String(rawCat || '').trim();
         if (!cat || !allowedSet.has(cat)) {
@@ -2357,7 +2721,7 @@ export function createApp({
 
     if (scope === 'category') {
       const category = String(body.category || '').trim();
-      if (!category || !CANONICAL_PRODUCT_CATEGORIES.includes(category)) {
+      if (!category || !ALLOWED_WARRANTY_CATEGORIES.includes(category)) {
         res.status(400).json({ error: 'يرجى اختيار تصنيف منتجات صحيح.' });
         return;
       }
@@ -2391,7 +2755,7 @@ export function createApp({
     // scope === 'all'
     const useCategoryOverrides = Boolean(body.useCategoryOverrides);
     const categoryOverrides = useCategoryOverrides
-      ? normalizeCategoryWarrantyMap(body.categoryWarrantyDays, CANONICAL_PRODUCT_CATEGORIES)
+      ? normalizeCategoryWarrantyMap(body.categoryWarrantyDays, ALLOWED_WARRANTY_CATEGORIES)
       : {};
 
     const { data: sellerListings, error: fetchErr } = await ctx.adminClient
@@ -2650,11 +3014,19 @@ export function createApp({
     }
 
     const rowPayload = buildSellerListingRow(validated.listing, sellerProfile);
-    const { data: created, error: insertErr } = await adminClient
+    let { data: created, error: insertErr } = await adminClient
       .from('listings')
       .insert(rowPayload)
       .select('*')
       .single();
+    if (insertErr && (insertErr.code === '42703' || insertErr.code === 'PGRST204') && String(insertErr.message || '').toLowerCase().includes('position')) {
+      const { position: _omitPosition, ...compatPayload } = rowPayload;
+      ({ data: created, error: insertErr } = await adminClient
+        .from('listings')
+        .insert(compatPayload)
+        .select('*')
+        .single());
+    }
 
     if (req.timedOut || res.headersSent) return;
     if (insertErr) {
@@ -2763,10 +3135,17 @@ export function createApp({
     const insertedListings = [];
     for (let offset = 0; offset < validRows.length; offset += CHUNK_SIZE) {
       const chunk = validRows.slice(offset, offset + CHUNK_SIZE);
-      const { data: chunkData, error: chunkErr } = await adminClient
+      let { data: chunkData, error: chunkErr } = await adminClient
         .from('listings')
         .insert(chunk)
         .select('*');
+      if (chunkErr && (chunkErr.code === '42703' || chunkErr.code === 'PGRST204') && String(chunkErr.message || '').toLowerCase().includes('position')) {
+        const compatChunk = chunk.map(({ position: _omitPosition, ...rest }) => rest);
+        ({ data: chunkData, error: chunkErr } = await adminClient
+          .from('listings')
+          .insert(compatChunk)
+          .select('*'));
+      }
 
       if (req.timedOut || res.headersSent) return;
       if (chunkErr) {
@@ -4265,6 +4644,1049 @@ export function createApp({
     }
   }));
 
+  // ---------------------------------------------------------------------------
+  // Zero-Login Guest Orders, Silent Lead Tracking, Buyer Claiming, Seller ROI,
+  // and Admin Nationwide Shipping Monitor APIs
+  // ---------------------------------------------------------------------------
+
+  const FALLBACK_GUEST_ORDER_TARGET = 'guest_order_record';
+  const FALLBACK_ORDER_SHIPPING_TARGET = 'order_shipping_monitor';
+  const FALLBACK_ORDER_CLAIM_TARGET = 'guest_order_claim';
+  const FALLBACK_SELLER_LEAD_TARGET = 'seller_lead_record';
+
+  const fallbackGuestOrdersMemory = new Map();
+  const fallbackShippingOverridesMemory = new Map();
+  const fallbackOrderClaimsMemory = new Map();
+  const fallbackSellerLeadsMemory = [];
+
+  function isMissingOrderShippingSchemaError(err) {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || '').toLowerCase();
+    return (
+      code === '42P01' ||
+      code === 'PGRST205' ||
+      code === 'PGRST204' ||
+      code === '42703' ||
+      code === '23502' ||
+      msg.includes('seller_leads') ||
+      msg.includes('shipping_status') ||
+      msg.includes('governorate') ||
+      msg.includes('address_notes') ||
+      msg.includes('buyer_phone_normalized') ||
+      msg.includes('tracking_code') ||
+      msg.includes('monitoring_notes') ||
+      msg.includes('buyer_id') ||
+      msg.includes('schema cache') ||
+      msg.includes('does not exist')
+    );
+  }
+
+  async function tryAuthenticateOptionalUser(req) {
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (!authHeader.toLowerCase().startsWith('bearer ')) {
+      return null;
+    }
+    const token = authHeader.slice(7).trim();
+    if (!token) return null;
+    try {
+      const claims = await verifyIdToken(token, { env, signal: req.abortSignal });
+      if (!claims?.uid || claims.isAnonymous) return null;
+      return claims;
+    } catch {
+      return null;
+    }
+  }
+
+  async function hydrateFallbackOrderStore(adminClient) {
+    const guestOrders = new Map(fallbackGuestOrdersMemory);
+    const shippingOverrides = new Map(fallbackShippingOverridesMemory);
+    const orderClaims = new Map(fallbackOrderClaimsMemory);
+
+    if (adminClient) {
+      try {
+        const { data: logs, error } = await adminClient
+          .from('admin_audit_logs')
+          .select('target_type, target_id, details, created_at')
+          .in('target_type', [
+            FALLBACK_GUEST_ORDER_TARGET,
+            FALLBACK_ORDER_SHIPPING_TARGET,
+            FALLBACK_ORDER_CLAIM_TARGET
+          ])
+          .order('created_at', { ascending: true })
+          .limit(2000);
+
+        if (!error && Array.isArray(logs)) {
+          for (const entry of logs) {
+            const targetType = String(entry?.target_type || '');
+            const targetId = String(entry?.target_id || '').trim();
+            const details = entry?.details && typeof entry.details === 'object' ? entry.details : null;
+            if (!targetId || !details) continue;
+
+            if (targetType === FALLBACK_GUEST_ORDER_TARGET) {
+              guestOrders.set(targetId, { ...details, id: targetId });
+            } else if (targetType === FALLBACK_ORDER_SHIPPING_TARGET) {
+              const prev = shippingOverrides.get(targetId) || {};
+              shippingOverrides.set(targetId, { ...prev, ...details });
+            } else if (targetType === FALLBACK_ORDER_CLAIM_TARGET && details.buyerId) {
+              orderClaims.set(targetId, String(details.buyerId));
+            }
+          }
+        }
+      } catch {
+        // Use in-memory store if audit log query is unavailable
+      }
+    }
+
+    return { guestOrders, shippingOverrides, orderClaims };
+  }
+
+  async function hydrateFallbackSellerLeads(adminClient, sellerId = '') {
+    const leadsMap = new Map();
+    for (const item of fallbackSellerLeadsMemory) {
+      if (sellerId && String(item.seller_id || '') !== sellerId) continue;
+      leadsMap.set(item.id, item);
+    }
+
+    if (adminClient) {
+      try {
+        const { data: logs, error } = await adminClient
+          .from('admin_audit_logs')
+          .select('target_id, details, created_at')
+          .eq('target_type', FALLBACK_SELLER_LEAD_TARGET)
+          .order('created_at', { ascending: false })
+          .limit(2000);
+
+        if (!error && Array.isArray(logs)) {
+          for (const entry of logs) {
+            const details = entry?.details && typeof entry.details === 'object' ? entry.details : null;
+            if (!details) continue;
+            if (sellerId && String(details.seller_id || '') !== sellerId) continue;
+            const id = String(entry.target_id || details.id || '');
+            if (id && !leadsMap.has(id)) {
+              leadsMap.set(id, {
+                id,
+                seller_id: String(details.seller_id || ''),
+                product_id: details.product_id || null,
+                part_name: String(details.part_name || ''),
+                lead_type: String(details.lead_type || ''),
+                buyer_id: details.buyer_id || null,
+                created_at: details.created_at || entry.created_at
+              });
+            }
+          }
+        }
+      } catch {
+        // Keep in-memory leads
+      }
+    }
+
+    return Array.from(leadsMap.values());
+  }
+
+  function normalizeOrderForApi(row = {}, { shippingOverride = null, claimedBuyerId = null, sellerPhone = '' } = {}) {
+    const orderStatus = String(row.status || 'pending').trim().toLowerCase() || 'pending';
+    const mergedBuyerId = claimedBuyerId || row.buyer_id || row.buyerId || null;
+    const rawShippingStatus = shippingOverride?.shippingStatus ?? shippingOverride?.shipping_status ?? row.shipping_status ?? row.shippingStatus;
+    const shippingStatus = normalizeShippingStatus(rawShippingStatus, orderStatus);
+    const trackingCode = String(
+      shippingOverride?.trackingCode ?? shippingOverride?.tracking_code ?? row.tracking_code ?? row.trackingCode ?? ''
+    ).trim();
+    const monitoringNotes = String(
+      shippingOverride?.monitoringNotes ?? shippingOverride?.monitoring_notes ?? row.monitoring_notes ?? row.monitoringNotes ?? ''
+    ).trim();
+    const governorate = String(
+      shippingOverride?.governorate ?? row.governorate ?? ''
+    ).trim();
+    const addressNotes = String(
+      shippingOverride?.addressNotes ?? shippingOverride?.address_notes ?? row.address_notes ?? row.addressNotes ?? ''
+    ).trim();
+    const buyerContact = String(row.buyer_contact ?? row.buyerContact ?? '').trim();
+    const buyerPhoneNormalized = String(
+      row.buyer_phone_normalized ?? row.buyerPhoneNormalized ?? normalizeEgyptianPhone(buyerContact)
+    ).trim();
+
+    return {
+      id: String(row.id || ''),
+      orderNumber: String(row.order_number ?? row.orderNumber ?? '').trim(),
+      listingId: String(row.listing_id ?? row.listingId ?? ''),
+      sellerId: String(row.seller_id ?? row.sellerId ?? ''),
+      buyerId: mergedBuyerId ? String(mergedBuyerId) : null,
+      isGuestOrder: !mergedBuyerId,
+      partName: String(row.part_name ?? row.partName ?? '').trim(),
+      partNumber: String(row.part_number ?? row.partNumber ?? '').trim(),
+      listingMake: String(row.listing_make ?? row.listingMake ?? '').trim(),
+      listingModel: String(row.listing_model ?? row.listingModel ?? '').trim(),
+      listingYear: String(row.listing_year ?? row.listingYear ?? '').trim(),
+      listingPrice: Number(row.listing_price ?? row.listingPrice ?? 0) || 0,
+      sellerName: String(row.seller_name ?? row.sellerName ?? '').trim(),
+      sellerPhone: String(sellerPhone || row.seller_phone || row.sellerPhone || '').trim(),
+      quantity: Math.max(1, Number(row.quantity || 1)),
+      buyerName: String(row.buyer_name ?? row.buyerName ?? '').trim(),
+      buyerContact,
+      buyerPhoneNormalized,
+      governorate,
+      addressNotes,
+      status: orderStatus,
+      shippingStatus,
+      trackingCode,
+      monitoringNotes,
+      stockReserved: Boolean(row.stock_reserved ?? row.stockReserved ?? false),
+      deliveredAt: row.delivered_at ?? row.deliveredAt ?? null,
+      createdAt: row.created_at ?? row.createdAt ?? null,
+      updatedAt: shippingOverride?.updatedAt ?? row.updated_at ?? row.updatedAt ?? null
+    };
+  }
+
+  async function resolveVerifiedBuyerPhones(claims, adminClient) {
+    const phones = new Set();
+    const emailPhone = extractVerifiedPhoneFromBuyerEmail(claims?.email || '');
+    if (emailPhone.length >= 7) {
+      phones.add(emailPhone);
+    }
+    if (adminClient && claims?.uid) {
+      try {
+        const { data: profile } = await adminClient
+          .from('buyer_profiles')
+          .select('phone')
+          .eq('id', claims.uid)
+          .maybeSingle();
+        const profilePhone = normalizeEgyptianPhone(profile?.phone || '');
+        if (profilePhone.length >= 7) {
+          phones.add(profilePhone);
+        }
+      } catch {
+        // Ignore profile lookup errors
+      }
+    }
+    return Array.from(phones);
+  }
+
+  async function claimGuestOrdersForVerifiedBuyer(claims, adminClient) {
+    const verifiedPhones = await resolveVerifiedBuyerPhones(claims, adminClient);
+    if (!claims?.uid || verifiedPhones.length === 0) {
+      return { claimedCount: 0, verifiedPhones };
+    }
+
+    let claimedCount = 0;
+
+    // 1. Claim unclaimed rows in public.orders
+    if (adminClient) {
+      try {
+        const { data: guestRows, error: selectErr } = await adminClient
+          .from('orders')
+          .select('id, buyer_contact, buyer_phone_normalized')
+          .is('buyer_id', null)
+          .limit(500);
+
+        if (!selectErr && Array.isArray(guestRows) && guestRows.length > 0) {
+          const matchedIds = guestRows
+            .filter(row => {
+              const candidate = row.buyer_phone_normalized || row.buyer_contact || '';
+              return verifiedPhones.some(vp => phonesMatch(vp, candidate));
+            })
+            .map(row => row.id);
+
+          if (matchedIds.length > 0) {
+            const { error: updateErr } = await adminClient
+              .from('orders')
+              .update({
+                buyer_id: claims.uid,
+                updated_at: new Date().toISOString()
+              })
+              .in('id', matchedIds)
+              .is('buyer_id', null);
+
+            if (!updateErr) {
+              claimedCount += matchedIds.length;
+            }
+          }
+        }
+      } catch {
+        // Fall through to fallback store claiming
+      }
+    }
+
+    // 2. Claim unclaimed records in fallback guest order store
+    const { guestOrders, orderClaims } = await hydrateFallbackOrderStore(adminClient);
+    for (const [orderId, record] of guestOrders.entries()) {
+      const existingOwner = orderClaims.get(orderId) || record.buyer_id || record.buyerId || null;
+      if (existingOwner) continue;
+      const candidate = record.buyer_phone_normalized || record.buyer_contact || '';
+      if (!verifiedPhones.some(vp => phonesMatch(vp, candidate))) continue;
+
+      fallbackOrderClaimsMemory.set(orderId, claims.uid);
+      if (fallbackGuestOrdersMemory.has(orderId)) {
+        const existing = fallbackGuestOrdersMemory.get(orderId);
+        fallbackGuestOrdersMemory.set(orderId, { ...existing, buyer_id: claims.uid });
+      }
+      claimedCount += 1;
+
+      if (adminClient) {
+        await writeAdminAuditLog(
+          adminClient,
+          {
+            adminId: claims.uid,
+            adminEmail: String(claims.email || 'buyer@souqalasli.com'),
+            action: 'order.claim_guest',
+            targetType: FALLBACK_ORDER_CLAIM_TARGET,
+            targetId: orderId,
+            details: { buyerId: claims.uid, claimedAt: new Date().toISOString() }
+          },
+          { logger }
+        );
+      }
+    }
+
+    return { claimedCount, verifiedPhones };
+  }
+
+  // POST /api/orders/request — Zero-login (or authenticated buyer) purchase order request
+  instance.post('/api/orders/request', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+
+    const validation = validateGuestOrderPayload(req.body || {});
+    if (!validation.valid) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+    if (!adminClient) {
+      res.status(503).json({ error: 'خدمة تسجيل الطلبات غير مهيأة حاليًا.' });
+      return;
+    }
+
+    const optionalClaims = await tryAuthenticateOptionalUser(req);
+    const verifiedBuyerId = optionalClaims?.uid || null;
+    const payload = validation.value;
+
+    try {
+      const { data: listing, error: listingErr } = await adminClient
+        .from('listings')
+        .select('*')
+        .eq('id', payload.listingId)
+        .maybeSingle();
+
+      if (listingErr) {
+        throw listingErr;
+      }
+      if (!listing) {
+        res.status(404).json({ error: 'القطعة المطلوبة غير موجودة أو تم حذفها.' });
+        return;
+      }
+      if (String(listing.status || '').toLowerCase() !== 'approved' || listing.is_available === false) {
+        res.status(400).json({ error: 'هذه القطعة غير متاحة للطلب حاليًا.' });
+        return;
+      }
+      if (listing.track_inventory) {
+        const qty = Number(listing.quantity ?? 0);
+        const reserved = Number(listing.reserved_quantity ?? 0);
+        if (Math.max(0, qty - reserved) < payload.quantity) {
+          res.status(400).json({ error: 'الكمية المطلوبة غير متوفرة حاليًا في مخزون التاجر.' });
+          return;
+        }
+      }
+
+      if (verifiedBuyerId && String(listing.seller_id) === String(verifiedBuyerId)) {
+        res.status(400).json({ error: 'لا يمكنك إرسال طلب شراء على قطعة مملوكة لحسابك.' });
+        return;
+      }
+
+      // Check seller profile verification & suspension status
+      const { data: sellerProfile } = await adminClient
+        .from('seller_profiles')
+        .select('id, store_name, phone, is_verified, is_suspended')
+        .eq('id', listing.seller_id)
+        .maybeSingle();
+
+      if (sellerProfile && (sellerProfile.is_suspended || sellerProfile.is_verified === false)) {
+        res.status(403).json({ error: 'حساب هذا التاجر غير متاح حاليًا لاستقبال الطلبات.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const orderNumber = generateOrderNumber(listing.seller_id);
+      const sellerName = String(listing.seller_name || sellerProfile?.store_name || 'تاجر معتمد').trim();
+      const sellerPhone = String(listing.seller_contact || sellerProfile?.phone || '').trim();
+
+      const fullInsertRow = {
+        order_number: orderNumber,
+        listing_id: listing.id,
+        seller_id: listing.seller_id,
+        buyer_id: verifiedBuyerId,
+        part_name: String(listing.part_name || 'قطعة غيار أصلية').slice(0, 200),
+        part_number: String(listing.part_number || '').slice(0, 100),
+        listing_make: String(listing.make || '').slice(0, 100),
+        listing_model: String(listing.model || '').slice(0, 100),
+        listing_year: String(listing.year || '').slice(0, 40),
+        listing_price: Number(listing.price || 0) || 0,
+        seller_name: sellerName.slice(0, 200),
+        quantity: payload.quantity,
+        buyer_name: payload.buyerName,
+        buyer_contact: payload.buyerContact,
+        buyer_phone_normalized: payload.buyerPhoneNormalized,
+        governorate: payload.governorate,
+        address_notes: payload.addressNotes,
+        status: 'pending',
+        shipping_status: 'pending_confirmation',
+        tracking_code: '',
+        monitoring_notes: '',
+        stock_reserved: false
+      };
+
+      const { data: insertedOrder, error: insertErr } = await adminClient
+        .from('orders')
+        .insert(fullInsertRow)
+        .select('*')
+        .single();
+
+      if (!insertErr && insertedOrder) {
+        res.status(201).json({
+          order: normalizeOrderForApi(insertedOrder, { sellerPhone })
+        });
+        return;
+      }
+
+      if (!isMissingOrderShippingSchemaError(insertErr)) {
+        throw insertErr;
+      }
+
+      // Graceful compatibility when migration 020 has not yet been applied in remote DB
+      if (verifiedBuyerId) {
+        const legacyInsertRow = {
+          order_number: orderNumber,
+          listing_id: listing.id,
+          seller_id: listing.seller_id,
+          buyer_id: verifiedBuyerId,
+          part_name: fullInsertRow.part_name,
+          part_number: fullInsertRow.part_number,
+          listing_make: fullInsertRow.listing_make,
+          listing_model: fullInsertRow.listing_model,
+          listing_year: fullInsertRow.listing_year,
+          listing_price: fullInsertRow.listing_price,
+          seller_name: fullInsertRow.seller_name,
+          quantity: fullInsertRow.quantity,
+          buyer_name: fullInsertRow.buyer_name,
+          buyer_contact: fullInsertRow.buyer_contact,
+          status: 'pending',
+          stock_reserved: false
+        };
+        const { data: legacyOrder, error: legacyErr } = await adminClient
+          .from('orders')
+          .insert(legacyInsertRow)
+          .select('*')
+          .single();
+
+        if (!legacyErr && legacyOrder) {
+          const override = {
+            governorate: payload.governorate,
+            addressNotes: payload.addressNotes,
+            shippingStatus: 'pending_confirmation',
+            trackingCode: '',
+            monitoringNotes: '',
+            updatedAt: nowIso
+          };
+          fallbackShippingOverridesMemory.set(legacyOrder.id, override);
+          await writeAdminAuditLog(
+            adminClient,
+            {
+              adminId: verifiedBuyerId,
+              adminEmail: String(optionalClaims?.email || 'buyer@souqalasli.com'),
+              action: 'order.shipping_meta',
+              targetType: FALLBACK_ORDER_SHIPPING_TARGET,
+              targetId: legacyOrder.id,
+              details: override
+            },
+            { logger }
+          );
+          res.status(201).json({
+            order: normalizeOrderForApi(legacyOrder, { shippingOverride: override, sellerPhone })
+          });
+          return;
+        }
+      }
+
+      // Guest order fallback persistence (when orders.buyer_id still has NOT NULL constraint in unmigrated DB)
+      const fallbackId = crypto.randomUUID();
+      const fallbackRecord = {
+        ...fullInsertRow,
+        id: fallbackId,
+        seller_phone: sellerPhone,
+        created_at: nowIso,
+        updated_at: nowIso
+      };
+      fallbackGuestOrdersMemory.set(fallbackId, fallbackRecord);
+
+      await writeAdminAuditLog(
+        adminClient,
+        {
+          adminId: listing.seller_id,
+          adminEmail: 'guest-order@souqalasli.com',
+          action: 'order.guest_create',
+          targetType: FALLBACK_GUEST_ORDER_TARGET,
+          targetId: fallbackId,
+          details: fallbackRecord
+        },
+        { logger }
+      );
+
+      res.status(201).json({
+        order: normalizeOrderForApi(fallbackRecord, { sellerPhone })
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'order_request_create_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر تسجيل طلب الشراء حاليًا. يرجى المحاولة مرة أخرى.' });
+    }
+  }));
+
+  // POST /api/leads — Non-blocking silent lead tracking (WhatsApp & Direct Call)
+  instance.post('/api/leads', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'Request origin is not allowed.' });
+      return;
+    }
+
+    const validation = validateLeadPayload(req.body || {});
+    if (!validation.valid) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    const optionalClaims = await tryAuthenticateOptionalUser(req);
+    const leadId = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const record = {
+      id: leadId,
+      seller_id: validation.value.sellerId,
+      product_id: validation.value.productId,
+      part_name: validation.value.partName,
+      lead_type: validation.value.leadType,
+      buyer_id: optionalClaims?.uid || null,
+      created_at: nowIso
+    };
+
+    if (adminClient) {
+      try {
+        const { error: insertErr } = await adminClient
+          .from('seller_leads')
+          .insert({
+            seller_id: record.seller_id,
+            product_id: record.product_id,
+            part_name: record.part_name,
+            lead_type: record.lead_type,
+            buyer_id: record.buyer_id
+          });
+
+        if (insertErr) {
+          if (isMissingOrderShippingSchemaError(insertErr)) {
+            fallbackSellerLeadsMemory.push(record);
+            if (fallbackSellerLeadsMemory.length > 2000) fallbackSellerLeadsMemory.shift();
+            await writeAdminAuditLog(
+              adminClient,
+              {
+                adminId: record.seller_id,
+                adminEmail: 'lead-tracker@souqalasli.com',
+                action: `lead.${record.lead_type}`,
+                targetType: FALLBACK_SELLER_LEAD_TARGET,
+                targetId: leadId,
+                details: record
+              },
+              { logger }
+            );
+          } else {
+            logger?.warn?.(JSON.stringify({
+              level: 'warn',
+              event: 'seller_lead_insert_warn',
+              error: insertErr.message
+            }));
+          }
+        }
+      } catch {
+        fallbackSellerLeadsMemory.push(record);
+      }
+    } else {
+      fallbackSellerLeadsMemory.push(record);
+    }
+
+    res.status(202).json({ ok: true, leadType: record.lead_type });
+  }));
+
+  // POST /api/buyer/claim-guest-orders — Links any prior guest orders matching the buyer's verified phone
+  instance.post('/api/buyer/claim-guest-orders', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    try {
+      const result = await claimGuestOrdersForVerifiedBuyer(ctx.claims, adminClient);
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        claimedCount: result.claimedCount,
+        verifiedPhone: result.verifiedPhones[0] || ''
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'buyer_claim_guest_orders_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر ربط طلباتك السابقة حاليًا.' });
+    }
+  }));
+
+  // GET /api/buyer/orders — Auto-claims matching guest orders & returns buyer's full order history
+  instance.get('/api/buyer/orders', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    try {
+      const claimResult = await claimGuestOrdersForVerifiedBuyer(ctx.claims, adminClient);
+      const { guestOrders, shippingOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
+
+      const { data: dbOrders, error: dbErr } = await adminClient
+        .from('orders')
+        .select('*')
+        .eq('buyer_id', ctx.claims.uid)
+        .order('created_at', { ascending: false })
+        .limit(500);
+
+      if (dbErr) {
+        throw dbErr;
+      }
+
+      const byId = new Map();
+      for (const row of Array.isArray(dbOrders) ? dbOrders : []) {
+        byId.set(row.id, normalizeOrderForApi(row, {
+          shippingOverride: shippingOverrides.get(row.id) || null
+        }));
+      }
+
+      for (const [orderId, record] of guestOrders.entries()) {
+        const ownerId = orderClaims.get(orderId) || record.buyer_id || record.buyerId || null;
+        if (String(ownerId || '') !== String(ctx.claims.uid)) continue;
+        if (byId.has(orderId)) continue;
+        byId.set(orderId, normalizeOrderForApi(record, {
+          shippingOverride: shippingOverrides.get(orderId) || null,
+          claimedBuyerId: ctx.claims.uid
+        }));
+      }
+
+      const merged = Array.from(byId.values()).sort((a, b) => {
+        const ta = new Date(a.createdAt || 0).getTime();
+        const tb = new Date(b.createdAt || 0).getTime();
+        return tb - ta;
+      });
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        orders: merged,
+        claimedCount: claimResult.claimedCount
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'buyer_orders_load_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر تحميل طلبات الشراء حاليًا.' });
+    }
+  }));
+
+  // GET /api/seller/roi-stats — Authenticated seller's current-month ROI counts (Orders, WhatsApp, Direct Calls)
+  instance.get('/api/seller/roi-stats', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const sellerId = ctx.claims.uid;
+
+    try {
+      const { guestOrders, shippingOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
+
+      const { data: dbOrders, error: ordersErr } = await adminClient
+        .from('orders')
+        .select('id, order_number, listing_id, seller_id, buyer_id, part_name, part_number, listing_make, listing_model, listing_year, listing_price, seller_name, quantity, buyer_name, buyer_contact, status, stock_reserved, delivered_at, created_at, updated_at')
+        .eq('seller_id', sellerId)
+        .order('created_at', { ascending: false })
+        .limit(1000);
+
+      if (ordersErr) {
+        throw ordersErr;
+      }
+
+      const dbOrderIds = new Set((dbOrders || []).map(r => r.id));
+      const extraOrders = [];
+      for (const [orderId, record] of guestOrders.entries()) {
+        if (String(record.seller_id || '') !== String(sellerId)) continue;
+        if (dbOrderIds.has(orderId)) continue;
+        extraOrders.push(normalizeOrderForApi(record, {
+          shippingOverride: shippingOverrides.get(orderId) || null,
+          claimedBuyerId: orderClaims.get(orderId) || record.buyer_id || null
+        }));
+      }
+
+      let dbLeads = [];
+      try {
+        const { data: leadRows, error: leadsErr } = await adminClient
+          .from('seller_leads')
+          .select('id, seller_id, lead_type, created_at')
+          .eq('seller_id', sellerId)
+          .order('created_at', { ascending: false })
+          .limit(2000);
+        if (!leadsErr && Array.isArray(leadRows)) {
+          dbLeads = leadRows;
+        } else if (leadsErr && !isMissingOrderShippingSchemaError(leadsErr)) {
+          throw leadsErr;
+        }
+      } catch (leadQueryErr) {
+        if (!isMissingOrderShippingSchemaError(leadQueryErr)) {
+          throw leadQueryErr;
+        }
+      }
+
+      const fallbackLeads = await hydrateFallbackSellerLeads(adminClient, sellerId);
+      const allLeadsMap = new Map();
+      for (const l of [...dbLeads, ...fallbackLeads]) {
+        if (l?.id) allLeadsMap.set(l.id, l);
+      }
+
+      const allSellerOrders = [
+        ...(Array.isArray(dbOrders) ? dbOrders : []),
+        ...extraOrders.map(o => ({ id: o.id, created_at: o.createdAt }))
+      ];
+
+      const stats = computeMonthlySellerRoi({
+        orders: allSellerOrders,
+        leads: Array.from(allLeadsMap.values())
+      });
+
+      const shippingMetaByOrderId = {};
+      for (const [orderId, override] of shippingOverrides.entries()) {
+        shippingMetaByOrderId[orderId] = {
+          governorate: override.governorate || '',
+          addressNotes: override.addressNotes || '',
+          shippingStatus: normalizeShippingStatus(override.shippingStatus),
+          trackingCode: override.trackingCode || ''
+        };
+      }
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({
+        ...stats,
+        extraOrders,
+        shippingMetaByOrderId
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_roi_stats_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر تحميل إحصائيات الشهر حاليًا.' });
+    }
+  }));
+
+  // GET /api/admin/shipping-orders — Admin Nationwide Orders & Shipping Monitor
+  instance.get('/api/admin/shipping-orders', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    try {
+      const { guestOrders, shippingOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
+
+      const [{ data: dbOrders, error: ordersErr }, { data: sellerProfiles }] = await Promise.all([
+        adminClient
+          .from('orders')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(1000),
+        adminClient
+          .from('seller_profiles')
+          .select('id, store_name, phone')
+          .limit(1000)
+      ]);
+
+      if (ordersErr) {
+        throw ordersErr;
+      }
+
+      const sellerMap = new Map();
+      for (const sp of Array.isArray(sellerProfiles) ? sellerProfiles : []) {
+        sellerMap.set(sp.id, sp);
+      }
+
+      const byId = new Map();
+      for (const row of Array.isArray(dbOrders) ? dbOrders : []) {
+        const sp = sellerMap.get(row.seller_id);
+        byId.set(row.id, normalizeOrderForApi(row, {
+          shippingOverride: shippingOverrides.get(row.id) || null,
+          claimedBuyerId: orderClaims.get(row.id) || row.buyer_id || null,
+          sellerPhone: sp?.phone || ''
+        }));
+      }
+
+      for (const [orderId, record] of guestOrders.entries()) {
+        if (byId.has(orderId)) continue;
+        const sp = sellerMap.get(record.seller_id);
+        byId.set(orderId, normalizeOrderForApi(record, {
+          shippingOverride: shippingOverrides.get(orderId) || null,
+          claimedBuyerId: orderClaims.get(orderId) || record.buyer_id || null,
+          sellerPhone: sp?.phone || record.seller_phone || ''
+        }));
+      }
+
+      let merged = Array.from(byId.values()).sort((a, b) => {
+        const ta = new Date(a.createdAt || 0).getTime();
+        const tb = new Date(b.createdAt || 0).getTime();
+        return tb - ta;
+      });
+
+      const summary = {
+        total: merged.length,
+        pending_confirmation: 0,
+        ready_for_pickup: 0,
+        in_transit: 0,
+        delivered: 0,
+        cancelled: 0
+      };
+      for (const order of merged) {
+        if (summary[order.shippingStatus] !== undefined) {
+          summary[order.shippingStatus] += 1;
+        }
+      }
+
+      const statusFilter = String(req.query.shippingStatus || '').trim().toLowerCase();
+      if (statusFilter && statusFilter !== 'all') {
+        merged = merged.filter(o => o.shippingStatus === statusFilter);
+      }
+
+      const govFilter = String(req.query.governorate || '').trim();
+      if (govFilter && govFilter !== 'all') {
+        merged = merged.filter(o => o.governorate === govFilter);
+      }
+
+      const searchQuery = String(req.query.q || '').trim().toLowerCase();
+      if (searchQuery) {
+        merged = merged.filter(o => [
+          o.orderNumber,
+          o.partName,
+          o.sellerName,
+          o.sellerPhone,
+          o.buyerName,
+          o.buyerContact,
+          o.governorate,
+          o.trackingCode
+        ].join(' ').toLowerCase().includes(searchQuery));
+      }
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({ orders: merged, summary });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_shipping_orders_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'Unable to load shipping orders right now.' });
+    }
+  }));
+
+  // PATCH /api/admin/orders/:orderId/shipping — Admin updates shipping_status, tracking_code, monitoring_notes
+  instance.patch('/api/admin/orders/:orderId/shipping', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const orderId = String(req.params.orderId || '').trim();
+    if (!isValidUuid(orderId)) {
+      res.status(400).json({ error: 'Invalid order ID format.' });
+      return;
+    }
+
+    const validation = validateShippingUpdatePayload(req.body || {});
+    if (!validation.valid) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    try {
+      const { guestOrders, shippingOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
+      const { data: dbOrder, error: lookupErr } = await adminClient
+        .from('orders')
+        .select('*')
+        .eq('id', orderId)
+        .maybeSingle();
+
+      if (lookupErr && !isMissingOrderShippingSchemaError(lookupErr)) {
+        throw lookupErr;
+      }
+
+      const fallbackOrder = guestOrders.get(orderId) || null;
+      const existingOrder = dbOrder || fallbackOrder;
+      if (!existingOrder) {
+        res.status(404).json({ error: 'Order record not found.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const prevOverride = shippingOverrides.get(orderId) || {};
+      const nextShippingStatus = validation.value.shippingStatus !== undefined
+        ? validation.value.shippingStatus
+        : normalizeShippingStatus(prevOverride.shippingStatus ?? existingOrder.shipping_status, existingOrder.status);
+      const nextTrackingCode = validation.value.trackingCode !== undefined
+        ? validation.value.trackingCode
+        : String(prevOverride.trackingCode ?? existingOrder.tracking_code ?? '').trim();
+      const nextMonitoringNotes = validation.value.monitoringNotes !== undefined
+        ? validation.value.monitoringNotes
+        : String(prevOverride.monitoringNotes ?? existingOrder.monitoring_notes ?? '').trim();
+
+      let updatedRow = existingOrder;
+      let persistedInTable = false;
+
+      if (dbOrder) {
+        const patch = {
+          shipping_status: nextShippingStatus,
+          tracking_code: nextTrackingCode,
+          monitoring_notes: nextMonitoringNotes,
+          updated_at: nowIso
+        };
+        if (nextShippingStatus === 'delivered' && !dbOrder.delivered_at) {
+          patch.delivered_at = nowIso;
+        }
+
+        const { data: updatedDb, error: updateErr } = await adminClient
+          .from('orders')
+          .update(patch)
+          .eq('id', orderId)
+          .select('*')
+          .single();
+
+        if (!updateErr && updatedDb) {
+          updatedRow = updatedDb;
+          persistedInTable = true;
+        } else if (updateErr && !isMissingOrderShippingSchemaError(updateErr)) {
+          throw updateErr;
+        }
+      }
+
+      if (!persistedInTable) {
+        const override = {
+          ...prevOverride,
+          shippingStatus: nextShippingStatus,
+          trackingCode: nextTrackingCode,
+          monitoringNotes: nextMonitoringNotes,
+          updatedAt: nowIso
+        };
+        fallbackShippingOverridesMemory.set(orderId, override);
+        if (fallbackGuestOrdersMemory.has(orderId)) {
+          fallbackGuestOrdersMemory.set(orderId, {
+            ...fallbackGuestOrdersMemory.get(orderId),
+            shipping_status: nextShippingStatus,
+            tracking_code: nextTrackingCode,
+            monitoring_notes: nextMonitoringNotes,
+            updated_at: nowIso
+          });
+        }
+        await writeAdminAuditLog(
+          adminClient,
+          {
+            adminId: ctx.claims.uid,
+            adminEmail: ctx.access.email,
+            action: 'order.shipping_update',
+            targetType: FALLBACK_ORDER_SHIPPING_TARGET,
+            targetId: orderId,
+            details: override
+          },
+          { logger }
+        );
+      } else {
+        await writeAdminAuditLog(
+          adminClient,
+          {
+            adminId: ctx.claims.uid,
+            adminEmail: ctx.access.email,
+            action: 'order.shipping_update',
+            targetType: 'order',
+            targetId: orderId,
+            details: {
+              orderNumber: updatedRow.order_number || null,
+              shippingStatus: nextShippingStatus,
+              trackingCode: nextTrackingCode || null
+            }
+          },
+          { logger }
+        );
+      }
+
+      const normalized = normalizeOrderForApi(updatedRow, {
+        shippingOverride: persistedInTable ? null : {
+          shippingStatus: nextShippingStatus,
+          trackingCode: nextTrackingCode,
+          monitoringNotes: nextMonitoringNotes,
+          updatedAt: nowIso
+        },
+        claimedBuyerId: orderClaims.get(orderId) || updatedRow.buyer_id || null
+      });
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({ order: normalized });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'admin_order_shipping_update_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'Unable to update shipping monitoring details right now.' });
+    }
+  }));
+
   // SEO crawl directives and XML sitemap
   instance.get('/robots.txt', (req, res) => {
     const origin = resolveSiteOrigin(req, env);
@@ -4336,6 +5758,11 @@ export function createApp({
   instance.get(['/product', '/product/', '/product_info_page', '/product_info_page/'], (req, res, next) => {
     setCanonicalLink(req, res, '/product_info_page');
     sendStaticFile(res, path.join(__dirname, 'product_info_page', 'code.html'), next);
+  });
+
+  instance.get(['/explorer', '/explorer/', '/visual_finder', '/visual_finder/'], (req, res, next) => {
+    setCanonicalLink(req, res, '/explorer');
+    sendStaticFile(res, path.join(__dirname, 'visual_finder', 'code.html'), next);
   });
 
   instance.get(['/admin', '/admin/'], (req, res, next) => {
@@ -4443,6 +5870,60 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'seller-location-map.js'), next);
   });
 
+  instance.get('/src/lib/nested-vehicle-search.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'nested-vehicle-search.js'), next);
+  });
+
+  instance.get('/src/lib/supply-moderation.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'supply-moderation.js'), next);
+  });
+
+  instance.get('/src/lib/seller-onboarding-checklist.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'seller-onboarding-checklist.js'), next);
+  });
+
+  instance.get('/src/lib/visual-diagrams.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'visual-diagrams.js'), next);
+  });
+
+  instance.get('/src/data/visualDiagrams.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'data', 'visualDiagrams.js'), next);
+  });
+
+  const ALLOWED_DIAGRAM_FILES = new Set([
+    'full-car.jpg',
+    'engine.jpg',
+    'suspension.jpg',
+    'brakes.jpg',
+    'cooling.jpg',
+    'ac.jpg',
+    'electrical.jpg',
+    'body.jpg',
+    'lights.jpg',
+    'interior.jpg',
+    'fuel.jpg'
+  ]);
+  instance.get('/diagrams/:filename', (req, res, next) => {
+    const filename = String(req.params.filename || '').trim();
+    if (!ALLOWED_DIAGRAM_FILES.has(filename)) {
+      res.status(404).type('text/plain').send('Not Found');
+      return;
+    }
+    sendStaticFile(res, path.join(__dirname, 'public', 'diagrams', filename), next);
+  });
+
+  instance.get('/src/lib/product-card.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'product-card.js'), next);
+  });
+
+  instance.get('/src/lib/handwritten-sheet-scanner.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'handwritten-sheet-scanner.js'), next);
+  });
+
+  instance.get('/src/lib/order-leads-shipping.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'order-leads-shipping.js'), next);
+  });
+
   instance.get('/assets/part-placeholders/:slug.svg', (req, res) => {
     const slug = String(req.params.slug || '').trim().toLowerCase();
     if (!isValidPartPlaceholderSlug(slug)) {
@@ -4499,6 +5980,7 @@ export function createApp({
       reqPath === '/error-monitoring.js' ||
       reqPath === '/rate-limit-store.js' ||
       reqPath === '/src/lib/supabase-server.js' ||
+      reqPath === '/src/lib/gemini-handwritten-server.js' ||
       reqPath.startsWith('/supabase/') ||
       reqPath.startsWith('/test/') ||
       reqPath.startsWith('/node_modules/') ||

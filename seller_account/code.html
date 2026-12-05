@@ -274,7 +274,7 @@
     } from "/supabase-client.js?v=20261201-verifygate1";
     import { guardSellerPage } from "/seller-auth-guard.js";
     import { escapeHtml, openSelectDropdown } from "/html-utils.js?v=3";
-    import { getCategories } from "/product-categories.js";
+    import { getCategories, getCategoryRecord } from "/product-categories.js";
     import {
       deriveSellerVehiclesFromListings,
       getSellerVehicleDisplayEntries
@@ -546,46 +546,66 @@
       }
     }
 
+    function populateWarrantyCategorySelect() {
+      if (!warrantyCategorySelect) return;
+      const lang = isEnLang() ? "en" : "ar";
+      const prev = warrantyCategorySelect.value;
+      const firstOpt = warrantyCategorySelect.options[0];
+      warrantyCategorySelect.replaceChildren(firstOpt);
+      getCategories().forEach(cat => {
+        const rec = getCategoryRecord(cat);
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = lang === "en" ? (rec?.name_en || cat) : (rec?.name_ar || cat);
+        warrantyCategorySelect.appendChild(opt);
+      });
+      if (prev) warrantyCategorySelect.value = prev;
+    }
+
     function renderCategoryWarrantyList() {
       if (!warrantyCategoryListEl) return;
       const entries = Object.entries(warrantyPolicyState.categoryWarrantyDays || {});
       const lang = isEnLang() ? "en" : "ar";
       if (entries.length === 0) {
-        warrantyCategoryListEl.innerHTML = `<p class="text-xs text-slate-500">لا توجد مدد مخصصة لتصنيفات محددة حالياً — تُستخدم المدة الافتراضية (${escapeHtml(String(warrantyPolicyState.defaultWarrantyDays))} يوم) لجميع التصنيفات.</p>`;
+        warrantyCategoryListEl.innerHTML = lang === "en"
+          ? `<p class="text-xs text-slate-500">No category-specific overrides set — the default (${escapeHtml(String(warrantyPolicyState.defaultWarrantyDays))} days) applies to all categories.</p>`
+          : `<p class="text-xs text-slate-500">لا توجد مدد مخصصة لتصنيفات محددة حالياً — تُستخدم المدة الافتراضية (${escapeHtml(String(warrantyPolicyState.defaultWarrantyDays))} يوم) لجميع التصنيفات.</p>`;
         return;
       }
-      warrantyCategoryListEl.innerHTML = entries.map(([cat, days]) => `
+      warrantyCategoryListEl.innerHTML = entries.map(([cat, days]) => {
+        const rec = getCategoryRecord(cat);
+        const catLabel = lang === "en" ? (rec?.name_en || cat) : (rec?.name_ar || cat);
+        return `
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
           <div class="min-w-0">
-            <strong class="font-bold text-slate-900" data-preserve-language>${escapeHtml(cat)}</strong>
+            <strong class="font-bold text-slate-900" data-preserve-language>${escapeHtml(catLabel)}</strong>
             <span class="mr-2 inline-flex items-center rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-bold text-emerald-700">${escapeHtml(formatWarrantyLabel(days, lang))}</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" data-apply-category="${escapeHtml(cat)}" data-apply-days="${escapeHtml(String(days))}" class="min-h-[34px] rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 cursor-pointer">تطبيق على قطع التصنيف</button>
-            <button type="button" data-remove-category="${escapeHtml(cat)}" class="min-h-[34px] rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50 cursor-pointer">حذف</button>
+            <button type="button" data-apply-category="${escapeHtml(cat)}" data-apply-days="${escapeHtml(String(days))}" class="min-h-[34px] rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 cursor-pointer">${lang === "en" ? "Apply to Category Parts" : "تطبيق على قطع التصنيف"}</button>
+            <button type="button" data-remove-category="${escapeHtml(cat)}" class="min-h-[34px] rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50 cursor-pointer">${lang === "en" ? "Delete" : "حذف"}</button>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function initWarrantySettingsUI(policy) {
       warrantyPolicyState = normalizeSellerWarrantyPolicy(policy);
       if (warrantySectionEl) warrantySectionEl.classList.remove("hidden");
 
-      if (warrantyCategorySelect && warrantyCategorySelect.options.length <= 1) {
-        getCategories().forEach(cat => {
-          const opt = document.createElement("option");
-          opt.value = cat;
-          opt.textContent = cat;
-          warrantyCategorySelect.appendChild(opt);
-        });
-      }
+      populateWarrantyCategorySelect();
 
       if (warrantyDefaultInput) {
         warrantyDefaultInput.value = String(warrantyPolicyState.defaultWarrantyDays || DEFAULT_WARRANTY_DAYS);
       }
       updateDefaultWarrantyPreview();
       renderCategoryWarrantyList();
+      window.addEventListener("seller-language-changed", () => {
+        populateWarrantyCategorySelect();
+        updateDefaultWarrantyPreview();
+        renderCategoryWarrantyList();
+      });
 
       if (warrantyUiBound) return;
       warrantyUiBound = true;

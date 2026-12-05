@@ -11,8 +11,8 @@ import {
   sanitizeQueryInput,
   saveLastVehicle,
   saveRecentSearch
-} from '/parts-search.js?v=20261125-search';
-import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
+} from '/parts-search.js?v=20261203-pos2';
+import { escapeHtml, lockPageScroll, unlockPageScroll } from '/html-utils.js';
 import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/lib/vehicle-catalog.js';
 import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
 

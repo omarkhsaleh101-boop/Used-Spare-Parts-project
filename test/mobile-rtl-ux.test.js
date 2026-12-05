@@ -109,7 +109,7 @@ test('account and login phone fields enforce LTR input direction and tabular-num
 });
 
 test('all pages prevent Material Symbols ligature text flash (FOUT) using display=block and icons-ready guard', async () => {
-  for (const page of [...ALL_PAGES, 'index.html']) {
+  for (const page of ALL_PAGES) {
     const html = await readText(page);
     assert.doesNotMatch(
       html,
@@ -135,7 +135,7 @@ test('all pages prevent Material Symbols ligature text flash (FOUT) using displa
 });
 
 test('SEO metadata, JSON-LD, preconnect order, viewport-fit=cover, and noindex directives are properly configured', async () => {
-  const publicPages = ['home_page/code.html', 'index.html', 'listing_page/code.html', 'product_info_page/code.html'];
+  const publicPages = ['home_page/code.html', 'listing_page/code.html', 'product_info_page/code.html'];
   const privatePages = [
     'login/code.html',
     'account_access/code.html',
@@ -146,7 +146,7 @@ test('SEO metadata, JSON-LD, preconnect order, viewport-fit=cover, and noindex d
     'seller_product_import/code.html',
   ];
 
-  for (const page of [...ALL_PAGES, 'index.html']) {
+  for (const page of ALL_PAGES) {
     const html = await readText(page);
     assert.match(html, /viewport-fit=cover/i, `${page} must include viewport-fit=cover`);
     const preconnectIdx = html.indexOf('rel="preconnect"');
@@ -178,10 +178,11 @@ test('mobile UX audit improvements: collapsible filter drawer, LCP eager loading
   assert.match(twConfig, /['"]headline-xl['"]:\s*\['[\d.]+rem'/, 'tailwind.config.cjs must define headline-xl in rem');
 
   const listing = await readText('listing_page/code.html');
+  const productCardJs = await readText('src/lib/product-card.js');
   assert.match(listing, /id="mobile-filter-open-btn"/, 'listing_page must provide collapsible mobile filter drawer trigger');
   assert.match(listing, /id="listing-filters-aside"[^>]*class="[^"]*hidden\s+lg:block/, 'listing_page filter sidebar must collapse on mobile so products appear above the fold');
   assert.match(listing, /id="listing-mobile-menu-btn"/, 'listing_page must include mobile navigation menu button');
-  assert.match(listing, /loading="eager"\s+fetchpriority="high"/, 'listing_page must load above-the-fold LCP cards eagerly with high priority');
+  assert.match(`${listing}\n${productCardJs}`, /loading="eager"\s+fetchpriority="high"/, 'listing_page must load above-the-fold LCP cards eagerly with high priority');
   assert.match(listing, /id="mobile-search-input"[^>]*text-base/, 'listing_page mobile search input must use text-base (16px) to prevent iOS auto-zoom');
   assert.match(listing, /mobile-bottom-nav/, 'listing_page must include thumb-zone mobile bottom navigation');
 
@@ -204,7 +205,6 @@ test('mobile headers show icon-only login/logout buttons so the language selecto
     'home_page/code.html',
     'listing_page/code.html',
     'product_info_page/code.html',
-    'index.html',
   ];
 
   for (const page of pagesWithAuthNav) {

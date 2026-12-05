@@ -1,8 +1,18 @@
 import { fetchAvailableVehicleOptions } from '/supabase-client.js';
 import { normalizeSearchValue, LEGACY_CATEGORY_MAP, LEGACY_PART_MAP } from '/parts-search.js';
-import { getCategories, getSubcategories } from '/product-categories.js';
+import {
+  POSITION_TYPES,
+  getCategories,
+  getCategoryRecord,
+  getPartPositionType,
+  getPartRecord,
+  getPositionOptions,
+  getSubcategories,
+  resolveLegacyCategoryAndPart
+} from '/product-categories.js';
 import { openSelectDropdown } from '/html-utils.js?v=3';
 import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/lib/vehicle-combobox.js';
+import { mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js?v=20261204-searchbar1';
 
 const forms = document.querySelectorAll('[data-parts-search]');
 const params = new URLSearchParams(location.search);
@@ -18,7 +28,7 @@ function setOptions(select, entries, selected) {
     select.add(option);
   }
   const normSelected = normalizeSearchValue(selected);
-  const match = [...select.options].find(option => normalizeSearchValue(option.value) === normSelected);
+  const match = [...select.options].find((option) => normalizeSearchValue(option.value) === normSelected);
   if (selected && !match) {
     const option = new Option(selected, selected);
     option.setAttribute('data-preserve-language', '');
@@ -28,15 +38,45 @@ function setOptions(select, entries, selected) {
 }
 
 for (const form of forms) {
+  const initial = Object.fromEntries(
+    ['make', 'model', 'year', 'category', 'part', 'position'].map((key) => [key, params.get(key) || ''])
+  );
+  const mappedCategory = (LEGACY_CATEGORY_MAP && LEGACY_CATEGORY_MAP[initial.category]) || initial.category;
+  const mappedPart = (LEGACY_PART_MAP && LEGACY_PART_MAP[initial.part]) || initial.part;
+  const resolvedInit = resolveLegacyCategoryAndPart(mappedCategory, mappedPart, initial.position);
+  const initialCategory = resolvedInit.category || mappedCategory;
+  const initialPart = resolvedInit.subcategory || mappedPart;
+  const initialPosition = resolvedInit.position || '';
+
+  if (form.hasAttribute('data-nested-vehicle-search')) {
+    mountNestedVehicleSearch(form, {
+      initial: {
+        make: initial.make,
+        model: initial.model,
+        year: initial.year,
+        category: initialCategory,
+        part: initialPart
+      }
+    });
+    if (sharedListingsPromise) {
+      sharedListingsPromise.catch((error) => {
+        console.warn('Could not preload available vehicle options:', error);
+      });
+    }
+    continue;
+  }
+
   const rawMake = form.elements.make;
   const rawModel = form.elements.model;
   const year = form.elements.year;
   const category = form.elements.category;
   const part = form.elements.part;
+  const position = form.elements.position || null;
+  const positionWrap = form.querySelector('[data-position-filter-wrap]') || null;
 
-  const initial = Object.fromEntries(['make', 'model', 'year', 'category', 'part'].map(key => [key, params.get(key) || '']));
-  const initialCategory = (LEGACY_CATEGORY_MAP && LEGACY_CATEGORY_MAP[initial.category]) || initial.category;
-  const initialPart = (LEGACY_PART_MAP && LEGACY_PART_MAP[initial.part]) || initial.part;
+  function isEnglishUi() {
+    return String(document.documentElement?.lang || 'ar').toLowerCase().startsWith('en');
+  }
 
   function setVehicleLoadingState(isLoading) {
     if (make) {
@@ -72,15 +112,61 @@ for (const form of forms) {
   }
 
   const categories = getCategories();
-  setOptions(category, categories.map(cat => ({ value: cat, label: cat })), initialCategory);
 
-  function updateParts(selected = '') {
-    const subs = getSubcategories(category.value);
-    setOptions(part, subs.map(sub => ({ value: sub, label: sub })), selected);
-    part.disabled = !subs.length && !selected;
+  function getLocalizedCategoryOptions() {
+    const en = isEnglishUi();
+    return categories.map((cat) => {
+      const rec = getCategoryRecord(cat);
+      return { value: cat, label: en ? (rec?.name_en || cat) : (rec?.name_ar || cat) };
+    });
   }
 
-  updateParts(initialPart);
+  function getLocalizedPartOptions(catValue) {
+    const en = isEnglishUi();
+    return getSubcategories(catValue).map((sub) => {
+      const rec = getPartRecord(sub, catValue);
+      return { value: sub, label: en ? (rec?.name_en || sub) : (rec?.name_ar || sub) };
+    });
+  }
+
+  setOptions(category, getLocalizedCategoryOptions(), initialCategory);
+
+  function updatePositions(selected = '') {
+    if (!position) return;
+    const partValue = part?.value || '';
+    const catValue = category?.value || '';
+    const posType = partValue ? getPartPositionType(partValue, catValue) : POSITION_TYPES.NONE;
+    if (!posType || posType === POSITION_TYPES.NONE) {
+      setOptions(position, [], '');
+      position.value = '';
+      position.disabled = true;
+      positionWrap?.classList.add('hidden');
+      return;
+    }
+    const en = isEnglishUi();
+    const options = getPositionOptions(posType).map((opt) => ({
+      value: opt.id,
+      label: en ? opt.en : opt.ar
+    }));
+    setOptions(position, options, selected);
+    position.disabled = false;
+    positionWrap?.classList.remove('hidden');
+  }
+
+  function updateParts(selected = '', selectedPosition = '') {
+    const subs = getLocalizedPartOptions(category.value);
+    setOptions(part, subs, selected);
+    part.disabled = !subs.length && !selected;
+    updatePositions(selectedPosition);
+  }
+
+  // Expose helper so external filter chip / popstate sync can keep part & position cascades accurate
+  form.__syncCategoryPartPosition = ({ category: nextCat = '', part: nextPart = '', position: nextPos = '' } = {}) => {
+    setOptions(category, getLocalizedCategoryOptions(), nextCat);
+    updateParts(nextPart, nextPos);
+  };
+
+  updateParts(initialPart, initialPosition);
 
   const submitBtn = form.querySelector('[data-parts-search-submit], button[type="submit"]');
   const submitLabelEl = submitBtn?.querySelector('[data-parts-search-submit-label]') || null;
@@ -92,13 +178,9 @@ for (const form of forms) {
   let autoSubmitFired = false;
   let labelBeforeAutoSubmit = '';
 
-  function isEnglishUi() {
-    return String(document.documentElement?.lang || 'ar').toLowerCase().startsWith('en');
-  }
-
   function getSelectedFieldsCount() {
     const values = [make?.value, model?.value, year?.value, category?.value, part?.value];
-    return values.filter(v => String(v || '').trim() !== '').length;
+    return values.filter((v) => String(v || '').trim() !== '').length;
   }
 
   function areAllFiveFieldsFilled() {
@@ -213,6 +295,17 @@ for (const form of forms) {
   syncSearchActionUi();
   window.addEventListener('seller-language-changed', () => {
     labelBeforeAutoSubmit = '';
+    const currentCat = category?.value || '';
+    const currentPart = part?.value || '';
+    const currentPos = position?.value || '';
+    if (category) {
+      setOptions(category, getLocalizedCategoryOptions(), currentCat);
+    }
+    if (part) {
+      updateParts(currentPart, currentPos);
+    } else if (position && !position.disabled) {
+      updatePositions(currentPos);
+    }
     syncSearchActionUi();
   });
 
@@ -235,13 +328,22 @@ for (const form of forms) {
     triggerAutoSearchIfComplete();
   });
   category?.addEventListener('change', () => {
-    updateParts();
+    updateParts('', '');
     if (category.value && part && !part.value && !part.disabled) {
       openSelectDropdown(part);
     }
     triggerAutoSearchIfComplete();
   });
   part?.addEventListener('change', () => {
+    updatePositions('');
+    // If position filter became available on the listing sidebar, avoid auto-submitting before buyer can pick a side
+    if (position && !position.disabled && positionWrap && !positionWrap.classList.contains('hidden')) {
+      syncSearchActionUi();
+      return;
+    }
+    triggerAutoSearchIfComplete();
+  });
+  position?.addEventListener('change', () => {
     triggerAutoSearchIfComplete();
   });
 
@@ -256,7 +358,7 @@ for (const form of forms) {
 
   // Keep background cache warm without blocking the searchable vehicle comboboxes
   if (sharedListingsPromise) {
-    sharedListingsPromise.catch(error => {
+    sharedListingsPromise.catch((error) => {
       console.warn('Could not preload available vehicle options:', error);
     });
   }

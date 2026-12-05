@@ -58,7 +58,7 @@ test('product_info_page shows instant skeleton when an ID param is present and c
 test('home_page and parts-search-ui provide non-blocking shimmer while vehicle options hydrate', async () => {
   const homeHtml = await readFile(new URL('../home_page/code.html', import.meta.url), 'utf8');
   const searchUiJs = await readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8');
-  assert.match(homeHtml, /<select name="make"[^>]*data-loading-select[^>]*animate-pulse/);
+  assert.match(homeHtml, /data-nested-search-root[^>]*data-loading-select[^>]*animate-pulse/);
   assert.match(searchUiJs, /function setVehicleLoadingState\(isLoading\)/);
   assert.match(searchUiJs, /make\.classList\.toggle\('animate-pulse',\s*isLoading\)/);
   assert.match(searchUiJs, /setVehicleLoadingState\(false\)/);
