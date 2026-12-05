@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261204-checklist1">
+  <link rel="stylesheet" href="/app.css?v=20261205-header2">
   <style>
     .material-symbols-outlined {
       font-family: 'Material Symbols Outlined';
@@ -1254,29 +1254,60 @@
   <!-- Main Workspace Column -->
   <div class="flex-1 flex flex-col min-w-0">
     <!-- Top Header Bar -->
-    <header class="sticky top-0 z-30 bg-white border-b border-neutral-200">
-      <div class="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <header class="sticky top-0 z-30 bg-white border-b border-zinc-200">
+      <div class="px-4 sm:px-6 lg:px-8 h-[70px] flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="lg:hidden w-8 h-8 rounded-lg bg-neutral-900 text-white flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">admin_panel_settings</span>
+          <div class="lg:hidden w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
           </div>
           <div class="min-w-0">
-            <h1 id="admin-page-title" class="text-base sm:text-lg font-bold tracking-tight text-neutral-900 truncate">Overview</h1>
-            <p id="admin-page-subtitle" class="text-xs text-neutral-500 hidden sm:block truncate">Live marketplace operations, moderation queues, and audit activity</p>
+            <h1 id="admin-page-title" class="text-base sm:text-lg font-bold tracking-tight text-zinc-900 truncate">Overview</h1>
+            <p id="admin-page-subtitle" class="text-xs text-zinc-500 hidden sm:block truncate">Live marketplace operations, moderation queues, and audit activity</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button id="admin-refresh-btn" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer">
+          <button id="admin-refresh-btn" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-full border border-zinc-200 bg-white text-xs font-semibold text-zinc-800 hover:bg-zinc-50 hover:border-zinc-300 transition-colors cursor-pointer">
             <span class="material-symbols-outlined text-[17px]" aria-hidden="true">refresh</span>
             <span class="hidden sm:inline">Refresh</span>
           </button>
-          <a href="/" class="lg:hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100" aria-label="Open Storefront" title="Open Storefront">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">storefront</span>
-          </a>
-          <button id="admin-mobile-sign-out-btn" type="button" class="lg:hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2 rounded-lg border border-red-200 bg-white text-red-700 hover:bg-red-50 cursor-pointer" aria-label="Sign Out" title="Sign Out">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
-          </button>
+
+          <!-- English Account Dropdown Pill -->
+          <div id="admin-account-menu-root" class="relative">
+            <button id="admin-account-menu-trigger" type="button" aria-expanded="false" aria-haspopup="menu" class="group flex items-center gap-2 h-10 px-3 sm:px-3.5 border border-zinc-200 bg-white hover:bg-zinc-50 hover:border-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/15 focus-visible:border-zinc-400 rounded-full transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[20px] text-zinc-500 group-hover:text-zinc-900 transition-colors shrink-0" aria-hidden="true">account_circle</span>
+              <span id="admin-account-trigger-label" class="hidden sm:inline text-sm font-semibold text-zinc-800 max-w-[110px] truncate">My Account</span>
+              <span id="admin-account-chevron" class="material-symbols-outlined text-[18px] text-zinc-400 group-hover:text-zinc-600 transition-transform duration-150" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="admin-account-dropdown-panel" role="menu" class="hidden absolute top-full right-0 mt-2 w-60 bg-white border border-zinc-200 rounded-2xl shadow-lg py-2 z-50">
+              <div class="px-4 py-2.5 border-b border-zinc-100">
+                <p id="admin-account-full-email" class="text-sm font-bold text-zinc-900 truncate">Administrator</p>
+                <span id="admin-account-role-badge" class="inline-block mt-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 text-[11px] font-medium">Platform Admin</span>
+              </div>
+              <div class="py-1">
+                <button type="button" role="menuitem" data-admin-dropdown-tab="overview" class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">dashboard</span>
+                  <span>Overview</span>
+                </button>
+                <button type="button" role="menuitem" data-admin-dropdown-tab="shipping-monitor" class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">local_shipping</span>
+                  <span>Shipping Monitor</span>
+                </button>
+                <a role="menuitem" href="/" class="flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors">
+                  <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">storefront</span>
+                  <span>Open Storefront</span>
+                </a>
+              </div>
+              <div class="pt-1 mt-1 border-t border-zinc-100">
+                <button id="admin-header-sign-out-btn" type="button" role="menuitem" class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button id="admin-mobile-sign-out-btn" type="button" class="hidden" aria-hidden="true" tabindex="-1">Sign Out</button>
         </div>
       </div>
 
@@ -2675,6 +2706,6 @@
   <!-- Toast Notification Container -->
   <div id="admin-toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
-  <script type="module" src="/admin-dashboard.js?v=20261204-checklist1"></script>
+  <script type="module" src="/admin-dashboard.js?v=20261205-header1"></script>
 </body>
 </html>

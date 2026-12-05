@@ -62,3 +62,60 @@ test('mobile bottom nav account link routes buyers, sellers, and guests to their
   }
 });
 
+test('3-state header controls toggle guest CTAs, buyer orders shortcut, and Account Dropdown Pill per role', async () => {
+  const source = (await readFile(new URL('../buyer-navigation.js', import.meta.url), 'utf8'))
+    .replace(/^import .*;\n/gm, '');
+
+  const makeEl = (initial = ['hidden']) => {
+    const classes = new Set(initial);
+    return {
+      classes,
+      classList: {
+        toggle(name, enabled) {
+          if (enabled) classes.add(name);
+          else classes.delete(name);
+        },
+        contains(name) {
+          return classes.has(name);
+        }
+      },
+      setAttribute() {},
+      querySelector() { return null; }
+    };
+  };
+
+  for (const [user, expected] of [
+    [null, { guest: true, accountMenu: false, buyerOrders: false, buyerSection: false, sellerSection: false }],
+    [{ isAnonymous: false, email: '01012345678@buyer-login.souqalasli.com' }, { guest: false, accountMenu: true, buyerOrders: true, buyerSection: true, sellerSection: false }],
+    [{ isAnonymous: false, email: '01099999999@phone-login.souqalasli.com' }, { guest: false, accountMenu: true, buyerOrders: false, buyerSection: false, sellerSection: true }]
+  ]) {
+    const buyerSection = makeEl(['hidden']);
+    const sellerSection = makeEl(['hidden']);
+    const accountMenuRoot = makeEl(['hidden']);
+    accountMenuRoot.querySelector = selector => {
+      if (selector === '[data-account-menu-buyer]') return buyerSection;
+      if (selector === '[data-account-menu-seller]') return sellerSection;
+      return null;
+    };
+    const map = {
+      '[data-guest-actions]': [makeEl(['flex'])],
+      '[data-account-menu-root]': [accountMenuRoot],
+      '[data-buyer-orders-quick-link]': [makeEl(['hidden'])]
+    };
+    const document = {
+      querySelectorAll: selector => map[selector] || []
+    };
+    runInNewContext(source, {
+      document,
+      auth: {},
+      onAuthStateChanged: (_auth, callback) => callback(user)
+    });
+    assert.equal(!map['[data-guest-actions]'][0].classes.has('hidden'), expected.guest);
+    assert.equal(!accountMenuRoot.classes.has('hidden'), expected.accountMenu);
+    assert.equal(!map['[data-buyer-orders-quick-link]'][0].classes.has('hidden'), expected.buyerOrders);
+    assert.equal(!buyerSection.classes.has('hidden'), expected.buyerSection);
+    assert.equal(!sellerSection.classes.has('hidden'), expected.sellerSection);
+  }
+});
+
+

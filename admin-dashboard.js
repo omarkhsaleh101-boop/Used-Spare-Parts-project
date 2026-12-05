@@ -555,6 +555,16 @@ async function verifyAdminAccessAndBoot(user, explicitAccessToken = '') {
     if (emailEl) emailEl.textContent = state.adminEmail || 'Administrator';
     if (roleEl) roleEl.textContent = isSuperAdmin ? 'Super Admin' : 'Admin';
 
+    const headerEmailEl = document.getElementById('admin-account-full-email');
+    const headerRoleEl = document.getElementById('admin-account-role-badge');
+    const headerLabelEl = document.getElementById('admin-account-trigger-label');
+    const headerInitialEl = document.getElementById('admin-account-avatar-initial');
+    const adminHandle = (state.adminEmail || '').split('@')[0] || 'Admin';
+    if (headerEmailEl) headerEmailEl.textContent = state.adminEmail || 'Administrator';
+    if (headerRoleEl) headerRoleEl.textContent = isSuperAdmin ? 'Super Admin' : 'Platform Admin';
+    if (headerLabelEl) headerLabelEl.textContent = adminHandle;
+    if (headerInitialEl) headerInitialEl.textContent = (adminHandle.charAt(0) || 'A').toUpperCase();
+
     const teamCard = document.getElementById('admin-team-card');
     if (teamCard) {
       teamCard.classList.toggle('hidden', !isSuperAdmin);
@@ -579,6 +589,10 @@ async function verifyAdminAccessAndBoot(user, explicitAccessToken = '') {
     }
 
     revealAdminWorkspace();
+    const initialHashTab = (window.location.hash || '').replace(/^#/, '').trim();
+    if (initialHashTab && document.querySelector(`[data-admin-panel="${initialHashTab}"]`)) {
+      setActiveTab(initialHashTab);
+    }
     await loadAllAdminData();
     return true;
   } catch (err) {
@@ -3945,6 +3959,48 @@ function wireEventListeners() {
   };
   document.getElementById('admin-sign-out-btn')?.addEventListener('click', handleSignOut);
   document.getElementById('admin-mobile-sign-out-btn')?.addEventListener('click', handleSignOut);
+  document.getElementById('admin-header-sign-out-btn')?.addEventListener('click', handleSignOut);
+
+  // Admin top-bar Account Dropdown Pill
+  const adminMenuRoot = document.getElementById('admin-account-menu-root');
+  const adminMenuTrigger = document.getElementById('admin-account-menu-trigger');
+  const adminMenuPanel = document.getElementById('admin-account-dropdown-panel');
+  const adminMenuChevron = document.getElementById('admin-account-chevron');
+  const setAdminAccountMenuOpen = (open) => {
+    if (!adminMenuTrigger || !adminMenuPanel) return;
+    adminMenuPanel.classList.toggle('hidden', !open);
+    adminMenuTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (adminMenuChevron) adminMenuChevron.classList.toggle('rotate-180', open);
+  };
+  adminMenuTrigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = adminMenuPanel && !adminMenuPanel.classList.contains('hidden');
+    setAdminAccountMenuOpen(!isOpen);
+  });
+  adminMenuPanel?.querySelectorAll('[data-admin-dropdown-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetTab = btn.getAttribute('data-admin-dropdown-tab');
+      if (targetTab) setActiveTab(targetTab);
+      setAdminAccountMenuOpen(false);
+    });
+  });
+  adminMenuPanel?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setAdminAccountMenuOpen(false));
+  });
+  document.addEventListener('click', (e) => {
+    if (adminMenuRoot && !adminMenuRoot.contains(e.target)) {
+      setAdminAccountMenuOpen(false);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setAdminAccountMenuOpen(false);
+  });
+  window.addEventListener('hashchange', () => {
+    const hashTab = (window.location.hash || '').replace(/^#/, '').trim();
+    if (hashTab && document.querySelector(`[data-admin-panel="${hashTab}"]`)) {
+      setActiveTab(hashTab);
+    }
+  });
 
   // Audit filter
   document.getElementById('audit-action-filter')?.addEventListener('change', e => {

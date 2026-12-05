@@ -442,6 +442,7 @@ test('GET /sellers and /seller_profile serve HTML pages with canonical Link head
     assert.match(dirRes.headers.get('link') || '', /\/sellers>; rel="canonical"/);
     const dirHtml = await dirRes.text();
     assert.ok(dirHtml.includes('دليل تجار قطع الغيار المعتمدين'));
+    assert.equal(dirHtml.includes('https://wa.me/'), false, 'Seller directory cards should not render WhatsApp buttons directly');
 
     const profileRes = await fetch(`${baseUrl}/seller_profile`);
     assert.equal(profileRes.status, 200);
@@ -450,6 +451,10 @@ test('GET /sellers and /seller_profile serve HTML pages with canonical Link head
     const profileHtml = await profileRes.text();
     assert.ok(profileHtml.includes('السيارات والموديلات التي يعمل بها التاجر'));
     assert.ok(profileHtml.includes('getSellerVehicleDisplayEntries'));
+    assert.ok(profileHtml.includes('id="profile-whatsapp-btn"'));
+    assert.ok(profileHtml.includes('fill="#25D366"'), 'Seller profile WhatsApp button should match outlined #25D366 icon style');
+    assert.ok(profileHtml.includes('id="profile-phone-copy-toast"'), 'Seller profile should include desktop copy-phone popover');
+    assert.ok(profileHtml.includes('/api/leads'), 'Seller profile contact actions should record silent leads');
   });
 });
 

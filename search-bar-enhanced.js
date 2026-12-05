@@ -880,8 +880,8 @@ export function attachEnhancedSearchBar({
     if (submitBtn) submitBtn.textContent = en ? 'Search' : 'بحث';
     if (mobileOverlayInput) {
       mobileOverlayInput.placeholder = en
-        ? 'Search part name, OEM number, or model...'
-        : 'ابحث باسم القطعة، رقم OEM، أو الموديل...';
+        ? 'Search by part name or model...'
+        : 'ابحث باسم القطعة أو الموديل...';
     }
     if (mobileOverlayClear) mobileOverlayClear.setAttribute('aria-label', en ? 'Clear search' : 'مسح البحث');
     if (mobileOverlayVoice) mobileOverlayVoice.setAttribute('aria-label', en ? 'Voice search' : 'البحث بالصوت');
@@ -908,7 +908,7 @@ export function attachEnhancedSearchBar({
           </button>
           <div class="flex-1 min-w-0 flex items-center gap-1 min-h-[48px] px-2.5 bg-surface-container-low rounded-xl border border-outline-variant focus-within:border-secondary focus-within:bg-surface-container-lowest transition-colors">
             <span class="material-symbols-outlined text-outline text-[18px] shrink-0 pointer-events-none" aria-hidden="true">search</span>
-            <input data-mobile-overlay-input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${MAX_SEARCH_QUERY_LENGTH}" placeholder="${escapeHtml(input.placeholder || (en ? 'Search part name, OEM number, or model...' : 'ابحث باسم القطعة، رقم OEM، أو الموديل...'))}" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-base placeholder:text-outline focus:ring-0 focus:outline-none">
+            <input data-mobile-overlay-input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${MAX_SEARCH_QUERY_LENGTH}" placeholder="${escapeHtml(input.placeholder || (en ? 'Search by part name or model...' : 'ابحث باسم القطعة أو الموديل...'))}" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-on-surface text-base placeholder:text-outline focus:ring-0 focus:outline-none">
             <button type="button" data-mobile-overlay-clear aria-label="${en ? 'Clear search' : 'مسح البحث'}" class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-outline hover:text-primary shrink-0 cursor-pointer">
               <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
             </button>

@@ -42,8 +42,9 @@ test('product listing screen displays "طلب شراء" instead of "تفاصيل
       && codeHtml.includes('hover:bg-[#0F172A] hover:text-white'),
     'listing_page/code.html uses calm secondary CTA button that transitions to dark on hover'
   );
-  assert.ok(
-    pageHtml.includes('/app.css?v=20261202-rowredesign1'),
+  assert.match(
+    pageHtml,
+    /\/app\.css\?v=\d{8}-[a-z0-9-]+/i,
     'listing_page/code.html references the cache-busted compiled stylesheet'
   );
 });

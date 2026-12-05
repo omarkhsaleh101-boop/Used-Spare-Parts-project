@@ -35,7 +35,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS with Forms and Container Queries -->
-<link rel="stylesheet" href="/app.css?v=20261203-sidenav1"/>
+<link rel="stylesheet" href="/app.css?v=20261205-header2"/>
 <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -274,84 +274,139 @@
 <!-- ======================================================== -->
 <div class="flex-1 flex flex-col min-w-0 bg-surface">
 <!-- TOP HEADER BAR -->
-<header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-30 shadow-sm">
-<div class="w-full px-2.5 sm:px-4 md:px-8 py-2.5 sm:py-3.5 flex flex-nowrap items-center justify-between gap-1.5 sm:gap-4">
+<header class="bg-white border-b border-zinc-200 sticky top-0 z-30">
+<div class="w-full px-3 sm:px-4 md:px-6 min-h-[70px] py-2 flex flex-nowrap items-center justify-between gap-2 sm:gap-4">
 <!-- Mobile Drawer Toggle, Desktop Sidebar Toggle & Welcome Heading -->
-<div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
-<button id="mobile-nav-toggle" type="button" aria-label="فتح القائمة" aria-controls="seller-sidebar" aria-expanded="false" class="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[40px] sm:min-w-[44px] shrink-0 p-2 rounded-lg text-on-surface hover:bg-surface-container-low">
+<div class="flex items-center gap-2 sm:gap-3 min-w-0">
+<button id="mobile-nav-toggle" type="button" aria-label="فتح القائمة" aria-controls="seller-sidebar" aria-expanded="false" class="lg:hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] shrink-0 p-2 rounded-full text-zinc-700 hover:bg-zinc-100">
 <span class="material-symbols-outlined">menu</span>
 </button>
-<button id="desktop-sidebar-toggle" type="button" aria-label="طي القائمة الجانبية" title="طي القائمة الجانبية" aria-controls="seller-sidebar" aria-expanded="true" class="hidden lg:inline-flex items-center justify-center min-h-[40px] min-w-[40px] shrink-0 p-2 rounded-lg border border-outline-variant/80 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer">
+<button id="desktop-sidebar-toggle" type="button" aria-label="طي القائمة الجانبية" title="طي القائمة الجانبية" aria-controls="seller-sidebar" aria-expanded="true" class="hidden lg:inline-flex items-center justify-center min-h-[38px] min-w-[38px] shrink-0 p-2 rounded-lg text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer">
 <span id="desktop-sidebar-toggle-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
 </button>
 <div class="min-w-0">
 <div class="flex items-center gap-2 min-w-0">
-<h1 class="font-headline-sm text-sm sm:text-headline-sm font-bold text-on-surface truncate">
+<h1 class="font-headline-sm text-sm sm:text-base font-bold text-zinc-900 truncate">
 <span>مرحباً بك</span><span id="seller-welcome-name" data-preserve-language></span>
               </h1>
 </div>
-<p class="font-body-sm text-body-sm text-on-surface-variant hidden sm:block truncate">سوق الأصلي - سوق قطع الغيار المستوردة والاستيراد الأول في مصر</p>
+<p class="font-body-sm text-xs text-zinc-500 hidden md:block truncate">سوق الأصلي - سوق قطع الغيار المستوردة والاستيراد الأول في مصر</p>
 </div>
 </div>
 <!-- Global Header Actions -->
-<div class="flex shrink-0 items-center justify-end gap-1 sm:gap-2.5 mr-auto">
-<!-- Store Link -->
-<a class="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="/">
-<span class="material-symbols-outlined text-[20px]">storefront</span>
-<span class="">المتجر</span>
-</a>
-<a id="seller-profile-link" class="hidden inline-flex items-center justify-center min-h-[44px] min-w-[40px] sm:min-w-[44px] p-2 rounded-lg text-on-surface hover:bg-surface-container-low" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر">
-<span class="material-symbols-outlined">account_circle</span>
+<div class="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2 mr-auto">
+<!-- Store Link (subtle borderless) -->
+<a class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors whitespace-nowrap" href="/">
+<span class="material-symbols-outlined text-[18px]" aria-hidden="true">storefront</span>
+<span>المتجر</span>
 </a>
 
 <!-- Primary Add Part Action with Dropdown -->
 <div class="relative inline-block text-right" id="add-part-dropdown-container">
-<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-1 sm:gap-2 min-h-[44px] px-2 sm:px-4 py-2 rounded-lg bg-primary-container text-white hover:bg-surface-dark font-label-md text-label-md font-bold shadow-sm transition-all duration-150 active:scale-95 cursor-pointer whitespace-nowrap">
-<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<button id="add-part-dropdown-btn" type="button" onclick="const menu = document.getElementById('add-part-dropdown-menu'); menu.classList.toggle('hidden');" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 sm:px-4 py-2 rounded-full bg-zinc-900 text-white hover:bg-zinc-800 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap">
+<span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
 <span class="hidden sm:inline">إضافة قطعة للبيع</span>
 <span class="sm:hidden">إضافة</span>
-<span class="material-symbols-outlined text-[18px] transition-transform">expand_more</span>
+<span class="material-symbols-outlined text-[16px] transition-transform" aria-hidden="true">expand_more</span>
 </button>
-<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg z-50 overflow-hidden divide-y divide-outline-variant">
-<a href="/seller_product_creation" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
-<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-2xl bg-white border border-zinc-200 shadow-lg z-50 overflow-hidden divide-y divide-zinc-100">
+<a href="/seller_product_creation" class="flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors">
+<div class="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-900 shrink-0 mt-0.5">
 <span class="material-symbols-outlined text-[20px]">add_box</span>
 </div>
 <div class="flex flex-col min-w-0">
-<span class="font-bold text-on-surface text-sm">إضافة قطعة فردية</span>
-<span class="text-xs text-on-surface-variant mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة ورقم القطعة والصور</span>
+<span class="font-bold text-zinc-900 text-sm">إضافة قطعة فردية</span>
+<span class="text-xs text-zinc-500 mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة ورقم القطعة والصور</span>
 </div>
 </a>
-<a href="/seller_product_import" class="flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors">
-<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<a href="/seller_product_import" class="flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors">
+<div class="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-900 shrink-0 mt-0.5">
 <span class="material-symbols-outlined text-[20px]">upload_file</span>
 </div>
 <div class="flex flex-col min-w-0">
-<span class="font-bold text-on-surface text-sm">إضافة وتحديث جماعي للقطع</span>
-<span class="text-xs text-on-surface-variant mt-0.5">رفع شيت إكسل، تحديث قوائم الأسعار</span>
+<span class="font-bold text-zinc-900 text-sm">إضافة وتحديث جماعي للقطع</span>
+<span class="text-xs text-zinc-500 mt-0.5">رفع شيت إكسل، تحديث قوائم الأسعار</span>
 </div>
 </a>
-<button type="button" id="menu-scan-inventory-btn" data-open-handwritten-scanner="inventory" class="w-full text-right flex items-start gap-3 p-3 hover:bg-surface-container-low transition-colors cursor-pointer">
-<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-on-surface shrink-0 mt-0.5">
+<button type="button" id="menu-scan-inventory-btn" data-open-handwritten-scanner="inventory" class="w-full text-right flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors cursor-pointer">
+<div class="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-900 shrink-0 mt-0.5">
 <span class="material-symbols-outlined text-[20px]">inventory_2</span>
 </div>
 <div class="flex flex-col min-w-0">
-<span class="font-bold text-on-surface text-sm">جرد وإضافة مخزون</span>
-<span class="text-xs text-on-surface-variant mt-0.5">تصوير ورقة جرد القطع والأسعار لإضافتها تلقائياً للمخزون بالذكاء الاصطناعي</span>
+<span class="font-bold text-zinc-900 text-sm">جرد وإضافة مخزون</span>
+<span class="text-xs text-zinc-500 mt-0.5">تصوير ورقة جرد القطع والأسعار لإضافتها تلقائياً للمخزون بالذكاء الاصطناعي</span>
 </div>
 </button>
 </div>
 </div>
 
 <!-- Notification Bell -->
-<button id="seller-order-notifications" aria-label="تفعيل إشعارات الطلبات" title="تفعيل إشعارات الطلبات" type="button" class="relative inline-flex items-center justify-center min-h-[44px] min-w-[40px] sm:min-w-[44px] p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low">
-<span class="material-symbols-outlined">notifications</span>
+<button id="seller-order-notifications" aria-label="تفعيل إشعارات الطلبات" title="تفعيل إشعارات الطلبات" type="button" class="relative inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2 rounded-full text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
 <span id="seller-notifications-badge" class="hidden absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-[10px] font-bold text-white flex items-center justify-center">0</span>
 </button>
-<button id="install-seller-app" type="button" class="hidden items-center gap-1.5 min-h-[44px] px-2.5 sm:px-3 py-2 rounded-lg bg-primary-container text-white font-bold text-xs hover:bg-surface-dark" aria-label="تثبيت تطبيق التاجر">
-<span class="material-symbols-outlined text-[18px]">install_mobile</span>
-<span class="hidden sm:inline">تثبيت التطبيق</span>
+
+<!-- Prominent Account Dropdown Pill -->
+<div data-account-menu-root class="hidden relative">
+  <button type="button" data-account-menu-trigger aria-expanded="false" aria-haspopup="menu" class="group flex items-center gap-2 h-10 px-3 sm:px-3.5 border border-zinc-200 bg-white hover:bg-zinc-50 hover:border-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/15 focus-visible:border-zinc-400 rounded-full transition-colors cursor-pointer">
+  <span class="relative inline-flex items-center justify-center text-zinc-500 group-hover:text-zinc-900 transition-colors shrink-0">
+    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_circle</span>
+    <span data-account-notif-dot class="hidden absolute -top-0.5 -end-0.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white"></span>
+  </span>
+  <span data-account-trigger-label class="hidden sm:inline text-sm font-semibold text-zinc-800 max-w-[100px] truncate">حسابي</span>
+  <span data-account-chevron class="material-symbols-outlined text-[18px] text-zinc-400 group-hover:text-zinc-600 transition-transform duration-150" aria-hidden="true">expand_more</span>
 </button>
+  <div data-account-dropdown-panel role="menu" class="hidden absolute top-full end-0 mt-2 w-60 bg-white border border-zinc-200 rounded-2xl shadow-lg py-2 z-50">
+    <div class="px-4 py-2.5 border-b border-zinc-100">
+      <p data-account-full-name class="text-sm font-bold text-zinc-900 truncate">حسابي</p>
+      <span data-account-role-badge class="inline-block mt-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 text-[11px] font-medium">تاجر معتمد</span>
+    </div>
+    <div data-account-menu-seller class="hidden py-1">
+      <a role="menuitem" href="/seller_dashboard" class="flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-900 font-semibold bg-zinc-50 hover:bg-zinc-100 transition-colors">
+        <span class="material-symbols-outlined text-[18px] text-zinc-700" aria-hidden="true">dashboard</span>
+        <span>لوحة التاجر</span>
+      </a>
+      <a role="menuitem" href="/seller_dashboard#seller-orders" class="flex items-center justify-between gap-2 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors">
+        <span class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">inbox</span><span>الطلبات الواردة</span></span>
+        <span data-account-orders-count class="hidden items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-bold tabular-nums">0</span>
+      </a>
+      <a role="menuitem" href="/seller_product_creation" class="flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors">
+        <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">add_circle</span>
+        <span>إضافة قطعة جديدة</span>
+      </a>
+      <a id="seller-profile-link" role="menuitem" href="/seller_account" class="flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors">
+        <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">storefront</span>
+        <span>إعدادات المتجر والحساب</span>
+      </a>
+    </div>
+    <div data-account-menu-admin class="hidden py-1">
+      <a role="menuitem" href="/seller_dashboard" data-admin-route="root" class="flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors">
+        <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">admin_panel_settings</span>
+        <span>لوحة الإدارة</span>
+      </a>
+      <a role="menuitem" href="/seller_dashboard" data-admin-route="shipping" class="flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors">
+        <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">local_shipping</span>
+        <span>متابعة الطلبات والشحن</span>
+      </a>
+      <a role="menuitem" href="/seller_account" class="flex items-center gap-2.5 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors">
+        <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">manage_accounts</span>
+        <span>إعدادات الحساب</span>
+      </a>
+    </div>
+    <div class="pt-1 mt-1 border-t border-zinc-100">
+      <button type="button" data-buyer-signout role="menuitem" class="w-full flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-[18px] rtl-mirror" aria-hidden="true">logout</span>
+        <span>تسجيل الخروج</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<button id="install-seller-app" type="button" class="hidden items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full border border-zinc-300 text-zinc-800 hover:bg-zinc-50 font-semibold text-xs cursor-pointer whitespace-nowrap" aria-label="تثبيت تطبيق التاجر">
+<span class="material-symbols-outlined text-[18px]">install_mobile</span>
+<span class="hidden md:inline">تثبيت التطبيق</span>
+</button>
+<div data-nav-lang-slot class="flex items-center"></div>
 </div>
 </div>
 </header>
@@ -3088,7 +3143,8 @@
   });
 </script>
 <script type="module" src="/seller-app-install.js"></script>
-<script type="module" src="/seller-locale.js?v=20261205-fix2"></script>
+<script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
+<script type="module" src="/seller-locale.js?v=20261205-header1"></script>
 
 
 

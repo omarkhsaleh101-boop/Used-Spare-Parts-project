@@ -1,5 +1,5 @@
 const LANGUAGE_KEY = 'seller-app-language';
-const EN_LOCALE_URL = '/locales/en.json?v=20261205-hero2';
+const EN_LOCALE_URL = '/locales/en.json?v=20261205-header2';
 const EN_LOCALE_CACHE_KEY = `souq-en-locale-cache:${EN_LOCALE_URL}`;
 const normalizeText = text => String(text).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -296,34 +296,51 @@ function syncObserverState() {
   }
 }
 
+function toggleLanguage() {
+  language = language === 'ar' ? 'en' : 'ar';
+  localStorage.setItem(LANGUAGE_KEY, language);
+  applyLanguage();
+}
+
 function createLanguageButton() {
   const header = document.querySelector('header');
-  if (!header || document.getElementById('seller-language-toggle')) return;
-  const row = header.querySelector(':scope > div');
-  const lastChild = row?.lastElementChild;
-  const actions = lastChild?.tagName === 'DIV' ? lastChild : row || header;
-  const button = document.createElement('button');
-  button.id = 'seller-language-toggle';
-  button.type = 'button';
-  button.setAttribute('data-preserve-language', '');
-  button.className = 'relative inline-flex shrink-0 items-center justify-center h-10 min-w-[40px] sm:h-8 sm:min-w-[34px] rounded-md border border-slate-300 px-1.5 text-[11px] font-extrabold tracking-wide text-slate-700 hover:bg-slate-100 hover:border-slate-400 transition-colors cursor-pointer';
-  button.innerHTML = '<span id="seller-language-label">EN</span>';
-  button.addEventListener('click', () => {
-    language = language === 'ar' ? 'en' : 'ar';
-    localStorage.setItem(LANGUAGE_KEY, language);
-    applyLanguage();
+  if (header && !document.getElementById('seller-language-toggle')) {
+    const dedicatedSlot = header.querySelector('[data-nav-lang-slot]');
+    const row = header.querySelector(':scope > div');
+    const lastChild = row?.lastElementChild;
+    const actions = dedicatedSlot || (lastChild?.tagName === 'DIV' ? lastChild : row || header);
+    const button = document.createElement('button');
+    button.id = 'seller-language-toggle';
+    button.type = 'button';
+    button.setAttribute('data-preserve-language', '');
+    button.className = 'relative inline-flex shrink-0 items-center justify-center min-h-[36px] px-2.5 py-1.5 rounded-lg text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer';
+    button.innerHTML = '<span id="seller-language-label">EN</span>';
+    button.addEventListener('click', toggleLanguage);
+    actions.append(button);
+  }
+
+  document.querySelectorAll('[data-mobile-lang-toggle]').forEach(btn => {
+    if (btn.dataset.localeBound === 'true') return;
+    btn.dataset.localeBound = 'true';
+    btn.addEventListener('click', toggleLanguage);
   });
-  actions.append(button);
 }
 
 function updateLanguageButton() {
-  const button = document.getElementById('seller-language-toggle');
-  if (!button) return;
   const nextLanguage = language === 'ar' ? 'English' : 'العربية';
-  button.setAttribute('aria-label', nextLanguage);
-  button.title = nextLanguage;
-  const label = document.getElementById('seller-language-label');
-  if (label) label.textContent = language === 'ar' ? 'EN' : 'AR';
+  const shortLabel = language === 'ar' ? 'EN' : 'عربي';
+  const button = document.getElementById('seller-language-toggle');
+  if (button) {
+    button.setAttribute('aria-label', nextLanguage);
+    button.title = nextLanguage;
+    const label = document.getElementById('seller-language-label');
+    if (label) label.textContent = shortLabel;
+  }
+  document.querySelectorAll('[data-mobile-lang-toggle]').forEach(btn => {
+    btn.setAttribute('aria-label', nextLanguage);
+    const labelEl = btn.querySelector('[data-mobile-lang-label]');
+    if (labelEl) labelEl.textContent = language === 'ar' ? 'English (EN)' : 'العربية (AR)';
+  });
 }
 
 function runTranslationPass() {
@@ -373,59 +390,24 @@ function addDirectionalStyles() {
   if (document.getElementById('seller-locale-styles')) return;
   const style = document.createElement('style');
   style.id = 'seller-locale-styles';
-  style.textContent = `
-    html[dir="rtl"] select:not([multiple]):not([size]) {
-      background-position: left 0.5rem center !important;
-      padding-left: 2.5rem !important;
-      padding-right: 0.75rem !important;
-    }
-    html[dir="ltr"] select:not([multiple]):not([size]) {
-      background-position: right 0.5rem center !important;
-      padding-right: 2.5rem !important;
-      padding-left: 0.75rem !important;
-    }
-    html[dir="ltr"] .mr-auto { margin-right: 0 !important; margin-left: auto !important; }
-    html[dir="ltr"] .ml-auto { margin-left: 0 !important; margin-right: auto !important; }
-    html[dir="ltr"] .text-right { text-align: left !important; }
-    html[dir="ltr"] .text-left { text-align: right !important; }
-    html[dir="ltr"] #seller-language-toggle { direction: ltr; }
-    html[dir="rtl"] .rtl-mirror { transform: scaleX(-1); }
-    html[dir="ltr"] .ltr-mirror { transform: scaleX(-1); }
-    html[dir="ltr"] #seller-sidebar {
-      right: auto !important;
-      left: 0 !important;
-      border-left-width: 0 !important;
-      border-right-width: 1px !important;
-    }
-    html[dir="ltr"] #add-part-dropdown-menu,
-    html[dir="ltr"] #bulk-actions-menu {
-      left: auto !important;
-      right: 0 !important;
-    }
-    .font-currency-display,
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    html, body {
-      overflow-x: clip;
-    }
-    form[role="search"] input[type="search"],
-    [data-mobile-overlay-form] input[type="search"] {
-      border: 0 !important;
-      background-color: transparent !important;
-      box-shadow: none !important;
-      outline: none !important;
-      padding: 0 !important;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    form[role="search"] input[type="search"]::-webkit-search-cancel-button,
-    form[role="search"] input[type="search"]::-webkit-search-decoration,
-    [data-mobile-overlay-form] input[type="search"]::-webkit-search-cancel-button {
-      -webkit-appearance: none;
-      appearance: none;
-    }
-  `;
+  style.textContent = [
+    'html[dir="rtl"] select:not([multiple]):not([size]){background-position:left 0.5rem center !important;padding-left:2.5rem!important;padding-right:0.75rem!important}',
+    'html[dir="ltr"] select:not([multiple]):not([size]){background-position:right 0.5rem center !important;padding-right:2.5rem!important;padding-left:0.75rem!important}',
+    'html[dir="ltr"] .mr-auto{margin-right:0!important;margin-left:auto!important}',
+    'html[dir="ltr"] .ml-auto{margin-left:0!important;margin-right:auto!important}',
+    'html[dir="ltr"] .text-right{text-align:left!important}',
+    'html[dir="ltr"] .text-left{text-align:right!important}',
+    'html[dir="ltr"] #seller-language-toggle{direction:ltr}',
+    'html[dir="rtl"] .rtl-mirror { transform: scaleX(-1); }',
+    'html[dir="ltr"] .ltr-mirror { transform: scaleX(-1); }',
+    'html[dir="ltr"] #seller-sidebar{right:auto!important;left:0!important;border-left-width:0!important;border-right-width:1px!important}',
+    'html[dir="ltr"] #add-part-dropdown-menu,html[dir="ltr"] #bulk-actions-menu,html[dir="ltr"] [data-account-dropdown-panel]{left:auto!important;right:0!important}',
+    'html[dir="rtl"] [data-account-dropdown-panel]{left:0!important;right:auto!important}',
+    '.font-currency-display,.tabular-nums{font-variant-numeric: tabular-nums}',
+    'html,body{overflow-x: clip}',
+    'form[role="search"] input[type="search"],[data-mobile-overlay-form] input[type="search"]{border:0!important;background-color:transparent!important;box-shadow:none!important;outline:none!important;padding:0!important;-webkit-appearance:none;appearance:none}',
+    'form[role="search"] input[type="search"]::-webkit-search-cancel-button,form[role="search"] input[type="search"]::-webkit-search-decoration,[data-mobile-overlay-form] input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}'
+  ].join('\n');
   document.head.append(style);
 }
 

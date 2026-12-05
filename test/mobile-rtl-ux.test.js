@@ -37,7 +37,7 @@ test('all canonical pages enforce Arabic RTL document direction, viewport meta, 
   }
 });
 
-test('seller-locale.js defines RTL/LTR icon mirroring, sidebar/dropdown flipping, tabular-nums, and compact EN/AR language toggle', async () => {
+test('seller-locale.js defines RTL/LTR icon mirroring, sidebar/dropdown flipping, tabular-nums, and borderless ghost EN/AR language toggle', async () => {
   const localeJs = await readText('seller-locale.js');
   assert.match(localeJs, /html\[dir="rtl"\]\s+\.rtl-mirror\s*\{\s*transform:\s*scaleX\(-1\);/i);
   assert.match(localeJs, /html\[dir="ltr"\]\s+\.ltr-mirror\s*\{\s*transform:\s*scaleX\(-1\);/i);
@@ -45,7 +45,7 @@ test('seller-locale.js defines RTL/LTR icon mirroring, sidebar/dropdown flipping
   assert.match(localeJs, /html\[dir="ltr"\]\s+#add-part-dropdown-menu/i);
   assert.match(localeJs, /font-variant-numeric:\s*tabular-nums/i);
   assert.match(localeJs, /overflow-x:\s*clip/i);
-  assert.match(localeJs, /h-10 min-w-\[40px\] sm:h-8 sm:min-w-\[34px\]/);
+  assert.match(localeJs, /px-2\.5 py-1\.5 rounded-lg/);
   assert.match(localeJs, /<span id="seller-language-label">EN<\/span>/);
   assert.doesNotMatch(localeJs, />translate<\/span>/);
 });
@@ -199,27 +199,40 @@ test('mobile UX audit improvements: collapsible filter drawer, LCP eager loading
   assert.match(home, /id="custom-request-car"[^>]*text-base/, 'home_page custom request inputs must use text-base on mobile');
 });
 
-test('mobile headers show icon-only login/logout buttons so the language selector stays visible, and seller sidebar keeps logout pinned inside 100dvh', async () => {
+test('global headers render balanced 3-zone layout, Account Dropdown Pill, mobile account drawer, and seller sidebar keeps logout pinned inside 100dvh', async () => {
   const pagesWithAuthNav = [
     'buyer_account/code.html',
     'home_page/code.html',
     'listing_page/code.html',
     'product_info_page/code.html',
+    'visual_finder/code.html',
+    'sellers_page/code.html',
+    'seller_profile/code.html',
+    'seller_account/code.html',
+    'account_access/code.html',
+    'login/code.html',
   ];
 
   for (const page of pagesWithAuthNav) {
     const html = await readText(page);
-    const loginMatch = html.match(/<a[^>]*data-account-access-link[^>]*>[\s\S]*?<\/a>/i);
-    assert.ok(loginMatch, `${page} must include data-account-access-link`);
-    assert.match(loginMatch[0], />login</, `${page} login button must render the login icon`);
-    assert.match(loginMatch[0], /<span class="hidden sm:inline">تسجيل الدخول<\/span>/, `${page} login label must hide on mobile (< sm)`);
-    assert.doesNotMatch(loginMatch[0], /<span class="sm:hidden">دخول<\/span>/, `${page} login button must not render text on mobile`);
-
-    const logoutMatch = html.match(/<button[^>]*data-buyer-signout[^>]*>[\s\S]*?<\/button>/i);
-    assert.ok(logoutMatch, `${page} must include data-buyer-signout`);
-    assert.match(logoutMatch[0], />logout</, `${page} logout button must render the logout icon`);
-    assert.match(logoutMatch[0], /<span class="hidden sm:inline">تسجيل الخروج<\/span>/, `${page} logout label must hide on mobile (< sm)`);
+    const headerMatch = html.match(/<header[\s\S]*?<\/header>/i);
+    assert.ok(headerMatch, `${page} must include a <header>`);
+    assert.match(headerMatch[0], /data-guest-actions/, `${page} header must include data-guest-actions`);
+    assert.match(headerMatch[0], /data-account-access-link/, `${page} header must include data-account-access-link`);
+    assert.match(headerMatch[0], /data-account-menu-trigger[^>]*aria-haspopup="menu"/, `${page} header must include Account Dropdown Pill trigger`);
+    assert.match(headerMatch[0], /data-account-dropdown-panel/, `${page} header must include Account Dropdown panel`);
+    assert.match(headerMatch[0], /data-buyer-signout/, `${page} header must include sign-out inside dropdown and mobile drawer`);
+    assert.match(headerMatch[0], /data-nav-lang-slot/, `${page} header must provide a borderless language toggle slot`);
+    assert.match(html, /data-mobile-account-card/, `${page} mobile drawer must include logged-in account card`);
+    assert.doesNotMatch(
+      headerMatch[0],
+      /<div class="flex min-w-0 items-center/,
+      `${page} brand container must use shrink-0 instead of min-w-0 so trailing icons never overlap the brand title`
+    );
   }
+
+  const homeHtml = await readText('home_page/code.html');
+  assert.match(homeHtml, /data-home-header-search/, 'home_page header search must support scroll-reveal hiding at top of page');
 
   const dashboard = await readText('seller_dashboard/code.html');
   assert.match(
@@ -238,6 +251,7 @@ test('mobile headers show icon-only login/logout buttons so the language selecto
     'seller_dashboard sidebar must pin #seller-sign-out inside a shrink-0 safe-area footer'
   );
   assert.match(dashboard, /id="mobile-nav-close"/, 'seller_dashboard mobile sidebar must include a close button');
+  assert.match(dashboard, /data-account-menu-trigger/, 'seller_dashboard header must include Account Dropdown Pill trigger');
 
   for (const [page, menuId] of [
     ['home_page/code.html', 'home-mobile-menu'],
@@ -247,21 +261,12 @@ test('mobile headers show icon-only login/logout buttons so the language selecto
     const html = await readText(page);
     const headerMatch = html.match(/<header[\s\S]*?<\/header>/i);
     assert.ok(headerMatch, `${page} must include a <header>`);
-    assert.doesNotMatch(
-      headerMatch[0],
-      /<div class="flex min-w-0 items-center/,
-      `${page} brand container must use shrink-0 instead of min-w-0 so trailing icons never overlap the brand title`
-    );
-    assert.match(
-      headerMatch[0],
-      /<div class="hidden sm:inline-flex items-center gap-1\.5">[\s\S]*?data-seller-dashboard-link[\s\S]*?<\/div>/i,
-      `${page} must collapse secondary account icons on < sm to prevent mobile header crowding`
-    );
     const drawerMatch = headerMatch[0].match(new RegExp(`<nav id="${menuId}"[\\s\\S]*?<\\/nav>`, 'i'));
     assert.ok(drawerMatch, `${page} must include #${menuId}`);
     assert.match(drawerMatch[0], /data-seller-dashboard-link/, `${page} #${menuId} must include Seller Dashboard link`);
     assert.match(drawerMatch[0], /data-seller-profile-link/, `${page} #${menuId} must include Store Profile link`);
     assert.match(drawerMatch[0], /data-buyer-profile-link/, `${page} #${menuId} must include Buyer Profile link`);
+    assert.match(drawerMatch[0], /data-mobile-lang-toggle/, `${page} #${menuId} must include language toggle in mobile drawer`);
   }
 });
 
@@ -334,7 +339,7 @@ test('mobile touch interactions: drag-safe combobox, visualViewport clamping, re
   assert.match(searchBarJs, /popstate/, 'mobile search overlay must close cleanly on hardware/gesture Back');
 
   const swJs = await readText('sw.js');
-  assert.match(swJs, /seller-app-shell-v(?:3[6-9]|[4-9]\d)/, 'sw.js must bump cache version after mobile asset updates');
+  assert.match(swJs, /seller-app-shell-v(?:3[6-9]|[4-9]\d|\d{3,})/, 'sw.js must bump cache version after mobile asset updates');
   assert.match(swJs, /STATIC_CACHE_PATHS\.has[\s\S]*fetchWithTimeout[\s\S]*catch[\s\S]*cache\.match/, 'sw.js must serve static CSS/JS network-first to prevent HTML/CSS skew');
 
   const localeJs = await readText('seller-locale.js');
