@@ -313,34 +313,35 @@ export function getFilteredCatalogForChecklist(config = {}) {
 
 /**
  * Estimates printable vertical height (in mm) of a category card so the A4 paginator
- * places categories cleanly onto 2–3 balanced A4 pages without ever splitting a card.
+ * places all 10 categories cleanly onto 2 balanced A4 pages without ever splitting a card.
  */
 function estimateCategoryHeightMm(category, includePriceColumn = false) {
   const simpleParts = category.parts.filter((part) => part.position_type === POSITION_TYPES.NONE);
   const directionalParts = category.parts.filter((part) => part.position_type !== POSITION_TYPES.NONE);
 
-  const simpleRowHeight = includePriceColumn ? 5.9 : 5.6;
-  const directionalRowHeight = includePriceColumn ? 6.4 : 6.1;
-  const simpleRows = Math.ceil(simpleParts.length / 2);
+  const simpleRowHeight = includePriceColumn ? 5.2 : 5.0;
+  const directionalRowHeight = includePriceColumn ? 5.5 : 5.3;
+  const simpleRows = Math.ceil(simpleParts.length / 3);
   const directionalRows = directionalParts.length;
+  const longLabelWrapExtraMm = simpleParts.some((part) => String(part.name_ar || '').length > 32) ? 3.5 : 0;
 
-  const headerAndChromeMm = 9.0;
-  return headerAndChromeMm + (simpleRows * simpleRowHeight) + (directionalRows * directionalRowHeight);
+  const headerAndChromeMm = 7.5;
+  return headerAndChromeMm + (simpleRows * simpleRowHeight) + longLabelWrapExtraMm + (directionalRows * directionalRowHeight);
 }
 
 /**
  * Splits filtered categories into discrete A4 portrait pages (190mm × 277mm printable area)
- * while reserving space on Page 1 for the branded header, seller/vehicle info box, and car
- * blueprint legend, and reserving space on the final page for the Extra Parts & Notes box.
+ * while reserving space on Page 1 for the seller/vehicle info box, and reserving space on
+ * the final page for the Extra Parts & Notes box.
  */
 export function paginateChecklistPages(categories, { includePriceColumn = false } = {}) {
-  const PAGE_1_BUDGET_MM = 174;
+  const PAGE_1_BUDGET_MM = 235;
   const CONTINUATION_PAGE_BUDGET_MM = 264;
-  const EXTRA_NOTES_BOX_MM = 52;
-  const SECTION_GAP_MM = 3.0;
+  const EXTRA_NOTES_BOX_MM = 28;
+  const SECTION_GAP_MM = 2.2;
 
   if (!Array.isArray(categories) || categories.length === 0) {
-    return [{ pageNumber: 1, categories: [], includeExtraNotes: true }];
+    return [{ pageNumber: 1, totalPages: 1, categories: [], includeExtraNotes: true }];
   }
 
   const pages = [];
@@ -504,46 +505,6 @@ function renderPage1TopHeaderHtml(config) {
   ).join('');
 
   return `
-    <!-- Branded Top Header -->
-    <header class="chk-doc-header">
-      <div class="chk-brand-row">
-        <div class="chk-brand-lockup">
-          <div class="chk-brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="2" width="28" height="28" rx="6" stroke="currentColor" stroke-width="2.2"/>
-              <circle cx="16" cy="16" r="6.5" stroke="currentColor" stroke-width="2"/>
-              <path d="M16 6.5v3M16 22.5v3M6.5 16h3M22.5 16h3M9.3 9.3l2.1 2.1M20.6 20.6l2.1 2.1M22.7 9.3l-2.1 2.1M11.4 20.6l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div>
-            <p class="chk-brand-name">سوق الأصلي</p>
-            <p class="chk-brand-tagline">منصة قطع غيار السيارات الأصلية والاستيراد</p>
-          </div>
-        </div>
-        <div class="chk-doc-title-block">
-          <h1 class="chk-doc-title">نموذج جرد وتوريد قطع الغيار — تسجيل سريع للبائعين</h1>
-        </div>
-      </div>
-
-      <!-- 3-Step Visual Strip -->
-      <div class="chk-steps-strip" aria-label="خطوات ملء النموذج">
-        <div class="chk-step-item">
-          <span class="chk-step-num">١</span>
-          <span>علّم على القطع المتوفرة</span>
-        </div>
-        <span class="chk-step-arrow" aria-hidden="true">←</span>
-        <div class="chk-step-item">
-          <span class="chk-step-num">٢</span>
-          <span>اكتب السعر (اختياري)</span>
-        </div>
-        <span class="chk-step-arrow" aria-hidden="true">←</span>
-        <div class="chk-step-item">
-          <span class="chk-step-num">٣</span>
-          <span>صوّر الورقة لرفعها فوراً</span>
-        </div>
-      </div>
-    </header>
-
     <!-- Seller & Vehicle Details Box -->
     <section class="chk-info-box" aria-label="بيانات المحل والسيارة">
       <div class="chk-info-grid-row">
@@ -559,28 +520,6 @@ function renderPage1TopHeaderHtml(config) {
           <span class="chk-info-label">الحالة:</span>
           <div class="chk-condition-options">${conditionChecksHtml}</div>
         </div>
-      </div>
-    </section>
-
-    <!-- Visual Car Orientation Guide + Position Legend -->
-    <section class="chk-guide-box" aria-label="دليل رموز اتجاهات القطع">
-      <div class="chk-guide-legend">
-        <div class="chk-guide-legend-head">
-          <p class="chk-guide-title">دليل رموز الاتجاهات (من مقعد السائق)</p>
-          <p class="chk-guide-hint">استخدم العلامة (✓) بوضوح داخل المربع المناسب لكل قطعة متوفرة بالمخزون</p>
-        </div>
-        <div class="chk-legend-grid">
-          ${POSITION_LEGEND_ITEMS.map((item) => `
-            <div class="chk-legend-item">
-              <span class="chk-legend-code">${escapeHtml(item.code)}</span>
-              <span class="chk-legend-eq">=</span>
-              <span class="chk-legend-text">${escapeHtml(item.label)}</span>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-      <div class="chk-guide-blueprint">
-        ${renderCarOrientationBlueprintSvg(config.theme)}
       </div>
     </section>
   `;

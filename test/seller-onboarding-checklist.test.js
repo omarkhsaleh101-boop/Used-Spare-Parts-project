@@ -75,29 +75,31 @@ test('getFilteredCatalogForChecklist filters categories and consumables dynamica
   );
 });
 
-test('buildPrintableChecklistDocument packs full 10-category catalog into 2-3 A4 pages with all required sections', () => {
+test('buildPrintableChecklistDocument packs full 10-category catalog into exactly 2 A4 pages with all required sections', () => {
   const doc = buildPrintableChecklistDocument();
+  const docWithPrice = buildPrintableChecklistDocument({ includePriceColumn: true });
 
   assert.equal(doc.stats.totalCategories, 10);
-  assert.ok(
-    doc.stats.totalPages >= 2 && doc.stats.totalPages <= 3,
-    `Expected full catalog to fit on 2-3 A4 pages, got ${doc.stats.totalPages}`
+  assert.equal(
+    doc.stats.totalPages,
+    2,
+    `Expected full catalog to fit on exactly 2 A4 pages, got ${doc.stats.totalPages}`
+  );
+  assert.equal(
+    docWithPrice.stats.totalPages,
+    2,
+    `Expected full catalog with price column to fit on exactly 2 A4 pages, got ${docWithPrice.stats.totalPages}`
   );
 
-  // Page 1 header, 3-step visual strip, Seller/Vehicle info box, Car Orientation Blueprint + Legend
-  assert.match(doc.html, /سوق الأصلي/);
-  assert.match(doc.html, /نموذج جرد وتوريد قطع الغيار — تسجيل سريع للبائعين/);
-  assert.match(doc.html, /علّم على القطع المتوفرة/);
-  assert.match(doc.html, /اكتب السعر \(اختياري\)/);
-  assert.match(doc.html, /صوّر الورقة لرفعها فوراً/);
+  // Page 1 keeps Seller/Vehicle info box and omits the removed top banner and directional legend guide
   assert.match(doc.html, /اسم المحل \/ البائع:/);
   assert.match(doc.html, /رقم التليفون:/);
-  assert.match(doc.html, /chk-blueprint-svg/);
-  assert.match(doc.html, /أمامي يمين/);
-  assert.match(doc.html, /أمامي شمال/);
-  assert.match(doc.html, /خلفي يمين/);
-  assert.match(doc.html, /خلفي شمال/);
-  assert.match(doc.html, /طقم كامل/);
+  assert.doesNotMatch(doc.html, /class="chk-doc-header"/);
+  assert.doesNotMatch(doc.html, /نموذج جرد وتوريد قطع الغيار — تسجيل سريع للبائعين/);
+  assert.doesNotMatch(doc.html, /class="chk-steps-strip"/);
+  assert.doesNotMatch(doc.html, /class="chk-guide-box"/);
+  assert.doesNotMatch(doc.html, /chk-blueprint-svg/);
+  assert.doesNotMatch(doc.html, /دليل رموز الاتجاهات/);
 
   // Every category from CATALOG_CATEGORIES appears in the rendered HTML
   for (const category of CATALOG_CATEGORIES) {

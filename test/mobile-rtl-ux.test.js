@@ -286,6 +286,10 @@ test('compiled app.css includes all critical mobile layout, z-index, safe-area, 
     '.pb-24',
     '.min-w-\\[48px\\]',
     '.min-w-\\[40px\\]',
+    '.bg-zinc-900',
+    '.border-zinc-900',
+    '.text-zinc-900',
+    '.flex-col-reverse',
   ];
   for (const token of requiredTokens) {
     assert.ok(css.includes(token), `Compiled app.css is stale or missing ${token} (run npm run build:css)`);

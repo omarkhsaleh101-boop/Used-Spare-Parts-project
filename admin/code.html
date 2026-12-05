@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261205-header2">
+  <link rel="stylesheet" href="/app.css?v=20261205-header3">
   <style>
     .material-symbols-outlined {
       font-family: 'Material Symbols Outlined';
@@ -98,7 +98,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 4mm;
+      gap: 2.5mm;
       position: relative;
       overflow: hidden;
     }
@@ -106,7 +106,7 @@
     .chk-page-content {
       display: flex;
       flex-direction: column;
-      gap: 3mm;
+      gap: 2.2mm;
       flex: 1 1 auto;
     }
 
@@ -222,11 +222,11 @@
     .chk-info-box {
       border: 1.3px solid #334155;
       border-radius: 6px;
-      padding: 6px 9px;
+      padding: 4.5px 8px;
       background: #ffffff;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
       break-inside: avoid;
       page-break-inside: avoid;
     }
@@ -371,7 +371,7 @@
     .chk-categories-stack {
       display: flex;
       flex-direction: column;
-      gap: 3mm;
+      gap: 2.2mm;
     }
 
     .chk-category-card {
@@ -379,7 +379,7 @@
       --chk-cat-soft: #f1f5f9;
       --chk-cat-border: #cbd5e1;
       --chk-cat-icon: #0f172a;
-      border: 1.2px solid var(--chk-cat-border);
+      border: 1.1px solid var(--chk-cat-border);
       border-radius: 5px;
       overflow: hidden;
       background: #ffffff;
@@ -391,16 +391,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 4px 8px;
+      gap: 6px;
+      padding: 2.5px 7px;
       background: var(--chk-cat-soft);
-      border-bottom: 1.2px solid var(--chk-cat-border);
+      border-bottom: 1.1px solid var(--chk-cat-border);
     }
 
     .chk-category-title-wrap {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
     }
 
@@ -408,28 +408,28 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
+      width: 17px;
+      height: 17px;
       color: var(--chk-cat-icon);
       flex-shrink: 0;
     }
 
     .chk-cat-svg {
-      width: 22px;
-      height: 22px;
+      width: 17px;
+      height: 17px;
       display: block;
     }
 
     .chk-category-title {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
       color: var(--chk-cat-accent);
       margin: 0;
-      line-height: 1.2;
+      line-height: 1.15;
     }
 
     .chk-category-count {
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 700;
       color: #475569;
       font-variant-numeric: tabular-nums;
@@ -437,26 +437,26 @@
     }
 
     .chk-category-body {
-      padding: 3px 7px 4px;
+      padding: 2px 6px 2.5px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1.5px;
     }
 
-    /* 2-Column Compact Grid for Simple Parts (position_type === "none") */
+    /* 3-Column Compact Grid for Simple Parts (position_type === "none") */
     .chk-simple-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 10px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 8px;
       row-gap: 0;
     }
 
     .chk-dir-list {
       display: flex;
       flex-direction: column;
-      margin-top: 2px;
+      margin-top: 1.5px;
       border-top: 1px dashed #cbd5e1;
-      padding-top: 2px;
+      padding-top: 1.5px;
     }
 
     .chk-simple-grid:empty + .chk-dir-list {
@@ -470,16 +470,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 2.5px 2px;
-      min-height: 20px;
+      gap: 4px;
+      padding: 1.6px 2px;
+      min-height: 17px;
       border-bottom: 0.75px solid #e2e8f0;
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
     .chk-simple-grid .chk-part-row:nth-last-child(1),
-    .chk-simple-grid .chk-part-row:nth-last-child(2):nth-child(odd),
+    .chk-simple-grid .chk-part-row:nth-last-child(2):nth-child(3n+1),
+    .chk-simple-grid .chk-part-row:nth-last-child(2):nth-child(3n+2),
+    .chk-simple-grid .chk-part-row:nth-last-child(3):nth-child(3n+1),
     .chk-dir-list .chk-part-row:last-child {
       border-bottom: 0;
     }
@@ -487,34 +489,34 @@
     .chk-part-main {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4.5px;
       min-width: 0;
       flex: 1 1 auto;
     }
 
     .chk-part-name {
-      font-size: 9.8px;
+      font-size: 9px;
       font-weight: 700;
       color: #0f172a;
-      line-height: 1.25;
+      line-height: 1.18;
     }
 
     .chk-consumable-mark {
-      font-size: 8px;
+      font-size: 7.5px;
       font-weight: 600;
       color: #64748b;
-      margin-right: 4px;
+      margin-right: 3px;
       white-space: nowrap;
     }
 
     .chk-part-row--directional {
-      gap: 8px;
-      padding: 3px 2px;
+      gap: 6px;
+      padding: 1.8px 2px;
     }
 
     .chk-part-dir-name {
-      min-width: 96px;
-      max-width: 145px;
+      min-width: 90px;
+      max-width: 140px;
       flex: 0 1 auto;
     }
 
@@ -522,17 +524,17 @@
       display: flex;
       align-items: center;
       flex-wrap: nowrap;
-      gap: 9px;
+      gap: 8px;
       flex: 1 1 auto;
       justify-content: flex-start;
     }
 
-    /* Pen-friendly 15px x 15px Crisp Checkboxes */
+    /* Pen-friendly 13.5px x 13.5px Crisp Checkboxes */
     .chk-option {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 1px 2px;
+      gap: 3.5px;
+      padding: 0.5px 1.5px;
       white-space: nowrap;
     }
 
@@ -540,11 +542,11 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 15px;
-      height: 15px;
-      min-width: 15px;
-      min-height: 15px;
-      border: 1.5px solid #0f172a;
+      width: 13.5px;
+      height: 13.5px;
+      min-width: 13.5px;
+      min-height: 13.5px;
+      border: 1.4px solid #0f172a;
       border-radius: 2px;
       background: #ffffff;
       box-sizing: border-box;
@@ -557,13 +559,13 @@
     }
 
     .chk-box-tick {
-      width: 11px;
-      height: 11px;
+      width: 10px;
+      height: 10px;
       display: block;
     }
 
     .chk-option-label {
-      font-size: 9.2px;
+      font-size: 8.6px;
       font-weight: 700;
       color: #1e293b;
       line-height: 1;
@@ -580,32 +582,32 @@
 
     .chk-price-dots {
       display: inline-block;
-      width: 40px;
+      width: 30px;
       border-bottom: 1.1px dotted #475569;
-      height: 11px;
+      height: 10px;
     }
 
     .chk-price-unit {
-      font-size: 8.8px;
+      font-size: 8.2px;
       font-weight: 700;
       color: #475569;
     }
 
-    /* Extra Parts & Notes Box */
+    /* Extra Parts & Notes Box (Compact 2-Column × 3-Row Layout) */
     .chk-extra-box {
-      border: 1.3px solid #334155;
-      border-radius: 6px;
+      border: 1.2px solid #334155;
+      border-radius: 5px;
       overflow: hidden;
       background: #ffffff;
-      margin-top: 1mm;
+      margin-top: 0.5mm;
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
     .chk-extra-header {
-      padding: 5px 9px;
+      padding: 3.5px 8px;
       background: #f1f5f9;
-      border-bottom: 1.2px solid #cbd5e1;
+      border-bottom: 1.1px solid #cbd5e1;
       display: flex;
       align-items: baseline;
       justify-content: space-between;
@@ -613,48 +615,49 @@
     }
 
     .chk-extra-title {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 800;
       color: #0f172a;
       margin: 0;
     }
 
     .chk-extra-sub {
-      font-size: 8.8px;
+      font-size: 8.4px;
       font-weight: 600;
       color: #475569;
     }
 
     .chk-extra-rows {
-      padding: 4px 9px 7px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      padding: 3.5px 8px 5px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 12px;
+      row-gap: 4px;
     }
 
     .chk-extra-row {
       display: flex;
       align-items: baseline;
-      gap: 6px;
-      min-height: 19px;
+      gap: 5px;
+      min-height: 16px;
     }
 
     .chk-extra-num {
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 800;
       color: #334155;
-      width: 14px;
+      width: 13px;
       flex-shrink: 0;
     }
 
     .chk-extra-line {
       flex: 1 1 auto;
       border-bottom: 1px dotted #475569;
-      height: 14px;
+      height: 12px;
     }
 
     .chk-extra-price {
-      font-size: 9px;
+      font-size: 8.4px;
       font-weight: 700;
       color: #475569;
       white-space: nowrap;
@@ -827,7 +830,7 @@
       .checklist-a4-page {
         width: 100% !important;
         max-width: none !important;
-        min-height: 274mm !important;
+        min-height: 272mm !important;
         margin: 0 !important;
         padding: 0 !important;
         border: 0 !important;
