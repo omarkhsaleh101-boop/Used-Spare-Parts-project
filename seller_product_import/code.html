@@ -165,66 +165,31 @@
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-1 space-y-6 sm:space-y-8 pb-36 sm:pb-32">
   <!-- Hero banner -->
-  <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
-    <div class="space-y-2 max-w-2xl">
-      <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-on-surface font-cairo">إضافة وتحديث قطع الغيار بملف إكسل (Excel) أو CSV</h1>
+  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
+    <div class="space-y-1.5 max-w-3xl">
+      <h1 class="text-xl sm:text-2xl font-extrabold text-on-surface font-cairo tracking-tight">إضافة وتحديث قطع الغيار بملف إكسل (Excel) أو CSV</h1>
       <p class="text-sm text-on-surface-variant leading-relaxed">
         حمّل قالب إكسل الجاهز المزوّد بقوائم منسدلة للماركة والموديل والسنة والتصنيف ونوع القطعة وحالتها وبلد التصنيع والضمان، ثم ارفعه هنا لمراجعة القطع واعتمادها مباشرة في مخزنك.
       </p>
     </div>
-    <div class="flex flex-wrap items-center gap-2.5 shrink-0 w-full lg:w-auto">
-      <a href="/api/import-template.xlsx" download="souq-al-asli-parts-template.xlsx" id="download-xlsx-template-btn" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition whitespace-nowrap">
-        <span class="material-symbols-outlined text-[18px]">table_view</span>
+    <div class="pt-4 border-t border-outline-variant/60 flex flex-wrap items-center gap-2.5">
+      <a href="/api/import-template.xlsx" download="souq-al-asli-parts-template.xlsx" id="download-xlsx-template-btn" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-surface-container-low border border-outline-variant hover:border-primary/40 hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap">
+        <span class="material-symbols-outlined text-[18px] text-emerald-700">table_view</span>
         <span>تحميل قالب إكسل بالقوائم المنسدلة (.xlsx)</span>
       </a>
-      <a href="/sample_spare_parts_import.csv" download="sample_spare_parts_import.csv" class="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2.5 bg-surface-container-low border border-outline-variant hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap">
-        <span class="material-symbols-outlined text-base text-secondary">download</span>
-        <span>قالب CSV</span>
-      </a>
-      <button id="scan-handwritten-sheet-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2.5 bg-surface-container-low border border-outline-variant hover:bg-primary hover:text-white text-on-surface rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition whitespace-nowrap cursor-pointer">
-        <span class="material-symbols-outlined text-base">document_scanner</span>
+      <button id="scan-handwritten-sheet-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-surface-container-low border border-outline-variant hover:border-primary/40 hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer">
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant">document_scanner</span>
         <span>مسح ورقة / فاتورة بخط اليد</span>
       </button>
-      <button id="load-sample-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2.5 bg-primary text-white rounded-lg text-xs font-bold hover:bg-secondary flex items-center justify-center gap-1.5 transition whitespace-nowrap">
-        <span class="material-symbols-outlined text-base">science</span>
+      <button id="load-sample-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-surface-container-low border border-outline-variant hover:border-primary/40 hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer">
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant">science</span>
         <span>تجربة تحميل عينة فوري</span>
       </button>
     </div>
-  </div>
-
-  <!-- Summary KPI Cards -->
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex items-center justify-between">
-      <div>
-        <span class="text-xs text-on-surface-variant block">إجمالي الصفوف المقروءة</span>
-        <span id="kpi-total" class="text-2xl font-extrabold font-cairo tabular-nums text-on-surface mt-1 block">0</span>
-      </div>
-      <div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary">
-        <span class="material-symbols-outlined">dataset</span>
-      </div>
-    </div>
-    <div class="bg-surface-container-lowest border border-emerald-200 rounded-xl p-4 shadow-sm flex items-center justify-between bg-emerald-50/30">
-      <div>
-        <span class="text-xs text-emerald-800 font-bold block">جاهزة للإضافة (سليمة)</span>
-        <span id="kpi-valid" class="text-2xl font-extrabold font-cairo tabular-nums text-emerald-700 mt-1 block">0</span>
-      </div>
-      <div class="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700">
-        <span class="material-symbols-outlined">check_circle</span>
-      </div>
-    </div>
-    <div class="bg-surface-container-lowest border border-red-200 rounded-xl p-4 shadow-sm flex items-center justify-between bg-red-50/30">
-      <div>
-        <span class="text-xs text-red-800 font-bold block">تحتوي أخطاء أو حقول ناقصة</span>
-        <span id="kpi-invalid" class="text-2xl font-extrabold font-cairo tabular-nums text-red-700 mt-1 block">0</span>
-      </div>
-      <div class="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center text-red-700">
-        <span class="material-symbols-outlined">error</span>
-      </div>
-    </div>
-  </div>
+  </section>
 
   <!-- Quick Half-Car / Full-Car Import -->
-  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-6 shadow-sm space-y-4 mb-8">
+  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-6 shadow-sm space-y-4">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-2">
         <span class="w-7 h-7 shrink-0 rounded-full bg-secondary text-white flex items-center justify-center text-xs font-bold"><span class="material-symbols-outlined text-[16px]">bolt</span></span>
@@ -331,8 +296,39 @@
     </div>
   </section>
 
-  <!-- Step 2: Staging Preview Table -->
-  <section class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+  <!-- Summary KPI Cards + Step 2: Staging Preview Table -->
+  <div class="space-y-4">
+    <div id="staging-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <span class="text-xs text-on-surface-variant block">إجمالي الصفوف المقروءة</span>
+          <span id="kpi-total" class="text-2xl font-extrabold font-cairo tabular-nums text-on-surface mt-1 block">0</span>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined">dataset</span>
+        </div>
+      </div>
+      <div class="bg-surface-container-lowest border border-emerald-200 rounded-xl p-4 shadow-sm flex items-center justify-between bg-emerald-50/30">
+        <div>
+          <span class="text-xs text-emerald-800 font-bold block">جاهزة للإضافة (سليمة)</span>
+          <span id="kpi-valid" class="text-2xl font-extrabold font-cairo tabular-nums text-emerald-700 mt-1 block">0</span>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700">
+          <span class="material-symbols-outlined">check_circle</span>
+        </div>
+      </div>
+      <div class="bg-surface-container-lowest border border-red-200 rounded-xl p-4 shadow-sm flex items-center justify-between bg-red-50/30">
+        <div>
+          <span class="text-xs text-red-800 font-bold block">تحتوي أخطاء أو حقول ناقصة</span>
+          <span id="kpi-invalid" class="text-2xl font-extrabold font-cairo tabular-nums text-red-700 mt-1 block">0</span>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center text-red-700">
+          <span class="material-symbols-outlined">error</span>
+        </div>
+      </div>
+    </div>
+
+    <section id="staging-preview-section" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden transition-shadow duration-300">
     <div class="p-4 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3 bg-surface-container-low">
       <div class="flex items-center gap-2.5">
         <span class="w-7 h-7 shrink-0 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">2</span>
@@ -393,7 +389,8 @@
       </table>
     </div>
     <div id="staging-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant bg-surface-container-low p-4 text-xs"></div>
-  </section>
+    </section>
+  </div>
 </main>
 
 <!-- Sticky Confirm Bottom Bar -->
@@ -439,18 +436,25 @@
     <div class="p-4 border-b border-outline-variant flex items-start justify-between gap-3 bg-surface-container-low">
       <div class="min-w-0">
         <h3 class="font-bold text-base sm:text-lg font-cairo text-on-surface">تحديد القطع للإضافة</h3>
-        <p class="text-xs text-on-surface-variant mt-0.5">حدد القطع المطلوبة وأدخل أو عدّل السعر والرقم التعريفي (اختياري) قبل توليد القطع. إذا وُجدت قطعة مطابقة في مخزونك يظهر سعرها ورقمها التعريفي تلقائياً ويمكنك تعديلهما.</p>
+        <p class="text-xs text-on-surface-variant mt-0.5">جميع التصنيفات والقطع محددة تلقائياً ومطوية لسهولة المراجعة. يمكنك إلغاء تحديد تصنيف كامل أو فتحه لتعديل القطع والأسعار والأرقام التعريفية قبل الإضافة.</p>
       </div>
-      <button id="quick-import-modal-close" type="button" aria-label="إغلاق" class="w-11 h-11 shrink-0 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition">
+      <button id="quick-import-modal-close" type="button" aria-label="إغلاق" class="w-11 h-11 shrink-0 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition cursor-pointer">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
-    <div class="p-4 overflow-y-auto flex-1 space-y-6" id="quick-import-modal-content" dir="rtl">
+    <div id="quick-import-modal-toolbar" data-preserve-language class="px-4 py-2.5 border-b border-outline-variant bg-surface-container-lowest flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span id="quick-import-selection-summary" class="font-bold text-on-surface tabular-nums"></span>
+      <div class="flex items-center gap-2">
+        <button id="quick-import-toggle-all-btn" type="button" class="min-h-[34px] px-3 py-1 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface font-bold transition cursor-pointer whitespace-nowrap"></button>
+        <button id="quick-import-expand-all-btn" type="button" class="min-h-[34px] px-3 py-1 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface font-bold transition cursor-pointer whitespace-nowrap"></button>
+      </div>
+    </div>
+    <div class="p-4 overflow-y-auto flex-1 space-y-2.5" id="quick-import-modal-content" data-preserve-language>
       <!-- Content populated by JS -->
     </div>
-    <div class="p-4 border-t border-outline-variant bg-surface-container-low flex justify-end gap-3" dir="rtl">
-      <button id="quick-import-modal-cancel" type="button" class="min-h-[44px] px-4 py-2 rounded-lg border border-outline-variant text-sm font-bold hover:bg-surface-container transition">إلغاء</button>
-      <button id="quick-import-modal-confirm" type="button" class="min-h-[44px] px-6 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:bg-secondary transition">تأكيد وإضافة</button>
+    <div class="p-4 border-t border-outline-variant bg-surface-container-low flex justify-end gap-3">
+      <button id="quick-import-modal-cancel" type="button" class="min-h-[44px] px-4 py-2 rounded-lg border border-outline-variant text-sm font-bold hover:bg-surface-container transition cursor-pointer">إلغاء</button>
+      <button id="quick-import-modal-confirm" type="button" data-preserve-language class="min-h-[44px] px-6 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">تأكيد وإضافة</button>
     </div>
   </div>
 </div>
@@ -464,9 +468,10 @@
 <!-- Supabase & Import Module -->
 <script type="module">
   import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261202-1';
-  import { escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js?v=4';
+  import { closeSelectDropdown, escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js?v=4';
   import { validateSpreadsheetFile } from '/limits-and-guards.js?v=20261202-1';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
+  import { buildQuickImportPresetParts } from '/src/lib/quick-import-presets.js?v=20261205-1';
   import {
     POSITION_TYPES,
     PRODUCT_CATEGORIES,
@@ -767,7 +772,137 @@
 
   let pendingQuickImportParams = null;
 
+  const quickImportModalEl = document.getElementById('quick-import-modal');
+  const quickImportModalContent = document.getElementById('quick-import-modal-content');
+  const quickImportSelectionSummary = document.getElementById('quick-import-selection-summary');
+  const quickImportToggleAllBtn = document.getElementById('quick-import-toggle-all-btn');
+  const quickImportExpandAllBtn = document.getElementById('quick-import-expand-all-btn');
+  const quickImportModalConfirmBtn = document.getElementById('quick-import-modal-confirm');
+
+  function syncQuickImportModalState() {
+    if (!pendingQuickImportParams || !quickImportModalContent) return;
+    const isEn = getActiveLanguage() === 'en';
+    const categoryGroups = quickImportModalContent.querySelectorAll('[data-category-group]');
+    let totalCount = 0;
+    let totalSelected = 0;
+    let expandedCount = 0;
+
+    categoryGroups.forEach((groupEl) => {
+      const partCheckboxes = Array.from(groupEl.querySelectorAll('.part-checkbox'));
+      const catTotal = partCheckboxes.length;
+      const catSelected = partCheckboxes.filter(cb => cb.checked).length;
+      totalCount += catTotal;
+      totalSelected += catSelected;
+
+      const masterCb = groupEl.querySelector('.category-master-checkbox');
+      if (masterCb) {
+        masterCb.checked = catSelected === catTotal && catTotal > 0;
+        masterCb.indeterminate = catSelected > 0 && catSelected < catTotal;
+      }
+
+      const countBadge = groupEl.querySelector('.category-selection-count');
+      if (countBadge) {
+        countBadge.textContent = `${catSelected} / ${catTotal}`;
+        countBadge.className = `category-selection-count px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums shrink-0 ${
+          catSelected === 0
+            ? 'bg-surface-container text-on-surface-variant'
+            : 'bg-primary/10 text-primary'
+        }`;
+      }
+
+      const panel = groupEl.querySelector('.category-accordion-panel');
+      if (panel && !panel.classList.contains('hidden')) {
+        expandedCount += 1;
+      }
+    });
+
+    if (quickImportSelectionSummary) {
+      quickImportSelectionSummary.textContent = isEn
+        ? `Selected ${totalSelected} of ${totalCount} parts`
+        : `تم تحديد ${totalSelected} من ${totalCount} قطعة`;
+    }
+
+    if (quickImportToggleAllBtn) {
+      const allSelected = totalCount > 0 && totalSelected === totalCount;
+      quickImportToggleAllBtn.textContent = allSelected
+        ? (isEn ? 'Deselect All' : 'إلغاء الكل')
+        : (isEn ? 'Select All' : 'تحديد الكل');
+      quickImportToggleAllBtn.dataset.mode = allSelected ? 'deselect' : 'select';
+    }
+
+    if (quickImportExpandAllBtn) {
+      const allExpanded = categoryGroups.length > 0 && expandedCount === categoryGroups.length;
+      quickImportExpandAllBtn.textContent = allExpanded
+        ? (isEn ? 'Collapse All' : 'طي الكل')
+        : (isEn ? 'Expand All' : 'فتح الكل');
+      quickImportExpandAllBtn.dataset.mode = allExpanded ? 'collapse' : 'expand';
+    }
+
+    if (quickImportModalConfirmBtn) {
+      quickImportModalConfirmBtn.disabled = totalSelected === 0;
+      quickImportModalConfirmBtn.textContent = isEn
+        ? `Confirm & Add (${totalSelected})`
+        : `تأكيد وإضافة (${totalSelected})`;
+    }
+  }
+
+  function setCategoryExpanded(groupEl, expanded) {
+    if (!groupEl) return;
+    const panel = groupEl.querySelector('.category-accordion-panel');
+    const toggleBtn = groupEl.querySelector('.category-accordion-toggle');
+    const chevron = groupEl.querySelector('.category-chevron');
+    if (panel) panel.classList.toggle('hidden', !expanded);
+    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    if (chevron) chevron.style.transform = expanded ? 'rotate(180deg)' : '';
+  }
+
+  quickImportModalContent.addEventListener('click', (e) => {
+    const toggleBtn = e.target.closest('.category-accordion-toggle');
+    if (!toggleBtn) return;
+    const groupEl = toggleBtn.closest('[data-category-group]');
+    const panel = groupEl?.querySelector('.category-accordion-panel');
+    if (!groupEl || !panel) return;
+    setCategoryExpanded(groupEl, panel.classList.contains('hidden'));
+    syncQuickImportModalState();
+  });
+
+  quickImportModalContent.addEventListener('change', (e) => {
+    const masterCb = e.target.closest('.category-master-checkbox');
+    if (masterCb) {
+      const groupEl = masterCb.closest('[data-category-group]');
+      const checked = masterCb.checked;
+      groupEl?.querySelectorAll('.part-checkbox').forEach((cb) => {
+        cb.checked = checked;
+      });
+      syncQuickImportModalState();
+      return;
+    }
+
+    if (e.target.closest('.part-checkbox')) {
+      syncQuickImportModalState();
+    }
+  });
+
+  quickImportToggleAllBtn?.addEventListener('click', () => {
+    const shouldSelect = quickImportToggleAllBtn.dataset.mode !== 'deselect';
+    quickImportModalContent.querySelectorAll('.part-checkbox').forEach((cb) => {
+      cb.checked = shouldSelect;
+    });
+    syncQuickImportModalState();
+  });
+
+  quickImportExpandAllBtn?.addEventListener('click', () => {
+    const shouldExpand = quickImportExpandAllBtn.dataset.mode !== 'collapse';
+    quickImportModalContent.querySelectorAll('[data-category-group]').forEach((groupEl) => {
+      setCategoryExpanded(groupEl, shouldExpand);
+    });
+    syncQuickImportModalState();
+  });
+
   quickImportGenerateBtn.addEventListener('click', async () => {
+    closeQuickYearDropdown(false);
+    closeSelectDropdown();
+
     const make = quickImportMake.value;
     const model = quickImportModel.value;
     const year = quickImportYear.value.trim();
@@ -778,196 +913,263 @@
       return;
     }
 
-    if (!sellerStockLoaded) {
-      quickImportGenerateBtn.disabled = true;
-      await loadSellerStock();
+    quickImportGenerateBtn.disabled = true;
+    try {
+      if (!sellerStockLoaded) {
+        await loadSellerStock();
+      }
+
+      const rawParts = buildQuickImportPresetParts(type);
+
+      // Combine existing Supabase stock and any rows already staged in the table
+      const stockPool = [...sellerStockListings, ...parsedRows.map(r => r.data)];
+      const stockIndex = createStockMatchIndex(stockPool);
+
+      const partsToGenerate = rawParts.map((part, i) => {
+        const matched = findMatchingStockListing(stockIndex, {
+          partName: part.partName,
+          category: part.category,
+          subcategory: part.subcategory,
+          make,
+          model,
+          year
+        });
+        const numPrice = Number(matched?.price);
+        const matchedPrice = Number.isFinite(numPrice) && numPrice > 0 ? numPrice : null;
+        const matchedPartNumber = String(matched?.partNumber ?? '').trim();
+        return {
+          ...part,
+          _index: i,
+          matchedPrice,
+          matchedPartNumber,
+          hasStockMatch: matchedPrice !== null || Boolean(matchedPartNumber)
+        };
+      });
+
+      pendingQuickImportParams = { make, model, year, parts: partsToGenerate };
+
+      // Preserve canonical category order while grouping parts
+      const groupedCategories = [];
+      const groupMap = new Map();
+      partsToGenerate.forEach((part) => {
+        if (!groupMap.has(part.category)) {
+          const entry = {
+            category: part.category,
+            categoryEn: part.categoryEn || part.category,
+            parts: []
+          };
+          groupMap.set(part.category, entry);
+          groupedCategories.push(entry);
+        }
+        groupMap.get(part.category).parts.push(part);
+      });
+
+      const isEn = getActiveLanguage() === 'en';
+      const partNumberLabel = isEn ? 'Part Number (optional)' : 'الرقم التعريفي (اختياري)';
+      const priceLabel = isEn ? 'Price (EGP)' : 'السعر (ج.م)';
+      const pricePlaceholder = isEn ? 'Price (optional)' : 'السعر (اختياري)';
+      const currencyUnit = isEn ? 'EGP' : 'ج.م';
+      const matchedBadgeText = isEn ? 'In Stock' : 'مطابق بالمخزن';
+      const matchedTitle = isEn
+        ? 'Prefilled from a matching item in your inventory; you can edit it'
+        : 'تم ملء البيانات تلقائياً من منتج مطابق في مخزونك ويمكنك تعديلها';
+
+      quickImportModalContent.dir = isEn ? 'ltr' : 'rtl';
+      quickImportModalContent.innerHTML = groupedCategories.map((group, catIdx) => {
+        const displayCat = isEn ? group.categoryEn : group.category;
+        const matchedInCat = group.parts.filter(p => p.hasStockMatch).length;
+        const catPanelId = `quick-cat-panel-${catIdx}`;
+        const catCheckboxId = `quick-cat-checkbox-${catIdx}`;
+        return `
+          <div data-category-group="${catIdx}" class="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden">
+            <div class="flex items-center gap-2.5 px-3.5 py-2.5 bg-surface-container-low/80 hover:bg-surface-container/80 transition">
+              <input
+                type="checkbox"
+                id="${catCheckboxId}"
+                data-category-index="${catIdx}"
+                aria-label="${escapeHtml(displayCat)}"
+                class="category-master-checkbox w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary cursor-pointer shrink-0"
+                checked
+              >
+              <button
+                type="button"
+                class="category-accordion-toggle flex-1 min-w-0 flex items-center justify-between gap-2 py-1 text-start cursor-pointer"
+                aria-expanded="false"
+                aria-controls="${catPanelId}"
+              >
+                <div class="flex items-center flex-wrap gap-2 min-w-0">
+                  <span class="font-bold text-sm text-on-surface font-cairo truncate">${escapeHtml(displayCat)}</span>
+                  ${matchedInCat > 0 ? `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">
+                      <span class="material-symbols-outlined text-[12px]">inventory_2</span>
+                      <span>${matchedInCat}</span>
+                    </span>
+                  ` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="category-selection-count px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums bg-primary/10 text-primary">${group.parts.length} / ${group.parts.length}</span>
+                  <span class="material-symbols-outlined category-chevron text-[20px] text-on-surface-variant transition-transform duration-200">expand_more</span>
+                </div>
+              </button>
+            </div>
+            <div id="${catPanelId}" class="category-accordion-panel hidden border-t border-outline-variant p-3 space-y-2 bg-surface-container-lowest">
+              ${group.parts.map((p) => {
+                const displayPartName = isEn ? (p.partNameEn || p.partName) : p.partName;
+                return `
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border ${p.hasStockMatch ? 'border-emerald-300 bg-emerald-50/20' : 'border-outline-variant bg-surface-container-lowest'} hover:border-primary/40 transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <input type="checkbox" id="part-checkbox-${p._index}" data-category-index="${catIdx}" class="part-checkbox w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary cursor-pointer shrink-0" value="${p._index}" checked>
+                      <label for="part-checkbox-${p._index}" class="text-sm font-bold text-on-surface cursor-pointer select-none leading-snug">${escapeHtml(displayPartName)}</label>
+                      ${p.hasStockMatch ? `
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0" title="${escapeHtml(matchedTitle)}">
+                          <span class="material-symbols-outlined text-[12px]">inventory_2</span>
+                          <span>${escapeHtml(matchedBadgeText)}</span>
+                        </span>
+                      ` : ''}
+                    </div>
+                    <div class="grid grid-cols-1 sm:flex sm:items-center gap-2 sm:gap-2.5 shrink-0">
+                      <div class="sm:w-44">
+                        <label class="block text-[10px] font-bold text-on-surface-variant mb-0.5">${escapeHtml(partNumberLabel)}</label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          data-part-index="${p._index}"
+                          value="${escapeHtml(p.matchedPartNumber)}"
+                          placeholder="${escapeHtml(partNumberLabel)}"
+                          aria-label="${escapeHtml(partNumberLabel)} - ${escapeHtml(displayPartName)}"
+                          class="part-number-input w-full min-h-[40px] rounded-lg border ${p.matchedPartNumber ? 'border-emerald-500 bg-emerald-50/40' : 'border-outline-variant bg-surface-container-lowest'} px-2.5 py-1.5 text-xs font-mono font-bold text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/30"
+                        >
+                      </div>
+                      <div class="sm:w-36">
+                        <label class="block text-[10px] font-bold text-on-surface-variant mb-0.5">${escapeHtml(priceLabel)}</label>
+                        <div class="relative">
+                          <input
+                            type="number"
+                            min="1"
+                            step="any"
+                            inputmode="decimal"
+                            dir="ltr"
+                            data-part-index="${p._index}"
+                            value="${p.matchedPrice !== null ? escapeHtml(String(p.matchedPrice)) : ''}"
+                            placeholder="${escapeHtml(pricePlaceholder)}"
+                            aria-label="${escapeHtml(priceLabel)} - ${escapeHtml(displayPartName)}"
+                            class="part-price-input w-full min-h-[40px] rounded-lg border ${p.matchedPrice !== null ? 'border-emerald-500 bg-emerald-50/40' : 'border-outline-variant bg-surface-container-lowest'} py-1.5 pl-9 pr-2.5 text-xs font-bold tabular-nums text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/30"
+                          >
+                          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-on-surface-variant pointer-events-none">${escapeHtml(currencyUnit)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      syncQuickImportModalState();
+      quickImportModalEl.classList.remove('hidden');
+      quickImportModalContent.scrollTop = 0;
+    } catch (err) {
+      console.error('Could not generate quick import parts:', err);
+      showToast('تعذر توليد قائمة قطع الغيار. يرجى المحاولة مرة أخرى.', true);
+    } finally {
       quickImportGenerateBtn.disabled = false;
     }
-
-    const frontHalfParts = [
-      { partName: 'موتور كامل', category: 'محرك وفتيس ونقل حركة', subcategory: 'موتور كامل', position: '' },
-      { partName: 'دينامو', category: 'كهرباء وكنترولات', subcategory: 'دينامو', position: '' },
-      { partName: 'إكصدام - أمامي', category: 'صاج وأجزاء خارجية', subcategory: 'إكصدام', position: 'front' },
-      { partName: 'كشاف أمامي - طقم يمين وشمال', category: 'فوانيس ومرايات', subcategory: 'كشاف أمامي', position: 'pair' }
-    ];
-
-    const rearHalfParts = [
-      { partName: 'باب - خلفي يمين', category: 'صاج وأجزاء خارجية', subcategory: 'باب', position: 'rear_right' },
-      { partName: 'إكصدام - خلفي', category: 'صاج وأجزاء خارجية', subcategory: 'إكصدام', position: 'rear' },
-      { partName: 'فانوس خلفي - طقم يمين وشمال', category: 'فوانيس ومرايات', subcategory: 'فانوس خلفي', position: 'pair' }
-    ];
-
-    const rawParts = type === 'front_half' ? frontHalfParts : (type === 'rear_half' ? rearHalfParts : [...frontHalfParts, ...rearHalfParts]);
-
-    // Combine existing Supabase stock and any rows already staged in the table
-    const stockPool = [...sellerStockListings, ...parsedRows.map(r => r.data)];
-    const stockIndex = createStockMatchIndex(stockPool);
-
-    const partsToGenerate = rawParts.map((part, i) => {
-      const matched = findMatchingStockListing(stockIndex, {
-        partName: part.partName,
-        category: part.category,
-        subcategory: part.subcategory,
-        make,
-        model,
-        year
-      });
-      const numPrice = Number(matched?.price);
-      const matchedPrice = Number.isFinite(numPrice) && numPrice > 0 ? numPrice : null;
-      const matchedPartNumber = String(matched?.partNumber ?? '').trim();
-      return {
-        ...part,
-        _index: i,
-        matchedPrice,
-        matchedPartNumber,
-        hasStockMatch: matchedPrice !== null || Boolean(matchedPartNumber)
-      };
-    });
-
-    pendingQuickImportParams = { make, model, year, parts: partsToGenerate };
-
-    // Group by category
-    const groupedParts = {};
-    partsToGenerate.forEach(part => {
-      if (!groupedParts[part.category]) {
-        groupedParts[part.category] = [];
-      }
-      groupedParts[part.category].push(part);
-    });
-
-    const modalContent = document.getElementById('quick-import-modal-content');
-    modalContent.innerHTML = '';
-
-    Object.keys(groupedParts).forEach(category => {
-      const section = document.createElement('div');
-      section.className = 'space-y-2.5';
-      section.innerHTML = `
-        <h4 class="font-bold text-on-surface border-b border-outline-variant pb-1.5 font-cairo">${escapeHtml(category)}</h4>
-        <div class="grid grid-cols-1 gap-2.5 mt-2">
-          ${groupedParts[category].map(p => `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border ${p.hasStockMatch ? 'border-emerald-300 bg-emerald-50/20' : 'border-outline-variant bg-surface-container-lowest'} hover:border-primary/40 transition">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <input type="checkbox" id="part-checkbox-${p._index}" class="part-checkbox w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary cursor-pointer shrink-0" value="${p._index}" checked>
-                <label for="part-checkbox-${p._index}" class="text-sm font-bold text-on-surface cursor-pointer select-none">${escapeHtml(p.partName)}</label>
-                ${p.hasStockMatch ? `
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0" title="تم ملء البيانات تلقائياً من منتج مطابق في مخزونك ويمكنك تعديلها">
-                    <span class="material-symbols-outlined text-[12px]">inventory_2</span>
-                    <span>مطابق بالمخزن</span>
-                  </span>
-                ` : ''}
-              </div>
-              <div class="grid grid-cols-1 sm:flex sm:items-center gap-2 sm:gap-2.5 shrink-0">
-                <div class="sm:w-44">
-                  <label class="block text-[10px] font-bold text-on-surface-variant mb-0.5">الرقم التعريفي (اختياري)</label>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    data-part-index="${p._index}"
-                    value="${escapeHtml(p.matchedPartNumber)}"
-                    placeholder="الرقم التعريفي (اختياري)"
-                    aria-label="الرقم التعريفي (اختياري) - ${escapeHtml(p.partName)}"
-                    class="part-number-input w-full min-h-[44px] rounded-lg border ${p.matchedPartNumber ? 'border-emerald-500 bg-emerald-50/40' : 'border-outline-variant bg-surface-container-lowest'} px-2.5 py-2 text-xs font-mono font-bold text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/30"
-                  >
-                </div>
-                <div class="sm:w-36">
-                  <label class="block text-[10px] font-bold text-on-surface-variant mb-0.5">السعر (ج.م)</label>
-                  <div class="relative">
-                    <input
-                      type="number"
-                      min="1"
-                      step="any"
-                      inputmode="decimal"
-                      dir="ltr"
-                      data-part-index="${p._index}"
-                      value="${p.matchedPrice !== null ? escapeHtml(String(p.matchedPrice)) : ''}"
-                      placeholder="السعر (اختياري)"
-                      aria-label="سعر ${escapeHtml(p.partName)}"
-                      class="part-price-input w-full min-h-[44px] rounded-lg border ${p.matchedPrice !== null ? 'border-emerald-500 bg-emerald-50/40' : 'border-outline-variant bg-surface-container-lowest'} py-2 pl-9 pr-2.5 text-xs font-bold tabular-nums text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/30"
-                    >
-                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-on-surface-variant pointer-events-none">ج.م</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-      modalContent.appendChild(section);
-    });
-
-    document.getElementById('quick-import-modal').classList.remove('hidden');
   });
 
   document.getElementById('quick-import-modal-close').addEventListener('click', () => {
-    document.getElementById('quick-import-modal').classList.add('hidden');
+    quickImportModalEl.classList.add('hidden');
   });
 
   document.getElementById('quick-import-modal-cancel').addEventListener('click', () => {
-    document.getElementById('quick-import-modal').classList.add('hidden');
+    quickImportModalEl.classList.add('hidden');
   });
 
-  document.getElementById('quick-import-modal-confirm').addEventListener('click', () => {
+  quickImportModalConfirmBtn.addEventListener('click', () => {
     if (!pendingQuickImportParams) return;
-    const checkboxes = document.querySelectorAll('.part-checkbox:checked');
-    const selectedIndexes = Array.from(checkboxes).map(cb => parseInt(cb.value, 10));
+    try {
+      const checkboxes = quickImportModalContent.querySelectorAll('.part-checkbox:checked');
+      const selectedIndexes = new Set(Array.from(checkboxes).map(cb => parseInt(cb.value, 10)));
 
-    const { make, model, year, parts } = pendingQuickImportParams;
-    const selectedParts = parts.filter(p => selectedIndexes.includes(p._index));
+      const { make, model, year, parts } = pendingQuickImportParams;
+      const selectedParts = parts.filter(p => selectedIndexes.has(p._index));
 
-    if (selectedParts.length === 0) {
-      showToast('يرجى اختيار قطعة واحدة على الأقل', true);
-      return;
-    }
+      if (selectedParts.length === 0) {
+        showToast('يرجى اختيار قطعة واحدة على الأقل', true);
+        return;
+      }
 
-    for (const part of selectedParts) {
-      const priceInput = document.querySelector(`.part-price-input[data-part-index="${part._index}"]`);
-      const rawPrice = priceInput ? priceInput.value.trim() : '';
-      if (rawPrice !== '') {
-        const numPrice = Number(rawPrice);
-        if (!Number.isFinite(numPrice) || numPrice <= 0) {
-          showToast(`يرجى إدخال سعر صحيح أكبر من صفر للقطعة: ${part.partName}`, true);
-          priceInput?.focus();
-          return;
+      for (const part of selectedParts) {
+        const priceInput = quickImportModalContent.querySelector(`.part-price-input[data-part-index="${part._index}"]`);
+        const rawPrice = priceInput ? priceInput.value.trim() : '';
+        if (rawPrice !== '') {
+          const numPrice = Number(rawPrice);
+          if (!Number.isFinite(numPrice) || numPrice <= 0) {
+            const parentGroup = priceInput?.closest('[data-category-group]');
+            if (parentGroup) {
+              setCategoryExpanded(parentGroup, true);
+              syncQuickImportModalState();
+            }
+            showToast(`يرجى إدخال سعر صحيح أكبر من صفر للقطعة: ${part.partName}`, true);
+            priceInput?.focus();
+            return;
+          }
         }
       }
+
+      const firstAddedRowNumber = parsedRows.length + 1;
+      selectedParts.forEach((part) => {
+        const priceInput = quickImportModalContent.querySelector(`.part-price-input[data-part-index="${part._index}"]`);
+        const partNumberInput = quickImportModalContent.querySelector(`.part-number-input[data-part-index="${part._index}"]`);
+        const rawPrice = priceInput ? priceInput.value.trim() : '';
+        const rawPartNumber = partNumberInput ? partNumberInput.value.trim() : '';
+
+        const index = parsedRows.length + 1;
+        const rowData = {
+          partName: part.partName,
+          partNumber: rawPartNumber,
+          make: make,
+          model: model,
+          year: year,
+          category: part.category,
+          subcategory: part.subcategory,
+          position: part.position || '',
+          partType: PART_TYPES.USED,
+          conditionGrade: 'good',
+          manufacturerCountry: '',
+          price: rawPrice,
+          warrantyDays: '',
+          quantity: '1',
+          source: '',
+          photoUrl: ''
+        };
+
+        const newRow = {
+          id: 'row_' + Date.now() + '_' + index,
+          index: index,
+          data: rowData,
+          editing: new Set(),
+          validation: validateImportRow(rowData)
+        };
+
+        parsedRows.push(newRow);
+      });
+
+      currentFilter = 'all';
+      setActiveFilterBtn(filterAllBtn);
+      stagingPage = Math.max(1, Math.ceil(firstAddedRowNumber / stagingPageSize));
+      renderTable();
+      showToast('تم توليد قطع الغيار بنجاح وإضافتها لجدول المعاينة');
+
+      quickImportType.value = '';
+      quickImportYear.value = '';
+      quickImportModalEl.classList.add('hidden');
+      focusStagingPreviewSection();
+    } catch (err) {
+      console.error('Could not confirm quick import parts:', err);
+      showToast('حدث خطأ أثناء إضافة القطع لجدول المعاينة. يرجى المحاولة مرة أخرى.', true);
     }
-
-    selectedParts.forEach((part) => {
-      const priceInput = document.querySelector(`.part-price-input[data-part-index="${part._index}"]`);
-      const partNumberInput = document.querySelector(`.part-number-input[data-part-index="${part._index}"]`);
-      const rawPrice = priceInput ? priceInput.value.trim() : '';
-      const rawPartNumber = partNumberInput ? partNumberInput.value.trim() : '';
-
-      const index = parsedRows.length + 1;
-      const rowData = {
-        partName: part.partName,
-        partNumber: rawPartNumber,
-        make: make,
-        model: model,
-        year: year,
-        category: part.category,
-        subcategory: part.subcategory,
-        position: part.position || '',
-        price: rawPrice
-      };
-
-      const newRow = {
-        id: 'row_' + Date.now() + '_' + index,
-        index: index,
-        data: rowData,
-        editing: new Set(),
-        validation: validateImportRow(rowData)
-      };
-
-      parsedRows.push(newRow);
-    });
-
-    renderTable();
-    showToast('تم توليد قطع الغيار بنجاح وإضافتها لجدول المعاينة');
-
-    quickImportType.value = '';
-    quickImportYear.value = '';
-    document.getElementById('quick-import-modal').classList.add('hidden');
   });
 
   const dropZone = document.getElementById('drop-zone');
@@ -993,6 +1195,21 @@
   const filterInvalidBtn = document.getElementById('filter-invalid-btn');
   let fileLoadSequence = 0;
   let toastTimer = null;
+  let previewHighlightTimer = null;
+
+  function focusStagingPreviewSection() {
+    const previewSection = document.getElementById('staging-preview-section') || tableBody?.closest('section');
+    const scrollTarget = document.getElementById('staging-summary-cards') || previewSection;
+    if (!previewSection) return;
+    requestAnimationFrame(() => {
+      scrollSectionIntoView(scrollTarget, 84);
+      previewSection.classList.add('ring-2', 'ring-primary/40', 'border-primary');
+      clearTimeout(previewHighlightTimer);
+      previewHighlightTimer = setTimeout(() => {
+        previewSection.classList.remove('ring-2', 'ring-primary/40', 'border-primary');
+      }, 1600);
+    });
+  }
 
   function resetRows() {
     parsedRows = [];
@@ -1095,6 +1312,7 @@
       if (sequence !== fileLoadSequence) return;
       processCSVContent(text, 'sample_spare_parts_import.csv (بيانات تجريبية)');
       showToast('تم تحميل العينة التجريبية بنجاح. يمكنك تعديل أي صف أو حذف الصف الناقص.');
+      focusStagingPreviewSection();
     } catch (err) {
       if (sequence === fileLoadSequence) showToast('تعذر تحميل ملف العينة: ' + err.message, true);
     } finally {
@@ -1934,7 +2152,7 @@
     }, 3800);
   }
 </script>
-<script type="module" src="/seller-locale.js"></script>
+<script type="module" src="/seller-locale.js?v=20261205-fix2"></script>
 
 <script>
   document.addEventListener('click', function(e) {

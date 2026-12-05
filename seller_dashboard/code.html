@@ -1454,7 +1454,9 @@
         sellerOrdersLoaded = true;
         renderOrders();
         syncPendingNotificationsBadges();
-        refreshSellerMonthlyRoiStats();
+        if (hasReceivedInitialOrders) {
+          refreshSellerMonthlyRoiStats();
+        }
 
         if (hasReceivedInitialOrders) {
           const newPending = mergedOrders.filter(o => o.status === 'pending' && !previousOrderIds.has(o.id));
@@ -2104,7 +2106,7 @@
       bulkConfirmSubmitBtn.disabled = false;
       bulkConfirmSubmitBtn.textContent = count === 1 ? 'نعم، احذف القطعة' : `نعم، احذف (${count})`;
     }
-    bulkConfirmDialog.showModal();
+    if (!bulkConfirmDialog.open) bulkConfirmDialog.showModal();
   }
 
   async function executeBulkAction(action) {
@@ -2480,7 +2482,7 @@
       }
 
       syncEditConditionUI();
-      editConditionDialog.showModal();
+      if (!editConditionDialog.open) editConditionDialog.showModal();
     }
 
     editPartTypeUsed?.addEventListener('change', syncEditConditionUI);
@@ -2736,7 +2738,7 @@
     orderConfirmationButton.className = isCancelling
       ? 'rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800'
       : 'rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800';
-    orderConfirmationDialog.showModal();
+    if (!orderConfirmationDialog.open) orderConfirmationDialog.showModal();
   }
 
   const sellerRateBuyerDialog = document.getElementById('seller-rate-buyer-modal');
@@ -2788,7 +2790,7 @@
     if (sellerRateBuyerContext) {
       sellerRateBuyerContext.textContent = `${order.buyerName || 'المشتري'} — ${order.partName || 'قطعة غيار'}`;
     }
-    sellerRateBuyerDialog.showModal();
+    if (!sellerRateBuyerDialog.open) sellerRateBuyerDialog.showModal();
   }
 
   sellerRateBuyerForm?.addEventListener('submit', async event => {
@@ -2830,12 +2832,7 @@
     if (rateBtn) {
       event.preventDefault();
       openSellerRateBuyerDialog(rateBtn.getAttribute('data-open-rate-buyer'));
-      return;
     }
-    const button = event.target.closest('button[data-order-action="cancelled"]');
-    if (!button) return;
-    event.preventDefault();
-    openOrderConfirmation(button.dataset.id, 'cancelled');
   });
 
   async function applyOrderStatus(orderId, nextStatus, button) {
@@ -2953,11 +2950,6 @@
   document.getElementById('inventory-make-select')?.addEventListener('change', () => {
     inventoryPage = 1;
     renderTable();
-  });
-  window.addEventListener('seller-language-changed', () => {
-    if (allListings.length > 0) renderTable();
-    if (sellerOrdersLoaded) renderOrders();
-    if (specialRequestsLoaded) renderAssignedSpecialRequests();
   });
 
   // Status Filter Tabs
@@ -3096,7 +3088,7 @@
   });
 </script>
 <script type="module" src="/seller-app-install.js"></script>
-<script type="module" src="/seller-locale.js?v=20261130-2"></script>
+<script type="module" src="/seller-locale.js?v=20261205-fix2"></script>
 
 
 

@@ -225,7 +225,7 @@ test('filterParts caches normalized listing fields via WeakMap and reflects in-p
 
 test('seller-locale.js, supabase-client.js, and SQL migration 002 include stability and security hardening', async () => {
   const localeJs = await readFile(new URL('../seller-locale.js', import.meta.url), 'utf8');
-  assert.match(localeJs, /try\s*\{[\s\S]*record\.type === 'attributes'[\s\S]*\}\s*finally\s*\{\s*observing = false;/);
+  assert.match(localeJs, /try\s*\{[\s\S]*record\.type === 'attributes'[\s\S]*\}\s*finally\s*\{\s*observer\.takeRecords\(\);\s*observing = false;/);
   assert.match(localeJs, /NodeFilter\.SHOW_ELEMENT \| NodeFilter\.SHOW_TEXT/);
   assert.match(localeJs, /observer\.disconnect\(\)/);
 

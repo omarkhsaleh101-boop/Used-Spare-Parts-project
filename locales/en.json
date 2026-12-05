@@ -330,6 +330,7 @@
   "سيارة كاملة": "Full Car",
   "توليد قطع الغيار": "Generate Parts",
   "تحديد القطع للإضافة": "Select Parts to Add",
+  "جميع التصنيفات والقطع محددة تلقائياً ومطوية لسهولة المراجعة. يمكنك إلغاء تحديد تصنيف كامل أو فتحه لتعديل القطع والأسعار والأرقام التعريفية قبل الإضافة.": "All categories and parts are selected by default and collapsed for easy review. Uncheck an entire category to exclude it, or expand any category to customize individual parts, prices, and part numbers.",
   "حدد القطع المطلوبة وأدخل أو عدّل السعر والرقم التعريفي (اختياري) قبل توليد القطع. إذا وُجدت قطعة مطابقة في مخزونك يظهر سعرها ورقمها التعريفي تلقائياً ويمكنك تعديلهما.": "Select the parts and enter or update the price and part ID (optional) before generating. Matching items in your stock automatically pre-fill their price and part ID, which you can edit.",
   "تأكيد وإضافة": "Confirm & Add",
   "تأكيد وإضافة القطع إلى المخزن": "Confirm & Add Parts to Inventory",

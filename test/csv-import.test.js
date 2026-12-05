@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv, findMatchingStockListing, findMatchingStockPrice, parseYearField, formatCompactYearField, matchesYear } from '../csv-import.js';
 import { escapeHtml } from '../html-utils.js';
+import { CATALOG_PARTS } from '../product-categories.js';
+import { buildQuickImportPresetParts } from '../src/lib/quick-import-presets.js';
 
 test('parses quoted commas, escaped quotes, and multiline fields', () => {
   const rows = parseImportRows('\uFEFFpartName,partNumber,make,model,year,price,notes\r\n"قطعة, ""أصلية""",45510-02200,toyota,corolla,2017,100,"line 1\nline 2"\r\n');
@@ -455,6 +457,61 @@ test('Excel (.xlsx) template includes native Data Validation dropdowns and round
   });
   assert.equal(badRes.status, 400);
 });
+
+test('quick-import presets include all canonical catalog parts for full_car and comprehensive front_half / rear_half lists that all validate cleanly', () => {
+  const frontParts = buildQuickImportPresetParts('front_half');
+  const rearParts = buildQuickImportPresetParts('rear_half');
+  const fullParts = buildQuickImportPresetParts('full_car');
+
+  assert.ok(frontParts.length >= 80, `front_half should include full front parts list (got ${frontParts.length})`);
+  assert.ok(rearParts.length >= 30, `rear_half should include full rear parts list (got ${rearParts.length})`);
+  assert.ok(fullParts.length >= frontParts.length + rearParts.length - 5, `full_car should cover all front and rear parts (got ${fullParts.length})`);
+
+  const fullPartIds = new Set(fullParts.map(p => p.partId));
+  const missingCanonical = CATALOG_PARTS.filter(p => !fullPartIds.has(p.id));
+  assert.deepEqual(missingCanonical, [], 'full_car preset should cover 100% of canonical CATALOG_PARTS');
+
+  for (const [presetName, parts] of [['front_half', frontParts], ['rear_half', rearParts], ['full_car', fullParts]]) {
+    for (const part of parts) {
+      const validation = validateImportRow({
+        partName: part.partName,
+        make: 'toyota',
+        model: 'corolla_e170',
+        year: '2018-2020',
+        category: part.category,
+        subcategory: part.subcategory,
+        position: part.position,
+        partType: 'used',
+        conditionGrade: 'good',
+        quantity: '1'
+      });
+      assert.equal(validation.isValid, true, `${presetName} -> ${part.partName} failed validation: ${validation.errors.join(', ')}`);
+    }
+  }
+});
+
+test('seller_product_import hero uses clean neutral buttons without CSV template link and quick-import modal uses collapsed category accordions', async () => {
+  const html = await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8');
+
+  // Hero banner button redesign + CSV template link hidden
+  assert.ok(!html.includes('<span>قالب CSV</span>'), 'CSV template button should be hidden from the hero banner');
+  const xlsxBtnMatch = html.match(/<a[^>]*id="download-xlsx-template-btn"[^>]*>/);
+  assert.ok(xlsxBtnMatch, 'Excel template button should exist');
+  assert.ok(!xlsxBtnMatch[0].includes('bg-emerald-700'), 'Excel template button should not use solid dark green fill');
+  const sampleBtnMatch = html.match(/<button[^>]*id="load-sample-btn"[^>]*>/);
+  assert.ok(sampleBtnMatch, 'Sample import button should exist');
+  assert.ok(!sampleBtnMatch[0].includes('bg-primary text-white'), 'Sample import button should be a neutral button, not solid black');
+
+  // Collapsed category accordions with master category checkboxes & all parts checked by default
+  assert.ok(html.includes('buildQuickImportPresetParts(type)'), 'Uses complete quick-import presets module');
+  assert.ok(html.includes('class="category-master-checkbox'), 'Renders category-level master checkbox to check/uncheck entire category');
+  assert.ok(html.includes('class="category-accordion-panel hidden'), 'Main categories start collapsed by default');
+  assert.ok(html.includes('aria-expanded="false"'), 'Accordion toggle starts collapsed (aria-expanded="false")');
+  assert.ok(html.includes('id="quick-import-toggle-all-btn"'), 'Modal toolbar includes select/deselect all toggle');
+  assert.ok(html.includes('id="quick-import-expand-all-btn"'), 'Modal toolbar includes expand/collapse all toggle');
+  assert.ok(html.includes('/seller-locale.js?v=20261205-fix2'), 'seller_product_import cache-busts seller-locale.js');
+});
+
 
 
 

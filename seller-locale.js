@@ -1,5 +1,5 @@
 const LANGUAGE_KEY = 'seller-app-language';
-const EN_LOCALE_URL = '/locales/en.json?v=20261204-full-en1';
+const EN_LOCALE_URL = '/locales/en.json?v=20261205-quickimport1';
 const EN_LOCALE_CACHE_KEY = `souq-en-locale-cache:${EN_LOCALE_URL}`;
 const normalizeText = text => String(text).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -193,6 +193,7 @@ function getTranslation(text) {
 }
 
 function translateElement(element) {
+  if (!element?.dataset) return;
   if (element.matches?.('[data-preserve-language]') || element.closest?.('[data-preserve-language]')) return;
   for (const attribute of attributeNames) {
     if (!element.hasAttribute?.(attribute)) continue;
@@ -200,12 +201,20 @@ function translateElement(element) {
     let original = element.dataset[key];
     const current = element.getAttribute(attribute);
     const previousTranslation = original && getTranslation(normalizeText(original));
-    if (!original || (language === 'en' && current !== previousTranslation) || (language === 'ar' && current !== original)) {
+    const expectedCurrent = language === 'en' ? (previousTranslation || original) : original;
+    if (!original || current !== expectedCurrent) {
       original = current;
-      element.dataset[key] = original;
+      if (element.dataset[key] !== original) {
+        element.dataset[key] = original;
+      }
     }
     const translation = getTranslation(normalizeText(original));
-    if (translation) element.setAttribute(attribute, language === 'en' ? translation : original);
+    if (translation) {
+      const next = language === 'en' ? translation : original;
+      if (current !== next) {
+        element.setAttribute(attribute, next);
+      }
+    }
   }
 }
 
@@ -244,20 +253,33 @@ const observer = new MutationObserver(records => {
   if (observing || language !== 'en') return;
   observing = true;
   try {
+    const seenElements = new Set();
+    const seenTextNodes = new Set();
     for (const record of records) {
       if (record.type === 'characterData') {
-        if (!isPreserved(record.target)) translateTextNode(record.target);
+        if (!seenTextNodes.has(record.target)) {
+          seenTextNodes.add(record.target);
+          if (!isPreserved(record.target)) translateTextNode(record.target);
+        }
       } else if (record.type === 'attributes') {
-        if (record.target?.nodeType === Node.ELEMENT_NODE) translateElement(record.target);
+        if (record.target?.nodeType === Node.ELEMENT_NODE && !seenElements.has(record.target)) {
+          seenElements.add(record.target);
+          translateElement(record.target);
+        }
       } else if (record.addedNodes && record.addedNodes.length > 0) {
         for (const node of record.addedNodes) {
-          if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) {
+          if (node.nodeType === Node.ELEMENT_NODE && !seenElements.has(node)) {
+            seenElements.add(node);
             translateTree(node);
+          } else if (node.nodeType === Node.TEXT_NODE && !seenTextNodes.has(node)) {
+            seenTextNodes.add(node);
+            if (!isPreserved(node)) translateTextNode(node);
           }
         }
       }
     }
   } finally {
+    observer.takeRecords();
     observing = false;
   }
 });
@@ -283,6 +305,7 @@ function createLanguageButton() {
   const button = document.createElement('button');
   button.id = 'seller-language-toggle';
   button.type = 'button';
+  button.setAttribute('data-preserve-language', '');
   button.className = 'relative inline-flex shrink-0 items-center justify-center h-10 min-w-[40px] sm:h-8 sm:min-w-[34px] rounded-md border border-slate-300 px-1.5 text-[11px] font-extrabold tracking-wide text-slate-700 hover:bg-slate-100 hover:border-slate-400 transition-colors cursor-pointer';
   button.innerHTML = '<span id="seller-language-label">EN</span>';
   button.addEventListener('click', () => {
@@ -311,6 +334,7 @@ function runTranslationPass() {
       const title = document.querySelector('title');
       if (title) translateTree(title);
     } finally {
+      if (observerConnected) observer.takeRecords();
       observing = false;
     }
     hasTranslatedToEn = language === 'en';

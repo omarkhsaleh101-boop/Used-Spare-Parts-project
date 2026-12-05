@@ -304,3 +304,20 @@ test('seller dashboard provides centralized bulk actions dropdown beside export 
   assert.ok(html.includes('id="seller-bulk-confirmation"'));
   assert.ok(!html.includes('confirm(window.sellerTranslate'), 'legacy window.confirm replaced with accessible dialog');
 });
+
+test('seller-locale guards against MutationObserver infinite attribute loops and seller_dashboard avoids duplicate crash-prone handlers', async () => {
+  const localeSource = await readFile(new URL('../seller-locale.js', import.meta.url), 'utf8');
+  assert.ok(localeSource.includes('if (current !== next)'), 'translateElement skips redundant setAttribute calls');
+  assert.ok(localeSource.includes('observer.takeRecords()'), 'MutationObserver drains self-generated mutation records');
+  assert.ok(localeSource.includes("button.setAttribute('data-preserve-language', '')"), 'language toggle button is preserved from self-translation');
+
+  const langListenerMatches = html.match(/addEventListener\('seller-language-changed'/g) || [];
+  assert.equal(langListenerMatches.length, 1, 'seller_dashboard registers only one seller-language-changed listener');
+
+  const cancelDirectMatches = html.match(/closest\('button\[data-order-action="cancelled"\]'\)/g) || [];
+  assert.equal(cancelDirectMatches.length, 0, 'seller_dashboard has no duplicate cancelled-order click listener');
+
+  assert.ok(html.includes('if (!orderConfirmationDialog.open) orderConfirmationDialog.showModal();'), 'orderConfirmationDialog.showModal is guarded');
+  assert.ok(html.includes('if (!bulkConfirmDialog.open) bulkConfirmDialog.showModal();'), 'bulkConfirmDialog.showModal is guarded');
+});
+

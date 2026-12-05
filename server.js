@@ -132,8 +132,10 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/lib/dummy-catalog.js' ||
     cleanPath === '/src/lib/handwritten-sheet-scanner.js' ||
     cleanPath === '/src/lib/order-leads-shipping.js' ||
+    cleanPath === '/src/lib/quick-import-presets.js' ||
     cleanPath === '/handwritten-sheet-ui.js' ||
-    cleanPath === '/visual-finder-ui.js'
+    cleanPath === '/visual-finder-ui.js' ||
+    cleanPath === '/seller-locale.js'
   ) {
     return 'no-cache';
   }
@@ -5922,6 +5924,10 @@ export function createApp({
 
   instance.get('/src/lib/order-leads-shipping.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'order-leads-shipping.js'), next);
+  });
+
+  instance.get('/src/lib/quick-import-presets.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'quick-import-presets.js'), next);
   });
 
   instance.get('/assets/part-placeholders/:slug.svg', (req, res) => {
