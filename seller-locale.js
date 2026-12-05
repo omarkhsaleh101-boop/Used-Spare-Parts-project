@@ -1,5 +1,5 @@
 const LANGUAGE_KEY = 'seller-app-language';
-const EN_LOCALE_URL = '/locales/en.json?v=20261205-quickimport1';
+const EN_LOCALE_URL = '/locales/en.json?v=20261205-hero2';
 const EN_LOCALE_CACHE_KEY = `souq-en-locale-cache:${EN_LOCALE_URL}`;
 const normalizeText = text => String(text).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 
