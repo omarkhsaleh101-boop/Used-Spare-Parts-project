@@ -56,6 +56,73 @@ function normalizeLookup(value) {
     .trim();
 }
 
+// Complete list of automotive parts whose fitment depends on Engine Displacement (CC).
+// Parts NOT in this set (body panels, lights, mirrors, glass, interior, brakes, cabin electrical, etc.)
+// fit identically across engine displacements and are unaffected by Engine CC filters.
+export const ENGINE_CC_SENSITIVE_PART_IDS = Object.freeze(new Set([
+  // 1. Engine, Transmission & Drivetrain (all 23 parts)
+  'complete_engine',
+  'short_block',
+  'cylinder_head',
+  'oil_pan',
+  'engine_mounts',
+  'automatic_transmission',
+  'manual_transmission',
+  'manifold',
+  'throttle_body',
+  'carburetor',
+  'timing_belt',
+  'turbocharger',
+  'oil_pump',
+  'clutch_kit',
+  'driveshaft',
+  'complete_differential',
+  'differential_crown_pinion',
+  'air_filter_housing',
+  'camshaft',
+  'flywheel',
+  'torque_converter',
+  'catalytic_converter',
+  'muffler',
+  // 2. Suspension & Steering (engine-driven / transmission-coupled only)
+  'power_steering_pump',
+  'cv_axle',
+  // 4. Cooling System (engine-matched cooling & heat exchange)
+  'radiator',
+  'radiator_fan',
+  'radiator_hoses',
+  'water_pump',
+  'cooler',
+  'coolant_temp_sensor',
+  // 5. Air Conditioning (engine-mounted compressor, bracket & routing)
+  'ac_compressor',
+  'ac_compressor_bracket',
+  'ac_lines',
+  // 6. Electrical & Control Units (engine/powertrain ignition, charging, ECU & sensors)
+  'starter_motor',
+  'alternator',
+  'spark_plugs',
+  'ignition_coil_pack',
+  'ignition_coil',
+  'spark_plug_wires',
+  'engine_control_unit',
+  'transmission_control_unit',
+  'engine_wiring_harness',
+  'electronic_throttle_body',
+  'distributor',
+  'o2_sensor',
+  'mass_air_flow_sensor',
+  'maf_map_sensor',
+  'ignition_key_ecu_set',
+  // 10. Fuel System & Filters (fuel delivery & engine filters)
+  'fuel_pump',
+  'fuel_rail',
+  'fuel_injectors',
+  'oil_filter',
+  'air_filter',
+  'fuel_filter'
+]));
+
 function definePart(categoryId, id, nameAr, nameEn, positionType = 'none', options = {}) {
   return Object.freeze({
     id,
@@ -63,7 +130,12 @@ function definePart(categoryId, id, nameAr, nameEn, positionType = 'none', optio
     name_ar: nameAr,
     name_en: nameEn,
     position_type: positionType,
+    omit_set_option: Boolean(options.omit_set_option),
+    included_components: Object.freeze(Array.isArray(options.included_components) ? options.included_components : []),
     is_consumable: Boolean(options.is_consumable),
+    requires_engine_cc: options.requires_engine_cc !== undefined
+      ? Boolean(options.requires_engine_cc)
+      : ENGINE_CC_SENSITIVE_PART_IDS.has(id),
     search_aliases: Object.freeze(Array.isArray(options.search_aliases) ? options.search_aliases : [])
   });
 }
@@ -126,6 +198,24 @@ const RAW_CATALOG_CATEGORIES = [
       }),
       definePart('engine_transmission_drivetrain', 'differential_crown_pinion', 'كارونة', 'Differential Ring & Pinion', 'none', {
         search_aliases: ['كرونة', 'كارونة دفرنسيل', 'ring and pinion', 'crown wheel']
+      }),
+      definePart('engine_transmission_drivetrain', 'air_filter_housing', 'عمة هواء', 'Air Filter Housing / Intake Box', 'none', {
+        search_aliases: ['عمة هوا', 'علبة فلتر هواء', 'علبة فلتر هوا', 'بوكس فلتر هواء', 'air filter housing', 'intake box', 'air box']
+      }),
+      definePart('engine_transmission_drivetrain', 'camshaft', 'عمود كامات', 'Camshaft', 'none', {
+        search_aliases: ['كامات', 'عمود كامة', 'كامة', 'عمود الكامات', 'camshaft', 'cam shaft']
+      }),
+      definePart('engine_transmission_drivetrain', 'flywheel', 'تيرس فولام', 'Flywheel', 'none', {
+        search_aliases: ['فولام دبرياج', 'ترس فولام', 'فولام', 'فلايويل', 'حدافة', 'طارة دبرياج', 'flywheel', 'clutch flywheel']
+      }),
+      definePart('engine_transmission_drivetrain', 'torque_converter', 'كونفرتر / قربة فتيس أوتوماتيك', 'Torque Converter', 'none', {
+        search_aliases: ['كونفرتر / طنجرة فتيس أوتوماتيك', 'كونفرتر', 'قربة فتيس أوتوماتيك', 'قربة فتيس', 'طنجرة فتيس', 'طنجرة فتيس أوتوماتيك', 'طنجرة', 'تورك كونفرتر', 'torque converter']
+      }),
+      definePart('engine_transmission_drivetrain', 'catalytic_converter', 'علبة بيئة', 'Catalytic Converter', 'none', {
+        search_aliases: ['كاتاليزر', 'كتاليزر', 'دبة بيئة', 'فلتر بيئة', 'علبة البيئة', 'catalytic converter', 'cat converter']
+      }),
+      definePart('engine_transmission_drivetrain', 'muffler', 'شكمان كامل', 'Muffler', 'none', {
+        search_aliases: ['علبة شكمان', 'شكمان', 'دبة شكمان', 'علبة عادم', 'كاتم صوت', 'muffler', 'exhaust muffler', 'silencer']
       })
     ]
   },
@@ -139,7 +229,7 @@ const RAW_CATALOG_CATEGORIES = [
         search_aliases: ['إسكترا', 'اسكترا دركسيون', 'جريدة دركسيون', 'دركسيون (جريدة)', 'steering rack']
       }),
       definePart('suspension_steering', 'power_steering_pump', 'طلمبة زيت باور', 'Power Steering Pump', 'none', {
-        search_aliases: ['طرمبة باور', 'طرمبة دركسيون', 'طلمبة باور', 'power steering pump']
+        search_aliases: ['طرمبة باور', 'طرمبة دركسيون', 'طلمبة باور', 'طلمبة زيت باور', 'power steering pump']
       }),
       definePart('suspension_steering', 'steering_column', 'عمود دركسيون', 'Steering Column', 'none', {
         search_aliases: ['عمود توجيه', 'steering column', 'steering shaft']
@@ -147,11 +237,17 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('suspension_steering', 'complete_steering_column', 'قطمة دركسيون كاملة', 'Complete Steering Column Assembly', 'none', {
         search_aliases: ['قطمة دركسيون', 'قطمة', 'steering column assembly']
       }),
-      definePart('suspension_steering', 'steering_gearbox', 'خزنة دركسيون', 'Steering Gearbox', 'none', {
-        search_aliases: ['دودة دركسيون', 'علبة دركسيون', 'steering box', 'steering gearbox']
+      definePart('suspension_steering', 'power_steering_reservoir', 'خزنة زيت باور', 'Power Steering Reservoir', 'none', {
+        search_aliases: ['خزنة باور', 'قربة زيت باور', 'خزان زيت باور', 'خزنة دركسيون', 'دودة دركسيون', 'علبة دركسيون', 'power steering reservoir', 'steering reservoir', 'steering_gearbox', 'steering gearbox']
       }),
-      definePart('suspension_steering', 'complete_strut_assembly', 'مساعد كامل (بالسوستة والبطاحة)', 'Complete Strut Assembly', '4_corners', {
+      definePart('suspension_steering', 'steering_shaft_u_joint', 'صليبة عمود دركسيون', 'Steering Shaft U-Joint', 'none', {
+        search_aliases: ['صليبة دركسيون', 'صليبة عمود توجيه', 'وصلة عمود دركسيون', 'steering shaft u-joint', 'steering u-joint', 'steering coupler']
+      }),
+      definePart('suspension_steering', 'complete_strut_assembly', 'مساعد كامل (بالسوستة والبطاحة)', 'Complete Strut Assembly', 'left_right', {
         search_aliases: ['مساعد كامل', 'strut assembly', 'مساعد بالسوستة', 'كويل أوفر']
+      }),
+      definePart('suspension_steering', 'complete_knuckle_strut_assembly', 'ركبة كاملة - مساعد + سوستة + بطاحة + صرة + طنبورة', 'Complete Knuckle/Strut Assembly', 'left_right', {
+        search_aliases: ['ركبة كاملة', 'ركبة عفشة كاملة', 'ركبة أمامية كاملة', 'ركبة', 'complete knuckle strut assembly', 'knuckle assembly']
       }),
       definePart('suspension_steering', 'shock_absorber', 'مساعد', 'Shock Absorber', '4_corners', {
         search_aliases: ['مساعدين', 'مساعد سيارة', 'shock', 'strut', 'damper']
@@ -166,7 +262,7 @@ const RAW_CATALOG_CATEGORIES = [
         search_aliases: ['مقصات', 'مقص عفشة', 'ذراع تعليق', 'control arm', 'wishbone', 'lower arm']
       }),
       definePart('suspension_steering', 'wheel_hub', 'سرة', 'Wheel Hub & Bearing', '4_corners', {
-        search_aliases: ['سرة عجل', 'رولمان بلي عجل', 'كورة عجل', 'بيلي عجل', 'wheel hub', 'hub bearing']
+        search_aliases: ['سرة عجل', 'صرة', 'صرة عجل', 'رولمان بلي عجل', 'كورة عجل', 'بيلي عجل', 'wheel hub', 'hub bearing']
       }),
       definePart('suspension_steering', 'sway_bar_link', 'تيش ميزان', 'Sway Bar Link', '4_corners', {
         search_aliases: ['تيش', 'مسمار توازن', 'مسمار ميزان', 'stabilizer link', 'sway bar link', 'end link']
@@ -197,11 +293,20 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('brakes', 'brake_master_cylinder', 'ماستر فرامل', 'Brake Master Cylinder', 'none', {
         search_aliases: ['ماستر عمومي', 'طرمبة فرامل', 'master cylinder', 'brake master']
       }),
+      definePart('brakes', 'abs_unit', 'جهاز / وحدة ABS', 'ABS Module / Pump Unit', 'none', {
+        search_aliases: ['ABS', 'abs', 'وحدة ABS', 'جهاز ABS', 'مضخة ABS', 'موتور ABS', 'abs unit', 'abs pump', 'abs hydraulic unit']
+      }),
+      definePart('brakes', 'handbrake_lever', 'عصاية فرامل يد', 'Handbrake Lever', 'none', {
+        search_aliases: ['فرامل يد', 'يد فرامل', 'ذراع فرامل يد', 'هاند بريك', 'handbrake lever', 'parking brake lever', 'handbrake']
+      }),
       definePart('brakes', 'brake_rotor', 'طنبورة', 'Brake Rotor', '4_corners', {
         search_aliases: ['طنابير', 'ديسك فرامل', 'دسكات فرامل', 'brake disc', 'brake rotor']
       }),
       definePart('brakes', 'brake_caliper', 'كاليبر فرامل', 'Brake Caliper', '4_corners', {
         search_aliases: ['كاليبر', 'خزنة فرامل', 'brake caliper', 'caliper']
+      }),
+      definePart('brakes', 'abs_wheel_speed_sensor', 'حساس ABS', 'ABS Wheel Speed Sensor', '4_corners', {
+        search_aliases: ['حساس سرعة العجل', 'حساس فرامل ABS', 'سنسور ABS', 'abs sensor', 'abs wheel speed sensor', 'wheel speed sensor']
       }),
       definePart('brakes', 'brake_pads', 'تيل فرامل', 'Brake Pads', 'front_rear', {
         is_consumable: true,
@@ -224,6 +329,9 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('cooling_system', 'coolant_expansion_tank', 'قربة مياه رادياتير', 'Coolant Expansion Tank', 'none', {
         search_aliases: ['قربة مياه', 'خزان مياه', 'قربة رديتير', 'coolant reservoir', 'expansion tank']
       }),
+      definePart('cooling_system', 'washer_reservoir', 'قربة مساحات', 'Windshield Washer Reservoir', 'none', {
+        search_aliases: ['خزان مساحات', 'قربة مياه مساحات', 'washer tank', 'washer reservoir']
+      }),
       definePart('cooling_system', 'radiator_hoses', 'خراطيم مياه', 'Radiator Hoses', 'none', {
         search_aliases: ['خرطوم مياه', 'خرطوم رادياتير', 'خراطيم تبريد', 'coolant hoses', 'radiator hose']
       }),
@@ -232,6 +340,9 @@ const RAW_CATALOG_CATEGORIES = [
       }),
       definePart('cooling_system', 'cooler', 'كولر (مبرد زيت / إنتركولر)', 'Oil Cooler / Intercooler', 'none', {
         search_aliases: ['كولر', 'كولر زيت', 'مبرد زيت', 'إنتركولر', 'انتركولر', 'oil cooler', 'intercooler']
+      }),
+      definePart('cooling_system', 'coolant_temp_sensor', 'حساس حرارة', 'Coolant Temperature Sensor', 'none', {
+        search_aliases: ['حساس حرارة مياه', 'حساس حرارة موتور', 'سنسور حرارة', 'coolant temperature sensor', 'coolant temp sensor', 'temperature sensor', 'ect sensor']
       })
     ]
   },
@@ -261,6 +372,9 @@ const RAW_CATALOG_CATEGORIES = [
       }),
       definePart('air_conditioning', 'ac_blower_motor', 'مروحة تكييف داخلية (بلاور)', 'A/C Blower Motor', 'none', {
         search_aliases: ['بلاور', 'مروحة كويل', 'بلوور', 'موتور مروحة داخلية', 'blower', 'blower motor']
+      }),
+      definePart('air_conditioning', 'ac_lines', 'مواسير تكييف', 'A/C Lines / Pipes', 'none', {
+        search_aliases: ['ماسورة تكييف', 'خراطيم تكييف', 'مواسير فريون', 'لي تكييف', 'ac lines', 'ac pipes', 'a/c lines', 'ac hose']
       })
     ]
   },
@@ -295,8 +409,32 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('electrical_controls', 'transmission_control_unit', 'كنترول فتيس', 'Transmission Control Unit (TCU)', 'none', {
         search_aliases: ['كمبيوتر فتيس', 'كمبيوتر الجير', 'tcu', 'tcm', 'transmission computer']
       }),
+      definePart('electrical_controls', 'abs_control_module', 'كنترول ABS', 'ABS Control Module', 'none', {
+        search_aliases: ['كمبيوتر ABS', 'عقل ABS', 'كنترول فرامل', 'abs control module', 'abs module', 'abs ecu']
+      }),
+      definePart('electrical_controls', 'airbag_control_module', 'كنترول إيرباج', 'Airbag Control Module', 'none', {
+        search_aliases: ['كمبيوتر إيرباج', 'كنترول ايرباج', 'عقل إيرباج', 'وحدة إيرباج', 'airbag control module', 'airbag module', 'srs module', 'srs ecu']
+      }),
       definePart('electrical_controls', 'engine_wiring_harness', 'ضفيرة موتور', 'Engine Wiring Harness', 'none', {
         search_aliases: ['ضفيرة كهرباء', 'ضفيرة محرك', 'engine harness', 'wiring harness']
+      }),
+      definePart('electrical_controls', 'complete_fuse_box', 'علبة فيوزات كاملة', 'Complete Fuse Box', 'none', {
+        search_aliases: ['علبة فيوزات', 'فيوزات', 'علبة فيوزات موتور', 'علبة فيوزات صالون', 'fuse box', 'complete fuse box', 'junction box', 'bsi']
+      }),
+      definePart('electrical_controls', 'electronic_throttle_body', 'بوابة إلكترونية', 'Electronic Throttle Body', 'none', {
+        search_aliases: ['بوابة كهرباء', 'بوابة هواء إلكترونية', 'ثروتل إلكتروني', 'electronic throttle body', 'drive by wire throttle']
+      }),
+      definePart('electrical_controls', 'distributor', 'أسبراتير', 'Distributor', 'none', {
+        search_aliases: ['اسبراتير', 'اسبرتير', 'أسبراتير كهرباء', 'موزع شرارة', 'distributor', 'ignition distributor']
+      }),
+      definePart('electrical_controls', 'o2_sensor', 'حساس شكمان', 'O2 Sensor', 'none', {
+        search_aliases: ['حساس أكسجين', 'حساس عادم', 'حساس بيئة', 'سنسور شكمان', 'o2 sensor', 'oxygen sensor', 'lambda sensor']
+      }),
+      definePart('electrical_controls', 'mass_air_flow_sensor', 'الإيرماس', 'Mass Air Flow', 'none', {
+        search_aliases: ['حساس الإيرماس', 'حساس الايرماس', 'إيرماس', 'ايرماس', 'حساس اير ماس', 'mass air flow', 'mass air flow sensor', 'air mass sensor', 'airmass sensor']
+      }),
+      definePart('electrical_controls', 'maf_map_sensor', 'حساس هواء', 'MAF / MAP Sensor', 'none', {
+        search_aliases: ['حساس هوا', 'حساس ماف', 'حساس ماب', 'إير فلو', 'اير فلو', 'maf sensor', 'map sensor', 'air flow sensor', 'mass air flow']
       }),
       definePart('electrical_controls', 'wiper_stalk_switch', 'ذراع مساحات داخلي (عصا)', 'Wiper Stalk Switch', 'none', {
         search_aliases: ['ذراع مساحات', 'عصا مساحات', 'كوموديتور مساحات', 'wiper switch', 'wiper stalk']
@@ -313,6 +451,12 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('electrical_controls', 'ignition_switch', 'كونتاكت', 'Ignition Switch', 'none', {
         search_aliases: ['قفل كونتاكت', 'سوكت كونتاكت', 'طبلة كونتاكت', 'ignition switch', 'ignition lock']
       }),
+      definePart('electrical_controls', 'immobilizer_key', 'إيموبليزر / مفتاح', 'Immobilizer / Key', 'none', {
+        search_aliases: ['إيموبليزر', 'ايموبليزر', 'مفتاح مشفر', 'شريحة مفتاح', 'مفتاح سيارة', 'immobilizer', 'transponder key', 'car key']
+      }),
+      definePart('electrical_controls', 'ignition_key_ecu_set', 'طقم مفتاح وكونتاكت بالكنترول', 'Ignition Switch, Key & ECU Set', 'none', {
+        search_aliases: ['طقم دوارة', 'طقم كونتاكت وكنترول', 'طقم كنترول ومفتاح', 'طقم إيموبليزر', 'ignition switch key ecu set', 'ecu immobilizer kit', 'lock set with ecu']
+      }),
       definePart('electrical_controls', 'car_battery', 'بطارية', 'Car Battery', 'none', {
         is_consumable: true,
         search_aliases: ['بطارية سيارة', 'بطارية جافة', 'بطارية سائلة', 'battery', 'car battery']
@@ -324,10 +468,13 @@ const RAW_CATALOG_CATEGORIES = [
         search_aliases: ['قاعدة بطارية', 'قواعد بطارية', 'حامل بطارية', 'battery tray']
       }),
       definePart('electrical_controls', 'window_regulator', 'ماكينة زجاج', 'Window Regulator', '4_corners', {
-        search_aliases: ['ماكينة رفع الإزاز', 'موتور سلك الإزاز', 'رافعة إزاز', 'ماكينة إزاز', 'window regulator', 'window motor']
+        search_aliases: ['ماكينة رفع الإزاز', 'موتور زجاج', 'موتور ازاز', 'موتور سلك الإزاز', 'رافعة إزاز', 'ماكينة إزاز', 'window regulator', 'window motor']
       }),
       definePart('electrical_controls', 'power_window_switch', 'زراير زجاج كهربائي', 'Power Window Switch', '4_corners', {
         search_aliases: ['مفتاح زجاج', 'زرار إزاز', 'لوحة زراير زجاج', 'window switch', 'power window switch']
+      }),
+      definePart('electrical_controls', 'door_lock_actuator', 'سنتر لوك / كالون باب كهرباء', 'Door Lock Actuator', '4_corners', {
+        search_aliases: ['سنتر لوك', 'كالون باب كهرباء', 'موتور قفل باب', 'موتور سنتر لوك', 'موتور قفل مركزي', 'door lock actuator', 'central lock motor', 'power door lock']
       }),
       definePart('electrical_controls', 'cabin_wiring_harness', 'ضفيرة صالون', 'Cabin Wiring Harness', 'front_rear', {
         search_aliases: ['ضفيرة داخلية', 'ضفيرة تابلوه', 'cabin harness', 'interior wiring harness']
@@ -340,8 +487,13 @@ const RAW_CATALOG_CATEGORIES = [
     name_en: 'Body & Exterior',
     aliases: ['صاج', 'صاج ودوكو', 'أجزاء خارجية', 'أبواب', 'هيكل', 'body', 'exterior'],
     parts: [
-      definePart('body_exterior', 'front_half_cut', 'نص أمامي كامل (شامل واجهة، فوانيس، تابلوه، عفشة)', 'Complete Front Half Cut', 'none', {
-        search_aliases: ['نص أمامي', 'نص عربية', 'نصف أمامي', 'واجهة كاملة', 'front cut', 'half cut', 'nose cut']
+      definePart('body_exterior', 'front_half_cut', 'نص أمامي كامل', 'Complete Front Half Cut', 'none', {
+        included_components: ['إكصدام', 'كبوت', 'شبكة', 'فوانيس', 'تابلوه', '2 رفرف'],
+        search_aliases: ['نص أمامي كامل (شامل واجهة، فوانيس، تابلوه، عفشة)', 'نص أمامي', 'نص عربية', 'نصف أمامي', 'واجهة كاملة', 'front cut', 'half cut', 'nose cut']
+      }),
+      definePart('body_exterior', 'rear_half_cut', 'نص خلفي كامل', 'Complete Rear Half Cut', 'none', {
+        included_components: ['إكصدام', 'فوانيس', 'شنطة خلفية / باب شنطة', 'رف سماعات خلفي'],
+        search_aliases: ['نص خلفي', 'نصف خلفي', 'نص عربية خلفي', 'شنطة ورفارف خلفية', 'rear cut', 'rear half cut']
       }),
       definePart('body_exterior', 'front_grille', 'شبكة', 'Front Grille', 'none', {
         search_aliases: ['شبكة أمامية', 'جريل', 'شبكة إكصدام', 'grille', 'front grille']
@@ -349,11 +501,29 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('body_exterior', 'hood', 'كبوت', 'Hood', 'none', {
         search_aliases: ['غطاء محرك', 'غطاء كبوت', 'hood', 'bonnet']
       }),
+      definePart('body_exterior', 'trunk_lid', 'شنطة خلفية / باب شنطة', 'Trunk Lid / Tailgate', 'none', {
+        search_aliases: ['شنطة خلفية', 'باب شنطة', 'غطاء شنطة', 'شنطة', 'trunk lid', 'tailgate', 'boot lid', 'hatch']
+      }),
+      definePart('body_exterior', 'roof_panel', 'سقف', 'Roof Panel', 'none', {
+        search_aliases: ['سقف صاج', 'سقف سيارة', 'سقف تقطيع', 'roof panel', 'car roof', 'roof skin']
+      }),
+      definePart('body_exterior', 'chassis_pillars', 'قوايم وسط', 'Chassis / Pillars', 'none', {
+        search_aliases: ['شاسيه / قوايم', 'شاسيه', 'قوايم', 'قائم أمامي', 'قائم وسطي', 'قائم خلفي', 'فخد شاسيه', 'سلاح شاسيه', 'chassis', 'pillars']
+      }),
       definePart('body_exterior', 'radiator_core_support', 'صدر صاج', 'Radiator Core Support', 'none', {
         search_aliases: ['صدر عربية', 'صدر رادياتير', 'واجهة صاج', 'core support', 'radiator support']
       }),
-      definePart('body_exterior', 'washer_reservoir', 'قربة مساحات', 'Windshield Washer Reservoir', 'none', {
-        search_aliases: ['خزان مساحات', 'قربة مياه مساحات', 'washer tank', 'washer reservoir']
+      definePart('body_exterior', 'hood_latch', 'كالون كبوت', 'Hood Latch', 'none', {
+        search_aliases: ['قفل كبوت', 'لسان كبوت', 'hood latch', 'hood lock', 'bonnet latch']
+      }),
+      definePart('body_exterior', 'trunk_latch', 'كالون شنطة', 'Trunk Latch', 'none', {
+        search_aliases: ['قفل شنطة', 'كالون باب شنطة', 'trunk latch', 'trunk lock', 'tailgate latch']
+      }),
+      definePart('body_exterior', 'engine_splash_shield', 'فبر وتصفيح أسفل المحرك', 'Engine Splash Shield', 'none', {
+        search_aliases: ['تصفيح موتور', 'فبر أسفل الموتور', 'صاجة أسفل المحرك', 'مصفحة موتور', 'engine splash shield', 'underbody shield', 'skid plate']
+      }),
+      definePart('body_exterior', 'mud_flaps', 'طقم دلايات رفارف', 'Mud Flaps', 'none', {
+        search_aliases: ['دلايات رفارف', 'دلاية رفرف', 'دلايات', 'كارتيرة رفرف', 'mud flaps', 'splash guards']
       }),
       definePart('body_exterior', 'door_shell', 'باب', 'Door', '4_corners', {
         search_aliases: ['باب سيارة', 'باب أمامي', 'باب خلفي', 'door', 'car door']
@@ -361,20 +531,33 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('body_exterior', 'door_handle_lock', 'مقبض قفل باب', 'Door Handle & Lock', '4_corners', {
         search_aliases: ['أوكر باب', 'أكرة باب', 'مقبض باب', 'قفل باب', 'كالون باب', 'door handle', 'door lock']
       }),
+      definePart('body_exterior', 'door_hinge', 'مفصلة باب', 'Door Hinge', '4_corners', {
+        search_aliases: ['مفصلة باب أمامي/خلفي يمين/شمال', 'مفصلات أبواب', 'مفصلة أبواب', 'door hinge', 'door hinges']
+      }),
+      definePart('body_exterior', 'door_quarter_glass', 'زجاج أبواب ومثلثات', 'Door & Quarter Glass', '4_corners', {
+        search_aliases: ['زجاج باب', 'إزاز باب', 'مثلث زجاج', 'هواية زجاج', 'زجاج جانبي', 'door glass', 'quarter glass', 'side window glass']
+      }),
       definePart('body_exterior', 'door_moldings', 'باكتات أبواب', 'Door Moldings', '4_corners', {
         search_aliases: ['باكتة باب', 'نيكل أبواب', 'جريدة باب', 'door molding', 'door trim']
       }),
       definePart('body_exterior', 'fender', 'رفرف', 'Fender', '4_corners', {
         search_aliases: ['رفارف', 'رفرف صاج', 'fender', 'wing']
       }),
-      definePart('body_exterior', 'mud_flaps', 'دلايات رفارف', 'Mud Flaps', '4_corners', {
-        search_aliases: ['دلاية رفرف', 'دلايات', 'كارتيرة رفرف', 'mud flaps', 'splash guards']
+      definePart('body_exterior', 'side_skirt', 'عتب جانبي', 'Side Skirts / Rocker Panels', '4_corners', {
+        search_aliases: ['عتبة جانبية', 'عتب', 'عتب صاج', 'ركن سفلي', 'side skirt', 'side skirts', 'rocker panel', 'rocker panels']
       }),
       definePart('body_exterior', 'bumper', 'إكصدام', 'Bumper', 'front_rear', {
         search_aliases: ['اكصدام', 'صدام', 'إكصدام أمامي', 'إكصدام خلفي', 'bumper']
       }),
       definePart('body_exterior', 'bumper_valance', 'ستارة', 'Bumper Valance', 'front_rear', {
+        omit_set_option: true,
         search_aliases: ['ستارة إكصدام', 'شفة إكصدام', 'دقن إكصدام', 'valance', 'bumper lip', 'apron']
+      }),
+      definePart('body_exterior', 'hood_hinge', 'مفصلة كبوت', 'Hood Hinge', 'left_right', {
+        search_aliases: ['مفصلة كبوت يمين وشمال', 'مفصلات كبوت', 'hood hinge', 'hood hinges', 'bonnet hinge']
+      }),
+      definePart('body_exterior', 'trunk_hinge', 'مفصلة شنطة', 'Trunk Hinge', 'left_right', {
+        search_aliases: ['مفصلات شنطة', 'مفصلة باب شنطة', 'trunk hinge', 'trunk hinges', 'tailgate hinge']
       }),
       definePart('body_exterior', 'exterior_wiper_arm', 'ذراع مساحات خارجي', 'Wiper Arm', 'left_right', {
         search_aliases: ['ذراع مساحة', 'دراع مساحات', 'مساحات خارجي', 'wiper arm']
@@ -393,8 +576,14 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('lights_mirrors', 'rearview_mirror', 'مراية صالون', 'Rearview Mirror', 'none', {
         search_aliases: ['مراية داخلية', 'مراية وسط', 'rearview mirror', 'interior mirror']
       }),
+      definePart('lights_mirrors', 'third_brake_light', 'فانوس ستوب علوي', 'Third Brake Light', 'none', {
+        search_aliases: ['ستوب علوي', 'اسطوب علوي', 'فانوس فرامل ثالث', 'ضوء فرامل ثالث', 'فانوس ستوب', 'third brake light', 'high mount brake light']
+      }),
       definePart('lights_mirrors', 'headlight', 'كشاف أمامي', 'Headlight', 'left_right', {
         search_aliases: ['فانوس أمامي', 'كشاف', 'فانوس', 'headlight', 'headlamp']
+      }),
+      definePart('lights_mirrors', 'fog_light', 'فوج لايت / فانوس شبورة', 'Fog Light', 'left_right', {
+        search_aliases: ['فوج لايت', 'فانوس شبورة', 'كشاف شبورة', 'كشاف ضباب', 'فانوس ضباب', 'فوجات', 'fog light', 'fog lamp']
       }),
       definePart('lights_mirrors', 'taillight', 'فانوس خلفي', 'Taillight', 'left_right', {
         search_aliases: ['اسطوب', 'استوب خلفي', 'فانوس شنطة', 'كشاف خلفي', 'taillight', 'tail lamp']
@@ -428,11 +617,26 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('interior_cabin', 'steering_wheel', 'طارة دركسيون', 'Steering Wheel', 'none', {
         search_aliases: ['طارة', 'عجلة قيادة', 'طارة (دركسيون)', 'steering wheel']
       }),
+      definePart('interior_cabin', 'steering_wheel_airbag', 'إيرباج طارة', 'Steering Wheel Airbag', 'none', {
+        search_aliases: ['ايرباج طارة', 'إيرباج سائق', 'إيرباج', 'ايرباج', 'وسادة هوائية طارة', 'steering wheel airbag', 'driver airbag', 'airbag']
+      }),
+      definePart('interior_cabin', 'dashboard_airbag', 'إيرباج تابلوه', 'Dashboard Airbag', 'none', {
+        search_aliases: ['ايرباج تابلوه', 'إيرباج راكب', 'وسادة هوائية تابلوه', 'dashboard airbag', 'passenger airbag']
+      }),
+      definePart('interior_cabin', 'center_console', 'كونسول وسطي كامل', 'Complete Center Console', 'none', {
+        search_aliases: ['كونسول وسط', 'كونسول', 'كونسول وسطي', 'كونسول فتيس', 'center console', 'complete center console']
+      }),
+      definePart('interior_cabin', 'armrest', 'مخدع وسط (أرم رست)', 'Center Armrest', 'none', {
+        search_aliases: ['مخدع وسط', 'أرم رست', 'مسند يد', 'ارم رست', 'armrest', 'center armrest']
+      }),
+      definePart('interior_cabin', 'gear_shifter', 'عصاية فتيس', 'Gear Shifter / Selector', 'none', {
+        search_aliases: ['عصا فتيس', 'يد فتيس', 'شيفتر', 'ذراع فتيس', 'عصاية جير', 'gear shifter', 'gear selector', 'shift lever']
+      }),
+      definePart('interior_cabin', 'infotainment_radio', 'كاسيت / شاشة أصلية', 'Factory Radio / Infotainment Screen', 'none', {
+        search_aliases: ['كاسيت أصلي', 'شاشة أصلية', 'كاسيت', 'شاشة سيارة', 'راديو أصلي', 'factory radio', 'infotainment screen', 'head unit', 'car stereo']
+      }),
       definePart('interior_cabin', 'seat_set', 'طقم كراسي', 'Seat Set', 'none', {
         search_aliases: ['كراسي', 'مقاعد', 'صالون كامل', 'seats', 'seat set']
-      }),
-      definePart('interior_cabin', 'armrest', 'أرم رست', 'Center Armrest', 'none', {
-        search_aliases: ['مسند يد', 'ارم رست', 'كونسول وسط', 'armrest', 'center armrest']
       }),
       definePart('interior_cabin', 'headliner', 'فرش سقف', 'Roof Headliner', 'none', {
         search_aliases: ['سقف داخلي', 'بطانة سقف', 'headliner', 'roof lining']
@@ -443,8 +647,17 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('interior_cabin', 'rubber_floor_mats', 'طقم دواسات كاوتش', 'Rubber Floor Mats Set', 'none', {
         search_aliases: ['دواسات كاوتش', 'دواسات', 'rubber mats', 'floor mats']
       }),
-      definePart('interior_cabin', 'rear_parcel_shelf', 'رف كاست خلفي', 'Rear Parcel Shelf', 'none', {
-        search_aliases: ['رف شنطة', 'رف سماعات خلفي', 'طبلية شنطة', 'parcel shelf', 'rear deck']
+      definePart('interior_cabin', 'rear_parcel_shelf', 'رف سماعات خلفي', 'Rear Parcel Shelf', 'none', {
+        search_aliases: ['رف كاست خلفي', 'رف شنطة', 'طبلية شنطة', 'parcel shelf', 'rear deck']
+      }),
+      definePart('interior_cabin', 'door_trim_panels', 'طقم فرش أبواب', 'Door Trim Panels Set', '4_corners', {
+        search_aliases: ['فرش باب', 'فرش أبواب', 'بطانة باب', 'كارتيرة باب داخلية', 'door trim panel', 'door trim panels', 'door card', 'door panel']
+      }),
+      definePart('interior_cabin', 'seat_curtain_airbags', 'إيرباج كراسي / ستائر', 'Seat / Curtain Airbags', 'left_right', {
+        search_aliases: ['ايرباج كراسي', 'إيرباج ستائر', 'ستائر إيرباج', 'إيرباج جانبي', 'seat airbag', 'curtain airbag', 'side airbag']
+      }),
+      definePart('interior_cabin', 'sun_visors', 'شماسات', 'Sun Visors', 'left_right', {
+        search_aliases: ['شماسة', 'شماسات يمين وشمال', 'شماسة شمس', 'sun visor', 'sun visors']
       }),
       definePart('interior_cabin', 'seat_belt', 'حزام أمان', 'Seat Belt', 'left_right', {
         search_aliases: ['حزام', 'أحزمة أمان', 'seat belt', 'seatbelt']
@@ -457,11 +670,20 @@ const RAW_CATALOG_CATEGORIES = [
     name_en: 'Fuel System & Filters',
     aliases: ['دورة وقود', 'نظام الوقود', 'زيوت وفلاتر', 'فلاتر', 'fuel', 'filters'],
     parts: [
+      definePart('fuel_filters', 'fuel_tank', 'تانك بنزين', 'Fuel Tank', 'none', {
+        search_aliases: ['خزان بنزين', 'خزان وقود', 'تانك وقود', 'fuel tank', 'gas tank']
+      }),
       definePart('fuel_filters', 'fuel_pump', 'طلمبة بنزين', 'Fuel Pump', 'none', {
         search_aliases: ['طرمبة بنزين', 'مضخة بنزين', 'قلب طلمبة بنزين', 'fuel pump']
       }),
       definePart('fuel_filters', 'fuel_level_sender', 'عوامة بنزين', 'Fuel Level Sender', 'none', {
         search_aliases: ['عوامة تانك', 'حساس مستوى بنزين', 'fuel sender', 'fuel float']
+      }),
+      definePart('fuel_filters', 'fuel_rail', 'مسطرة رشاشات', 'Fuel Rail', 'none', {
+        search_aliases: ['مسطرة بنزين', 'مسطرة إنجكشن', 'مسطرة بخاخات', 'fuel rail', 'injector rail']
+      }),
+      definePart('fuel_filters', 'fuel_injectors', 'رشاشات بنزين', 'Fuel Injectors', 'none', {
+        search_aliases: ['رشاش بنزين', 'رشاشات وقود', 'بخاخات بنزين', 'إنجكتور', 'انجكتور', 'fuel injectors', 'fuel injector']
       }),
       definePart('fuel_filters', 'oil_filter', 'فلتر زيت', 'Oil Filter', 'none', {
         is_consumable: true,
@@ -595,6 +817,7 @@ const LEGACY_SUBCATEGORY_RULES = Object.freeze([
   { match: ['سوست', 'يايات'], category: 'عفشة ودركسيون', subcategory: 'سوستة', position: null },
   { match: ['دركسيون (جريدة)', 'اسكترا', 'steering-rack'], category: 'عفشة ودركسيون', subcategory: 'اسكترا', position: null },
   { match: ['طرمبة دركسيون', 'طلمبة باور'], category: 'عفشة ودركسيون', subcategory: 'طلمبة زيت باور', position: null },
+  { match: ['خزنة دركسيون', 'steering_gearbox'], category: 'عفشة ودركسيون', subcategory: 'خزنة زيت باور', position: null },
   { match: ['كمرة أمامية', 'قنطرة أمامية'], category: 'عفشة ودركسيون', subcategory: 'قنطرة', position: 'front' },
   { match: ['قنطرة خلفية'], category: 'عفشة ودركسيون', subcategory: 'قنطرة', position: 'rear' },
   { match: ['عمود توازن (استابلايزر) وأسطمبات', 'عمود توازن'], category: 'عفشة ودركسيون', subcategory: 'ميزان', position: null },
@@ -613,7 +836,7 @@ const LEGACY_SUBCATEGORY_RULES = Object.freeze([
   { match: ['جير مانيوال'], category: 'محرك وفتيس ونقل حركة', subcategory: 'فتيس عادة', position: null },
   { match: ['طقم دبرياج'], category: 'محرك وفتيس ونقل حركة', subcategory: 'طقم دبرياج (ديسك وأسطوانة)', position: null },
   { match: ['ديفرنس'], category: 'محرك وفتيس ونقل حركة', subcategory: 'دفرنسيل كامل', position: null },
-  { match: ['طرمبة بنزين', 'تانك بنزين'], category: 'دورة وقود وفلاتر', subcategory: 'طلمبة بنزين', position: null },
+  { match: ['طرمبة بنزين'], category: 'دورة وقود وفلاتر', subcategory: 'طلمبة بنزين', position: null },
   { match: ['فلتر هوا'], category: 'دورة وقود وفلاتر', subcategory: 'فلتر هواء', position: null },
   { match: ['كمبروسر تكييف', 'مغناطيس الكمبروسر', 'كلاتش الكمبروسر'], category: 'تكييف', subcategory: 'كباس تكييف', position: null },
   { match: ['كوندنسر (رديتير تكييف)', 'كوندنسر'], category: 'تكييف', subcategory: 'سربنتينة فريون', position: null },
@@ -631,8 +854,10 @@ const LEGACY_SUBCATEGORY_RULES = Object.freeze([
   { match: ['إكصدام أمامي', 'front bumper'], category: 'صاج وأجزاء خارجية', subcategory: 'إكصدام', position: 'front' },
   { match: ['إكصدام خلفي', 'rear bumper'], category: 'صاج وأجزاء خارجية', subcategory: 'إكصدام', position: 'rear' },
   { match: ['شبكة أمامية (جريل)', 'شبكة أمامية'], category: 'صاج وأجزاء خارجية', subcategory: 'شبكة', position: null },
-  { match: ['باب (أمامي / خلفي)', 'باب شنطة'], category: 'صاج وأجزاء خارجية', subcategory: 'باب', position: null },
-  { match: ['قفل باب', 'مقبض خارجي', 'موتور قفل مركزي'], category: 'صاج وأجزاء خارجية', subcategory: 'مقبض قفل باب', position: null },
+  { match: ['باب (أمامي / خلفي)'], category: 'صاج وأجزاء خارجية', subcategory: 'باب', position: null },
+  { match: ['باب شنطة'], category: 'صاج وأجزاء خارجية', subcategory: 'شنطة خلفية / باب شنطة', position: null },
+  { match: ['قفل باب', 'مقبض خارجي'], category: 'صاج وأجزاء خارجية', subcategory: 'مقبض قفل باب', position: null },
+  { match: ['موتور قفل مركزي'], category: 'كهرباء وكنترولات', subcategory: 'سنتر لوك / كالون باب كهرباء', position: null },
   { match: ['بوبينة'], category: 'كهرباء وكنترولات', subcategory: 'مبينة', position: null },
   { match: ['بوجيهات وكويلات'], category: 'كهرباء وكنترولات', subcategory: 'بوجيهات', position: null },
   { match: ['مفاتيح الكهرباء (كوموديتور)'], category: 'كهرباء وكنترولات', subcategory: 'ذراع إشارات', position: null },
@@ -650,7 +875,8 @@ const LEGACY_SUBCATEGORY_RULES = Object.freeze([
   { match: ['عداد'], category: 'صالون وداخلية', subcategory: 'عداد تابلوه', position: null },
   { match: ['دواسات'], category: 'صالون وداخلية', subcategory: 'طقم دواسات كاوتش', position: null },
   { match: ['سجاد'], category: 'صالون وداخلية', subcategory: 'دواسة موكيت', position: null },
-  { match: ['كونسول'], category: 'صالون وداخلية', subcategory: 'أرم رست', position: null }
+  { match: ['أرم رست', 'ارم رست'], category: 'صالون وداخلية', subcategory: 'مخدع وسط (أرم رست)', position: null },
+  { match: ['كونسول'], category: 'صالون وداخلية', subcategory: 'كونسول وسطي كامل', position: null }
 ]);
 
 const LEGACY_SUB_LOOKUP = new Map();
@@ -745,15 +971,87 @@ export function isConsumablePart(partIdOrName, categoryIdOrName = '') {
   return Boolean(part?.is_consumable);
 }
 
+const PART_TEXT_MATCHERS_BY_LENGTH = Object.freeze(
+  CATALOG_PARTS
+    .flatMap((part) => {
+      const terms = [part.name_ar, part.name_en, ...(part.search_aliases || [])]
+        .map((t) => normalizeLookup(t))
+        .filter((t) => t.length >= 3);
+      return [...new Set(terms)].map((term) => ({ term, part }));
+    })
+    .sort((a, b) => b.term.length - a.term.length)
+);
+
+/**
+ * Returns true if the specified part's fitment is affected by Engine Displacement (CC).
+ * Works with canonical part IDs, Arabic/English names, legacy aliases, or free-text part titles.
+ */
+export function isPartEngineCCSensitive(partIdOrName, categoryIdOrName = '') {
+  const raw = String(partIdOrName ?? '').trim();
+  if (!raw) return false;
+  const direct = getPartRecord(raw, categoryIdOrName);
+  if (direct) return Boolean(direct.requires_engine_cc);
+
+  // Fallback for free-text titles like "موتور كورولا 2018" or "بوابة منافولد لانسر":
+  // match longest canonical term first so "موتور مساحات" resolves to wiper_motor (false), not complete_engine (true).
+  const norm = normalizeLookup(raw);
+  if (!norm) return false;
+  for (const entry of PART_TEXT_MATCHERS_BY_LENGTH) {
+    if (norm === entry.term || norm.includes(entry.term)) {
+      return Boolean(entry.part.requires_engine_cc);
+    }
+  }
+  return false;
+}
+
+/**
+ * Resolves the canonical part record from a listing object or free-text query if possible,
+ * returning whether Engine CC affects fitment for that listing.
+ */
+export function isListingEngineCCSensitive(listing) {
+  if (!listing || typeof listing !== 'object') return false;
+  const cat = listing.category || '';
+  const sub = listing.subcategory || '';
+  if (sub) {
+    const direct = getPartRecord(sub, cat);
+    if (direct) return Boolean(direct.requires_engine_cc);
+    const resolved = resolveLegacyCategoryAndPart(cat, sub);
+    const resPart = resolved.subcategory ? getPartRecord(resolved.subcategory, resolved.category) : null;
+    if (resPart) return Boolean(resPart.requires_engine_cc);
+  }
+  const partName = listing.partName || listing.part_name || '';
+  if (partName) {
+    return isPartEngineCCSensitive(partName, cat);
+  }
+  return false;
+}
+
+export function getEngineCCSensitiveParts({ includeConsumables = SHOW_CONSUMABLES } = {}) {
+  return CATALOG_PARTS.filter((part) => part.requires_engine_cc && (includeConsumables || !part.is_consumable));
+}
+
 export function getPartPositionType(partIdOrName, categoryIdOrName = '') {
   const part = getPartRecord(partIdOrName, categoryIdOrName);
   return part?.position_type || POSITION_TYPES.NONE;
 }
 
-export function getPositionOptions(positionType) {
+export function getPositionOptions(positionType, { omitSetOption = false } = {}) {
   if (!positionType || positionType === POSITION_TYPES.NONE) return [];
   const preset = POSITION_PRESETS[positionType];
-  return Array.isArray(preset) ? [...preset] : [];
+  if (!Array.isArray(preset)) return [];
+  if (!omitSetOption) return [...preset];
+  return preset.filter((opt) => opt.id !== 'full_set' && opt.id !== 'pair');
+}
+
+export function getPartPositionOptions(partIdOrName, categoryIdOrName = '') {
+  const part = getPartRecord(partIdOrName, categoryIdOrName);
+  if (!part || !part.position_type || part.position_type === POSITION_TYPES.NONE) return [];
+  return getPositionOptions(part.position_type, { omitSetOption: Boolean(part.omit_set_option) });
+}
+
+export function getPartIncludedComponents(partIdOrName, categoryIdOrName = '') {
+  const part = getPartRecord(partIdOrName, categoryIdOrName);
+  return Array.isArray(part?.included_components) ? [...part.included_components] : [];
 }
 
 export function getPositionLabel(positionId, lang = 'ar') {

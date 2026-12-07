@@ -10,6 +10,7 @@ import {
   normalizePositionValue,
   resolveLegacyCategoryAndPart
 } from './product-categories.js';
+import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 
 export const DEFAULT_TRENDING_CHIPS = Object.freeze([
   'اسكترا كورولا 2015',
@@ -553,6 +554,7 @@ export function validateAdminListingDraft(raw = {}, { defaultStatus = 'approved'
 
   const partNumber = String(raw.partNumber ?? raw.part_number ?? '').trim().slice(0, 100);
   const year = String(raw.year ?? '').trim().slice(0, 40);
+  const engineCC = normalizeEngineCC(raw.engineCC ?? raw.engine_cc ?? raw.cc ?? '') || null;
   const initialCategory = resolveAdminCategoryValue(raw.category ?? '');
   const rawSubcategory = String(raw.subcategory ?? '').trim().slice(0, 100);
   const rawPositionInput = String(raw.position ?? raw.side ?? '').trim();
@@ -589,6 +591,7 @@ export function validateAdminListingDraft(raw = {}, { defaultStatus = 'approved'
       make,
       model,
       year,
+      engine_cc: engineCC,
       category,
       subcategory,
       position,
@@ -626,6 +629,17 @@ const CSV_HEADER_ALIASES = Object.freeze({
   year: 'year',
   modelyear: 'year',
   years: 'year',
+  enginecc: 'engineCC',
+  engine_cc: 'engineCC',
+  cc: 'engineCC',
+  displacement: 'engineCC',
+  enginedisplacement: 'engineCC',
+  engine_displacement: 'engineCC',
+  'سعةالمحرك': 'engineCC',
+  'سعة المحرك': 'engineCC',
+  'سعهالمحرك': 'engineCC',
+  'سعه المحرك': 'engineCC',
+  'السعة': 'engineCC',
   category: 'category',
   subcategory: 'subcategory',
   sub_category: 'subcategory',
@@ -783,6 +797,7 @@ export function parseAdminBulkCsv(rawText = '', { defaultStatus = 'approved' } =
           make: validated.listing.make,
           model: validated.listing.model,
           year: validated.listing.year,
+          engineCC: validated.listing.engine_cc,
           category: validated.listing.category,
           subcategory: validated.listing.subcategory,
           position: validated.listing.position,

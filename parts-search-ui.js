@@ -1,5 +1,5 @@
 import { fetchAvailableVehicleOptions } from '/supabase-client.js';
-import { normalizeSearchValue, LEGACY_CATEGORY_MAP, LEGACY_PART_MAP } from '/parts-search.js';
+import { normalizeSearchValue, LEGACY_CATEGORY_MAP, LEGACY_PART_MAP } from '/parts-search.js?v=20261207-cc2';
 import {
   POSITION_TYPES,
   getCategories,
@@ -8,11 +8,17 @@ import {
   getPartRecord,
   getPositionOptions,
   getSubcategories,
+  isPartEngineCCSensitive,
   resolveLegacyCategoryAndPart
-} from '/product-categories.js';
+} from '/product-categories.js?v=20261207-cc1';
 import { openSelectDropdown } from '/html-utils.js?v=3';
 import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/lib/vehicle-combobox.js';
-import { mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js?v=20261204-searchbar1';
+import { mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js?v=20261207-cc2';
+import {
+  ENGINE_CC_SHOW_ALL_SENTINEL,
+  normalizeEngineCC,
+  populateEngineCCSelect
+} from '/src/data/engineDisplacements.js';
 
 const forms = document.querySelectorAll('[data-parts-search]');
 const params = new URLSearchParams(location.search);
@@ -37,10 +43,83 @@ function setOptions(select, entries, selected) {
   select.value = match?.value || selected || '';
 }
 
+function isEnglishDoc() {
+  return String(document.documentElement?.lang || 'ar').toLowerCase().startsWith('en');
+}
+
+function bindCascadingEngineCCSelect(selectEl, { getMake, getModel, initialValue = '', onValidChange = null } = {}) {
+  if (!selectEl || selectEl.tagName !== 'SELECT') return null;
+  let showAllOverride = false;
+  let requiredMode = false;
+  let lastValidValue = normalizeEngineCC(initialValue);
+  if (lastValidValue === 'all') lastValidValue = '';
+
+  const refresh = (overrideValue) => {
+    const lang = isEnglishDoc() ? 'en' : 'ar';
+    const nextVal = overrideValue !== undefined
+      ? normalizeEngineCC(overrideValue)
+      : lastValidValue;
+    const effectiveVal = nextVal === 'all' ? '' : nextVal;
+    const makeVal = String(getMake?.() || '').trim();
+    const modelVal = String(getModel?.() || '').trim();
+    populateEngineCCSelect(selectEl, {
+      make: makeVal,
+      model: modelVal,
+      selectedValue: effectiveVal,
+      lang,
+      includeEmptyOption: true,
+      emptyLabelAr: requiredMode ? 'اختر سعة المحرك (مطلوب)...' : 'جميع المحركات (اختياري)',
+      emptyLabelEn: requiredMode ? 'Select Engine CC (Required)...' : 'All Engines (Optional)',
+      includeAllOption: false,
+      showAll: showAllOverride,
+      includeShowAllEscapeHatch: !showAllOverride
+    });
+    lastValidValue = selectEl.value === ENGINE_CC_SHOW_ALL_SENTINEL ? '' : (selectEl.value || '');
+  };
+
+  refresh(lastValidValue);
+
+  selectEl.addEventListener('change', () => {
+    if (selectEl.value === ENGINE_CC_SHOW_ALL_SENTINEL) {
+      showAllOverride = true;
+      refresh(lastValidValue);
+      return;
+    }
+    lastValidValue = selectEl.value || '';
+    if (typeof onValidChange === 'function') onValidChange(lastValidValue);
+  });
+
+  window.addEventListener('seller-language-changed', () => {
+    refresh(lastValidValue);
+  });
+
+  return {
+    refresh,
+    setRequired: (isReq) => {
+      const next = Boolean(isReq);
+      if (requiredMode !== next) {
+        requiredMode = next;
+        refresh(lastValidValue);
+      }
+    },
+    isRequired: () => requiredMode,
+    resetForVehicleChange: () => {
+      showAllOverride = false;
+      refresh(lastValidValue);
+    },
+    setValue: (val) => {
+      const norm = normalizeEngineCC(val);
+      lastValidValue = norm === 'all' ? '' : norm;
+      refresh(lastValidValue);
+    }
+  };
+}
+
 for (const form of forms) {
   const initial = Object.fromEntries(
-    ['make', 'model', 'year', 'category', 'part', 'position'].map((key) => [key, params.get(key) || ''])
+    ['make', 'model', 'year', 'engine_cc', 'category', 'part', 'position'].map((key) => [key, params.get(key) || ''])
   );
+  const initialEngineCC = normalizeEngineCC(initial.engine_cc || params.get('engineCC') || params.get('cc') || '');
   const mappedCategory = (LEGACY_CATEGORY_MAP && LEGACY_CATEGORY_MAP[initial.category]) || initial.category;
   const mappedPart = (LEGACY_PART_MAP && LEGACY_PART_MAP[initial.part]) || initial.part;
   const resolvedInit = resolveLegacyCategoryAndPart(mappedCategory, mappedPart, initial.position);
@@ -50,12 +129,14 @@ for (const form of forms) {
 
   if (form.hasAttribute('data-nested-vehicle-search')) {
     mountNestedVehicleSearch(form, {
+      steps: ['make', 'model', 'year', 'category', 'part'],
       initial: {
         make: initial.make,
         model: initial.model,
         year: initial.year,
         category: initialCategory,
-        part: initialPart
+        part: initialPart,
+        engine_cc: initialEngineCC === 'all' ? '' : initialEngineCC
       }
     });
     if (sharedListingsPromise) {
@@ -69,6 +150,10 @@ for (const form of forms) {
   const rawMake = form.elements.make;
   const rawModel = form.elements.model;
   const year = form.elements.year;
+  const engineCCSelect = form.elements.engine_cc || null;
+  const engineCCWrap = form.querySelector('[data-engine-cc-filter-wrap]') || null;
+  const engineCCRequiredBadge = form.querySelector('[data-engine-cc-required-badge]') || null;
+  const engineCCErrorEl = form.querySelector('[data-engine-cc-error]') || null;
   const category = form.elements.category;
   const part = form.elements.part;
   const position = form.elements.position || null;
@@ -109,6 +194,19 @@ for (const form of forms) {
 
   if (year) {
     populateVehicleYearSelect(year, { allowAll: true, selectedValue: initial.year });
+  }
+
+  let onEngineCCValidChange = null;
+  const engineCCController = bindCascadingEngineCCSelect(engineCCSelect, {
+    getMake: () => make?.value || '',
+    getModel: () => model?.value || '',
+    initialValue: initialEngineCC,
+    onValidChange: (val) => {
+      if (typeof onEngineCCValidChange === 'function') onEngineCCValidChange(val);
+    }
+  });
+  if (engineCCController) {
+    form.__syncEngineCC = (val) => engineCCController.setValue(val);
   }
 
   const categories = getCategories();
@@ -153,11 +251,53 @@ for (const form of forms) {
     positionWrap?.classList.remove('hidden');
   }
 
+  function isEngineCCRequiredForSelection() {
+    if (!engineCCSelect) return false;
+    const partValue = String(part?.value || '').trim();
+    if (!partValue) return false;
+    return isPartEngineCCSensitive(partValue, String(category?.value || '').trim());
+  }
+
+  function hasSpecificEngineCCSelected() {
+    if (!engineCCSelect) return false;
+    const val = String(engineCCSelect.value || '').trim();
+    return Boolean(val && val !== 'all' && val !== ENGINE_CC_SHOW_ALL_SENTINEL);
+  }
+
+  function syncEngineCCRequirement({ showError = false } = {}) {
+    if (!engineCCSelect) return false;
+    const needsCC = isEngineCCRequiredForSelection();
+    const hasCC = hasSpecificEngineCCSelected();
+    const en = isEnglishUi();
+
+    engineCCController?.setRequired(needsCC);
+    engineCCSelect.required = needsCC;
+    engineCCSelect.setAttribute('aria-required', needsCC ? 'true' : 'false');
+
+    if (engineCCRequiredBadge) {
+      engineCCRequiredBadge.classList.toggle('hidden', !needsCC);
+      engineCCRequiredBadge.textContent = en ? 'Required *' : 'مطلوب لهذه القطعة *';
+    }
+    if (engineCCErrorEl) {
+      const shouldShowErr = Boolean(showError && needsCC && !hasCC);
+      engineCCErrorEl.classList.toggle('hidden', !shouldShowErr);
+      engineCCErrorEl.textContent = en
+        ? 'Please select your Engine CC because this part depends on engine displacement.'
+        : 'يرجى تحديد سعة المحرك (CC) لأن هذه القطعة تختلف حسب المحرك.';
+    }
+    engineCCSelect.classList.toggle('border-amber-500', needsCC && !hasCC);
+    engineCCSelect.classList.toggle('ring-2', needsCC && !hasCC);
+    engineCCSelect.classList.toggle('ring-amber-400/35', needsCC && !hasCC);
+    engineCCWrap?.setAttribute('data-engine-cc-required', needsCC ? 'true' : 'false');
+    return needsCC;
+  }
+
   function updateParts(selected = '', selectedPosition = '') {
     const subs = getLocalizedPartOptions(category.value);
     setOptions(part, subs, selected);
     part.disabled = !subs.length && !selected;
     updatePositions(selectedPosition);
+    syncEngineCCRequirement({ showError: false });
   }
 
   // Expose helper so external filter chip / popstate sync can keep part & position cascades accurate
@@ -184,13 +324,16 @@ for (const form of forms) {
   }
 
   function areAllFiveFieldsFilled() {
-    return Boolean(
+    const fiveReady = Boolean(
       String(make?.value || '').trim()
       && String(model?.value || '').trim()
       && String(year?.value || '').trim()
       && String(category?.value || '').trim()
       && String(part?.value || '').trim()
     );
+    if (!fiveReady) return false;
+    if (isEngineCCRequiredForSelection() && !hasSpecificEngineCCSelected()) return false;
+    return true;
   }
 
   function cancelPendingAutoSubmit() {
@@ -280,10 +423,18 @@ for (const form of forms) {
     }, 220);
   }
 
-  form.addEventListener('submit', () => {
+  form.addEventListener('submit', (e) => {
     if (autoSubmitTimer !== null) {
       clearTimeout(autoSubmitTimer);
       autoSubmitTimer = null;
+    }
+    if (isEngineCCRequiredForSelection() && !hasSpecificEngineCCSelected()) {
+      e.preventDefault();
+      cancelPendingAutoSubmit();
+      syncEngineCCRequirement({ showError: true });
+      engineCCSelect?.focus?.();
+      openSelectDropdown(engineCCSelect);
+      return;
     }
   });
 
@@ -292,6 +443,12 @@ for (const form of forms) {
     syncSearchActionUi();
   });
 
+  onEngineCCValidChange = () => {
+    syncEngineCCRequirement({ showError: false });
+    triggerAutoSearchIfComplete();
+  };
+
+  syncEngineCCRequirement({ showError: false });
   syncSearchActionUi();
   window.addEventListener('seller-language-changed', () => {
     labelBeforeAutoSubmit = '';
@@ -306,16 +463,21 @@ for (const form of forms) {
     } else if (position && !position.disabled) {
       updatePositions(currentPos);
     }
+    syncEngineCCRequirement({ showError: false });
     syncSearchActionUi();
   });
 
   make?.addEventListener('change', () => {
+    engineCCController?.resetForVehicleChange();
+    syncEngineCCRequirement({ showError: false });
     if (make.value && model && !model.value && !model.disabled) {
       openSelectDropdown(model);
     }
     triggerAutoSearchIfComplete();
   });
   model?.addEventListener('change', () => {
+    engineCCController?.resetForVehicleChange();
+    syncEngineCCRequirement({ showError: false });
     if (model.value && year && !year.value && !year.disabled) {
       openSelectDropdown(year);
     }
@@ -336,6 +498,12 @@ for (const form of forms) {
   });
   part?.addEventListener('change', () => {
     updatePositions('');
+    const needsCC = syncEngineCCRequirement({ showError: false });
+    if (needsCC && !hasSpecificEngineCCSelected()) {
+      syncSearchActionUi();
+      openSelectDropdown(engineCCSelect);
+      return;
+    }
     // If position filter became available on the listing sidebar, avoid auto-submitting before buyer can pick a side
     if (position && !position.disabled && positionWrap && !positionWrap.classList.contains('hidden')) {
       syncSearchActionUi();

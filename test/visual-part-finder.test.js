@@ -89,12 +89,16 @@ test('Built-in visualDiagrams config passes 100% catalog integrity with zero dup
   const bodyPin = fullCar.pins.find((p) => p.categoryId === 'body_exterior');
   const cabinPin = fullCar.pins.find((p) => p.categoryId === 'interior_cabin');
   const enginePin = fullCar.pins.find((p) => p.categoryId === 'engine_transmission_drivetrain');
+  const suspPin = fullCar.pins.find((p) => p.categoryId === 'suspension_steering');
   assert.equal(bodyPin.hitLayer, 1);
   assert.equal(cabinPin.hitLayer, 2);
   assert.equal(enginePin.hitLayer, 3);
-  assert.equal(enginePin.hitZones.length, 4);
+  assert.equal(enginePin.hitZones.length, 5);
   assert.ok(enginePin.hitZones.some((z) => z.subLabel === 'عمود كردان'));
   assert.ok(enginePin.hitZones.some((z) => z.subLabel === 'دفرنسيل وكارونة'));
+  assert.ok(enginePin.hitZones.some((z) => z.subLabel === 'شكمان وعادم'));
+  assert.ok(suspPin.hitZones.some((z) => z.subLabel === 'مقص أمامي'));
+  assert.ok(suspPin.hitZones.some((z) => z.subLabel === 'اسكترا وتيش دركسيون'));
 
   // Every one of the 10 marketplace categories has a built-in Level 2 cutaway diagram with valid pins + hitZones
   for (const cat of CATALOG_CATEGORIES) {
@@ -110,47 +114,83 @@ test('Built-in visualDiagrams config passes 100% catalog integrity with zero dup
     }
   }
 
-  // Level 2: Engine has 15 pins when consumables included, 14 when SHOW_CONSUMABLES=false (hides timing_belt)
+  // Level 2: Engine has 16 pins when consumables included (including camshaft & flywheel; automatic + manual transmission unified into 1 pin), 15 when SHOW_CONSUMABLES=false
   const engineAll = getBuiltInDiagram('engine_transmission_drivetrain', { includeConsumables: true });
   assert.equal(engineAll.imageUrl, '/diagrams/engine.jpg');
-  assert.equal(engineAll.pins.length, 15);
+  assert.equal(engineAll.pins.length, 16);
   assert.ok(engineAll.pins.some((p) => p.partId === 'timing_belt' && p.name_ar === 'سير كاتينة'));
+  assert.ok(engineAll.pins.some((p) => p.id === 'eng_camshaft' && p.partId === 'camshaft' && p.name_ar === 'عمود كامات'));
+  assert.ok(engineAll.pins.some((p) => p.id === 'eng_flywheel' && p.partId === 'flywheel' && p.name_ar === 'تيرس فولام'));
+  const transPin = engineAll.pins.find((p) => p.id === 'eng_transmission');
+  assert.ok(transPin, 'Engine diagram should expose one unified Transmission pin');
+  assert.equal(transPin.name_ar, 'فتيس');
+  assert.equal(transPin.name_en, 'Transmission');
+  assert.deepEqual([...transPin.variantPartIds], ['automatic_transmission', 'manual_transmission']);
 
   const engineNoConsumables = getBuiltInDiagram('engine_transmission_drivetrain', { includeConsumables: false });
-  assert.equal(engineNoConsumables.pins.length, 14);
+  assert.equal(engineNoConsumables.pins.length, 15);
   assert.equal(engineNoConsumables.pins.some((p) => p.partId === 'timing_belt'), false);
 
-  // Unpinned sub-parts for Engine: موتور كامل + كربراتير
+  // Unpinned sub-parts for Engine (parts not visibly drawn on the engine cutaway)
   const engineUnpinned = getUnpinnedCategoryParts('engine_transmission_drivetrain', { includeConsumables: false });
-  assert.deepEqual(engineUnpinned.map((p) => p.id).sort(), ['carburetor', 'complete_engine']);
+  assert.deepEqual(
+    engineUnpinned.map((p) => p.id).sort(),
+    ['air_filter_housing', 'carburetor', 'catalytic_converter', 'complete_engine', 'muffler', 'torque_converter']
+  );
 
-  // Level 2: Suspension has 13 pins + 3 unpinned sub-parts
+  // Level 2: Suspension has 14 pins (including steering_shaft_u_joint) + 4 unpinned sub-parts
   const susp = getBuiltInDiagram('suspension_steering', { includeConsumables: false });
   assert.equal(susp.imageUrl, '/diagrams/suspension.jpg');
-  assert.equal(susp.pins.length, 13);
+  assert.equal(susp.pins.length, 14);
+  assert.ok(susp.pins.some((p) => p.id === 'susp_steering_shaft_u_joint' && p.partId === 'steering_shaft_u_joint'));
 
   const suspUnpinned = getUnpinnedCategoryParts('suspension_steering', { includeConsumables: false });
   assert.deepEqual(
     suspUnpinned.map((p) => p.id).sort(),
-    ['complete_steering_column', 'complete_strut_assembly', 'steering_gearbox']
+    ['complete_knuckle_strut_assembly', 'complete_steering_column', 'complete_strut_assembly', 'power_steering_reservoir']
   );
 
-  // Newly added 8 categories cover 100% of their catalog parts on the diagram (0 unpinned)
-  for (const catId of [
-    'brakes',
-    'cooling_system',
-    'air_conditioning',
-    'electrical_controls',
-    'body_exterior',
-    'lights_mirrors',
-    'interior_cabin',
-    'fuel_filters'
+  // Air Conditioning pins 100% of its catalog parts (including newly added ac_lines)
+  const acDiag = getBuiltInDiagram('air_conditioning', { includeConsumables: true });
+  assert.equal(acDiag.pins.length, 8);
+  assert.ok(acDiag.pins.some((p) => p.id === 'ac_lines' && p.partId === 'ac_lines'));
+  assert.deepEqual(getUnpinnedCategoryParts('air_conditioning', { includeConsumables: true }), []);
+
+  // Body & Exterior highlights door_hinge and Full Car includes side skirt hitZone
+  assert.ok(bodyPin.hitZones.some((z) => z.subLabel === 'عتب جانبي'));
+  const bodyDiag = getBuiltInDiagram('body_exterior', { includeConsumables: true });
+  assert.equal(bodyDiag.pins.length, 13);
+  assert.ok(bodyDiag.pins.some((p) => p.id === 'body_door_hinge' && p.partId === 'door_hinge'));
+
+  // Interior Cabin highlights newly visible airbag, infotainment, console & sun visor pins
+  const interiorDiag = getBuiltInDiagram('interior_cabin', { includeConsumables: true });
+  assert.equal(interiorDiag.pins.length, 16);
+  for (const expectedPinId of [
+    'int_steering_wheel_airbag',
+    'int_infotainment_radio',
+    'int_dashboard_airbag',
+    'int_sun_visors',
+    'int_center_console'
   ]) {
-    assert.deepEqual(
-      getUnpinnedCategoryParts(catId, { includeConsumables: true }),
-      [],
-      `All parts in ${catId} should be pinned directly on its diagram`
-    );
+    assert.ok(interiorDiag.pins.some((p) => p.id === expectedPinId), `Missing pin ${expectedPinId} on interior_cabin`);
+  }
+
+  // Every catalog part in every category is covered by either a diagram pin or getUnpinnedCategoryParts with zero duplicates
+  for (const cat of CATALOG_CATEGORIES) {
+    const diagAll = getBuiltInDiagram(cat.id, { includeConsumables: true });
+    const pinnedIds = new Set();
+    for (const pin of diagAll.pins) {
+      if (pin.partId) pinnedIds.add(pin.partId);
+      if (Array.isArray(pin.variantPartIds)) {
+        for (const vId of pin.variantPartIds) pinnedIds.add(vId);
+      }
+    }
+    const unpinnedIds = getUnpinnedCategoryParts(cat.id, { includeConsumables: true }).map((p) => p.id);
+    for (const id of unpinnedIds) {
+      assert.equal(pinnedIds.has(id), false, `Part ${id} in ${cat.id} should not be in both pinned and unpinned`);
+    }
+    const coveredCount = pinnedIds.size + unpinnedIds.length;
+    assert.equal(coveredCount, cat.parts.length, `Pinned + unpinned count must equal catalog count for ${cat.id}`);
   }
 
   // Consumable filtering applies automatically to newly added diagrams (e.g. brakes hides brake_pads, fuel hides filters)
@@ -338,5 +378,20 @@ test('Admin upload tab/routes are completely removed and static /diagrams/*.jpg 
     assert.ok(html.includes('#2B6CB0'));
     assert.ok(html.includes('vpf-leader-line'));
     assert.ok(html.includes('/visual-finder-ui.js'));
+    assert.ok(html.includes('data-vpf-nested-vehicle-search'), '/explorer should use the single nested vehicle search form');
+    assert.ok(html.includes('data-nested-search-root'), '/explorer should mount the landing-page nested dropdown widget');
+    assert.equal(html.includes('vpf-vehicle-spotlight'), false, '/explorer should not include blue spotlight highlighting');
+    assert.equal(html.includes('vpf-vehicle-editor-spotlight'), false, '/explorer should not include blue editor spotlight highlighting');
+    assert.equal(html.includes('vpf-make-select'), false, '/explorer should not render 3 separate vehicle select boxes');
   });
+
+  // Guard against blank position pills in Part Drawer (getPositionOptions returns .ar / .en)
+  const uiJs = fs.readFileSync(path.join(ROOT, 'visual-finder-ui.js'), 'utf8');
+  assert.equal(uiJs.includes('opt.label_ar'), false, 'visual-finder-ui.js must use opt.ar (not undefined opt.label_ar)');
+  assert.equal(uiJs.includes('opt.label_en'), false, 'visual-finder-ui.js must use opt.en (not undefined opt.label_en)');
+  assert.ok(uiJs.includes('opt.ar') && uiJs.includes('opt.en'), 'visual-finder-ui.js must render bilingual position labels');
+  assert.equal(uiJs.includes('data-vpf-mobile-chips'), false, 'Mobile explorer should not render numbered chip lists below the diagram');
+  assert.ok(uiJs.includes('data-vpf-rotate-overlay'), 'Mobile portrait view should prompt user to rotate phone horizontally');
+  assert.ok(uiJs.includes('mountNestedVehicleSearch'), 'visual-finder-ui.js must mount the single nested vehicle dropdown');
+  assert.ok(uiJs.includes('data-vpf-transmission-toggle') && uiJs.includes('data-vpf-trans-option'), 'Parts modal should include Manual/Automatic toggle for transmission');
 });

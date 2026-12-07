@@ -28,17 +28,17 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         id: 'fc_lights_mirrors',
         targetType: 'category',
         categoryId: 'lights_mirrors',
-        pinX: 10,
-        pinY: 58,
+        pinX: 9.8,
+        pinY: 57.5,
         labelX: 11,
         labelY: 36,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '7,53 12,55 11,64 7,62', subLabel: 'كشاف أمامي', subLabelEn: 'Headlight' }),
-          Object.freeze({ points: '26,65 34,62 34,72 26,75', subLabel: 'كشاف أمامي', subLabelEn: 'Headlight' }),
-          Object.freeze({ points: '90,26 94,25 95,34 90,32', subLabel: 'فانوس خلفي', subLabelEn: 'Taillight' }),
-          Object.freeze({ points: '52,44 59,44 59,50 52,50', subLabel: 'مراية باب', subLabelEn: 'Side Mirror' }),
-          Object.freeze({ points: '29,24 33,24 33,31 29,31', subLabel: 'مراية باب', subLabelEn: 'Side Mirror' })
+          Object.freeze({ points: '9.1,54.0 10.6,55.8 10.7,62.2 9.4,61.5 8.7,57.2', subLabel: 'كشاف أمامي', subLabelEn: 'Headlight' }),
+          Object.freeze({ points: '22.2,82.5 27.5,83.5 29.3,86.0 28.0,87.5 23.0,86.2 21.8,84.2', subLabel: 'فانوس شبورة', subLabelEn: 'Fog Light' }),
+          Object.freeze({ points: '88.5,28.5 90.6,25.2 91.6,27.5 91.5,31.8 90.2,32.5 88.6,30.5', subLabel: 'فانوس خلفي', subLabelEn: 'Taillight' }),
+          Object.freeze({ points: '53.0,45.8 54.5,43.8 57.2,44.2 58.5,46.2 58.3,48.5 56.5,49.8 53.6,49.5 52.6,48.0', subLabel: 'مراية باب', subLabelEn: 'Side Mirror' }),
+          Object.freeze({ points: '29.6,27.0 30.2,25.0 31.6,25.0 32.1,26.8 31.3,29.5 29.8,29.8', subLabel: 'مراية باب', subLabelEn: 'Side Mirror' })
         ])
       }),
       Object.freeze({
@@ -51,37 +51,38 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 18,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '20,44 35,45 36,64 20,63', subLabel: 'المحرك (موتور)', subLabelEn: 'Engine' }),
-          Object.freeze({ points: '34,60 46,59 47,68 34,71', subLabel: 'الفتيس', subLabelEn: 'Transmission' }),
-          Object.freeze({ points: '45,61 69,46 71,52 47,67', subLabel: 'عمود كردان', subLabelEn: 'Driveshaft' }),
-          Object.freeze({ points: '67,42 75,44 75,54 67,53', subLabel: 'دفرنسيل وكارونة', subLabelEn: 'Differential & Crown' })
+          Object.freeze({ points: '20.2,52.0 21.2,48.8 26.8,44.8 30.2,46.8 33.5,50.5 34.0,54.8 35.4,57.5 34.8,62.2 28.2,67.5 24.5,67.0 21.8,63.2 20.4,58.0', subLabel: 'المحرك (موتور)', subLabelEn: 'Engine' }),
+          Object.freeze({ points: '33.8,62.5 36.8,60.0 43.2,58.2 46.5,60.2 46.5,63.5 41.2,67.8 36.5,72.8 33.2,71.0 33.0,66.0', subLabel: 'الفتيس', subLabelEn: 'Transmission' }),
+          Object.freeze({ points: '45.8,60.0 54.8,54.2 56.8,53.2 67.8,47.2 68.8,49.5 57.5,56.2 55.2,57.2 46.5,62.5', subLabel: 'عمود كردان', subLabelEn: 'Driveshaft' }),
+          Object.freeze({ points: '68.0,45.5 70.2,42.5 73.0,43.5 74.2,47.5 73.2,50.5 70.5,51.2 68.2,50.2', subLabel: 'دفرنسيل وكارونة', subLabelEn: 'Differential & Crown' }),
+          Object.freeze({ points: '83.5,43.0 85.4,41.0 87.4,39.6 88.6,40.4 90.4,39.7 91.0,40.8 90.8,42.2 89.2,43.2 89.2,44.8 87.8,46.2 85.6,47.4 85.2,45.0', subLabel: 'شكمان وعادم', subLabelEn: 'Exhaust & Muffler' })
         ])
       }),
       Object.freeze({
         id: 'fc_electrical',
         targetType: 'category',
         categoryId: 'electrical_controls',
-        pinX: 38,
-        pinY: 50,
+        pinX: 38.5,
+        pinY: 51,
         labelX: 38,
         labelY: 10,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '35,50 43,50 43,60 35,60', subLabel: 'بطارية', subLabelEn: 'Battery' }),
-          Object.freeze({ points: '27,66 34,66 34,74 27,74', subLabel: 'دينامو ومارش', subLabelEn: 'Alternator & Starter' })
+          Object.freeze({ points: '35.3,51.2 38.6,48.8 42.3,51.5 42.2,57.0 38.0,59.5 35.4,56.8', subLabel: 'بطارية', subLabelEn: 'Battery' }),
+          Object.freeze({ points: '28.2,69.5 29.5,66.5 31.8,65.5 33.3,67.8 33.0,71.5 31.0,73.5 28.8,72.8', subLabel: 'دينامو ومارش', subLabelEn: 'Alternator & Starter' })
         ])
       }),
       Object.freeze({
         id: 'fc_interior',
         targetType: 'category',
         categoryId: 'interior_cabin',
-        pinX: 53,
-        pinY: 33,
+        pinX: 55,
+        pinY: 32,
         labelX: 60,
-        labelY: 8,
+        labelY: 7,
         hitLayer: 2,
         hitZones: Object.freeze([
-          Object.freeze({ points: '29,21 52,14 77,17 71,41 58,66 47,58 47,42 29,35', subLabel: 'تابلوه وكراسي', subLabelEn: 'Dashboard & Seats' })
+          Object.freeze({ points: '29.2,34.0 34.5,25.0 40.5,17.5 47.5,11.8 54.5,8.8 60.5,8.2 66.5,10.2 72.5,14.5 78.0,19.5 80.3,25.5 78.5,30.8 73.5,33.8 68.0,39.5 65.2,48.0 64.2,57.5 63.2,61.8 59.5,65.5 55.0,66.2 52.5,61.0 49.8,57.5 49.8,51.5 49.0,47.5 46.5,49.5 41.0,47.2 34.5,42.5 29.5,37.5', subLabel: 'تابلوه وكراسي', subLabelEn: 'Dashboard & Seats' })
         ])
       }),
       Object.freeze({
@@ -89,27 +90,31 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'category',
         categoryId: 'fuel_filters',
         pinX: 79,
-        pinY: 36,
+        pinY: 37,
         labelX: 84,
         labelY: 13,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '71,29 91,30 89,44 71,43', subLabel: 'خزان وطلمبة وقود', subLabelEn: 'Fuel Tank & Pump' })
+          Object.freeze({ points: '70.8,35.5 72.5,31.2 74.5,30.2 76.2,32.5 80.5,33.2 84.5,35.2 85.8,37.8 85.2,41.2 81.2,43.2 76.5,42.8 71.5,39.8', subLabel: 'خزان وطلمبة وقود', subLabelEn: 'Fuel Tank & Pump' }),
+          Object.freeze({ points: '84.0,34.5 85.8,32.0 89.2,33.2 89.8,36.8 85.5,39.2 84.8,37.5 88.2,35.5 87.8,34.2 85.5,33.8', subLabel: 'ماسورة وغطاء الوقود', subLabelEn: 'Fuel Filler Neck' })
         ])
       }),
       Object.freeze({
         id: 'fc_suspension',
         targetType: 'category',
         categoryId: 'suspension_steering',
-        pinX: 77,
-        pinY: 47,
-        labelX: 90,
-        labelY: 48,
+        pinX: 39.2,
+        pinY: 68.5,
+        labelX: 51,
+        labelY: 91,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '19,41 24,42 24,52 19,51', subLabel: 'مساعد أمامي شمال', subLabelEn: 'Front Left Strut' }),
-          Object.freeze({ points: '36,57 42,58 42,76 36,75', subLabel: 'مساعد أمامي يمين', subLabelEn: 'Front Right Strut' }),
-          Object.freeze({ points: '75,37 81,38 80,55 70,56 70,51', subLabel: 'مساعد ومقص خلفي', subLabelEn: 'Rear Strut & Control Arm' })
+          Object.freeze({ points: '21.2,42.2 23.2,41.8 24.1,44.2 23.4,50.8 21.0,51.0 20.6,45.5', subLabel: 'مساعد أمامي شمال', subLabelEn: 'Front Left Strut' }),
+          Object.freeze({ points: '37.8,57.5 40.4,57.2 41.0,66.0 40.3,75.0 38.6,75.2 38.4,66.5 37.5,64.0', subLabel: 'مساعد أمامي يمين', subLabelEn: 'Front Right Strut' }),
+          Object.freeze({ points: '28.7,79.4 28.8,78.0 30.6,76.6 31.2,74.2 32.8,74.8 33.4,76.8 33.0,78.4 35.6,78.8 37.5,80.2 37.6,81.8 35.2,80.8 33.0,81.2 31.1,82.4 29.6,81.4', subLabel: 'مقص أمامي', subLabelEn: 'Front Control Arm' }),
+          Object.freeze({ points: '32.4,73.5 33.6,72.0 34.8,72.6 35.8,74.2 37.3,75.8 36.8,77.2 35.0,76.2 33.5,75.2 32.2,74.5', subLabel: 'اسكترا وتيش دركسيون', subLabelEn: 'Steering Rack & Tie Rod' }),
+          Object.freeze({ points: '75.8,38.0 77.2,37.5 78.3,43.5 78.5,51.5 76.5,52.0 75.7,45.5', subLabel: 'مساعد خلفي', subLabelEn: 'Rear Strut' }),
+          Object.freeze({ points: '70.2,55.2 72.5,53.5 76.5,52.2 77.5,54.2 72.8,57.2 70.5,56.8', subLabel: 'مقص خلفي', subLabelEn: 'Rear Control Arm' })
         ])
       }),
       Object.freeze({
@@ -122,24 +127,25 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 84,
         hitLayer: 1,
         hitZones: Object.freeze([
-          Object.freeze({ points: '8,50 26,32 45,42 36,56 19,44 9,54', subLabel: 'كبوت ورفرف', subLabelEn: 'Hood & Front Fender' }),
-          Object.freeze({ points: '7,68 23,83 35,87 35,91 20,90 7,77', subLabel: 'إكصدام أمامي', subLabelEn: 'Front Bumper' }),
-          Object.freeze({ points: '47,43 77,33 76,58 48,80', subLabel: 'أبواب جانبية', subLabelEn: 'Side Doors' }),
-          Object.freeze({ points: '74,15 93,24 95,38 87,47 76,34', subLabel: 'رفرف خلفي وشنطة', subLabelEn: 'Rear Quarter & Trunk' })
+          Object.freeze({ points: '10.6,51.8 13.4,47.0 18.8,41.5 26.8,35.8 29.8,37.8 36.2,43.5 44.5,48.8 46.8,49.8 43.2,54.8 39.2,57.5 34.5,54.0 34.2,49.5 26.8,44.5 20.5,48.5 14.2,54.2 11.2,56.2', subLabel: 'كبوت ورفرف', subLabelEn: 'Hood & Front Fender' }),
+          Object.freeze({ points: '8.2,56.5 9.5,63.2 11.2,69.5 15.8,76.5 23.2,81.8 29.5,83.8 34.6,83.2 34.8,89.2 30.8,90.8 24.5,90.0 17.5,86.5 11.8,81.5 8.5,76.5 8.0,70.5 7.8,62.5', subLabel: 'إكصدام أمامي وشبكة', subLabelEn: 'Front Bumper & Grille' }),
+          Object.freeze({ points: '48.8,49.8 49.5,60.0 49.2,70.5 48.5,79.8 61.5,71.2 75.5,62.2 76.2,52.5 76.0,42.5 75.2,35.5 64.5,40.2 51.5,47.5', subLabel: 'أبواب جانبية', subLabelEn: 'Side Doors' }),
+          Object.freeze({ points: '47.5,79.5 61.5,71.2 75.5,62.0 76.5,65.2 62.5,74.2 48.2,83.2', subLabel: 'عتب جانبي', subLabelEn: 'Side Skirt / Rocker Panel' }),
+          Object.freeze({ points: '72.0,12.2 78.2,13.5 84.5,16.5 89.5,20.8 91.2,25.5 91.8,31.8 92.0,39.5 90.8,45.8 87.2,50.5 85.8,44.2 82.5,41.8 78.5,42.8 75.5,35.5 79.8,29.5 80.5,24.8 77.2,18.2', subLabel: 'رفرف خلفي وشنطة', subLabelEn: 'Rear Quarter & Trunk' })
         ])
       }),
       Object.freeze({
         id: 'fc_brakes',
         targetType: 'category',
         categoryId: 'brakes',
-        pinX: 42,
-        pinY: 81,
-        labelX: 51,
-        labelY: 91,
+        pinX: 81.8,
+        pinY: 54.0,
+        labelX: 87,
+        labelY: 50,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '35,70 48,70 48,93 35,93', subLabel: 'فرامل أمامية', subLabelEn: 'Front Brakes' }),
-          Object.freeze({ points: '76,43 87,43 87,66 76,66', subLabel: 'فرامل خلفية', subLabelEn: 'Rear Brakes' })
+          Object.freeze({ points: '38.0,74.0 40.8,71.2 43.8,71.8 45.8,74.8 46.5,79.5 45.5,85.0 43.2,88.8 40.2,90.2 37.8,88.5 36.8,84.0 36.5,79.2 37.0,76.0', subLabel: 'فرامل أمامية', subLabelEn: 'Front Brakes' }),
+          Object.freeze({ points: '79.5,48.5 81.8,46.2 84.0,46.8 85.2,49.8 85.2,54.2 84.2,58.5 82.2,61.2 79.8,61.8 78.0,59.5 77.6,55.2 78.2,51.2', subLabel: 'فرامل خلفية', subLabelEn: 'Rear Brakes' })
         ])
       }),
       Object.freeze({
@@ -152,7 +158,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 92,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '22,68 29,70 29,84 22,82', subLabel: 'سربنتينة ومكونات التكييف', subLabelEn: 'A/C Condenser & Lines' })
+          Object.freeze({ points: '23.8,68.8 28.4,70.2 28.5,83.2 23.9,81.2', subLabel: 'سربنتينة ومكونات التكييف', subLabelEn: 'A/C Condenser & Lines' })
         ])
       }),
       Object.freeze({
@@ -165,7 +171,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 82,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '11,56 23,62 23,80 11,73', subLabel: 'رادياتير ومروحة', subLabelEn: 'Radiator & Fan' })
+          Object.freeze({ points: '11.8,56.8 13.0,56.0 22.8,64.2 22.6,81.0 21.4,81.0 12.2,72.2', subLabel: 'رادياتير ومروحة', subLabelEn: 'Radiator & Fan' })
         ])
       })
     ])
@@ -211,13 +217,27 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         categoryId: 'engine_transmission_drivetrain',
         partId: 'cylinder_head',
         pinX: 34,
-        pinY: 31,
-        labelX: 39,
+        pinY: 19,
+        labelX: 43,
         labelY: 7,
         hitLayer: 3,
         hitZones: Object.freeze([
           Object.freeze({ points: '24.5,16 38.5,9.5 43.8,14 43.5,19.5 29.8,26 24.5,22.5' }),
           Object.freeze({ points: '24.5,31 39.2,23.8 44,28.5 42.5,38 30.2,44.8 25,40.5' })
+        ])
+      }),
+      Object.freeze({
+        id: 'eng_camshaft',
+        targetType: 'part',
+        categoryId: 'engine_transmission_drivetrain',
+        partId: 'camshaft',
+        pinX: 35.5,
+        pinY: 33.5,
+        labelX: 31,
+        labelY: 7,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '26.5,33 38.5,26.5 41.5,31.5 30,39.5' })
         ])
       }),
       Object.freeze({
@@ -273,7 +293,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 84,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '19.4,66.5 24.5,66.5 24.5,76.8 19.4,76.8' })
+          Object.freeze({ points: '19.8,68.8 21.8,66.5 23.8,67.5 24.6,71.2 24.0,75.2 21.8,76.8 19.6,74.8 19.2,71.5' })
         ])
       }),
       Object.freeze({
@@ -301,8 +321,8 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 93,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '44.2,69.5 51.2,69.5 51.2,81.2 44.2,81.2' }),
-          Object.freeze({ points: '39.5,80 46.5,80 46.5,91.5 39.5,91.5' })
+          Object.freeze({ points: '44.5,74.5 46.8,69.8 49.5,70.2 51.0,75.5 49.2,80.5 45.5,79.8' }),
+          Object.freeze({ points: '39.8,86.5 42.2,80.5 44.8,80.8 46.4,86.8 44.2,91.2 40.5,90.5' })
         ])
       }),
       Object.freeze({
@@ -310,41 +330,44 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'part',
         categoryId: 'engine_transmission_drivetrain',
         partId: 'clutch_kit',
-        pinX: 50,
-        pinY: 55,
-        labelX: 61,
-        labelY: 78,
+        pinX: 48.5,
+        pinY: 54.5,
+        labelX: 56,
+        labelY: 82,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '45,45.5 54.5,45.5 54.5,64.2 45,64.2' })
+          Object.freeze({ points: '45.2,52.5 46.5,47.8 49.0,45.8 51.5,47.5 52.0,55.0 51.0,61.5 48.5,63.8 46.2,61.8 45.2,57.5' })
         ])
       }),
       Object.freeze({
-        id: 'eng_automatic_transmission',
+        id: 'eng_flywheel',
+        targetType: 'part',
+        categoryId: 'engine_transmission_drivetrain',
+        partId: 'flywheel',
+        pinX: 53.2,
+        pinY: 55.5,
+        labelX: 69,
+        labelY: 79,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '51.0,46.8 53.2,47.2 54.8,51.8 54.8,58.2 53.0,62.4 50.8,62.8 51.8,55.0' })
+        ])
+      }),
+      Object.freeze({
+        id: 'eng_transmission',
         targetType: 'part',
         categoryId: 'engine_transmission_drivetrain',
         partId: 'automatic_transmission',
-        pinX: 62,
-        pinY: 44,
-        labelX: 68,
-        labelY: 20,
-        hitLayer: 3,
-        hitZones: Object.freeze([
-          Object.freeze({ points: '57.5,31 67,30.5 70.5,40 69.5,49 60.5,49 57.5,38' })
-        ])
-      }),
-      Object.freeze({
-        id: 'eng_manual_transmission',
-        targetType: 'part',
-        categoryId: 'engine_transmission_drivetrain',
-        partId: 'manual_transmission',
-        pinX: 60,
-        pinY: 53,
+        variantPartIds: Object.freeze(['automatic_transmission', 'manual_transmission']),
+        labelOverrideAr: 'فتيس',
+        labelOverrideEn: 'Transmission',
+        pinX: 61.5,
+        pinY: 48,
         labelX: 71,
         labelY: 66,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '53.8,44 59,39 69.5,48.5 68.2,56.5 61.5,60.5 54.8,57.5' })
+          Object.freeze({ points: '53.8,44 57.5,31.5 66.8,30.5 70.5,40 69.5,49.5 68.2,56.5 61.5,60.5 54.8,57.5' })
         ])
       }),
       Object.freeze({
@@ -528,6 +551,21 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         ])
       }),
       Object.freeze({
+        id: 'susp_steering_shaft_u_joint',
+        targetType: 'part',
+        categoryId: 'suspension_steering',
+        partId: 'steering_shaft_u_joint',
+        pinX: 50.5,
+        pinY: 51.5,
+        labelX: 46,
+        labelY: 22,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '47.5,51.5 51.5,47.5 53.5,50.0 49.5,55.5' }),
+          Object.freeze({ points: '61.5,24.5 64.5,21.5 66.2,24.0 63.2,27.8' })
+        ])
+      }),
+      Object.freeze({
         id: 'susp_power_steering_pump',
         targetType: 'part',
         categoryId: 'suspension_steering',
@@ -603,7 +641,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 16,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '2.5,46 11,30 22,29 27.5,41 31,56 26,68 18,73 9,70 6,55' })
+          Object.freeze({ points: '2.5,46 6.2,36 11.5,30 17.5,28.5 22.8,30.5 26.8,38.5 30.8,56 26.5,67 21.5,72 15.5,73 10.2,69.5 6.8,60.5' })
         ])
       }),
       Object.freeze({
@@ -631,7 +669,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 11,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '54,23 62,21.5 68.5,31 69.5,51 66,70 59,79 51.5,76 48.5,60 49.5,37' })
+          Object.freeze({ points: '54.5,23 59,21.2 63.5,22.8 67.2,29 69.2,40 69.4,53 67.4,66 63.5,75.5 58.8,79 53.8,77.5 50.2,69.5 48.6,57 48.8,43 50.8,31' })
         ])
       }),
       Object.freeze({
@@ -854,13 +892,28 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'part',
         categoryId: 'air_conditioning',
         partId: 'ac_evaporator',
-        pinX: 69,
-        pinY: 72,
+        pinX: 68.5,
+        pinY: 73,
         labelX: 85,
         labelY: 88,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '61.5,52 69,47 79,57 79,73 76.5,89 72,92.5 61,80' })
+          Object.freeze({ points: '61.5,52 65.5,50.5 76,63 76.5,89 72,92.5 61,80' })
+        ])
+      }),
+      Object.freeze({
+        id: 'ac_lines',
+        targetType: 'part',
+        categoryId: 'air_conditioning',
+        partId: 'ac_lines',
+        pinX: 75.5,
+        pinY: 57,
+        labelX: 88,
+        labelY: 64,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '68.5,47 71.5,47 79.2,56.5 79.5,73 75.5,73.5 74.0,67.5 76.5,64.5 76.2,58.5 71.5,53.5 68.2,50' }),
+          Object.freeze({ points: '59.5,9 63.5,8.5 65.5,14 67,12.5 72,15.5 71.5,19.5 66.5,18 63,16.5 59.5,12' })
         ])
       })
     ])
@@ -1246,20 +1299,6 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         ])
       }),
       Object.freeze({
-        id: 'body_washer_reservoir',
-        targetType: 'part',
-        categoryId: 'body_exterior',
-        partId: 'washer_reservoir',
-        pinX: 64.5,
-        pinY: 34.5,
-        labelX: 71,
-        labelY: 22,
-        hitLayer: 3,
-        hitZones: Object.freeze([
-          Object.freeze({ points: '61,30 65,25.5 68,30 67.5,41 63,42.5 61.5,37' })
-        ])
-      }),
-      Object.freeze({
         id: 'body_wiper_arm',
         targetType: 'part',
         categoryId: 'body_exterior',
@@ -1327,6 +1366,20 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         hitLayer: 2,
         hitZones: Object.freeze([
           Object.freeze({ points: '65,67 70,51 79,44 80,57 90.5,51 91.5,61 86,76 65.5,88.5 63,79' })
+        ])
+      }),
+      Object.freeze({
+        id: 'body_door_hinge',
+        targetType: 'part',
+        categoryId: 'body_exterior',
+        partId: 'door_hinge',
+        pinX: 64,
+        pinY: 79,
+        labelX: 54,
+        labelY: 84,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '62.2,76.5 65.8,76.2 66.0,82.2 62.2,82.2' })
         ])
       }),
       Object.freeze({
@@ -1478,13 +1531,27 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'part',
         categoryId: 'interior_cabin',
         partId: 'steering_wheel',
-        pinX: 10,
-        pinY: 31,
+        pinX: 11.8,
+        pinY: 22.5,
         labelX: 10,
-        labelY: 17,
+        labelY: 16,
         hitLayer: 3,
         hitZones: Object.freeze([
           Object.freeze({ points: '6.5,24 11,20 15,28 14,39 9.5,42.5 5.5,35' })
+        ])
+      }),
+      Object.freeze({
+        id: 'int_steering_wheel_airbag',
+        targetType: 'part',
+        categoryId: 'interior_cabin',
+        partId: 'steering_wheel_airbag',
+        pinX: 10.0,
+        pinY: 31.2,
+        labelX: 8,
+        labelY: 44,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '7.8,28.5 10.5,27.0 12.2,30.5 11.5,35.5 8.5,35.5 7.5,32.0' })
         ])
       }),
       Object.freeze({
@@ -1492,13 +1559,41 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'part',
         categoryId: 'interior_cabin',
         partId: 'complete_dashboard',
-        pinX: 31,
-        pinY: 30,
-        labelX: 40,
-        labelY: 10,
-        hitLayer: 3,
+        pinX: 21,
+        pinY: 21,
+        labelX: 36,
+        labelY: 8,
+        hitLayer: 2,
         hitZones: Object.freeze([
           Object.freeze({ points: '15.5,26 21,15 37,19 48.5,27 47.5,49.5 34,43 29,46 16,33' })
+        ])
+      }),
+      Object.freeze({
+        id: 'int_infotainment_radio',
+        targetType: 'part',
+        categoryId: 'interior_cabin',
+        partId: 'infotainment_radio',
+        pinX: 29.0,
+        pinY: 29.0,
+        labelX: 29,
+        labelY: 57,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '26.5,21.5 33.8,23.5 33.0,40.5 24.5,39.5 25.0,30.0' })
+        ])
+      }),
+      Object.freeze({
+        id: 'int_dashboard_airbag',
+        targetType: 'part',
+        categoryId: 'interior_cabin',
+        partId: 'dashboard_airbag',
+        pinX: 40.0,
+        pinY: 28.5,
+        labelX: 46,
+        labelY: 18,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '34.5,23.5 45.5,27.0 45.0,34.5 34.2,31.5' })
         ])
       }),
       Object.freeze({
@@ -1523,7 +1618,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         partId: 'carpet_floor_mat',
         pinX: 30,
         pinY: 71,
-        labelX: 37,
+        labelX: 35,
         labelY: 92,
         hitLayer: 2,
         hitZones: Object.freeze([
@@ -1551,12 +1646,27 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         categoryId: 'interior_cabin',
         partId: 'headliner',
         pinX: 73,
-        pinY: 19,
+        pinY: 16,
         labelX: 60,
         labelY: 7,
-        hitLayer: 3,
+        hitLayer: 2,
         hitZones: Object.freeze([
           Object.freeze({ points: '50.5,20 67,6 81,6 95.5,16 92,22 77,26 71.5,35.5 52,22' })
+        ])
+      }),
+      Object.freeze({
+        id: 'int_sun_visors',
+        targetType: 'part',
+        categoryId: 'interior_cabin',
+        partId: 'sun_visors',
+        pinX: 66.5,
+        pinY: 25.5,
+        labelX: 50,
+        labelY: 36,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '51.8,19.0 56.5,15.5 60.5,18.5 56.2,23.2' }),
+          Object.freeze({ points: '62.2,26.0 67.5,22.2 72.5,26.2 67.5,31.2' })
         ])
       }),
       Object.freeze({
@@ -1580,8 +1690,8 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         partId: 'seat_set',
         pinX: 74,
         pinY: 72,
-        labelX: 55,
-        labelY: 92,
+        labelX: 57,
+        labelY: 94,
         hitLayer: 2,
         hitZones: Object.freeze([
           Object.freeze({ points: '60,34 66,35 67,50 63,70 57,82 48,74 50,64 55,53' }),
@@ -1593,13 +1703,27 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'part',
         categoryId: 'interior_cabin',
         partId: 'armrest',
-        pinX: 65,
-        pinY: 69,
-        labelX: 48,
-        labelY: 55,
+        pinX: 68.5,
+        pinY: 64.5,
+        labelX: 49,
+        labelY: 48,
+        hitLayer: 4,
+        hitZones: Object.freeze([
+          Object.freeze({ points: '63.5,64.5 68.2,59.5 73.2,63.2 72.0,72.0 66.5,71.5' })
+        ])
+      }),
+      Object.freeze({
+        id: 'int_center_console',
+        targetType: 'part',
+        categoryId: 'interior_cabin',
+        partId: 'center_console',
+        pinX: 62.0,
+        pinY: 77.0,
+        labelX: 47,
+        labelY: 85,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '58,72 68,59.5 73,63 72,74 63,84.5 59,81' })
+          Object.freeze({ points: '58.0,72.5 64.5,68.5 67.5,73.5 63.0,84.5 58.8,81.0' })
         ])
       }),
       Object.freeze({
@@ -1728,8 +1852,8 @@ export function getBuiltInDiagram(diagramId, { includeConsumables = SHOW_CONSUMA
       if (!includeConsumables && Boolean(partRec.is_consumable)) continue;
       resolvedPins.push({
         ...pin,
-        name_ar: partRec.name_ar,
-        name_en: partRec.name_en,
+        name_ar: pin.labelOverrideAr || partRec.name_ar,
+        name_en: pin.labelOverrideEn || partRec.name_en,
         position_type: partRec.position_type,
         is_consumable: Boolean(partRec.is_consumable),
         category: catRec,
@@ -1747,14 +1871,22 @@ export function getBuiltInDiagram(diagramId, { includeConsumables = SHOW_CONSUMA
 /**
  * Returns catalog sub-parts in a category that are NOT individually pinned on the
  * category's diagram (e.g., "موتور كامل" & "كربراتير" for engine; "مساعد كامل",
- * "قطمة دركسيون كاملة", "خزنة دركسيون" for suspension), respecting SHOW_CONSUMABLES.
+ * "قطمة دركسيون كاملة", "خزنة زيت باور" for suspension), respecting SHOW_CONSUMABLES.
  */
 export function getUnpinnedCategoryParts(categoryId, { includeConsumables = SHOW_CONSUMABLES } = {}) {
   const catRec = getCategoryRecord(categoryId);
   if (!catRec) return [];
 
   const diagram = getBuiltInDiagram(categoryId, { includeConsumables });
-  const pinnedPartIds = new Set((diagram?.pins || []).map((p) => p.partId).filter(Boolean));
+  const pinnedPartIds = new Set();
+  for (const p of (diagram?.pins || [])) {
+    if (p.partId) pinnedPartIds.add(p.partId);
+    if (Array.isArray(p.variantPartIds)) {
+      for (const variantId of p.variantPartIds) {
+        if (variantId) pinnedPartIds.add(variantId);
+      }
+    }
+  }
 
   return (catRec.parts || []).filter((part) => {
     if (!includeConsumables && Boolean(part.is_consumable)) return false;
@@ -1786,6 +1918,14 @@ export function validateBuiltInDiagramsAgainstCatalog() {
         const part = getPartRecord(pin.partId, pin.categoryId);
         if (!part || part.category_id !== pin.categoryId) {
           warnings.push(`Pin "${pin.id}" references unknown part "${pin.partId}" in "${pin.categoryId}".`);
+        }
+        if (Array.isArray(pin.variantPartIds)) {
+          for (const variantId of pin.variantPartIds) {
+            const vPart = getPartRecord(variantId, pin.categoryId);
+            if (!vPart || vPart.category_id !== pin.categoryId) {
+              warnings.push(`Pin "${pin.id}" references unknown variant part "${variantId}" in "${pin.categoryId}".`);
+            }
+          }
         }
       }
       if (!Array.isArray(pin.hitZones) || pin.hitZones.length === 0) {

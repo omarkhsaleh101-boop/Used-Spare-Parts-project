@@ -320,11 +320,11 @@
 </nav>
 </div>
 
-<!-- Center Zone: Flexible Lighter Search Bar (Reveals on scroll >= 260px on Homepage) -->
-<div data-home-header-search aria-hidden="true" class="hidden lg:block flex-1 max-w-md mx-6 min-w-0 opacity-0 pointer-events-none transition-opacity duration-200">
+<!-- Center Zone: Always-Visible Prominent Search Bar -->
+<div data-home-header-search class="hidden lg:block flex-1 max-w-md mx-6 min-w-0 opacity-100 pointer-events-auto transition-all duration-200">
 <form id="home-header-search-form" action="/listing_page" method="GET" role="search" dir="rtl" aria-label="البحث السريع عن قطع الغيار" class="relative block w-full">
-<div class="flex items-center w-full h-10 ps-3.5 pe-1 gap-1.5 bg-zinc-50 border border-zinc-200 rounded-full focus-within:border-zinc-900 focus-within:bg-white transition-colors">
-<input id="home-header-search-input" name="q" type="search" dir="auto" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-sm text-zinc-900 placeholder:text-zinc-400 focus:ring-0 focus:outline-none" placeholder="ابحث باسم القطعة أو الموديل...">
+<div class="flex items-center w-full h-11 ps-4 pe-1.5 gap-1.5 bg-white border border-zinc-300 hover:border-zinc-400 rounded-full shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-900/10 transition-all">
+<input id="home-header-search-input" name="q" type="search" dir="auto" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-sm font-medium text-zinc-900 placeholder:text-zinc-500 focus:ring-0 focus:outline-none" placeholder="ابحث باسم القطعة أو الموديل...">
 <button id="home-header-search-clear" type="button" aria-label="مسح البحث" class="hidden inline-flex items-center justify-center h-7 w-7 rounded-full text-zinc-400 hover:text-zinc-900 hover:bg-zinc-200/70 transition-colors shrink-0 cursor-pointer">
 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
 </button>
@@ -341,10 +341,6 @@
 
 <!-- Left Zone: Prioritized Actions -->
 <div class="flex shrink-0 items-center gap-2">
-<!-- Mobile Search Toggle (< 1024px) -->
-<button id="home-mobile-search-btn" type="button" aria-label="البحث عن قطع الغيار" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer">
-<span class="material-symbols-outlined text-[22px]" aria-hidden="true">search</span>
-</button>
 
 <!-- Desktop Auth Controls (>= 1024px) -->
 <div class="hidden lg:flex items-center gap-2">
@@ -446,6 +442,16 @@
 </button>
 </div>
 </div>
+</div>
+
+<!-- Mobile Always-Visible Prominent Search Bar (< 1024px) -->
+<div class="lg:hidden max-w-7xl mx-auto px-4 pb-2.5">
+<button id="home-mobile-search-btn" type="button" aria-label="البحث عن قطع الغيار" class="flex items-center justify-between w-full h-11 ps-4 pe-1.5 gap-2 bg-white border border-zinc-300 hover:border-zinc-400 rounded-full shadow-xs text-start transition-colors cursor-pointer">
+<span class="truncate text-sm font-medium text-zinc-500">ابحث باسم القطعة أو الموديل...</span>
+<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-zinc-900 text-white shrink-0">
+<span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+</span>
+</button>
 </div>
 
 <!-- Mobile Navigation Drawer (< 1024px) -->
@@ -550,13 +556,13 @@
 </div>
 <p data-parts-search-hint class="hidden text-xs text-on-surface-variant"></p>
 </div>
-<form id="home-parts-search" data-parts-search data-nested-vehicle-search class="space-y-2" action="/listing_page" method="GET">
+<form id="home-parts-search" data-parts-search data-nested-vehicle-search class="space-y-2.5" action="/listing_page" method="GET">
 <input type="hidden" name="make" value="">
 <input type="hidden" name="model" value="">
 <input type="hidden" name="year" value="">
 <input type="hidden" name="category" value="">
 <input type="hidden" name="part" value="">
-<div data-nested-search-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختر ماركة السيارة ← الموديل ← السنة ← التصنيف ← نوع القطعة</div>
+<div data-nested-search-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">حدد عربيتك والقطعة</div>
 <p data-search-error role="alert" class="hidden text-error text-sm">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
 </form>
 <!-- Visual Part Finder Interactive Illustration Entry -->
@@ -647,9 +653,11 @@
     const make = form.elements.make && form.elements.make.value ? form.elements.make.value.trim() : '';
     const model = form.elements.model && form.elements.model.value ? form.elements.model.value.trim() : '';
     const year = form.elements.year && form.elements.year.value ? form.elements.year.value.trim() : '';
+    const engineCC = form.elements.engine_cc && form.elements.engine_cc.value ? form.elements.engine_cc.value.trim() : '';
     if (make) params.set('make', make);
     if (model) params.set('model', model);
     if (year) params.set('year', year);
+    if (engineCC && engineCC !== 'all' && engineCC !== '__show_all_cc__') params.set('engine_cc', engineCC);
     if (!(make && model && year)) {
       params.set('promptVehicle', '1');
     }
@@ -1228,8 +1236,8 @@
 </script>
 <script type="module">
   import { fetchApprovedListings } from '/supabase-client.js?v=20261203-cache2';
-  import { sanitizeQueryInput, saveLastVehicle, saveRecentSearch } from '/parts-search.js?v=20261203-pos2';
-  import { attachEnhancedSearchBar } from '/search-bar-enhanced.js?v=20261203-search8';
+  import { sanitizeQueryInput, saveLastVehicle, saveRecentSearch } from '/parts-search.js?v=20261207-cc2';
+  import { attachEnhancedSearchBar } from '/search-bar-enhanced.js?v=20261207-cc2';
 
   let homeCatalog = [];
   let homeCatalogLoading = false;
@@ -1305,8 +1313,8 @@
     if (make || category) saveRecentSearch({ make, model, year, category, part });
   });
 </script>
-<script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
+<script type="module" src="/buyer-navigation.js?v=20261207-searchvis1"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
-<script type="module" src="/parts-search-ui.js?v=20261204-searchbar1"></script>
+<script type="module" src="/parts-search-ui.js?v=20261207-cc7"></script>
 <script src="/seller-locale.js?v=20261205-header1"></script>
 </body></html>

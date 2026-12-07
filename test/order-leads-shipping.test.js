@@ -10,6 +10,7 @@ import {
   buildMarketplaceWhatsAppLeadMessage,
   computeMonthlySellerRoi,
   extractVerifiedPhoneFromBuyerEmail,
+  isValidEgyptianMobilePhone,
   normalizeEgyptianPhone,
   phonesMatch,
   validateGuestOrderPayload,
@@ -176,6 +177,14 @@ test('helper: covers all 27 Egyptian governorates and normalizes Egyptian mobile
   assert.equal(phonesMatch('+201012345678', '01012345678'), true);
   assert.equal(phonesMatch('01012345678', '01199998888'), false);
   assert.equal(extractVerifiedPhoneFromBuyerEmail('1012345678@buyer-login.souqalasli.com'), '01012345678');
+
+  // Strict Egyptian mobile validation (010 / 011 / 012 / 015, 11 digits)
+  for (const valid of ['01012345678', '01112345678', '01212345678', '01512345678', '+20 101 234 5678', '00201012345678', '٠١٠١٢٣٤٥٦٧٨', '010-1234-5678']) {
+    assert.equal(isValidEgyptianMobilePhone(valid), true, `expected valid Egyptian mobile: ${valid}`);
+  }
+  for (const invalid of ['', '1234567', '01312345678', '01412345678', '0101234567', '010123456789', '0223456789', '+15551234567', '01012345678abc']) {
+    assert.equal(isValidEgyptianMobilePhone(invalid), false, `expected invalid Egyptian mobile: ${invalid}`);
+  }
 });
 
 test('helper: builds exact Arabic WhatsApp lead message and computes current-month Seller ROI', () => {
@@ -186,7 +195,7 @@ test('helper: builds exact Arabic WhatsApp lead message and computes current-mon
   });
   assert.equal(
     msg,
-    'السلام عليكم، شفت القطعة دي على سوق الأصلي : فانوس أمامي يمين (تويوتا كورولا 2020) بسعر 4,500 جنيه — هل ما زالت متوفرة؟'
+    'السلام عليكم، شفت القطعة دي على سوق الأصلي : فانوس أمامي يمين (تويوتا كورولا 2020) بسعر 4,500 جنيه — هل ما زالت متوفرة؟ ولو متاحة هثبّت الطلب على سوق الأصلي لتفعيل الفحص والضمان.'
   );
 
   const now = new Date('2026-12-04T10:00:00Z');
@@ -224,6 +233,9 @@ test('helper: validates guest orders, leads, and shipping updates strictly', () 
   assert.equal(validOrder.value.governorate, 'القاهرة');
 
   assert.equal(validateGuestOrderPayload({ listingId: LISTING_ID, buyerName: 'A', buyerPhone: '123', governorate: 'Unknown' }).valid, false);
+  assert.equal(validateGuestOrderPayload({ listingId: LISTING_ID, buyerName: 'أحمد حسن', buyerPhone: '01312345678', governorate: 'القاهرة' }).valid, false);
+  assert.equal(validateGuestOrderPayload({ listingId: LISTING_ID, buyerName: 'أحمد حسن', buyerPhone: '12345678', governorate: 'القاهرة' }).valid, false);
+  assert.equal(validateGuestOrderPayload({ listingId: LISTING_ID, buyerName: 'أحمد حسن', buyerPhone: '010123456789', governorate: 'القاهرة' }).valid, false);
   assert.equal(validateLeadPayload({ seller_id: SELLER_ID, product_id: LISTING_ID, lead_type: 'whatsapp' }).valid, true);
   assert.equal(validateLeadPayload({ seller_id: SELLER_ID, lead_type: 'sms' }).valid, false);
   assert.equal(validateShippingUpdatePayload({ shippingStatus: 'in_transit', trackingCode: 'BOSTA-991' }).valid, true);
@@ -420,6 +432,10 @@ test('UI structure: Product CTA hierarchy, Seller ROI row, and English-only Admi
   assert.ok(productHtml.includes('fill="#25D366"'), 'WhatsApp button should render green #25D366 icon inside outlined secondary button');
   assert.ok(productHtml.includes('id="buyer-order-governorate"'), 'Order modal must include governorate dropdown');
   assert.ok(productHtml.includes('id="detail-phone-copy-toast"'), 'Desktop direct-call copy popover missing');
+  assert.ok(productHtml.includes('id="detail-phone-toast-order-btn"'), 'Desktop phone copy toast website-order CTA missing');
+  assert.ok(productHtml.includes('id="post-contact-order-reminder"'), 'Post-contact website-order reminder banner missing');
+  assert.ok(productHtml.includes('id="seller-contact-protection-modal"'), 'Pre-contact website-deal protection modal missing');
+  assert.ok(productHtml.includes('id="seller-contact-auth-order-instead"'), 'Guest direct-order shortcut inside contact auth modal missing');
   assert.ok(!productHtml.includes('redirectToBuyerAccount()'), 'Login redirect wall must be removed from طلب شراء');
 
   const sellerHtml = fs.readFileSync(path.join(ROOT_DIR, 'seller_dashboard', 'code.html'), 'utf8');

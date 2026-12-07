@@ -15,24 +15,33 @@ import {
   CATALOG_CATEGORIES,
   getCategoryParts,
   getCategoryRecord,
-  getPartRecord
-} from '../../product-categories.js';
+  getPartRecord,
+  isPartEngineCCSensitive
+} from '../../product-categories.js?v=20261207-cc1';
 import { escapeHtml } from '../../html-utils.js';
+import {
+  ENGINE_CC_OPTIONS,
+  formatEngineCCLabel,
+  getEngineCCOptionsForModel,
+  normalizeEngineCC
+} from '../data/engineDisplacements.js';
 
 export const NESTED_SEARCH_STEPS = Object.freeze(['make', 'model', 'year', 'category', 'part']);
+export const ALL_NESTED_SEARCH_STEPS = Object.freeze(['make', 'model', 'year', 'engine_cc', 'category', 'part']);
 
-const COLUMN_WIDTH_CLASSES = Object.freeze([
-  'w-[172px]',
-  'w-[196px]',
-  'w-[144px]',
-  'w-[228px]',
-  'w-[248px]'
-]);
+const COLUMN_WIDTH_BY_STEP = Object.freeze({
+  make: 'w-[164px]',
+  model: 'w-[184px]',
+  year: 'w-[144px]',
+  engine_cc: 'w-[162px]',
+  category: 'w-[214px]',
+  part: 'w-[228px]'
+});
 
 const COPY = Object.freeze({
   ar: {
     floatingLabel: 'فلتر العربية والقطعة',
-    triggerPlaceholder: 'اختر الماركة، الموديل، السنة، التصنيف ونوع القطعة...',
+    triggerPlaceholder: 'حدد عربيتك والقطعة',
     redirecting: 'اكتملت المواصفات · جارٍ فتح القطع المطابقة...',
     hintIdle: '',
     hintProgress: () => '',
@@ -42,26 +51,31 @@ const COPY = Object.freeze({
     allBrands: 'باقي الماركات',
     showMoreBrands: (count) => `عرض باقي الماركات (+${count})`,
     showPopularOnly: 'الأكثر بحثاً فقط',
+    showAllEngineCCs: 'عرض كل سعات المحرك...',
+    showModelEngineCCsOnly: 'سعات هذا الموديل فقط',
     noResults: 'لا توجد نتائج',
     filterPlaceholder: 'بحث...',
     stepShort: {
       make: 'الماركة',
       model: 'الموديل',
       year: 'السنة',
+      engine_cc: 'سعة المحرك',
       category: 'التصنيف',
       part: 'نوع القطعة'
     },
     stepTitles: {
-      make: '1. ماركة السيارة',
-      model: '2. الموديل',
-      year: '3. سنة الصنع',
-      category: '4. تصنيف القطعة',
-      part: '5. نوع القطعة'
-    }
+      make: 'ماركة السيارة',
+      model: 'الموديل',
+      year: 'سنة الصنع',
+      engine_cc: 'سعة المحرك (CC)',
+      category: 'تصنيف القطعة',
+      part: 'نوع القطعة'
+    },
+    engineCCRequiredTitle: 'سعة المحرك (مطلوب لهذه القطعة)'
   },
   en: {
     floatingLabel: 'Vehicle & Part Filter',
-    triggerPlaceholder: 'Select Make, Model, Year, Category & Part Type...',
+    triggerPlaceholder: 'Select your car & part',
     redirecting: 'All details selected · Opening matching parts...',
     hintIdle: '',
     hintProgress: () => '',
@@ -71,22 +85,27 @@ const COPY = Object.freeze({
     allBrands: 'More Brands',
     showMoreBrands: (count) => `Show all brands (+${count})`,
     showPopularOnly: 'Popular only',
+    showAllEngineCCs: 'Show all engine sizes...',
+    showModelEngineCCsOnly: 'Model engines only',
     noResults: 'No matches',
     filterPlaceholder: 'Filter...',
     stepShort: {
       make: 'Make',
       model: 'Model',
       year: 'Year',
+      engine_cc: 'Engine CC',
       category: 'Category',
       part: 'Part Type'
     },
     stepTitles: {
-      make: '1. Car Make',
-      model: '2. Model',
-      year: '3. Year',
-      category: '4. Category',
-      part: '5. Part Type'
-    }
+      make: 'Car Make',
+      model: 'Model',
+      year: 'Year',
+      engine_cc: 'Engine CC',
+      category: 'Category',
+      part: 'Part Type'
+    },
+    engineCCRequiredTitle: 'Engine CC (Required for this part)'
   }
 });
 
@@ -95,16 +114,33 @@ function getCopy(lang) {
 }
 
 /**
- * Returns true when all 5 nested vehicle & part details have been selected.
+ * Returns true when the selected part is affected by Engine Displacement (CC)
+ * and therefore requires the buyer to specify an Engine CC.
+ */
+export function requiresConditionalEngineCCStep(selection = {}) {
+  const partVal = String(selection?.part || '').trim();
+  if (!partVal) return false;
+  return isPartEngineCCSensitive(partVal, String(selection?.category || '').trim());
+}
+
+/**
+ * Returns true when all required nested vehicle & part details have been selected
+ * (including specific engine_cc whenever the chosen part is Engine-CC-sensitive).
  */
 export function isNestedSearchComplete(selection = {}) {
-  return Boolean(
+  const hasCoreFive = Boolean(
     String(selection.make || '').trim()
     && String(selection.model || '').trim()
     && String(selection.year || '').trim()
     && String(selection.category || '').trim()
     && String(selection.part || '').trim()
   );
+  if (!hasCoreFive) return false;
+  if (requiresConditionalEngineCCStep(selection)) {
+    const normCC = normalizeEngineCC(selection.engine_cc ?? selection.engineCC ?? '');
+    return Boolean(normCC && normCC !== 'all');
+  }
+  return true;
 }
 
 /**
@@ -118,6 +154,10 @@ export function buildNestedSearchUrl(selection = {}, action = '/listing_page') {
   for (const key of NESTED_SEARCH_STEPS) {
     const val = String(selection[key] || '').trim();
     if (val) params.set(key, val);
+  }
+  const rawEngineCC = String(selection.engine_cc ?? selection.engineCC ?? '').trim();
+  if (rawEngineCC && rawEngineCC !== 'all' && rawEngineCC !== '__show_all_cc__') {
+    params.set('engine_cc', rawEngineCC);
   }
   const qs = params.toString();
   return qs ? `${safeAction}?${qs}` : safeAction;
@@ -137,6 +177,14 @@ export function formatNestedSearchSummary(selection = {}, lang = 'ar') {
   }
   if (selection.year) {
     segments.push({ step: 'year', label: String(selection.year).trim() });
+  }
+  const rawEngineCC = String(selection.engine_cc ?? selection.engineCC ?? '').trim();
+  if (rawEngineCC) {
+    const normCC = normalizeEngineCC(rawEngineCC) || rawEngineCC;
+    segments.push({
+      step: 'engine_cc',
+      label: formatEngineCCLabel(normCC, activeLang, { compact: normCC !== 'all' })
+    });
   }
   if (selection.category) {
     const rawCat = String(selection.category).trim();
@@ -169,22 +217,39 @@ export function computeFlyoutTopOffset(parentTop = 0, rowOffsetTop = 0, scrollTo
 }
 
 /**
+ * Computes the document scrollY target that positions the filter trigger field
+ * cleanly at the top of the viewport (just beneath any sticky/fixed header)
+ * so the opened cascading dropdown is immediately visible without manual scrolling.
+ */
+export function computeTriggerTopScrollY({
+  triggerTop = 0,
+  currentScrollY = 0,
+  stickyHeaderBottom = 0,
+  gap = 10
+} = {}) {
+  const safeHeaderBottom = Math.max(0, Number(stickyHeaderBottom) || 0);
+  const safeGap = Math.max(0, Number(gap) || 0);
+  const rawTarget = (Number(currentScrollY) || 0) + (Number(triggerTop) || 0) - safeHeaderBottom - safeGap;
+  if (!Number.isFinite(rawTarget)) return 0;
+  return Math.max(0, Math.round(rawTarget));
+}
+
+/**
  * Pure helper returning option groups for any nested level (0=make, 1=model, 2=year, 3=category, 4=part).
  * Level 1 shows Egypt's popular makes compactly by default with an expandable toggle for all 61 brands
  * (typing any query immediately searches all 61 brands).
  */
-export function getNestedOptionsForLevel(
-  levelIndex,
+export function getNestedOptionsForStep(
+  stepKey,
   selection = {},
   rawQuery = '',
   lang = 'ar',
-  { showAllMakes = false } = {}
+  { showAllMakes = false, showAllEngineCCs = false } = {}
 ) {
   const activeLang = getActiveLanguage(lang);
   const copy = getCopy(activeLang);
   const query = String(rawQuery || '').trim();
   const normQuery = normalizeVehicleSearchText(query);
-  const stepKey = NESTED_SEARCH_STEPS[levelIndex];
 
   if (stepKey === 'make') {
     const { popular, others } = searchMakes(query, activeLang);
@@ -248,6 +313,45 @@ export function getNestedOptionsForLevel(
     };
   }
 
+  if (stepKey === 'engine_cc') {
+    if (!selection.year) return { groups: [], hiddenOthersCount: 0, canCollapseMakes: false };
+    const requireSpecific = Boolean(arguments[4]?.requireSpecific);
+    const modelOpts = getEngineCCOptionsForModel(selection.make, selection.model, { includeAllOption: !requireSpecific });
+    const fullOpts = requireSpecific
+      ? ENGINE_CC_OPTIONS.filter((opt) => opt.code !== 'all')
+      : ENGINE_CC_OPTIONS;
+    const isScoped = modelOpts.length < fullOpts.length;
+    const activeSel = normalizeEngineCC(selection.engine_cc) || '';
+    const selectedOutsideModel = Boolean(activeSel && activeSel !== 'all' && !modelOpts.some(o => o.code === activeSel));
+    const useFull = Boolean(query || showAllEngineCCs || selectedOutsideModel || !isScoped);
+    const sourceOpts = useFull ? fullOpts : modelOpts;
+
+    const filtered = sourceOpts.filter((opt) => {
+      if (!normQuery) return true;
+      const haystack = normalizeVehicleSearchText(`${opt.code} ${opt.ar} ${opt.en}`);
+      return haystack.includes(normQuery);
+    });
+
+    return {
+      groups: filtered.length > 0
+        ? [{
+          title: '',
+          items: filtered.map((opt) => ({
+            value: opt.code,
+            label: activeLang === 'en' ? opt.en : opt.ar,
+            isMono: opt.code !== 'all' && opt.code !== 'hybrid' && opt.code !== 'ev',
+            isLeaf: requireSpecific,
+            selected: opt.code === activeSel
+          }))
+        }]
+        : [],
+      hiddenOthersCount: 0,
+      canCollapseMakes: false,
+      canExpandEngineCCs: Boolean(!query && isScoped && !showAllEngineCCs && !selectedOutsideModel),
+      canCollapseEngineCCs: Boolean(!query && isScoped && showAllEngineCCs && !selectedOutsideModel)
+    };
+  }
+
   if (stepKey === 'category') {
     if (!selection.year) return { groups: [], hiddenOthersCount: 0, canCollapseMakes: false };
     const cats = CATALOG_CATEGORIES.filter((cat) => {
@@ -275,6 +379,7 @@ export function getNestedOptionsForLevel(
 
   if (stepKey === 'part') {
     if (!selection.category) return { groups: [], hiddenOthersCount: 0, canCollapseMakes: false };
+    const conditionalCC = Boolean(arguments[4]?.conditionalEngineCC);
     const parts = getCategoryParts(selection.category).filter((part) => {
       if (!normQuery) return true;
       const haystack = [part.name_ar, part.name_en, ...(part.search_aliases || [])]
@@ -289,7 +394,8 @@ export function getNestedOptionsForLevel(
           items: parts.map((part) => ({
             value: part.name_ar,
             label: activeLang === 'en' ? part.name_en : part.name_ar,
-            isLeaf: true,
+            isLeaf: !(conditionalCC && part.requires_engine_cc),
+            requiresEngineCC: Boolean(part.requires_engine_cc),
             selected: part.name_ar === selection.part
           }))
         }]
@@ -302,6 +408,17 @@ export function getNestedOptionsForLevel(
   return { groups: [], hiddenOthersCount: 0, canCollapseMakes: false };
 }
 
+export function getNestedOptionsForLevel(
+  levelIndex,
+  selection = {},
+  rawQuery = '',
+  lang = 'ar',
+  options = {}
+) {
+  const stepKey = NESTED_SEARCH_STEPS[levelIndex];
+  return getNestedOptionsForStep(stepKey, selection, rawQuery, lang, options);
+}
+
 /**
  * Mounts a single unified multi-level cascading flyout dropdown menu inside a search form.
  * - On desktop (lg+): hovering or clicking an option flies out its nested submenu card
@@ -310,9 +427,36 @@ export function getNestedOptionsForLevel(
  * - Selecting the final level (Part Type) immediately redirects to matching listings
  *   with no Search CTA button required.
  */
-export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
+export function mountNestedVehicleSearch(
+  form,
+  {
+    initial = {},
+    steps = NESTED_SEARCH_STEPS,
+    autoNavigate = true,
+    onChange = null,
+    onComplete = null,
+    onClear = null,
+    copyOverrides = null,
+    alertWhenEmpty = false,
+    idPrefix = 'nested-vehicle-search'
+  } = {}
+) {
   if (!form || typeof document === 'undefined') return null;
   if (form.__nestedVehicleSearch) return form.__nestedVehicleSearch;
+
+  const activeSteps = Array.isArray(steps) && steps.length > 0
+    ? steps.filter((s) => ALL_NESTED_SEARCH_STEPS.includes(s))
+    : NESTED_SEARCH_STEPS;
+  const baseSteps = activeSteps.length > 0 ? activeSteps : NESTED_SEARCH_STEPS;
+  const supportsConditionalEngineCC = baseSteps.includes('part') && !baseSteps.includes('engine_cc');
+  const mountedSteps = supportsConditionalEngineCC ? [...baseSteps, 'engine_cc'] : baseSteps;
+
+  function getLocalizedCopy(lang) {
+    const base = getCopy(lang);
+    const key = lang === 'en' ? 'en' : 'ar';
+    const override = copyOverrides && copyOverrides[key];
+    return override ? { ...base, ...override } : base;
+  }
 
   const mountRoot = form.querySelector('[data-nested-search-root]') || form;
   const hintEl = form.closest('div')?.querySelector('[data-parts-search-hint]')
@@ -321,7 +465,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
 
   // Ensure hidden inputs exist for standard form GET compatibility
   const hiddenInputs = {};
-  for (const key of NESTED_SEARCH_STEPS) {
+  for (const key of mountedSteps) {
     let input = form.querySelector(`input[name="${key}"]`);
     if (!input) {
       input = document.createElement('input');
@@ -336,51 +480,95 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   const resolvedInitModel = (resolvedInitMake && initial.model)
     ? resolveCanonicalModel(resolvedInitMake.slug, initial.model)
     : null;
+  const initEngineCC = normalizeEngineCC(initial.engine_cc ?? initial.engineCC ?? '') || '';
 
   const state = {
     make: resolvedInitMake?.slug || String(initial.make || '').trim(),
     model: resolvedInitModel?.model?.slug || resolvedInitModel?.family?.slug || String(initial.model || '').trim(),
     year: String(initial.year || '').trim(),
-    category: String(initial.category || '').trim(),
-    part: String(initial.part || '').trim(),
+    engine_cc: (baseSteps.includes('engine_cc') || supportsConditionalEngineCC) ? initEngineCC : '',
+    category: baseSteps.includes('category') ? String(initial.category || '').trim() : '',
+    part: baseSteps.includes('part') ? String(initial.part || '').trim() : '',
     isOpen: false,
     showAllMakes: false,
+    showAllEngineCCs: false,
     mobileStepIndex: 0,
-    queries: ['', '', '', '', ''],
-    flyoutOffsets: [0, 0, 0, 0, 0],
+    queries: mountedSteps.map(() => ''),
+    flyoutOffsets: mountedSteps.map(() => 0),
     redirecting: false,
     redirectTimer: null,
     hoverTimer: null
   };
 
+  function getActiveSteps() {
+    if (supportsConditionalEngineCC && requiresConditionalEngineCCStep(state)) {
+      return mountedSteps;
+    }
+    return baseSteps;
+  }
+
+  function getSelectionSnapshot() {
+    const out = {};
+    for (const key of getActiveSteps()) {
+      out[key] = state[key] || '';
+    }
+    return out;
+  }
+
+  function isSelectionComplete() {
+    const curSteps = getActiveSteps();
+    return curSteps.every((k) => {
+      const val = String(state[k] || '').trim();
+      if (!val) return false;
+      if (k === 'engine_cc' && supportsConditionalEngineCC && requiresConditionalEngineCCStep(state)) {
+        return val !== 'all';
+      }
+      return true;
+    });
+  }
+
   function getSelectedCount() {
-    return NESTED_SEARCH_STEPS.filter(k => Boolean(state[k])).length;
+    return getActiveSteps().filter(k => Boolean(state[k])).length;
   }
 
   function getFirstIncompleteStepIndex() {
-    for (let i = 0; i < NESTED_SEARCH_STEPS.length; i += 1) {
-      if (!state[NESTED_SEARCH_STEPS[i]]) return i;
+    const curSteps = getActiveSteps();
+    for (let i = 0; i < curSteps.length; i += 1) {
+      if (!state[curSteps[i]]) return i;
     }
-    return NESTED_SEARCH_STEPS.length - 1;
+    return curSteps.length - 1;
   }
 
   function getVisibleDesktopDepth() {
-    if (!state.make) return 1;
-    if (!state.model) return 2;
-    if (!state.year) return 3;
-    if (!state.category) return 4;
-    return 5;
+    const curSteps = getActiveSteps();
+    let depth = 1;
+    for (let i = 0; i < curSteps.length - 1; i += 1) {
+      if (!state[curSteps[i]]) break;
+      depth = i + 2;
+    }
+    return Math.min(depth, curSteps.length);
   }
 
   function syncHiddenInputs() {
-    for (const key of NESTED_SEARCH_STEPS) {
-      hiddenInputs[key].value = state[key] || '';
+    const curSteps = getActiveSteps();
+    for (const key of mountedSteps) {
+      if (!curSteps.includes(key)) {
+        hiddenInputs[key].value = '';
+        continue;
+      }
+      if (key === 'engine_cc') {
+        hiddenInputs[key].value = state.engine_cc === 'all' ? '' : (state.engine_cc || '');
+      } else {
+        hiddenInputs[key].value = state[key] || '';
+      }
     }
   }
 
   function clearFromStep(stepIndex) {
-    for (let i = stepIndex; i < NESTED_SEARCH_STEPS.length; i += 1) {
-      state[NESTED_SEARCH_STEPS[i]] = '';
+    for (let i = stepIndex; i < mountedSteps.length; i += 1) {
+      const k = mountedSteps[i];
+      state[k] = '';
+      if (k === 'engine_cc') state.showAllEngineCCs = false;
       state.queries[i] = '';
       state.flyoutOffsets[i] = 0;
     }
@@ -411,31 +599,31 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   wrapper.setAttribute('data-nested-search-widget', '');
   wrapper.setAttribute('data-preserve-language', '');
 
-  // Outlined floating-label single dropdown trigger (entire shell is tappable with zero dead zones)
+  // Clean single-line dropdown trigger (entire shell is tappable with zero dead zones)
   const triggerShell = document.createElement('div');
   triggerShell.setAttribute('data-nested-trigger-shell', '');
-  triggerShell.className = 'relative w-full pt-2 cursor-pointer touch-manipulation select-none';
+  triggerShell.className = 'relative w-full cursor-pointer touch-manipulation select-none';
 
   const floatingLabel = document.createElement('span');
   floatingLabel.setAttribute('data-nested-floating-label', '');
-  floatingLabel.className = 'pointer-events-none absolute top-0 start-3.5 z-10 px-1.5 bg-surface-container-lowest text-[11px] font-bold text-emerald-800 leading-none';
+  floatingLabel.className = 'sr-only';
 
   const triggerBox = document.createElement('div');
   triggerBox.setAttribute('data-nested-trigger-box', '');
   triggerBox.className = [
-    'w-full min-h-[58px] rounded-xl border-2 border-slate-900/20 bg-surface-container-lowest shadow-sm touch-manipulation',
+    'w-full min-h-[56px] rounded-xl border-2 border-slate-900/20 bg-surface-container-lowest shadow-sm touch-manipulation',
     'hover:border-emerald-700 focus-within:ring-2 focus-within:ring-emerald-600/30 focus-within:border-emerald-700',
     'transition-colors duration-150 flex items-center gap-1 pe-1.5 cursor-pointer'
   ].join(' ');
 
   const triggerBtn = document.createElement('button');
   triggerBtn.type = 'button';
-  triggerBtn.id = 'nested-vehicle-search-trigger';
+  triggerBtn.id = `${idPrefix}-trigger`;
   triggerBtn.setAttribute('data-nested-search-trigger', '');
   triggerBtn.setAttribute('aria-haspopup', 'menu');
   triggerBtn.setAttribute('aria-expanded', 'false');
-  triggerBtn.setAttribute('aria-controls', 'nested-vehicle-search-panel');
-  triggerBtn.className = 'flex-1 min-w-0 min-h-[54px] ps-3.5 pe-2 py-2.5 flex items-center justify-between gap-2.5 text-start cursor-pointer touch-manipulation focus:outline-none';
+  triggerBtn.setAttribute('aria-controls', `${idPrefix}-panel`);
+  triggerBtn.className = 'flex-1 min-w-0 min-h-[52px] ps-3.5 pe-2 py-2.5 flex items-center justify-between gap-2.5 text-start cursor-pointer touch-manipulation focus:outline-none';
 
   const triggerSearchIcon = document.createElement('span');
   triggerSearchIcon.className = 'material-symbols-outlined text-[20px] text-emerald-700 shrink-0 pointer-events-none';
@@ -444,7 +632,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
 
   const triggerSummary = document.createElement('div');
   triggerSummary.setAttribute('data-nested-trigger-summary', '');
-  triggerSummary.className = 'min-w-0 flex-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm sm:text-[15px]';
+  triggerSummary.className = 'min-w-0 flex-1 overflow-hidden flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm sm:text-[15px]';
 
   const stepCountEl = document.createElement('span');
   stepCountEl.setAttribute('data-nested-step-count', '');
@@ -477,24 +665,24 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
 
   // Unified Cascading Flyout Dropdown Container
   const panel = document.createElement('div');
-  panel.id = 'nested-vehicle-search-panel';
+  panel.id = `${idPrefix}-panel`;
   panel.setAttribute('data-nested-search-panel', '');
   panel.className = 'hidden absolute start-0 top-full mt-2 z-50 w-full';
 
-  // Desktop Multi-Level Floating Cascading Flyout Menus (Level 1 -> 2 -> 3 -> 4 -> 5)
+  // Desktop Multi-Level Floating Cascading Flyout Menus
   const desktopCascader = document.createElement('div');
   desktopCascader.setAttribute('data-nested-cascader-desktop', '');
   desktopCascader.className = 'hidden lg:flex items-start gap-2 w-max max-w-full overflow-x-auto pb-1';
 
-  // Pre-build 5 stable floating column elements so typing or hovering never blurs/resets sibling columns
-  const desktopColumns = NESTED_SEARCH_STEPS.map((stepKey, levelIndex) => {
+  // Pre-build stable floating column elements so typing or hovering never blurs/resets sibling columns
+  const desktopColumns = mountedSteps.map((stepKey, levelIndex) => {
     const col = document.createElement('div');
     col.setAttribute('data-nested-level', String(levelIndex));
     col.setAttribute('data-nested-step', stepKey);
     col.setAttribute('role', 'menu');
     col.className = [
       'hidden flex-col rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg overflow-hidden shrink-0 transition-opacity duration-150',
-      COLUMN_WIDTH_CLASSES[levelIndex]
+      COLUMN_WIDTH_BY_STEP[stepKey] || 'w-[184px]'
     ].join(' ');
 
     const colHeader = document.createElement('div');
@@ -570,18 +758,30 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
 
   const mobileListEl = document.createElement('div');
   mobileListEl.setAttribute('data-nested-mobile-list', '');
-  mobileListEl.className = 'max-h-72 overflow-y-auto p-2 space-y-1';
+  mobileListEl.className = 'max-h-[min(56dvh,380px)] overflow-y-auto p-2 space-y-1';
 
   mobileCascader.append(mobileBreadcrumbs, mobileSearchBar, mobileListEl);
   panel.append(desktopCascader, mobileCascader);
   wrapper.append(triggerShell, panel);
   mountRoot.appendChild(wrapper);
 
+  function getStepTitle(levelIndex, lang) {
+    const copy = getLocalizedCopy(lang);
+    const stepKey = mountedSteps[levelIndex];
+    if (stepKey === 'engine_cc' && supportsConditionalEngineCC) {
+      return `${levelIndex + 1}. ${copy.engineCCRequiredTitle}`;
+    }
+    const base = copy.stepTitles[stepKey] || copy.stepShort[stepKey] || stepKey;
+    return `${levelIndex + 1}. ${base}`;
+  }
+
   function renderOptionRowsHtml(result, levelIndex, lang) {
-    const copy = getCopy(lang);
-    const stepKey = NESTED_SEARCH_STEPS[levelIndex];
-    const isLeaf = levelIndex === NESTED_SEARCH_STEPS.length - 1;
+    const copy = getLocalizedCopy(lang);
+    const curSteps = getActiveSteps();
+    const stepKey = mountedSteps[levelIndex];
+    const defaultIsLeaf = levelIndex === curSteps.length - 1;
     const arrowIcon = lang === 'en' ? 'chevron_right' : 'chevron_left';
+    const leafIcon = autoNavigate ? 'search' : 'check';
     const groups = result?.groups || [];
 
     if (groups.length === 0) {
@@ -593,6 +793,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
         ? `<div class="px-2.5 pt-1.5 pb-1 text-[10px] font-bold text-on-surface-variant/80 tracking-wide">${escapeHtml(group.title)}</div>`
         : '';
       const rows = group.items.map(item => {
+        const isLeaf = typeof item.isLeaf === 'boolean' ? item.isLeaf : defaultIsLeaf;
         const dotClass = item.selected
           ? 'bg-emerald-600 ring-2 ring-emerald-600/25'
           : 'bg-outline-variant/80 group-hover/opt:bg-emerald-500/70';
@@ -600,7 +801,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
           ? 'bg-emerald-50 text-emerald-950 font-bold'
           : 'text-on-surface hover:bg-surface-container-low';
         const trailing = isLeaf
-          ? `<span class="material-symbols-outlined text-[15px] mt-0.5 shrink-0 ${item.selected ? 'text-emerald-700' : 'text-emerald-700/70 opacity-0 group-hover/opt:opacity-100 transition-opacity'}" aria-hidden="true">search</span>`
+          ? `<span class="material-symbols-outlined text-[15px] mt-0.5 shrink-0 ${item.selected ? 'text-emerald-700' : 'text-emerald-700/70 opacity-0 group-hover/opt:opacity-100 transition-opacity'}" aria-hidden="true">${leafIcon}</span>`
           : `<span class="material-symbols-outlined text-[16px] mt-0.5 shrink-0 ${item.selected ? 'text-emerald-700' : 'text-outline group-hover/opt:text-on-surface-variant'}" aria-hidden="true">${arrowIcon}</span>`;
 
         return `
@@ -639,6 +840,20 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
           <span>${escapeHtml(copy.showPopularOnly)}</span>
         </button>
       `;
+    } else if (stepKey === 'engine_cc' && result.canExpandEngineCCs) {
+      html += `
+        <button type="button" data-nested-toggle-all-cc="expand" class="mt-1.5 w-full min-h-[36px] px-2.5 py-1.5 rounded-lg border border-dashed border-outline-variant text-xs font-bold text-emerald-800 hover:bg-emerald-50/70 transition-colors flex items-center justify-center gap-1 cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+          <span>${escapeHtml(copy.showAllEngineCCs)}</span>
+        </button>
+      `;
+    } else if (stepKey === 'engine_cc' && result.canCollapseEngineCCs) {
+      html += `
+        <button type="button" data-nested-toggle-all-cc="collapse" class="mt-1.5 w-full min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low transition-colors flex items-center justify-center gap-1 cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_less</span>
+          <span>${escapeHtml(copy.showModelEngineCCsOnly)}</span>
+        </button>
+      `;
     }
 
     return html;
@@ -647,8 +862,12 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   function renderDesktopColumnList(levelIndex, lang) {
     const colObj = desktopColumns[levelIndex];
     if (!colObj) return;
-    const result = getNestedOptionsForLevel(levelIndex, state, state.queries[levelIndex], lang, {
-      showAllMakes: state.showAllMakes
+    const stepKey = mountedSteps[levelIndex];
+    const result = getNestedOptionsForStep(stepKey, state, state.queries[levelIndex], lang, {
+      showAllMakes: state.showAllMakes,
+      showAllEngineCCs: state.showAllEngineCCs,
+      conditionalEngineCC: supportsConditionalEngineCC,
+      requireSpecific: stepKey === 'engine_cc' && supportsConditionalEngineCC
     });
     colObj.listEl.innerHTML = renderOptionRowsHtml(result, levelIndex, lang);
   }
@@ -660,7 +879,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   function syncDesktopColumnSelectionInPlace(levelIndex) {
     const colObj = desktopColumns[levelIndex];
     if (!colObj) return;
-    const stepKey = NESTED_SEARCH_STEPS[levelIndex];
+    const stepKey = mountedSteps[levelIndex];
     const selectedVal = state[stepKey];
 
     colObj.listEl.querySelectorAll('[data-nested-pick]').forEach(btn => {
@@ -683,13 +902,13 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
 
   function renderDesktopCascader({ startRenderFrom = 0 } = {}) {
     const lang = getActiveLanguage();
-    const copy = getCopy(lang);
+    const copy = getLocalizedCopy(lang);
+    const curSteps = getActiveSteps();
     const depth = getVisibleDesktopDepth();
 
-    for (let i = 0; i < NESTED_SEARCH_STEPS.length; i += 1) {
+    for (let i = 0; i < mountedSteps.length; i += 1) {
       const colObj = desktopColumns[i];
-      const stepKey = NESTED_SEARCH_STEPS[i];
-      const visible = i < depth;
+      const visible = i < curSteps.length && i < depth;
 
       colObj.col.classList.toggle('hidden', !visible);
       colObj.col.classList.toggle('flex', visible);
@@ -697,7 +916,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
       if (!visible) continue;
 
       colObj.col.style.marginTop = `${i === 0 ? 0 : (state.flyoutOffsets[i] || 0)}px`;
-      colObj.colHeader.textContent = copy.stepTitles[stepKey];
+      colObj.colHeader.textContent = getStepTitle(i, lang);
       colObj.filterInput.placeholder = copy.filterPlaceholder;
       if (colObj.filterInput.value !== state.queries[i]) {
         colObj.filterInput.value = state.queries[i];
@@ -714,19 +933,22 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
 
   function renderMobileCascader() {
     const lang = getActiveLanguage();
-    const copy = getCopy(lang);
-    const stepIndex = state.mobileStepIndex;
-    const stepKey = NESTED_SEARCH_STEPS[stepIndex];
+    const copy = getLocalizedCopy(lang);
+    const curSteps = getActiveSteps();
+    const stepIndex = Math.min(state.mobileStepIndex, curSteps.length - 1);
+    state.mobileStepIndex = stepIndex;
+    const stepKey = curSteps[stepIndex];
     const chevronChar = lang === 'en' ? '›' : '‹';
 
-    mobileBreadcrumbs.innerHTML = NESTED_SEARCH_STEPS.map((k, idx) => {
+    mobileBreadcrumbs.innerHTML = curSteps.map((k, idx) => {
       const val = state[k];
       const isCurrent = idx === stepIndex;
-      const canClick = idx === 0 || Boolean(state[NESTED_SEARCH_STEPS[idx - 1]]);
+      const canClick = idx === 0 || Boolean(state[curSteps[idx - 1]]);
       let label = copy.stepShort[k];
       if (val) {
         if (k === 'make') label = getMakeLabel(val, lang) || val;
         else if (k === 'model') label = getModelLabel(state.make, val, lang) || val;
+        else if (k === 'engine_cc') label = formatEngineCCLabel(val, lang, { compact: val !== 'all' });
         else if (k === 'category') {
           const catRec = getCategoryRecord(val);
           label = lang === 'en'
@@ -751,7 +973,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     }).join('');
 
     if (stepIndex > 0) {
-      const prevKey = NESTED_SEARCH_STEPS[stepIndex - 1];
+      const prevKey = curSteps[stepIndex - 1];
       const backArrow = lang === 'en' ? 'arrow_back' : 'arrow_forward';
       mobileBackBtn.classList.remove('hidden');
       mobileBackBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">${backArrow}</span><span>${escapeHtml(copy.stepShort[prevKey])}</span>`;
@@ -760,29 +982,46 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
       mobileBackBtn.innerHTML = '';
     }
 
-    mobileFilterInput.placeholder = `${copy.stepTitles[stepKey]} — ${copy.filterPlaceholder}`;
+    mobileFilterInput.placeholder = `${getStepTitle(stepIndex, lang)} — ${copy.filterPlaceholder}`;
     if (mobileFilterInput.value !== state.queries[stepIndex]) {
       mobileFilterInput.value = state.queries[stepIndex];
     }
 
-    const result = getNestedOptionsForLevel(stepIndex, state, state.queries[stepIndex], lang, {
-      showAllMakes: state.showAllMakes
+    const result = getNestedOptionsForStep(stepKey, state, state.queries[stepIndex], lang, {
+      showAllMakes: state.showAllMakes,
+      showAllEngineCCs: state.showAllEngineCCs,
+      conditionalEngineCC: supportsConditionalEngineCC,
+      requireSpecific: stepKey === 'engine_cc' && supportsConditionalEngineCC
     });
     mobileListEl.innerHTML = renderOptionRowsHtml(result, stepIndex, lang);
   }
 
   function renderTriggerAndHint() {
     const lang = getActiveLanguage();
-    const copy = getCopy(lang);
+    const copy = getLocalizedCopy(lang);
     const isRtl = lang !== 'en';
-    const segments = formatNestedSearchSummary(state, lang);
+    const segments = formatNestedSearchSummary(getSelectionSnapshot(), lang);
     const count = segments.length;
 
     floatingLabel.textContent = copy.floatingLabel;
     triggerBtn.setAttribute('aria-expanded', state.isOpen ? 'true' : 'false');
     caretIcon.style.transform = state.isOpen ? 'rotate(180deg)' : '';
-    triggerBox.classList.toggle('border-emerald-700', state.isOpen || state.redirecting);
-    floatingLabel.classList.toggle('text-emerald-800', state.isOpen || state.redirecting);
+    const isEmptyAlert = Boolean(alertWhenEmpty && count === 0 && !state.redirecting);
+    const isActiveNormal = !isEmptyAlert && (state.isOpen || state.redirecting);
+    triggerBox.classList.toggle('border-red-500', isEmptyAlert);
+    triggerBox.classList.toggle('ring-2', isEmptyAlert);
+    triggerBox.classList.toggle('ring-red-500/20', isEmptyAlert);
+    triggerBox.classList.toggle('hover:border-red-600', isEmptyAlert);
+    triggerBox.classList.toggle('focus-within:border-red-600', isEmptyAlert);
+    triggerBox.classList.toggle('focus-within:ring-red-500/30', isEmptyAlert);
+    triggerBox.classList.toggle('border-slate-900/20', !isEmptyAlert && !isActiveNormal);
+    triggerBox.classList.toggle('border-emerald-700', isActiveNormal);
+    triggerBox.classList.toggle('hover:border-emerald-700', !isEmptyAlert);
+    triggerBox.classList.toggle('focus-within:border-emerald-700', !isEmptyAlert);
+    triggerBox.classList.toggle('focus-within:ring-emerald-600/30', !isEmptyAlert);
+    triggerSearchIcon.classList.toggle('text-red-600', isEmptyAlert);
+    triggerSearchIcon.classList.toggle('text-emerald-700', !isEmptyAlert);
+    floatingLabel.classList.toggle('text-emerald-800', isActiveNormal);
 
     clearBtn.classList.toggle('hidden', count === 0 || state.redirecting);
     clearBtn.setAttribute('aria-label', copy.clearSelection);
@@ -806,7 +1045,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     }
 
     if (count === 0) {
-      setSummaryHtml(`<span class="text-on-surface-variant font-medium leading-snug">${escapeHtml(copy.triggerPlaceholder)}</span>`);
+      setSummaryHtml(`<span class="block truncate text-on-surface-variant font-medium leading-snug">${escapeHtml(copy.triggerPlaceholder)}</span>`);
       stepCountEl.classList.add('hidden');
     } else {
       const sepChar = isRtl ? '‹' : '›';
@@ -814,11 +1053,12 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
         const sep = idx > 0 ? `<span class="text-outline font-normal" aria-hidden="true">${sepChar}</span>` : '';
         return `${sep}<span class="font-bold text-on-surface">${escapeHtml(seg.label)}</span>`;
       }).join('');
-      const nextPrompt = count < NESTED_SEARCH_STEPS.length
-        ? `<span class="text-outline font-normal" aria-hidden="true">${sepChar}</span><span class="text-emerald-700 font-semibold">${escapeHtml(copy.stepShort[NESTED_SEARCH_STEPS[count]])}...</span>`
+      const curSteps = getActiveSteps();
+      const nextPrompt = count < curSteps.length
+        ? `<span class="text-outline font-normal" aria-hidden="true">${sepChar}</span><span class="text-emerald-700 font-semibold">${escapeHtml(copy.stepShort[curSteps[count]])}...</span>`
         : '';
       setSummaryHtml(`${segHtml}${nextPrompt}`);
-      stepCountEl.textContent = `${count}/5`;
+      stepCountEl.textContent = `${count}/${curSteps.length}`;
       stepCountEl.classList.remove('hidden');
     }
   }
@@ -854,12 +1094,48 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     }
   }
 
+  function getStickyHeaderBottom() {
+    if (typeof document === 'undefined' || typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+      return 0;
+    }
+    const header = document.querySelector('header');
+    if (!header || typeof header.getBoundingClientRect !== 'function') return 0;
+    const pos = window.getComputedStyle(header).position;
+    if (pos !== 'sticky' && pos !== 'fixed') return 0;
+    const rect = header.getBoundingClientRect();
+    if (rect.top <= 4 && rect.bottom > 0 && rect.bottom < 160) {
+      return rect.bottom;
+    }
+    return 0;
+  }
+
+  function scrollTriggerToTop() {
+    if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') return;
+    if (typeof triggerShell.getBoundingClientRect !== 'function') return;
+    const rect = triggerShell.getBoundingClientRect();
+    const stickyBottom = getStickyHeaderBottom();
+    const desiredViewportTop = stickyBottom + 10;
+    if (Math.abs(rect.top - desiredViewportTop) <= 12) return;
+    const targetTop = computeTriggerTopScrollY({
+      triggerTop: rect.top,
+      currentScrollY: window.scrollY ?? window.pageYOffset ?? 0,
+      stickyHeaderBottom: stickyBottom,
+      gap: 10
+    });
+    window.scrollTo({ top: targetTop, behavior: 'smooth' });
+  }
+
   function openMenu() {
     if (state.redirecting) return;
     state.isOpen = true;
     state.mobileStepIndex = getFirstIncompleteStepIndex();
     renderTriggerAndHint();
     renderPanel({ startRenderFrom: 0 });
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        if (state.isOpen) scrollTriggerToTop();
+      });
+    }
   }
 
   function closeMenu() {
@@ -876,7 +1152,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   }
 
   function triggerAutoNavigate() {
-    if (!isNestedSearchComplete(state)) return;
+    if (!isSelectionComplete()) return;
     cancelHoverTimer();
     cancelRedirect();
     state.redirecting = true;
@@ -885,10 +1161,15 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     renderTriggerAndHint();
     renderPanel();
 
-    const targetUrl = buildNestedSearchUrl(state, form.getAttribute('action') || '/listing_page');
+    const companionEngineCC = String(form.elements?.engine_cc?.value || '').trim();
+    const resolvedEngineCC = state.engine_cc || companionEngineCC;
+    const targetUrl = buildNestedSearchUrl(
+      { ...state, engine_cc: resolvedEngineCC },
+      form.getAttribute('action') || '/listing_page'
+    );
     state.redirectTimer = setTimeout(() => {
       state.redirectTimer = null;
-      if (!isNestedSearchComplete(state)) {
+      if (!isSelectionComplete()) {
         cancelRedirect();
         renderTriggerAndHint();
         return;
@@ -898,7 +1179,7 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   }
 
   function activateLevelOption(levelIndex, value, { sourceRowEl = null, fromHover = false } = {}) {
-    const stepKey = NESTED_SEARCH_STEPS[levelIndex];
+    const stepKey = mountedSteps[levelIndex];
     if (!stepKey) return;
     const cleanVal = String(value || '').trim();
     if (!cleanVal) return;
@@ -907,24 +1188,16 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     state[stepKey] = cleanVal;
 
     // Clear dependent downstream selections whenever a parent level changes
-    if (changed) {
-      if (stepKey === 'make') {
-        clearFromStep(1);
-        state.make = cleanVal;
-      } else if (stepKey === 'model') {
-        clearFromStep(2);
-        state.model = cleanVal;
-      } else if (stepKey === 'year') {
-        clearFromStep(3);
-        state.year = cleanVal;
-      } else if (stepKey === 'category') {
-        clearFromStep(4);
-        state.category = cleanVal;
-      }
+    if (changed && levelIndex < mountedSteps.length - 1) {
+      clearFromStep(levelIndex + 1);
+      state[stepKey] = cleanVal;
     }
 
+    const curSteps = getActiveSteps();
+    const isFinalStep = levelIndex >= curSteps.length - 1;
+
     // Align the next cascading flyout column vertically beside the active parent row
-    if (levelIndex < NESTED_SEARCH_STEPS.length - 1) {
+    if (!isFinalStep) {
       const colObj = desktopColumns[levelIndex];
       const parentTop = levelIndex === 0 ? 0 : (state.flyoutOffsets[levelIndex] || 0);
       if (sourceRowEl && colObj && colObj.listEl.contains(sourceRowEl)) {
@@ -940,16 +1213,26 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     }
 
     syncHiddenInputs();
+    if (typeof onChange === 'function') {
+      onChange(getSelectionSnapshot(), { stepKey, levelIndex, fromHover });
+    }
 
-    if (levelIndex === NESTED_SEARCH_STEPS.length - 1) {
+    if (isFinalStep) {
       if (!fromHover) {
-        triggerAutoNavigate();
+        if (typeof onComplete === 'function') {
+          closeMenu();
+          onComplete(getSelectionSnapshot());
+        } else if (autoNavigate) {
+          triggerAutoNavigate();
+        } else {
+          closeMenu();
+        }
       }
       return;
     }
 
     if (!fromHover) {
-      state.mobileStepIndex = Math.min(levelIndex + 1, NESTED_SEARCH_STEPS.length - 1);
+      state.mobileStepIndex = Math.min(levelIndex + 1, curSteps.length - 1);
     }
 
     renderTriggerAndHint();
@@ -1027,17 +1310,24 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     mobilePrewarmed = false;
     renderTriggerAndHint();
     if (state.isOpen) renderPanel({ startRenderFrom: 0, force: true });
+    if (typeof onClear === 'function') {
+      onClear();
+    }
   });
 
-  // Desktop hover-to-cascade + click-to-select across all 5 floating columns
+  // Desktop hover-to-cascade + click-to-select across floating columns
   desktopCascader.addEventListener('pointerover', (e) => {
     if (e.pointerType !== 'mouse') return;
     const btn = e.target.closest('[data-nested-pick]');
     if (!btn) return;
     const levelIdx = Number(btn.getAttribute('data-nested-level-idx'));
     const val = btn.getAttribute('data-value') || '';
-    if (!Number.isInteger(levelIdx) || levelIdx >= NESTED_SEARCH_STEPS.length - 1 || !val) return;
-    if (state[NESTED_SEARCH_STEPS[levelIdx]] === val) return;
+    const stepKey = mountedSteps[levelIdx];
+    if (!Number.isInteger(levelIdx) || !stepKey || !val) return;
+    const isConditionalPartHover = stepKey === 'part' && supportsConditionalEngineCC && isPartEngineCCSensitive(val, state.category);
+    const curSteps = getActiveSteps();
+    if (!isConditionalPartHover && levelIdx >= curSteps.length - 1) return;
+    if (state[stepKey] === val) return;
 
     cancelHoverTimer();
     state.hoverTimer = setTimeout(() => {
@@ -1056,6 +1346,14 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
       e.stopPropagation();
       state.showAllMakes = toggleBtn.getAttribute('data-nested-toggle-all-makes') === 'expand';
       renderDesktopColumnList(0, getActiveLanguage());
+      return;
+    }
+    const toggleCCBtn = e.target.closest('[data-nested-toggle-all-cc]');
+    if (toggleCCBtn) {
+      e.stopPropagation();
+      state.showAllEngineCCs = toggleCCBtn.getAttribute('data-nested-toggle-all-cc') === 'expand';
+      const ccLevelIdx = mountedSteps.indexOf('engine_cc');
+      if (ccLevelIdx >= 0) renderDesktopColumnList(ccLevelIdx, getActiveLanguage());
       return;
     }
     const btn = e.target.closest('[data-nested-pick]');
@@ -1086,10 +1384,21 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   });
 
   mobileFilterInput.addEventListener('input', () => {
+    const curSteps = getActiveSteps();
+    const activeKey = curSteps[state.mobileStepIndex];
     state.queries[state.mobileStepIndex] = mobileFilterInput.value;
-    const result = getNestedOptionsForLevel(state.mobileStepIndex, state, state.queries[state.mobileStepIndex], getActiveLanguage(), {
-      showAllMakes: state.showAllMakes
-    });
+    const result = getNestedOptionsForStep(
+      activeKey,
+      state,
+      state.queries[state.mobileStepIndex],
+      getActiveLanguage(),
+      {
+        showAllMakes: state.showAllMakes,
+        showAllEngineCCs: state.showAllEngineCCs,
+        conditionalEngineCC: supportsConditionalEngineCC,
+        requireSpecific: activeKey === 'engine_cc' && supportsConditionalEngineCC
+      }
+    );
     mobileListEl.innerHTML = renderOptionRowsHtml(result, state.mobileStepIndex, getActiveLanguage());
   });
 
@@ -1109,6 +1418,13 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     if (toggleBtn) {
       e.stopPropagation();
       state.showAllMakes = toggleBtn.getAttribute('data-nested-toggle-all-makes') === 'expand';
+      renderMobileCascader();
+      return;
+    }
+    const toggleCCBtn = e.target.closest('[data-nested-toggle-all-cc]');
+    if (toggleCCBtn) {
+      e.stopPropagation();
+      state.showAllEngineCCs = toggleCCBtn.getAttribute('data-nested-toggle-all-cc') === 'expand';
       renderMobileCascader();
       return;
     }
@@ -1146,8 +1462,22 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     syncHiddenInputs();
-    if (getSelectedCount() > 0) {
-      window.location.assign(buildNestedSearchUrl(state, form.getAttribute('action') || '/listing_page'));
+    const companionEngineCC = String(form.elements?.engine_cc?.value || '').trim();
+    const resolvedEngineCC = state.engine_cc || companionEngineCC;
+    if (supportsConditionalEngineCC && requiresConditionalEngineCCStep(state) && (!resolvedEngineCC || resolvedEngineCC === 'all')) {
+      state.mobileStepIndex = mountedSteps.indexOf('engine_cc');
+      openMenu();
+      return;
+    }
+    if (typeof onComplete === 'function') {
+      closeMenu();
+      onComplete({ ...getSelectionSnapshot(), engineCC: resolvedEngineCC, engine_cc: resolvedEngineCC });
+    } else if (!autoNavigate) {
+      closeMenu();
+    } else if (getSelectedCount() > 0 || (resolvedEngineCC && resolvedEngineCC !== 'all')) {
+      window.location.assign(
+        buildNestedSearchUrl({ ...state, engine_cc: resolvedEngineCC }, form.getAttribute('action') || '/listing_page')
+      );
     } else {
       openMenu();
     }
@@ -1164,6 +1494,36 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
     renderTriggerAndHint();
     if (state.isOpen) renderPanel({ startRenderFrom: 0, force: true });
   });
+
+  function setState(next = {}) {
+    cancelHoverTimer();
+    cancelRedirect();
+    const resolvedMake = next.make ? resolveCanonicalMake(next.make) : null;
+    const nextMake = resolvedMake?.slug || String(next.make || '').trim();
+    const resolvedModel = (nextMake && next.model)
+      ? resolveCanonicalModel(nextMake, next.model)
+      : null;
+    const nextModel = resolvedModel?.model?.slug || resolvedModel?.family?.slug || String(next.model || '').trim();
+
+    state.make = baseSteps.includes('make') ? nextMake : '';
+    state.model = (baseSteps.includes('model') && state.make) ? nextModel : '';
+    state.year = baseSteps.includes('year') ? String(next.year || '').trim() : '';
+    const nextEngineCC = normalizeEngineCC(next.engine_cc ?? next.engineCC ?? '') || '';
+    state.engine_cc = (baseSteps.includes('engine_cc') || supportsConditionalEngineCC) ? nextEngineCC : '';
+    state.showAllEngineCCs = false;
+    state.category = baseSteps.includes('category') ? String(next.category || '').trim() : '';
+    state.part = baseSteps.includes('part') ? String(next.part || '').trim() : '';
+    state.queries = mountedSteps.map(() => '');
+    state.flyoutOffsets = mountedSteps.map(() => 0);
+    state.mobileStepIndex = getFirstIncompleteStepIndex();
+    desktopPrewarmed = false;
+    mobilePrewarmed = false;
+    syncHiddenInputs();
+    renderTriggerAndHint();
+    if (state.isOpen) {
+      renderPanel({ startRenderFrom: 0, force: true });
+    }
+  }
 
   syncHiddenInputs();
   renderTriggerAndHint();
@@ -1187,7 +1547,10 @@ export function mountNestedVehicleSearch(form, { initial = {} } = {}) {
   const api = {
     open: openMenu,
     close: closeMenu,
-    getState: () => ({ ...state })
+    getState: () => ({ ...state }),
+    getValues: () => getSelectionSnapshot(),
+    setState,
+    focusTrigger: () => triggerBtn.focus({ preventScroll: true })
   };
   form.__nestedVehicleSearch = api;
   return api;

@@ -259,16 +259,28 @@
         <p class="mt-2 text-slate-600">اختر نوع حسابك للمتابعة إلى صفحة الدخول أو إنشاء الحساب.</p>
       </div>
       <div class="mt-8 grid gap-4 sm:grid-cols-2">
-        <a href="/buyer_account" class="group rounded-xl border border-slate-200 p-6 text-center transition hover:border-slate-500 hover:bg-slate-50">
-          <span class="material-symbols-outlined text-4xl text-slate-700">person</span>
-          <h2 class="mt-3 text-lg font-extrabold">مشتري</h2>
-          <p class="mt-1 text-sm text-slate-600">تسجيل الدخول أو إنشاء حساب ومتابعة طلباتك.</p>
-        </a>
-        <a href="/login" class="group rounded-xl border border-slate-200 p-6 text-center transition hover:border-slate-500 hover:bg-slate-50">
-          <span class="material-symbols-outlined text-4xl text-slate-700">storefront</span>
-          <h2 class="mt-3 text-lg font-extrabold">تاجر</h2>
-          <p class="mt-1 text-sm text-slate-600">تسجيل الدخول أو إنشاء حساب تاجر.</p>
-        </a>
+        <div class="rounded-xl border border-slate-200 p-6 text-center flex flex-col justify-between gap-4">
+          <div>
+            <span class="material-symbols-outlined text-4xl text-slate-700" aria-hidden="true">person</span>
+            <h2 class="mt-3 text-lg font-extrabold">مشتري</h2>
+            <p class="mt-1 text-sm text-slate-600">تسجيل الدخول أو إنشاء حساب ومتابعة طلباتك.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <a href="/buyer_account" class="min-h-[44px] inline-flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white px-3 py-2 text-xs font-bold transition-colors">تسجيل الدخول</a>
+            <a href="/buyer_account?mode=register" class="min-h-[44px] inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 px-3 py-2 text-xs font-bold transition-colors">إنشاء حساب</a>
+          </div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-6 text-center flex flex-col justify-between gap-4">
+          <div>
+            <span class="material-symbols-outlined text-4xl text-slate-700" aria-hidden="true">storefront</span>
+            <h2 class="mt-3 text-lg font-extrabold">تاجر</h2>
+            <p class="mt-1 text-sm text-slate-600">تسجيل الدخول أو إنشاء حساب تاجر.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <a href="/login" class="min-h-[44px] inline-flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white px-3 py-2 text-xs font-bold transition-colors">تسجيل الدخول</a>
+            <a href="/login?mode=register" class="min-h-[44px] inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 px-3 py-2 text-xs font-bold transition-colors">إنشاء حساب</a>
+          </div>
+        </div>
       </div>
     </section>
   </main>

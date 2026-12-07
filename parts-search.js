@@ -11,11 +11,13 @@ import {
   getPartRecord,
   getPositionLabel,
   getSubcategories,
+  isListingEngineCCSensitive,
+  isPartEngineCCSensitive,
   isValidCategory,
   isValidSubcategory,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from './product-categories.js';
+} from './product-categories.js?v=20261207-cc1';
 import {
   formatVehicleDisplay,
   getAllMakes,
@@ -25,6 +27,13 @@ import {
   resolveCanonicalMake,
   resolveCanonicalModel
 } from './src/lib/vehicle-catalog.js';
+import {
+  extractEngineCCFromQuery,
+  formatEngineCCLabel,
+  getEngineCCMatchRank,
+  matchesEngineCCFilter,
+  normalizeEngineCC
+} from './src/data/engineDisplacements.js';
 
 export const partCategories = CATALOG_CATEGORIES.map((category) => ({
   id: category.id,
@@ -330,6 +339,7 @@ function getNormalizedListing(item) {
       make: '',
       model: '',
       year: '',
+      engineCC: null,
       partName: '',
       partNumber: '',
       oemCode: '',
@@ -344,12 +354,14 @@ function getNormalizedListing(item) {
       searchFields: []
     };
   }
+  const rawItemEngineCC = item.engineCC ?? item.engine_cc ?? null;
   const cached = normalizedListingCache.get(item);
   if (
     cached &&
     cached.rawMake === item.make &&
     cached.rawModel === item.model &&
     cached.rawYear === item.year &&
+    cached.rawEngineCC === rawItemEngineCC &&
     cached.rawPartName === item.partName &&
     cached.rawPartNumber === item.partNumber &&
     cached.rawCategory === item.category &&
@@ -363,6 +375,10 @@ function getNormalizedListing(item) {
   const make = normalizeSearchValue(item.make);
   const model = normalizeSearchValue(item.model);
   const year = normalizeSearchValue(item.year);
+  const engineCC = normalizeEngineCC(rawItemEngineCC);
+  const engineCCAr = engineCC && engineCC !== 'all' ? normalizeSearchValue(formatEngineCCLabel(engineCC, 'ar')) : '';
+  const engineCCEn = engineCC && engineCC !== 'all' ? normalizeSearchValue(formatEngineCCLabel(engineCC, 'en')) : '';
+  const engineCCCode = engineCC && engineCC !== 'all' ? normalizeSearchValue(engineCC) : '';
   const partName = normalizeSearchValue(item.partName);
   const partNumber = normalizeSearchValue(item.partNumber);
   const oemCode = normalizeOemCode(item.partNumber);
@@ -393,6 +409,9 @@ function getNormalizedListing(item) {
     make,
     model,
     year,
+    engineCCCode,
+    engineCCAr,
+    engineCCEn,
     fitmentEvidence,
     category,
     subcategory,
@@ -410,6 +429,7 @@ function getNormalizedListing(item) {
     rawMake: item.make,
     rawModel: item.model,
     rawYear: item.year,
+    rawEngineCC: rawItemEngineCC,
     rawPartName: item.partName,
     rawPartNumber: item.partNumber,
     rawCategory: item.category,
@@ -419,6 +439,7 @@ function getNormalizedListing(item) {
     make,
     model,
     year,
+    engineCC,
     partName,
     partNumber,
     oemCode,
@@ -550,6 +571,8 @@ export function filterParts(listings, filters = {}) {
     make = '',
     model = '',
     year = '',
+    engineCC = '',
+    engine_cc = '',
     queryText = '',
     category = '',
     part = '',
@@ -606,9 +629,27 @@ export function filterParts(listings, filters = {}) {
   const categoryTerms = (hasCategory && !hasPart) ? getNormalizedCategoryTerms(category, resolvedCategory) : null;
 
   const sanitizedQuery = sanitizeQueryInput(queryText);
-  const search = normalizeSearchValue(sanitizedQuery);
-  const queryOem = normalizeOemCode(sanitizedQuery);
-  const tokens = tokenizeSearchQuery(sanitizedQuery);
+  // Extract optional CC embedded in free-text query (e.g. "موتور لانسر 1600", "رادياتير 1.5 تيربو", "فتيس ١٣٠٠")
+  const explicitEngineCC = normalizeEngineCC(engineCC || engine_cc);
+  const queryCCExtract = (!explicitEngineCC || explicitEngineCC === 'all') && sanitizedQuery
+    ? extractEngineCCFromQuery(sanitizedQuery)
+    : { engineCC: null, matchedToken: '' };
+  const activeEngineCC = (explicitEngineCC && explicitEngineCC !== 'all')
+    ? explicitEngineCC
+    : (queryCCExtract.engineCC || null);
+
+  // If the CC came from free-text query, strip only the CC token from text tokens so compatible 'all'/null listings still match!
+  const effectiveQueryText = queryCCExtract.engineCC && queryCCExtract.matchedToken
+    ? sanitizedQuery
+      .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+      .replace(new RegExp(queryCCExtract.matchedToken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    : sanitizedQuery;
+
+  const search = normalizeSearchValue(effectiveQueryText);
+  const queryOem = normalizeOemCode(effectiveQueryText);
+  const tokens = tokenizeSearchQuery(effectiveQueryText);
 
   const normMake = normalizeSearchValue(make);
   const normModel = normalizeSearchValue(model);
@@ -618,6 +659,8 @@ export function filterParts(listings, filters = {}) {
   const hasMake = Boolean(normMake && normMake !== 'all');
   const hasModel = Boolean(normModel && normModel !== 'all');
   const hasYear = Boolean(normYear && normYear !== 'all');
+  const hasSpecificEngineCC = Boolean(activeEngineCC && activeEngineCC !== 'all');
+  const filteredPartIsCCSensitive = hasPart ? isPartEngineCCSensitive(resolvedPart, resolvedCategory) : null;
 
   const matched = [];
   for (let idx = 0; idx < listings.length; idx += 1) {
@@ -628,6 +671,18 @@ export function filterParts(listings, filters = {}) {
     if (hasYear) {
       if (norm.year !== normYear && !matchesYear(item.year, year)) {
         continue;
+      }
+    }
+
+    // Smart Fitment Filter Rule for Engine Displacement (CC):
+    // Engine CC ONLY affects parts that actually vary by displacement (e.g. engine, ECU, throttle body, radiator).
+    // Non-CC-sensitive parts (body, lights, mirrors, interior, brakes, etc.) remain unaffected.
+    let engineCCRank = 0;
+    if (hasSpecificEngineCC && filteredPartIsCCSensitive !== false) {
+      const itemIsCCSensitive = filteredPartIsCCSensitive === true || isListingEngineCCSensitive(item);
+      if (itemIsCCSensitive) {
+        if (!matchesEngineCCFilter(norm.engineCC, activeEngineCC)) continue;
+        engineCCRank = getEngineCCMatchRank(norm.engineCC, activeEngineCC);
       }
     }
 
@@ -678,11 +733,17 @@ export function filterParts(listings, filters = {}) {
     const resultItem = isCompatSet
       ? { ...item, _isCompatibleSetMatch: true, _requestedPosition: targetPosition }
       : item;
-    matched.push({ item: resultItem, positionTier, score, idx });
+    matched.push({ item: resultItem, positionTier, engineCCRank, score, idx });
   }
 
-  if ((targetPosition || search) && matched.length > 1) {
-    matched.sort((a, b) => (a.positionTier - b.positionTier) || (b.score - a.score) || (a.idx - b.idx));
+  // Sort priority: exact position matches first, then exact engine_cc matches ahead of 'all'/null, then text relevance
+  if ((targetPosition || hasSpecificEngineCC || search) && matched.length > 1) {
+    matched.sort(
+      (a, b) => (a.positionTier - b.positionTier)
+        || (a.engineCCRank - b.engineCCRank)
+        || (b.score - a.score)
+        || (a.idx - b.idx)
+    );
   }
 
   return matched.map((entry) => entry.item);
@@ -694,6 +755,7 @@ export function computeCategoryCounts(listings, filters = {}) {
     make: filters.make || '',
     model: filters.model || '',
     year: filters.year || '',
+    engineCC: filters.engineCC || filters.engine_cc || '',
     queryText: filters.queryText || ''
   });
   const counts = new Map();
@@ -721,16 +783,26 @@ export function computeCategoryCounts(listings, filters = {}) {
   return { total: baseMatches.length, counts };
 }
 
-// Extract structured search intent (make, model, year, category, part) from free-text queries
+// Extract structured search intent (make, model, year, engineCC, category, part) from free-text queries
 export function extractSearchIntent(queryText, listings = []) {
   const sanitized = sanitizeQueryInput(queryText);
   const tokens = tokenizeSearchQuery(sanitized);
   if (tokens.length === 0) return null;
 
-  const intent = { make: '', model: '', year: '', category: '', part: '' };
+  const intent = { make: '', model: '', year: '', engineCC: '', category: '', part: '' };
 
-  // 1. Detect 4-digit year token
+  // 0. Detect Engine Displacement (CC / Liter / Turbo / Hybrid / EV)
+  const ccExtract = extractEngineCCFromQuery(sanitized);
+  if (ccExtract.engineCC) {
+    intent.engineCC = ccExtract.engineCC;
+  }
+
+  // 1. Detect 4-digit year token (exclude token already matched as CC)
+  const ccTokensSet = new Set(
+    ccExtract.matchedToken ? tokenizeSearchQuery(ccExtract.matchedToken) : []
+  );
   for (const token of tokens) {
+    if (ccTokensSet.has(token)) continue;
     if (/^(19[7-9]\d|20[0-3]\d)$/.test(token)) {
       intent.year = token;
       break;
@@ -754,6 +826,7 @@ export function extractSearchIntent(queryText, listings = []) {
   }
 
   for (const token of tokens) {
+    if (ccTokensSet.has(token)) continue;
     const variants = getTokenVariants(token);
     if (!intent.make) {
       for (const variant of variants) {
@@ -786,7 +859,7 @@ export function extractSearchIntent(queryText, listings = []) {
     }
   }
 
-  const vehicleAndYearTokens = new Set();
+  const vehicleAndYearTokens = new Set([...ccTokensSet]);
   for (const token of tokens) {
     if (token === intent.year) {
       vehicleAndYearTokens.add(token);
@@ -853,9 +926,62 @@ export function extractSearchIntent(queryText, listings = []) {
     intent.part = bestPartMatch.sub;
   }
 
-  const detectedCount = [intent.make, intent.model, intent.year, intent.category].filter(Boolean).length;
-  // Offer intent banner only when at least 2 structured dimensions (e.g. model+year or part+model) are extracted
+  const detectedCount = [intent.make, intent.model, intent.year, intent.engineCC, intent.category].filter(Boolean).length;
+  // Offer intent banner only when at least 2 structured dimensions (e.g. model+year, part+CC, or part+model) are extracted
   return detectedCount >= 2 ? intent : null;
+}
+
+/**
+ * Detects whether the active search filters or free-text query target an Engine-CC-sensitive part.
+ * Returns the canonical part record if sensitive, otherwise null.
+ */
+export function detectEngineCCSensitivePart(filters = {}, listings = []) {
+  const rawPart = String(filters?.part || '').trim();
+  const rawCategory = String(filters?.category || '').trim();
+  if (rawPart) {
+    const mappedPart = LEGACY_PART_MAP[rawPart] || rawPart;
+    const mappedCat = LEGACY_CATEGORY_MAP[rawCategory] || rawCategory;
+    const direct = getPartRecord(mappedPart, mappedCat);
+    if (direct) return direct.requires_engine_cc ? direct : null;
+    const resolved = resolveLegacyCategoryAndPart(mappedCat, mappedPart);
+    const resPart = resolved.subcategory ? getPartRecord(resolved.subcategory, resolved.category) : null;
+    if (resPart) return resPart.requires_engine_cc ? resPart : null;
+  }
+
+  const sanitized = sanitizeQueryInput(filters?.queryText || filters?.q || '');
+  if (!sanitized) return null;
+
+  // Check if free-text query mentions a canonical part directly (longest term first)
+  const intent = extractSearchIntent(sanitized, listings);
+  if (intent?.part) {
+    const intentPart = getPartRecord(intent.part, intent.category || '');
+    if (intentPart) return intentPart.requires_engine_cc ? intentPart : null;
+  }
+
+  const directQueryPart = getPartRecord(sanitized, rawCategory);
+  if (directQueryPart) return directQueryPart.requires_engine_cc ? directQueryPart : null;
+
+  if (isPartEngineCCSensitive(sanitized, rawCategory)) {
+    const tokens = tokenizeSearchQuery(sanitized);
+    const normQuery = normalizeSearchValue(sanitized);
+    let bestPart = null;
+    let bestLen = 0;
+    for (const part of CATALOG_PARTS) {
+      if (!part.requires_engine_cc) continue;
+      const terms = [part.name_ar, part.name_en, ...(part.search_aliases || [])]
+        .map(normalizeSearchValue)
+        .filter((t) => t.length >= 3);
+      for (const term of terms) {
+        if ((normQuery.includes(term) || tokens.includes(term)) && term.length > bestLen) {
+          bestLen = term.length;
+          bestPart = part;
+        }
+      }
+    }
+    return bestPart;
+  }
+
+  return null;
 }
 
 // Build grouped autocomplete suggestions for the enhanced search combobox
@@ -1017,6 +1143,7 @@ export function buildZeroResultFallback(listings = [], filters = {}) {
     make: String(filters.make || '').trim(),
     model: String(filters.model || '').trim(),
     year: String(filters.year || '').trim(),
+    engineCC: normalizeEngineCC(filters.engineCC || filters.engine_cc || '') || '',
     category: String(filters.category || '').trim(),
     part: String(filters.part || '').trim(),
     position: String(filters.position || '').trim(),
@@ -1027,12 +1154,13 @@ export function buildZeroResultFallback(listings = [], filters = {}) {
   const relaxations = [];
   const relaxationPlan = [
     { key: 'position', patch: { position: '' }, labelAr: 'إزالة فلتر الجهة / الموضع', labelEn: 'Remove position filter' },
+    { key: 'engineCC', patch: { engineCC: '' }, labelAr: 'عرض كل سعات المحرك', labelEn: 'Show all engine displacements' },
     { key: 'year', patch: { year: '' }, labelAr: 'إزالة فلتر السنة', labelEn: 'Remove year filter' },
     { key: 'part', patch: { part: '', position: '' }, labelAr: 'توسيع نوع القطعة', labelEn: 'Broaden part type' },
     { key: 'category', patch: { category: '', part: '', position: '' }, labelAr: 'البحث في كل التصنيفات', labelEn: 'Search all categories' },
-    { key: 'model', patch: { model: '', year: '' }, labelAr: 'كل موديلات الماركة', labelEn: 'All models for this make' },
+    { key: 'model', patch: { model: '', year: '', engineCC: '' }, labelAr: 'كل موديلات الماركة', labelEn: 'All models for this make' },
     { key: 'queryText', patch: { queryText: '' }, labelAr: 'عرض كل القطع المطابقة للسيارة', labelEn: 'Show all parts matching vehicle' },
-    { key: 'make', patch: { make: '', model: '', year: '' }, labelAr: 'البحث في كل السيارات', labelEn: 'Search across all vehicles' }
+    { key: 'make', patch: { make: '', model: '', year: '', engineCC: '' }, labelAr: 'البحث في كل السيارات', labelEn: 'Search across all vehicles' }
   ];
 
   for (const step of relaxationPlan) {
@@ -1152,6 +1280,7 @@ function recentSearchKey(entry) {
     normalizeSearchValue(entry?.make || ''),
     normalizeSearchValue(entry?.model || ''),
     normalizeSearchValue(entry?.year || ''),
+    normalizeSearchValue(entry?.engineCC || entry?.engine_cc || ''),
     normalizeSearchValue(entry?.category || ''),
     normalizeSearchValue(entry?.part || ''),
     normalizeSearchValue(entry?.position || '')
@@ -1180,6 +1309,7 @@ export function saveRecentSearch(entry, storage = getDefaultStorage()) {
     make: sanitizeQueryInput(entry?.make || '', 60),
     model: sanitizeQueryInput(entry?.model || '', 60),
     year: sanitizeQueryInput(entry?.year || '', 20),
+    engineCC: normalizeEngineCC(entry?.engineCC || entry?.engine_cc || '') || '',
     category: sanitizeQueryInput(entry?.category || '', 60),
     part: sanitizeQueryInput(entry?.part || '', 60),
     position: sanitizeQueryInput(entry?.position || '', 40),
@@ -1230,11 +1360,16 @@ export function loadLastVehicle(storage = getDefaultStorage()) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || !parsed.make) return null;
-    return {
+    const engineCC = normalizeEngineCC(parsed.engineCC || parsed.engine_cc || '') || '';
+    const out = {
       make: sanitizeQueryInput(parsed.make, 60),
       model: sanitizeQueryInput(parsed.model || '', 60),
       year: sanitizeQueryInput(parsed.year || '', 20)
     };
+    if (engineCC && engineCC !== 'all') {
+      out.engineCC = engineCC;
+    }
+    return out;
   } catch {
     return null;
   }
@@ -1244,11 +1379,15 @@ export function saveLastVehicle(vehicle, storage = getDefaultStorage()) {
   if (!storage || typeof storage.setItem !== 'function') return null;
   const make = sanitizeQueryInput(vehicle?.make || '', 60);
   if (!make) return null;
+  const engineCC = normalizeEngineCC(vehicle?.engineCC || vehicle?.engine_cc || '') || '';
   const payload = {
     make,
     model: sanitizeQueryInput(vehicle?.model || '', 60),
     year: sanitizeQueryInput(vehicle?.year || '', 20)
   };
+  if (engineCC && engineCC !== 'all') {
+    payload.engineCC = engineCC;
+  }
   try {
     storage.setItem(LAST_VEHICLE_STORAGE_KEY, JSON.stringify(payload));
   } catch {

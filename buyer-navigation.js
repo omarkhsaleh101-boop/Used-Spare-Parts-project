@@ -402,33 +402,13 @@ async function hydrateSignedInDetails(user, baseRole, seq) {
 }
 
 function initHomeHeaderScrollSearch() {
-  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
   const containers = queryAll('[data-home-header-search]');
   if (!containers.length) return;
-
-  const updateVisibility = () => {
-    const scrolled = (window.scrollY || 0) >= 260;
-    containers.forEach(container => {
-      const input = container.querySelector?.('input[type="search"]');
-      const isActive = Boolean(input && (document.activeElement === input || String(input.value || '').trim().length > 0));
-      const shouldShow = scrolled || isActive;
-      container.classList.toggle('opacity-0', !shouldShow);
-      container.classList.toggle('pointer-events-none', !shouldShow);
-      container.classList.toggle('opacity-100', shouldShow);
-      container.classList.toggle('pointer-events-auto', shouldShow);
-      container.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
-    });
-  };
-
-  window.addEventListener('scroll', updateVisibility, { passive: true });
   containers.forEach(container => {
-    const input = container.querySelector?.('input[type="search"]');
-    if (input) {
-      input.addEventListener('focus', updateVisibility);
-      input.addEventListener('blur', updateVisibility);
-    }
+    container.classList.remove('opacity-0', 'pointer-events-none');
+    container.classList.add('opacity-100', 'pointer-events-auto');
+    container.setAttribute('aria-hidden', 'false');
   });
-  updateVisibility();
 }
 
 function initGlobalMobileControls() {

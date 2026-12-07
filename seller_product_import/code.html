@@ -501,6 +501,7 @@
             <th class="px-3 py-3 min-w-[160px] whitespace-nowrap">الماركة *</th>
             <th class="px-3 py-3 min-w-[190px] whitespace-nowrap">الموديل *</th>
             <th class="px-3 py-3 min-w-[130px] whitespace-nowrap">السنة *</th>
+            <th class="px-3 py-3 min-w-[140px] whitespace-nowrap">سعة المحرك (CC)</th>
             <th class="px-3 py-3 min-w-[200px] whitespace-nowrap">الحالة</th>
             <th class="px-3 py-3 min-w-[135px] whitespace-nowrap">السعر (ج.م)</th>
             <th class="px-3 py-3 min-w-[90px] whitespace-nowrap">الكمية</th>
@@ -511,7 +512,7 @@
         <tbody id="staging-table-body" class="divide-y divide-outline-variant text-on-surface">
           <!-- Empty State -->
           <tr id="empty-row">
-            <td colspan="15" class="p-12 text-center text-on-surface-variant">
+            <td colspan="16" class="p-12 text-center text-on-surface-variant">
               <span class="material-symbols-outlined text-4xl text-outline mb-2">table_view</span>
               <p class="font-bold text-sm text-on-surface">لم يتم رفع أي ملف Excel أو CSV بعد</p>
               <p class="text-xs text-on-surface-variant mt-1">حمّل قالب إكسل المزوّد بالقوائم المنسدلة بالأعلى، أو اضغط "تجربة تحميل عينة فوري" لمعاينة الجدول فوراً.</p>
@@ -599,7 +600,7 @@
 
 <!-- Supabase & Import Module -->
 <script type="module">
-  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261202-1';
+  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261206-cc1';
   import { closeSelectDropdown, escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js?v=4';
   import { validateSpreadsheetFile } from '/limits-and-guards.js?v=20261202-1';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
@@ -615,14 +616,20 @@
     getPositionOptions,
     getSubcategories
   } from '/product-categories.js';
-  import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261201-warranty1';
-  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261203-7';
+  import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261206-cc1';
+  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261206-cc1';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
   import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js?v=20261125-cam3';
   import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/lib/vehicle-catalog.js';
   import { createVehicleComboboxPair } from '/src/lib/vehicle-combobox.js';
   import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
+  import {
+    ENGINE_CC_OPTIONS,
+    formatEngineCCLabel,
+    getEngineCCOptionsForModel,
+    normalizeEngineCC
+  } from '/src/data/engineDisplacements.js';
   import {
     CONDITION_GRADE_META,
     MANUFACTURER_COUNTRIES,
@@ -1264,6 +1271,7 @@
           make: make,
           model: model,
           year: year,
+          engineCC: '',
           category: part.category,
           subcategory: part.subcategory,
           position: part.position || '',
@@ -1467,6 +1475,7 @@
         make: '',
         model: '',
         year: '',
+        engineCC: normalizeEngineCC(it.engine_cc || sheet_meta?.engine_cc) || '',
         category: catRec?.name_ar || '',
         subcategory: partRec?.name_ar || '',
         position: it.position || '',
@@ -1541,6 +1550,7 @@
       make: '',
       model: '',
       year: '',
+      engineCC: '',
       category: '',
       subcategory: '',
       position: '',
@@ -1681,6 +1691,9 @@
       } else {
         row.editing.delete('position');
       }
+    } else if (field === 'engineCC') {
+      const rawCC = String(control.value ?? '').trim();
+      row.data.engineCC = rawCC ? (normalizeEngineCC(rawCC) || rawCC) : '';
     } else if (field === 'partType') {
       if (row.data.partType === PART_TYPES.NEW) {
         row.data.conditionGrade = '';
@@ -1751,7 +1764,7 @@
         : 'اختر "الكل" لعرض جميع الصفوف.';
       tableBody.innerHTML = `
         <tr>
-          <td colspan="15" class="p-10 text-center text-on-surface-variant">
+          <td colspan="16" class="p-10 text-center text-on-surface-variant">
             <span class="material-symbols-outlined text-4xl text-outline mb-2">table_view</span>
             <p class="font-bold text-sm text-on-surface">${emptyMsg}</p>
             <p class="text-xs text-on-surface-variant mt-1">${emptySub}</p>
@@ -1982,6 +1995,32 @@
             textControl(item, 'year', activeLang === 'en' ? '2014-2019 or 2016' : '2014-2019 أو 2016', 'dir="ltr"'),
             `<span class="text-on-surface font-mono tabular-nums font-bold" dir="ltr">${escapeHtml(d.year)}</span>`)}
         </td>
+        <td class="px-3 py-3 min-w-[140px]" data-preserve-language>
+          ${(() => {
+            const ccVal = normalizeEngineCC(d.engineCC) || '';
+            const rawCC = String(d.engineCC || '').trim();
+            const ccInvalid = item.validation.errors.some(err => err.includes('(engineCC)'));
+            const modelCCOpts = (d.make && d.model)
+              ? getEngineCCOptionsForModel(d.make, d.model, { includeAllOption: true })
+              : ENGINE_CC_OPTIONS;
+            const hasCurInModel = !ccVal || modelCCOpts.some(o => o.code === ccVal);
+            const optsList = hasCurInModel ? modelCCOpts : ENGINE_CC_OPTIONS;
+            const ccSelect = `<select data-id="${escapeHtml(item.id)}" data-field="engineCC" class="${inputClass(ccInvalid)}">
+              <option value="" ${!ccVal && !rawCC ? 'selected' : ''}>${activeLang === 'en' ? 'All Engines (optional)' : 'جميع المحركات (اختياري)'}</option>
+              ${optsList.filter(o => o.code !== 'all').map(o => `<option value="${escapeHtml(o.code)}" ${o.code === ccVal ? 'selected' : ''}>${escapeHtml(activeLang === 'en' ? o.en : o.ar)}</option>`).join('')}
+            </select>`;
+            if (ccInvalid || item.editing.has('engineCC')) {
+              return ccSelect;
+            }
+            const label = ccVal && ccVal !== 'all'
+              ? formatEngineCCLabel(ccVal, activeLang, { compact: true })
+              : (activeLang === 'en' ? 'All Engines' : 'جميع المحركات');
+            const badgeClass = ccVal && ccVal !== 'all'
+              ? 'font-mono font-bold text-primary bg-primary/5 border border-primary/20 px-1.5 py-0.5 rounded'
+              : 'text-on-surface-variant font-medium';
+            return `<div class="flex items-center justify-between gap-1.5"><span class="${badgeClass}" dir="ltr">${escapeHtml(label)}</span>${editIcon(item, 'engineCC')}</div>`;
+          })()}
+        </td>
         <td class="px-3 py-3 min-w-[200px]" data-preserve-language>
           ${renderConditionCell(item)}
         </td>
@@ -2193,6 +2232,7 @@
           make: d.make.toLowerCase(),
           model: d.model.toLowerCase(),
           year: formatCompactYearField(d.year || ''),
+          engineCC: normalizeEngineCC(d.engineCC) || 'all',
           category: d.category?.trim() || '',
           subcategory: d.subcategory?.trim() || '',
           position: d.position?.trim() || null,

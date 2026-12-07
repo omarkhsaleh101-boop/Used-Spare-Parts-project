@@ -18,6 +18,7 @@ import {
 } from './part-placeholders.js';
 import { formatWarrantyLabel } from './warranty-policy.js';
 import { formatPartConditionBadge } from './part-condition.js';
+import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
 
 export function escapeCardHtml(value) {
   return String(value ?? '')
@@ -81,6 +82,10 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     .join(' • ') || defaultLocation;
 
   const priceNum = Number(item.price) || 0;
+  const normalizedEngineCC = normalizeEngineCC(item.engineCC ?? item.engine_cc ?? '');
+  const engineCCLabel = (normalizedEngineCC && normalizedEngineCC !== 'all')
+    ? formatEngineCCLabel(normalizedEngineCC, lang, { compact: true })
+    : '';
 
   return {
     id: item.id || '',
@@ -101,6 +106,8 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     mainCategoryLabel,
     standardizedPartPosition,
     compatibleSetBadgeText,
+    engineCC: normalizedEngineCC,
+    engineCCLabel,
     priceNum
   };
 }
@@ -145,6 +152,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
             </div>
             <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1.5 text-[11px] text-[#475569]">
               <span data-part-condition-badge data-part-type="${esc(vm.conditionBadge.partType)}" class="font-semibold text-[#1D4ED8]">${esc(vm.conditionBadge.shortLabel)}</span>
+              ${vm.engineCCLabel ? `<span aria-hidden="true">·</span><span data-engine-cc-badge data-engine-cc="${esc(vm.engineCC)}" dir="ltr" class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[10px] font-bold whitespace-nowrap" data-preserve-language>${esc(vm.engineCCLabel)}</span>` : ''}
               ${vm.standardizedPartPosition ? `<span aria-hidden="true">·</span><span data-part-position-badge class="font-medium text-[#334155]" data-preserve-language>${esc(vm.standardizedPartPosition)}</span>` : ''}
               ${vm.compatibleSetBadgeText ? `<span data-compatible-set-badge class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px] font-semibold whitespace-nowrap" data-preserve-language>${esc(vm.compatibleSetBadgeText)}</span>` : ''}
             </div>
@@ -182,6 +190,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
         <span data-part-condition-badge data-part-type="${esc(vm.conditionBadge.partType)}" class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#EFF6FF] text-[#1D4ED8] text-[12px] font-medium whitespace-nowrap">
           ${esc(vm.conditionBadge.shortLabel)}
         </span>
+        ${vm.engineCCLabel ? `<span data-engine-cc-badge data-engine-cc="${esc(vm.engineCC)}" dir="ltr" class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-slate-100 border border-slate-200 text-[#0F172A] font-mono text-[11.5px] font-bold whitespace-nowrap" data-preserve-language>${esc(vm.engineCCLabel)}</span>` : ''}
         ${vm.mainCategoryLabel ? `<span data-main-category-badge class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#F1F5F9] text-[#475569] text-[12px] font-medium whitespace-nowrap" data-preserve-language>${esc(vm.mainCategoryLabel)}</span>` : ''}
         ${vm.standardizedPartPosition ? `<span data-part-position-badge class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155] text-[12px] font-medium whitespace-nowrap" data-preserve-language>${esc(vm.standardizedPartPosition)}</span>` : ''}
         ${vm.compatibleSetBadgeText ? `<span data-compatible-set-badge class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#FEF3C7] text-[#92400E] text-[12px] font-semibold whitespace-nowrap" data-preserve-language>${esc(vm.compatibleSetBadgeText)}</span>` : ''}

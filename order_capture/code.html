@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html class="min-h-full" dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+  <meta name="robots" content="noindex, nofollow"/>
+  <title>تصوير قطعة الطلب للمخزن | سوق الأصلي</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet"/>
+  <link rel="stylesheet" href="/app.css?v=20261207-proof1"/>
+  <style>
+    .material-symbols-outlined {
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    html:not(.icons-ready) .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      overflow: hidden;
+      color: transparent !important;
+      user-select: none;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function hasLoadedMaterialIcons() {
+        if (!document.fonts) return true;
+        var loaded = false;
+        document.fonts.forEach(function (face) {
+          if (face.family.replace(/['"]/g, '') === 'Material Symbols Outlined' && face.status === 'loaded') {
+            loaded = true;
+          }
+        });
+        return loaded;
+      }
+      function revealIcons() {
+        if (root.classList.contains('icons-ready')) return true;
+        if (hasLoadedMaterialIcons()) {
+          root.classList.add('icons-ready');
+          return true;
+        }
+        return false;
+      }
+      if (revealIcons()) return;
+      if (document.fonts) {
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', revealIcons);
+        }
+        var triggerLoad = function () {
+          if (revealIcons()) return;
+          if (typeof document.fonts.load === 'function') {
+            document.fonts.load('24px "Material Symbols Outlined"').then(revealIcons, function () {});
+          }
+        };
+        document.fonts.ready.then(triggerLoad);
+        document.addEventListener('DOMContentLoaded', triggerLoad, { once: true });
+        window.addEventListener('load', triggerLoad, { once: true });
+      }
+    })();
+  </script>
+</head>
+<body class="min-h-screen bg-slate-50 font-[Tajawal] text-slate-900 pb-28 sm:pb-12">
+  <header class="bg-white border-b border-zinc-200 sticky top-0 z-40">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">photo_camera</span>
+        </span>
+        <div class="min-w-0">
+          <p class="font-extrabold text-sm sm:text-base text-zinc-900 truncate" style="font-family: Cairo, sans-serif;">تصوير قطعة الطلب من المخزن</p>
+          <p class="text-[11px] text-zinc-500 truncate">رابط سريع للعامل — بدون تسجيل دخول</p>
+        </div>
+      </div>
+      <span id="capture-header-order-num" dir="ltr" class="hidden rounded-lg bg-zinc-100 border border-zinc-200 px-2.5 py-1 font-mono text-xs font-bold text-zinc-800 shrink-0">#—</span>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-5 sm:py-7 space-y-5">
+    <!-- Loading Skeleton -->
+    <section id="capture-loading" class="space-y-4" aria-busy="true" role="status">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 animate-pulse">
+        <div class="h-4 w-28 rounded bg-slate-200"></div>
+        <div class="h-6 w-3/4 rounded bg-slate-200"></div>
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <div class="h-14 rounded-xl bg-slate-100"></div>
+          <div class="h-14 rounded-xl bg-slate-100"></div>
+        </div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 animate-pulse">
+        <div class="h-5 w-40 rounded bg-slate-200"></div>
+        <div class="h-12 w-full rounded-xl bg-slate-100"></div>
+        <div class="h-12 w-full rounded-xl bg-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- Invalid / Expired Token State -->
+    <section id="capture-error-state" class="hidden rounded-2xl border border-rose-200 bg-white p-6 sm:p-8 text-center space-y-3 shadow-sm">
+      <div class="mx-auto w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+        <span class="material-symbols-outlined text-3xl" aria-hidden="true">link_off</span>
+      </div>
+      <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">تعذر فتح رابط التصوير</h1>
+      <p id="capture-error-message" class="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">الرابط غير صالح أو انتهت صلاحيته. اطلب من التاجر إرسال رابط تصوير جديد عبر واتساب.</p>
+    </section>
+
+    <!-- Active Capture Workspace -->
+    <div id="capture-workspace" class="hidden space-y-5">
+      <!-- Picking Context Banner / Status -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center gap-1 rounded-md bg-zinc-900 text-white px-2.5 py-0.5 text-xs font-mono font-bold" dir="ltr">
+                #<span id="order-number-value">—</span>
+              </span>
+              <span id="order-visual-status-badge" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold bg-amber-50 text-amber-800 border-amber-200">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">photo_camera</span>
+                <span id="order-visual-status-text">بانتظار التصوير</span>
+              </span>
+            </div>
+            <h1 id="order-part-name" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug pt-1" data-preserve-language>—</h1>
+            <p id="order-store-name" class="text-xs text-slate-500 font-medium"></p>
+          </div>
+        </div>
+
+        <!-- High-contrast Shelf Picking Grid (Zero buyer PII) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+            <span class="text-[11px] font-bold text-slate-500 block">السيارة والموديل</span>
+            <strong id="order-vehicle-value" class="mt-0.5 block text-xs sm:text-sm font-extrabold text-slate-900" data-preserve-language>—</strong>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+            <span class="text-[11px] font-bold text-slate-500 block">سعة المحرك</span>
+            <strong id="order-cc-value" class="mt-0.5 block text-xs sm:text-sm font-extrabold text-slate-900" data-preserve-language>غير محدد</strong>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+            <span class="text-[11px] font-bold text-slate-500 block">الجهة / الموضع</span>
+            <strong id="order-position-value" class="mt-0.5 block text-xs sm:text-sm font-extrabold text-slate-900" data-preserve-language>غير محدد</strong>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+            <span class="text-[11px] font-bold text-slate-500 block">الكمية المطلوبة</span>
+            <strong id="order-quantity-value" class="mt-0.5 block text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">1 قطعة</strong>
+          </div>
+        </div>
+
+        <div id="order-part-number-row" class="hidden rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-slate-600">رقم القطعة (OEM)</span>
+          <span id="order-part-number-value" dir="ltr" class="font-mono font-bold text-slate-900"></span>
+        </div>
+      </section>
+
+      <!-- Already Approved Notice (read-only or re-confirm) -->
+      <section id="capture-already-approved-banner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex items-start gap-3">
+        <span class="material-symbols-outlined text-emerald-700 text-2xl shrink-0" style="font-variation-settings:'FILL' 1;" aria-hidden="true">verified</span>
+        <div class="space-y-1">
+          <h2 class="text-sm font-extrabold text-emerald-950">وافق المشتري بالفعل على هذه القطعة</h2>
+          <p class="text-xs text-emerald-800 leading-relaxed">الطلب جاهز للشحن. لا يلزم تصوير إضافي إلا إذا طلب التاجر تحديث الصور.</p>
+        </div>
+      </section>
+
+      <!-- Reshoot Alert -->
+      <section id="capture-reshoot-banner" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 flex items-start gap-3">
+        <span class="material-symbols-outlined text-rose-700 text-2xl shrink-0" aria-hidden="true">replay</span>
+        <div class="space-y-1">
+          <h2 class="text-sm font-extrabold text-rose-950">المشتري طلب تصوير أوضح أو قطعة بديلة</h2>
+          <p class="text-xs text-rose-800 leading-relaxed">التقط صورًا أوضح في إضاءة جيدة من زوايا متعددة أو أضف فيديو قصير للقطعة وأعد الإرسال.</p>
+        </div>
+      </section>
+
+      <!-- Submission Success Banner -->
+      <section id="capture-success-banner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5 space-y-2 shadow-sm" role="status" aria-live="polite">
+        <div class="flex items-start gap-3">
+          <span class="material-symbols-outlined text-emerald-700 text-2xl shrink-0" style="font-variation-settings:'FILL' 1;" aria-hidden="true">check_circle</span>
+          <div class="space-y-1">
+            <h2 class="text-sm sm:text-base font-extrabold text-emerald-950">تم حفظ الصور بنجاح!</h2>
+            <p class="text-xs sm:text-sm text-emerald-800 leading-relaxed">تم ربط الصور بالطلب وإتاحتها فورًا للتاجر في لوحة التحكم لإرسالها للمشتري عبر واتساب قبل الشحن.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Photos Capture Card (Max 4 photos) -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] text-zinc-900" aria-hidden="true">add_a_photo</span>
+              <span>صور القطعة الفعلية</span>
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">صوّر <strong>صورتين على الأقل</strong> واضحيْن للقطعة (أو اكتفِ بفيديو قصير).</p>
+          </div>
+          <span id="photos-counter-badge" class="rounded-full bg-zinc-100 border border-zinc-200 px-3 py-1 text-xs font-extrabold text-zinc-900 tabular-nums shrink-0">0 / 4 (الحد الأدنى 2)</span>
+        </div>
+
+        <input id="photo-camera-input" type="file" accept="image/*" capture="environment" class="sr-only"/>
+        <input id="photo-gallery-input" type="file" accept="image/*" multiple class="sr-only"/>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btn-take-photo" type="button" class="min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-3 text-sm font-bold shadow-sm active:scale-[0.98] transition-all cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+            <span>التقاط صورة بالكاميرا</span>
+          </button>
+          <button id="btn-pick-photos" type="button" class="min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-4 py-3 text-sm font-bold active:scale-[0.98] transition-all cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_library</span>
+            <span>اختيار صور من الهاتف</span>
+          </button>
+        </div>
+
+        <div id="photo-upload-progress" class="hidden rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-2.5 text-xs font-bold text-sky-900 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
+          <span id="photo-upload-progress-text">جارٍ تجهيز وضغط الصورة...</span>
+        </div>
+
+        <!-- Photo Previews Grid -->
+        <div id="photos-preview-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 empty:hidden"></div>
+      </section>
+
+      <!-- Short Video Capture Card (Optional 1 video <= 25 MB) -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] text-zinc-900" aria-hidden="true">videocam</span>
+              <span>فيديو قصير (اختياري)</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">فيديو من 5–15 ثانية يوضح القطعة من جميع الجوانب (بحد أقصى 25 ميجابايت).</p>
+          </div>
+          <span id="video-status-badge" class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 shrink-0">اختياري</span>
+        </div>
+
+        <input id="video-camera-input" type="file" accept="video/mp4,video/webm,video/quicktime,video/3gpp" capture="environment" class="sr-only"/>
+        <input id="video-gallery-input" type="file" accept="video/mp4,video/webm,video/quicktime,video/3gpp" class="sr-only"/>
+
+        <div id="video-actions-row" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btn-record-video" type="button" class="min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-900 bg-zinc-50 hover:bg-zinc-100 text-zinc-900 px-4 py-3 text-sm font-bold active:scale-[0.98] transition-all cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">video_call</span>
+            <span>تصوير فيديو قصير</span>
+          </button>
+          <button id="btn-pick-video" type="button" class="min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-4 py-3 text-sm font-bold active:scale-[0.98] transition-all cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">video_library</span>
+            <span>رفع فيديو من الهاتف</span>
+          </button>
+        </div>
+
+        <div id="video-upload-progress" class="hidden rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-2.5 text-xs font-bold text-sky-900 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
+          <span>جارٍ رفع الفيديو، يرجى الانتظار...</span>
+        </div>
+
+        <div id="video-preview-wrap" class="hidden rounded-xl border border-slate-200 bg-black overflow-hidden">
+          <video id="video-preview-player" controls playsinline preload="metadata" class="w-full max-h-72 bg-black"></video>
+          <div class="bg-white px-3 py-2 flex items-center justify-between gap-2 border-t border-slate-200">
+            <span class="text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+              <span>تم تجهيز الفيديو</span>
+            </span>
+            <button id="btn-remove-video" type="button" class="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+              <span>حذف الفيديو</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Optional Worker Name Only -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-2">
+        <label for="worker-name-input" class="block text-sm font-extrabold text-slate-900">اسم العامل أو مسؤول المخزن <span class="text-xs font-normal text-slate-500">(اختياري)</span></label>
+        <input id="worker-name-input" type="text" maxlength="60" placeholder="مثال: محمد / أحمد" class="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base md:text-sm text-slate-900 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"/>
+      </section>
+
+      <p id="capture-submit-feedback" class="hidden rounded-xl px-4 py-3 text-sm font-bold" role="status" aria-live="polite"></p>
+
+      <!-- Desktop Inline Submit Button -->
+      <div class="hidden sm:block">
+        <button id="btn-submit-desktop" type="button" class="w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-3.5 text-base font-extrabold shadow-sm transition-all cursor-pointer">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">cloud_done</span>
+          <span>حفظ وإرسال الصور للتاجر والمشتري</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Sticky Bottom Primary CTA -->
+  <div id="capture-sticky-bar" class="hidden fixed inset-x-0 bottom-0 z-40 sm:hidden bg-white/95 backdrop-blur border-t border-slate-200 px-4 pt-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
+    <button id="btn-submit-mobile" type="button" class="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-3 text-sm font-extrabold shadow-sm active:scale-[0.99] transition-all cursor-pointer">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cloud_done</span>
+      <span>حفظ وإرسال الصور للتاجر والمشتري</span>
+    </button>
+  </div>
+
+  <script type="module">
+    import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+    import { openCameraCaptureModal, supportsLiveCamera } from '/camera-capture.js';
+    import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
+    import {
+      MIN_INSPECTION_PHOTOS,
+      MAX_INSPECTION_PHOTOS,
+      MAX_INSPECTION_PHOTO_DATA_URL_LENGTH,
+      MAX_INSPECTION_VIDEO_BYTES,
+      getVisualStatusMeta,
+      sanitizeInspectionMediaUrl
+    } from '/src/lib/order-visual-proof.js';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = String(urlParams.get('token') || '').trim();
+
+    const loadingEl = document.getElementById('capture-loading');
+    const errorStateEl = document.getElementById('capture-error-state');
+    const errorMessageEl = document.getElementById('capture-error-message');
+    const workspaceEl = document.getElementById('capture-workspace');
+    const stickyBarEl = document.getElementById('capture-sticky-bar');
+    const headerOrderNumEl = document.getElementById('capture-header-order-num');
+
+    const photosPreviewGrid = document.getElementById('photos-preview-grid');
+    const photosCounterBadge = document.getElementById('photos-counter-badge');
+    const photoProgressEl = document.getElementById('photo-upload-progress');
+    const photoProgressTextEl = document.getElementById('photo-upload-progress-text');
+
+    const videoProgressEl = document.getElementById('video-upload-progress');
+    const videoPreviewWrap = document.getElementById('video-preview-wrap');
+    const videoPreviewPlayer = document.getElementById('video-preview-player');
+    const videoStatusBadge = document.getElementById('video-status-badge');
+
+    const photoCameraInput = document.getElementById('photo-camera-input');
+    const photoGalleryInput = document.getElementById('photo-gallery-input');
+    const videoCameraInput = document.getElementById('video-camera-input');
+    const videoGalleryInput = document.getElementById('video-gallery-input');
+    const workerNameInput = document.getElementById('worker-name-input');
+    const submitFeedbackEl = document.getElementById('capture-submit-feedback');
+    const submitDesktopBtn = document.getElementById('btn-submit-desktop');
+    const submitMobileBtn = document.getElementById('btn-submit-mobile');
+
+    let mediaConfig = null;
+    let capturedPhotos = [];
+    let capturedVideoUrl = '';
+    let isUploadingMedia = false;
+    let isSubmitting = false;
+
+    function showFatalError(message) {
+      loadingEl.classList.add('hidden');
+      workspaceEl.classList.add('hidden');
+      stickyBarEl.classList.add('hidden');
+      errorMessageEl.textContent = message || 'رابط التصوير غير صالح أو منتهي الصلاحية.';
+      errorStateEl.classList.remove('hidden');
+    }
+
+    function showFeedback(message, type = 'error') {
+      submitFeedbackEl.textContent = message;
+      submitFeedbackEl.className = type === 'success'
+        ? 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900'
+        : 'rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800';
+      submitFeedbackEl.classList.remove('hidden');
+    }
+
+    function hideFeedback() {
+      submitFeedbackEl.classList.add('hidden');
+      submitFeedbackEl.textContent = '';
+    }
+
+    function syncSubmitState() {
+      const hasEnoughProof = Boolean(capturedVideoUrl) || capturedPhotos.length >= MIN_INSPECTION_PHOTOS;
+      const disabled = isUploadingMedia || isSubmitting || !hasEnoughProof;
+      if (submitDesktopBtn) submitDesktopBtn.disabled = disabled;
+      if (submitMobileBtn) submitMobileBtn.disabled = disabled;
+    }
+
+    function renderPhotosGrid() {
+      photosCounterBadge.textContent = `${capturedPhotos.length} / ${MAX_INSPECTION_PHOTOS} (الحد الأدنى ${MIN_INSPECTION_PHOTOS})`;
+      photosPreviewGrid.innerHTML = capturedPhotos.map((src, index) => {
+        const safeSrc = sanitizeImageUrl(src);
+        if (!safeSrc) return '';
+        return `
+          <div class="relative aspect-square rounded-xl border border-slate-200 bg-slate-100 overflow-hidden group">
+            <img src="${escapeHtml(safeSrc)}" alt="صورة القطعة ${index + 1}" class="w-full h-full object-cover" loading="lazy"/>
+            <button type="button" data-remove-photo="${index}" aria-label="حذف الصورة ${index + 1}" class="absolute top-1.5 left-1.5 inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/75 text-white hover:bg-rose-600 shadow transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+            <span class="absolute bottom-1.5 right-1.5 rounded-md bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">${index + 1}</span>
+          </div>
+        `;
+      }).join('');
+      syncSubmitState();
+    }
+
+    function renderVideoPreview() {
+      const safeVideo = sanitizeInspectionMediaUrl(capturedVideoUrl, { allowVideoDataUrl: true });
+      if (safeVideo) {
+        videoPreviewPlayer.src = safeVideo;
+        videoPreviewWrap.classList.remove('hidden');
+        videoStatusBadge.textContent = 'مرفق';
+        videoStatusBadge.className = 'rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800 shrink-0';
+      } else {
+        videoPreviewPlayer.removeAttribute('src');
+        videoPreviewPlayer.load();
+        videoPreviewWrap.classList.add('hidden');
+        videoStatusBadge.textContent = 'اختياري';
+        videoStatusBadge.className = 'rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 shrink-0';
+      }
+      syncSubmitState();
+    }
+
+    photosPreviewGrid.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-remove-photo]');
+      if (!btn) return;
+      const idx = Number(btn.getAttribute('data-remove-photo'));
+      if (Number.isInteger(idx) && idx >= 0 && idx < capturedPhotos.length) {
+        capturedPhotos.splice(idx, 1);
+        renderPhotosGrid();
+      }
+    });
+
+    document.getElementById('btn-remove-video')?.addEventListener('click', () => {
+      capturedVideoUrl = '';
+      renderVideoPreview();
+    });
+
+    async function compressPhotoForWorker(file) {
+      return await new Promise((resolve, reject) => {
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        img.onload = async () => {
+          try {
+            const maxDim = 1280;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const width = Math.max(1, Math.round((img.width || 800) * scale));
+            const height = Math.max(1, Math.round((img.height || 600) * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('تعذر ضغط الصورة على هذا المتصفح.');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const blob = await new Promise((res) => canvas.toBlob((b) => res(b), 'image/jpeg', 0.8));
+            if (!blob) throw new Error('تعذر تحويل الصورة.');
+
+            // Also build a strict <= 240 KB dataUrl for offline/dev fallback if cloud storage is not configured
+            let dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            if (dataUrl.length > MAX_INSPECTION_PHOTO_DATA_URL_LENGTH - 15000) {
+              const smallCanvas = document.createElement('canvas');
+              const sRatio = 0.65;
+              smallCanvas.width = Math.max(320, Math.round(width * sRatio));
+              smallCanvas.height = Math.max(240, Math.round(height * sRatio));
+              const sCtx = smallCanvas.getContext('2d');
+              if (sCtx) {
+                sCtx.drawImage(img, 0, 0, smallCanvas.width, smallCanvas.height);
+                dataUrl = smallCanvas.toDataURL('image/jpeg', 0.62);
+              }
+              smallCanvas.width = 0;
+              smallCanvas.height = 0;
+            }
+            canvas.width = 0;
+            canvas.height = 0;
+            resolve({ blob, dataUrl });
+          } catch (err) {
+            reject(err);
+          } finally {
+            URL.revokeObjectURL(objectUrl);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('تعذر قراءة ملف الصورة. تأكد أنه بصيغة JPG أو PNG أو WebP.'));
+        };
+        img.src = objectUrl;
+      });
+    }
+
+    async function requestWorkerPresignedUpload(contentType, sizeBytes) {
+      const res = await fetch('/api/order-capture/presign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, contentType, sizeBytes })
+      });
+      if (!res.ok) {
+        const errPayload = await res.json().catch(() => ({}));
+        const err = new Error(errPayload?.error || 'تعذر تجهيز رابط الرفع المباشر.');
+        err.status = res.status;
+        throw err;
+      }
+      return await res.json();
+    }
+
+    async function uploadInspectionImage(file) {
+      const { blob, dataUrl } = await compressPhotoForWorker(file);
+
+      // 1. Try direct S3 / R2 / Supabase Storage presigned upload
+      try {
+        const presign = await requestWorkerPresignedUpload('image/jpeg', blob.size);
+        if (presign?.uploadUrl && presign?.publicUrl) {
+          const putRes = await fetch(presign.uploadUrl, {
+            method: presign.method || 'PUT',
+            headers: presign.headers || { 'Content-Type': 'image/jpeg' },
+            body: blob
+          });
+          if (putRes.ok) {
+            return presign.publicUrl;
+          }
+        }
+      } catch (err) {
+        if (err?.status && err.status !== 503) {
+          throw err;
+        }
+      }
+
+      // 2. Try Cloudinary unsigned upload if configured on server
+      if (mediaConfig?.provider === 'cloudinary' && mediaConfig?.cloudinary?.cloudName && mediaConfig?.cloudinary?.uploadPreset) {
+        const formData = new FormData();
+        formData.append('file', blob, 'order-inspection.jpg');
+        formData.append('upload_preset', mediaConfig.cloudinary.uploadPreset);
+        if (mediaConfig.cloudinary.folder) {
+          formData.append('folder', mediaConfig.cloudinary.folder);
+        }
+        const cloudUrl = `https://api.cloudinary.com/v1_1/${encodeURIComponent(mediaConfig.cloudinary.cloudName)}/image/upload`;
+        const cloudRes = await fetch(cloudUrl, { method: 'POST', body: formData });
+        if (cloudRes.ok) {
+          const cloudData = await cloudRes.json();
+          if (cloudData?.secure_url) return cloudData.secure_url;
+        }
+      }
+
+      // 3. Compressed inline JPEG fallback
+      if (dataUrl && dataUrl.length <= MAX_INSPECTION_PHOTO_DATA_URL_LENGTH) {
+        return dataUrl;
+      }
+      throw new Error('حجم الصورة كبير جدًا. اختر صورة أصغر.');
+    }
+
+    async function handleSelectedPhotoFiles(fileList) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (files.length === 0) return;
+      hideFeedback();
+
+      const remaining = MAX_INSPECTION_PHOTOS - capturedPhotos.length;
+      if (remaining <= 0) {
+        showFeedback(`الحد الأقصى ${MAX_INSPECTION_PHOTOS} صور للطلب.`);
+        return;
+      }
+
+      const toProcess = files.slice(0, remaining);
+      isUploadingMedia = true;
+      syncSubmitState();
+      photoProgressEl.classList.remove('hidden');
+
+      try {
+        for (let i = 0; i < toProcess.length; i += 1) {
+          photoProgressTextEl.textContent = `جارٍ ضغط ورفع الصورة ${i + 1} من ${toProcess.length}...`;
+          const uploadedUrl = await uploadInspectionImage(toProcess[i]);
+          if (uploadedUrl && !capturedPhotos.includes(uploadedUrl)) {
+            capturedPhotos.push(uploadedUrl);
+            renderPhotosGrid();
+          }
+        }
+      } catch (err) {
+        showFeedback(err?.message || 'تعذر تجهيز إحدى الصور.');
+      } finally {
+        isUploadingMedia = false;
+        photoProgressEl.classList.add('hidden');
+        syncSubmitState();
+      }
+    }
+
+    async function handleSelectedVideoFile(file) {
+      if (!file) return;
+      hideFeedback();
+      if (file.size > MAX_INSPECTION_VIDEO_BYTES) {
+        showFeedback('حجم الفيديو أكبر من 25 ميجابايت. سجّل فيديو أقصر (5–15 ثانية).');
+        return;
+      }
+      const mimeType = String(file.type || 'video/mp4').trim().toLowerCase();
+
+      isUploadingMedia = true;
+      syncSubmitState();
+      videoProgressEl.classList.remove('hidden');
+
+      try {
+        let uploadedVideo = '';
+        try {
+          const presign = await requestWorkerPresignedUpload(mimeType, file.size);
+          if (presign?.uploadUrl && presign?.publicUrl) {
+            const putRes = await fetch(presign.uploadUrl, {
+              method: presign.method || 'PUT',
+              headers: presign.headers || { 'Content-Type': mimeType },
+              body: file
+            });
+            if (putRes.ok) {
+              uploadedVideo = presign.publicUrl;
+            }
+          }
+        } catch (err) {
+          if (err?.status && err.status !== 503) {
+            throw err;
+          }
+        }
+
+        if (!uploadedVideo && mediaConfig?.provider === 'cloudinary' && mediaConfig?.cloudinary?.cloudName && mediaConfig?.cloudinary?.uploadPreset) {
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('upload_preset', mediaConfig.cloudinary.uploadPreset);
+          if (mediaConfig.cloudinary.folder) {
+            formData.append('folder', mediaConfig.cloudinary.folder);
+          }
+          const cloudUrl = `https://api.cloudinary.com/v1_1/${encodeURIComponent(mediaConfig.cloudinary.cloudName)}/video/upload`;
+          const cloudRes = await fetch(cloudUrl, { method: 'POST', body: formData });
+          if (cloudRes.ok) {
+            const cloudData = await cloudRes.json();
+            if (cloudData?.secure_url) uploadedVideo = cloudData.secure_url;
+          }
+        }
+
+        if (!uploadedVideo && file.size <= 550 * 1024) {
+          uploadedVideo = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(file);
+          });
+        }
+
+        if (!uploadedVideo) {
+          throw new Error('التخزين السحابي للفيديو غير مفعّل حاليًا — يمكنك الاكتفاء برفع صور واضحة للقطعة.');
+        }
+
+        capturedVideoUrl = uploadedVideo;
+        renderVideoPreview();
+      } catch (err) {
+        showFeedback(err?.message || 'تعذر رفع الفيديو.');
+      } finally {
+        isUploadingMedia = false;
+        videoProgressEl.classList.add('hidden');
+        syncSubmitState();
+      }
+    }
+
+    document.getElementById('btn-take-photo')?.addEventListener('click', () => {
+      if (capturedPhotos.length >= MAX_INSPECTION_PHOTOS) {
+        showFeedback(`الحد الأقصى ${MAX_INSPECTION_PHOTOS} صور للطلب.`);
+        return;
+      }
+      if (supportsLiveCamera()) {
+        openCameraCaptureModal({
+          onCapture: (file) => handleSelectedPhotoFiles([file]),
+          onFallback: () => photoCameraInput?.click(),
+          onError: (msg) => showFeedback(msg)
+        });
+      } else {
+        photoCameraInput?.click();
+      }
+    });
+
+    document.getElementById('btn-pick-photos')?.addEventListener('click', () => {
+      if (capturedPhotos.length >= MAX_INSPECTION_PHOTOS) {
+        showFeedback(`الحد الأقصى ${MAX_INSPECTION_PHOTOS} صور للطلب.`);
+        return;
+      }
+      photoGalleryInput?.click();
+    });
+
+    photoCameraInput?.addEventListener('change', (e) => {
+      handleSelectedPhotoFiles(e.target.files);
+      e.target.value = '';
+    });
+    photoGalleryInput?.addEventListener('change', (e) => {
+      handleSelectedPhotoFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-record-video')?.addEventListener('click', () => videoCameraInput?.click());
+    document.getElementById('btn-pick-video')?.addEventListener('click', () => videoGalleryInput?.click());
+    videoCameraInput?.addEventListener('change', (e) => {
+      handleSelectedVideoFile(e.target.files?.[0]);
+      e.target.value = '';
+    });
+    videoGalleryInput?.addEventListener('change', (e) => {
+      handleSelectedVideoFile(e.target.files?.[0]);
+      e.target.value = '';
+    });
+
+    async function submitCapturedProof() {
+      if (isSubmitting || isUploadingMedia) return;
+      hideFeedback();
+      if (!capturedVideoUrl && capturedPhotos.length < MIN_INSPECTION_PHOTOS) {
+        showFeedback(`صوّر على الأقل ${MIN_INSPECTION_PHOTOS} صور للقطعة، أو ارفع فيديو قصير (أو الاتنين).`);
+        return;
+      }
+
+      isSubmitting = true;
+      syncSubmitState();
+      const setBtnBusy = (busy) => {
+        [submitDesktopBtn, submitMobileBtn].forEach((btn) => {
+          if (!btn) return;
+          btn.querySelector('span:last-child').textContent = busy
+            ? 'جارٍ الحفظ والإرسال...'
+            : 'حفظ وإرسال الصور للتاجر والمشتري';
+        });
+      };
+      setBtnBusy(true);
+
+      try {
+        const res = await fetch('/api/order-capture/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token,
+            photos: capturedPhotos,
+            videoUrl: capturedVideoUrl,
+            workerName: String(workerNameInput?.value || '').trim()
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error || 'تعذر حفظ الصور الآن.');
+        }
+
+        const updated = data?.order || {};
+        const statusMeta = getVisualStatusMeta(updated.visualStatus || 'pending_buyer_approval');
+        const badgeEl = document.getElementById('order-visual-status-badge');
+        const textEl = document.getElementById('order-visual-status-text');
+        if (badgeEl) badgeEl.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold ${statusMeta.badgeClass}`;
+        if (textEl) textEl.textContent = statusMeta.shortAr;
+
+        document.getElementById('capture-reshoot-banner')?.classList.add('hidden');
+        document.getElementById('capture-success-banner')?.classList.remove('hidden');
+        document.getElementById('capture-success-banner')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (err) {
+        showFeedback(err?.message || 'تعذر حفظ صور المعاينة.');
+      } finally {
+        isSubmitting = false;
+        setBtnBusy(false);
+        syncSubmitState();
+      }
+    }
+
+    submitDesktopBtn?.addEventListener('click', submitCapturedProof);
+    submitMobileBtn?.addEventListener('click', submitCapturedProof);
+
+    async function initCapturePage() {
+      if (!token) {
+        showFatalError('الرابط غير مكتمل. اطلب من التاجر إرسال رابط تصوير الطلب عبر واتساب.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/order-capture?token=${encodeURIComponent(token)}`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.order) {
+          showFatalError(data?.error || 'رابط التصوير غير صالح أو منتهي الصلاحية.');
+          return;
+        }
+
+        mediaConfig = data.mediaConfig || null;
+        const order = data.order;
+
+        document.getElementById('order-number-value').textContent = order.orderNumber || '—';
+        headerOrderNumEl.textContent = `#${order.orderNumber || '—'}`;
+        headerOrderNumEl.classList.remove('hidden');
+
+        document.getElementById('order-part-name').textContent = order.partName || 'قطعة غيار';
+        document.getElementById('order-store-name').textContent = order.sellerName ? `المتجر: ${order.sellerName}` : '';
+
+        const vehicleParts = [order.listingMake, order.listingModel, order.listingYear]
+          .map((v) => String(v || '').trim())
+          .filter(Boolean);
+        document.getElementById('order-vehicle-value').textContent = vehicleParts.join(' ') || 'غير محدد';
+
+        const cc = normalizeEngineCC(order.listingEngineCC);
+        document.getElementById('order-cc-value').textContent = cc && cc !== 'all'
+          ? formatEngineCCLabel(cc, 'ar', { compact: true })
+          : 'كل المحركات';
+
+        document.getElementById('order-position-value').textContent = order.listingPosition || 'غير محدد';
+        document.getElementById('order-quantity-value').textContent = `${Math.max(1, Number(order.quantity || 1))} قطعة`;
+
+        if (order.partNumber) {
+          document.getElementById('order-part-number-value').textContent = order.partNumber;
+          document.getElementById('order-part-number-row')?.classList.remove('hidden');
+        }
+
+        const statusMeta = getVisualStatusMeta(order.visualStatus);
+        const badgeEl = document.getElementById('order-visual-status-badge');
+        const textEl = document.getElementById('order-visual-status-text');
+        if (badgeEl) badgeEl.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold ${statusMeta.badgeClass}`;
+        if (textEl) textEl.textContent = statusMeta.shortAr;
+
+        if (order.visualStatus === 'buyer_approved') {
+          document.getElementById('capture-already-approved-banner')?.classList.remove('hidden');
+        } else if (order.visualStatus === 'reshoot_requested') {
+          document.getElementById('capture-reshoot-banner')?.classList.remove('hidden');
+        }
+
+        capturedPhotos = Array.isArray(order.inspectionPhotos) ? [...order.inspectionPhotos] : [];
+        capturedVideoUrl = String(order.inspectionVideoUrl || '').trim();
+        if (order.workerName && workerNameInput) {
+          workerNameInput.value = order.workerName;
+        }
+
+        renderPhotosGrid();
+        renderVideoPreview();
+
+        loadingEl.classList.add('hidden');
+        workspaceEl.classList.remove('hidden');
+        stickyBarEl.classList.remove('hidden');
+      } catch (err) {
+        showFatalError(err?.message || 'تعذر تحميل تفاصيل الطلب. تحقق من اتصال الإنترنت وأعد المحاولة.');
+      }
+    }
+
+    initCapturePage();
+  </script>
+</body>
+</html>

@@ -15,31 +15,51 @@ const REAR_ONLY_PART_IDS = new Set([
   'driveshaft',
   'complete_differential',
   'differential_crown_pinion',
+  'muffler',
+  'rear_half_cut',
+  'trunk_lid',
+  'trunk_hinge',
+  'trunk_latch',
   'taillight',
+  'third_brake_light',
   'seat_set',
   'headliner',
   'rear_parcel_shelf',
+  'fuel_tank',
   'fuel_pump',
   'fuel_level_sender'
 ]);
 
 // 4-corner parts that sellers commonly price/sell individually per corner (Right & Left)
 const SPLIT_CORNER_PART_IDS = new Set([
+  'abs_wheel_speed_sensor',
   'door_shell',
   'door_handle_lock',
+  'door_hinge',
+  'door_quarter_glass',
   'fender',
+  'side_skirt',
   'window_regulator',
-  'power_window_switch'
+  'power_window_switch',
+  'door_lock_actuator',
+  'door_trim_panels'
 ]);
 
 // Left/Right parts that sellers commonly price/sell individually (Right & Left)
 const SPLIT_SIDE_PART_IDS = new Set([
+  'complete_strut_assembly',
+  'complete_knuckle_strut_assembly',
+  'hood_hinge',
+  'trunk_hinge',
   'headlight',
+  'fog_light',
   'taillight',
   'turn_signal_light',
   'fender_side_marker',
   'side_mirror',
-  'seat_belt'
+  'seat_belt',
+  'seat_curtain_airbags',
+  'sun_visors'
 ]);
 
 function resolvePresetPositionsForPart(part, importType) {

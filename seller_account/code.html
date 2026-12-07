@@ -325,17 +325,6 @@
           <input id="seller-profile-address-details" class="w-full rounded-lg border-slate-300" autocomplete="street-address" aria-describedby="seller-profile-address-help" minlength="5" maxlength="200" required>
           <p id="seller-profile-address-help" class="mt-1 text-xs text-slate-500">الشارع ورقم المحل وعلامة مميزة</p>
         </div>
-        <div id="seller-auto-vehicles-box" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
-          <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-200/80">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">السيارات والموديلات التي تعمل بها (تُحدّث تلقائياً)</h2>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">تُسحب الماركات والموديلات وسنوات الصنع تلقائياً إلى ملف متجرك فور اعتماد وتفعيل أي قطعة غيار لها في السوق — لا حاجة لإدخالها يدوياً.</p>
-            </div>
-            <span id="seller-stocked-count" class="shrink-0 text-xs font-bold text-emerald-700 tabular-nums">جارٍ المزامنة...</span>
-          </div>
-          <div id="seller-auto-vehicles-list" class="space-y-2"></div>
-        </div>
-
         <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <label class="flex cursor-pointer items-start gap-3" for="seller-profile-track-inventory">
             <input id="seller-profile-track-inventory" class="mt-1 h-4 w-4 rounded border-slate-300 text-black focus:ring-black" type="checkbox">
@@ -441,7 +430,6 @@
       onAuthStateChanged,
       getSellerProfile,
       saveSellerProfile,
-      fetchSellerListings,
       SELLER_GOVERNORATE_AREAS,
       fetchSellerPublicReviews,
       fetchSellerWarrantySettings,
@@ -451,10 +439,6 @@
     import { guardSellerPage } from "/seller-auth-guard.js";
     import { escapeHtml, openSelectDropdown } from "/html-utils.js?v=3";
     import { getCategories, getCategoryRecord } from "/product-categories.js";
-    import {
-      deriveSellerVehiclesFromListings,
-      getSellerVehicleDisplayEntries
-    } from "/src/lib/seller-specialties.js?v=20261201-dynveh1";
     import { renderStarsHtml } from "/src/lib/ratings.js";
     import {
       DEFAULT_WARRANTY_DAYS,
@@ -467,11 +451,8 @@
     const status = document.getElementById("seller-account-status");
     const governorateSelect = document.getElementById("seller-profile-governorate");
     const areaSelect = document.getElementById("seller-profile-area");
-    const autoVehiclesListEl = document.getElementById("seller-auto-vehicles-list");
-    const stockedCountEl = document.getElementById("seller-stocked-count");
 
     let activeUid = null;
-    let syncedVehiclesState = [];
 
     const isEnLang = () => String(document.documentElement.lang || "ar").toLowerCase().startsWith("en");
 
@@ -479,55 +460,6 @@
       status.textContent = message;
       status.className = `mt-5 rounded-lg p-3 text-sm font-bold ${isError ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-700"}`;
     }
-
-    function renderAutoSyncedVehicles() {
-      if (!autoVehiclesListEl) return;
-      const lang = isEnLang() ? "en" : "ar";
-      const en = lang === "en";
-      const entries = getSellerVehicleDisplayEntries({ stockedVehicles: syncedVehiclesState }, lang);
-      const totalModels = entries.reduce((sum, e) => sum + e.models.length, 0);
-
-      if (stockedCountEl) {
-        if (entries.length === 0) {
-          stockedCountEl.textContent = en ? "0 active vehicles" : "0 سيارات مفعّلة";
-        } else {
-          stockedCountEl.textContent = en
-            ? `${entries.length} ${entries.length === 1 ? "make" : "makes"} · ${totalModels} ${totalModels === 1 ? "model" : "models"}`
-            : `${entries.length} ماركة · ${totalModels} موديل`;
-        }
-      }
-
-      if (entries.length === 0) {
-        autoVehiclesListEl.innerHTML = `
-          <div class="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p class="leading-relaxed">${en ? "No verified active parts yet. Once you publish an active part, its car make, model, and year appear here automatically." : "لا توجد قطع مفعّلة ومعتمدة بعد. فور إضافة وتفعيل أي قطعة غيار ستظهر ماركة وموديل وسنة السيارة هنا تلقائياً."}</p>
-            <a href="/seller_product_creation" class="inline-flex items-center justify-center shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 whitespace-nowrap">${en ? "Add Spare Part" : "إضافة قطعة غيار"}</a>
-          </div>
-        `;
-        return;
-      }
-
-      autoVehiclesListEl.innerHTML = entries.map(entry => {
-        const modelsHtml = entry.models.length > 0
-          ? entry.models.map(m => {
-              const yearPart = m.yearLabel ? ` <span dir="ltr" class="tabular-nums text-slate-500 font-medium">(${escapeHtml(m.yearLabel)})</span>` : "";
-              return `<span class="text-xs text-slate-700 font-semibold" data-preserve-language>${escapeHtml(m.label)}${yearPart}</span>`;
-            }).join(`<span class="text-slate-300 mx-1.5" aria-hidden="true">·</span>`)
-          : `<span class="text-xs text-slate-500">${entry.yearLabel ? escapeHtml(entry.yearLabel) : (en ? "Active parts available" : "قطع غيار متوفرة")}</span>`;
-
-        return `
-          <div class="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <strong class="text-sm font-extrabold text-slate-900" data-preserve-language>${escapeHtml(entry.makeLabel)}</strong>
-              <span class="text-[11px] font-bold text-emerald-700 tabular-nums whitespace-nowrap">${entry.partsCount} ${en ? (entry.partsCount === 1 ? "active part" : "active parts") : "قطعة مفعّلة"}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-y-1 leading-relaxed">${modelsHtml}</div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    window.addEventListener("seller-language-changed", () => renderAutoSyncedVehicles());
 
     Object.keys(SELLER_GOVERNORATE_AREAS).forEach(governorate => {
       const option = document.createElement("option");
@@ -606,17 +538,6 @@
         if (unverifiedBannerEl) {
           unverifiedBannerEl.classList.toggle("hidden", Boolean(profile?.isVerified));
         }
-
-        // Automatically derive vehicles from seller's verified & active listings
-        syncedVehiclesState = [];
-        try {
-          const ownListings = await fetchSellerListings(user.uid, false);
-          const derived = deriveSellerVehiclesFromListings(ownListings || []);
-          syncedVehiclesState = derived.stockedVehicles || [];
-        } catch (vehErr) {
-          console.warn("Could not derive seller vehicles from active listings:", vehErr?.message || vehErr);
-        }
-        renderAutoSyncedVehicles();
 
         const profileSkeleton = document.getElementById("seller-profile-skeleton");
         if (profileSkeleton) {

@@ -19,8 +19,9 @@ import {
   isAuthenticatedSellerUser,
   onAuthStateChanged
 } from './supabase-client.js';
-import { createVehicleComboboxPair } from './src/lib/vehicle-combobox.js';
+import { mountNestedVehicleSearch } from './src/lib/nested-vehicle-search.js?v=20261207-scrolltop1';
 import { renderMarketplaceProductCard } from './src/lib/product-card.js';
+import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 import {
   CATALOG_CATEGORIES,
   CATEGORY_ICONS,
@@ -48,9 +49,6 @@ import {
   validateBuiltInDiagramsAgainstCatalog
 } from './src/lib/visual-diagrams.js';
 
-const MIN_YEAR = 1995;
-const MAX_YEAR = new Date().getFullYear() + 1;
-
 const finderState = {
   listingsLoading: true,
   listings: [],
@@ -61,15 +59,22 @@ const finderState = {
   make: '',
   model: '',
   year: '',
+  engineCC: '',
   vehicleExplicitlyCleared: false,
   vehicleEditorOpen: false,
-  vehiclePromptActive: false,
   hoveredPinId: '',
-  isSeller: false
+  isSeller: false,
+  portraitPromptDismissed: false
 };
 
-let vehiclePairController = null;
+let nestedVehicleController = null;
 let activeMobileZoom = null;
+
+const TRANSMISSION_VARIANT_PARTS = Object.freeze([
+  Object.freeze({ id: 'automatic_transmission', ar: 'أوتوماتيك', en: 'Automatic' }),
+  Object.freeze({ id: 'manual_transmission', ar: 'مانيوال', en: 'Manual' })
+]);
+const TRANSMISSION_PART_IDS = new Set(TRANSMISSION_VARIANT_PARTS.map((v) => v.id));
 
 function getLang() {
   return document.documentElement.lang === 'en' ? 'en' : 'ar';
@@ -82,7 +87,12 @@ function isEn() {
 function recomputeAvailability() {
   finderState.availability = computeVisualFinderAvailability(
     finderState.listings,
-    { make: finderState.make, model: finderState.model, year: finderState.year },
+    {
+      make: finderState.make,
+      model: finderState.model,
+      year: finderState.year,
+      engineCC: finderState.engineCC
+    },
     { includeConsumables: SHOW_CONSUMABLES }
   );
 }
@@ -95,6 +105,7 @@ function syncUrlState({ push = true } = {}) {
     make: finderState.make,
     model: finderState.model,
     year: finderState.year,
+    engineCC: finderState.engineCC,
     vehicleExplicitlyCleared: finderState.vehicleExplicitlyCleared
   });
   const basePath = window.location.pathname || '/explorer';
@@ -117,7 +128,8 @@ function syncUrlState({ push = true } = {}) {
       position: finderState.position,
       make: finderState.make,
       model: finderState.model,
-      year: finderState.year
+      year: finderState.year,
+      engineCC: finderState.engineCC
     }));
   }
 }
@@ -144,15 +156,22 @@ function attachMobileZoomController(viewportEl, canvasEl, zoomLabelEl) {
     lastTapY: 0
   };
 
+  const isMobileZoomViewport = () => (
+    window.innerWidth < 1024 || Boolean(window.matchMedia?.('(pointer: coarse)')?.matches)
+  );
+
   function syncDotScale() {
     const vvScale = Math.max(1, window.visualViewport?.scale || 1);
     const effectiveScale = state.scale * vvScale;
-    // Shrink markers faster than 1/scale so zooming in makes circles smaller
-    // both on screen and relative to the mechanical part underneath.
+    // Gently counter-scale pins and boxed labels on zoom so tight mechanical parts remain unobstructed
     const dotScale = effectiveScale <= 1.01
       ? 1
-      : Math.max(0.22, 1 / Math.pow(effectiveScale, 1.22));
+      : Math.max(0.32, 1 / Math.pow(effectiveScale, 0.95));
+    const labelScale = effectiveScale <= 1.01
+      ? 1
+      : Math.max(0.48, 1 / Math.pow(effectiveScale, 0.72));
     canvasEl.style.setProperty('--vpf-dot-scale', dotScale.toFixed(4));
+    canvasEl.style.setProperty('--vpf-label-scale', labelScale.toFixed(4));
     canvasEl.style.setProperty('--vpf-zoom', state.scale.toFixed(4));
   }
 
@@ -206,7 +225,7 @@ function attachMobileZoomController(viewportEl, canvasEl, zoomLabelEl) {
   // Native touch handlers so 2-finger pinch zooms the diagram directly on iOS/Android
   // without hijacking 1-finger page scrolling at 100% or tapping pin buttons.
   const onTouchStart = (event) => {
-    if (window.innerWidth >= 768) return;
+    if (!isMobileZoomViewport()) return;
     if (event.touches.length === 2) {
       event.preventDefault();
       const [t0, t1] = event.touches;
@@ -254,7 +273,7 @@ function attachMobileZoomController(viewportEl, canvasEl, zoomLabelEl) {
   };
 
   const onTouchMove = (event) => {
-    if (window.innerWidth >= 768) return;
+    if (!isMobileZoomViewport()) return;
     if (event.touches.length === 2 && state.touchPinch) {
       event.preventDefault();
       const [t0, t1] = event.touches;
@@ -303,7 +322,7 @@ function attachMobileZoomController(viewportEl, canvasEl, zoomLabelEl) {
 
   // Pointer fallback for non-touch mobile emulation (e.g. DevTools mouse drag when zoomed)
   viewportEl.addEventListener('pointerdown', (event) => {
-    if (window.innerWidth >= 768 || event.pointerType === 'touch') return;
+    if (!isMobileZoomViewport() || event.pointerType === 'touch') return;
     if (event.target.closest('button')) return;
     state.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (state.pointers.size === 1 && state.scale > 1.01) {
@@ -319,7 +338,7 @@ function attachMobileZoomController(viewportEl, canvasEl, zoomLabelEl) {
   });
 
   viewportEl.addEventListener('pointermove', (event) => {
-    if (window.innerWidth >= 768 || event.pointerType === 'touch') return;
+    if (!isMobileZoomViewport() || event.pointerType === 'touch') return;
     if (!state.pointers.has(event.pointerId)) return;
     state.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (state.pointers.size === 2 && state.pinchStart) {
@@ -442,25 +461,30 @@ function renderTopBar() {
 
   if (vehiclePillSlot) {
     const vehicleLabel = formatVehicleFilterLabel(
-      { make: finderState.make, model: finderState.model, year: finderState.year },
+      {
+        make: finderState.make,
+        model: finderState.model,
+        year: finderState.year,
+        engineCC: finderState.engineCC
+      },
       getLang()
     );
     if (vehicleLabel) {
       vehiclePillSlot.innerHTML = `
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#2B6CB0] bg-[#EBF4FF] text-[#1E293B] text-xs font-bold">
-          <span class="material-symbols-outlined text-[16px] text-[#2B6CB0]" aria-hidden="true">directions_car</span>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#1E293B]/30 bg-[#F7F3E9] text-[#1E293B] text-xs font-bold">
+          <span class="material-symbols-outlined text-[16px] text-emerald-700" aria-hidden="true">directions_car</span>
           <span>${escapeHtml(vehicleLabel)}</span>
           <button
             type="button"
             data-vpf-edit-vehicle
-            class="px-1.5 py-0.5 rounded bg-white border border-[#2B6CB0]/30 text-[10px] font-bold text-[#2B6CB0] hover:bg-[#2B6CB0] hover:text-white transition-colors cursor-pointer"
+            class="px-1.5 py-0.5 rounded bg-white border border-[#1E293B]/20 text-[10px] font-bold text-[#1E293B] hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
           >
             ${en ? 'Change' : 'تغيير'}
           </button>
           <button
             type="button"
             data-vpf-clear-vehicle
-            class="inline-flex items-center justify-center w-5 h-5 rounded hover:bg-[#2B6CB0]/15 text-[#1E293B] cursor-pointer"
+            class="inline-flex items-center justify-center w-5 h-5 rounded hover:bg-[#1E293B]/10 text-[#1E293B] cursor-pointer"
             title="${en ? 'Clear vehicle filter' : 'إلغاء فلتر السيارة'}"
             aria-label="${en ? 'Clear vehicle filter' : 'إلغاء فلتر السيارة'}"
           >
@@ -473,9 +497,9 @@ function renderTopBar() {
         <button
           type="button"
           data-vpf-edit-vehicle
-          class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg border border-dashed border-[#1E293B]/50 bg-[#F7F3E9] hover:bg-[#EFE9DA] text-xs font-bold text-[#1E293B] transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg border border-dashed border-[#1E293B]/45 bg-[#F7F3E9] hover:bg-[#EFE9DA] text-xs font-bold text-[#1E293B] transition-colors cursor-pointer"
         >
-          <span class="material-symbols-outlined text-[16px] text-[#2B6CB0]" aria-hidden="true">garage</span>
+          <span class="material-symbols-outlined text-[16px] text-[#1E293B]" aria-hidden="true">garage</span>
           <span>${en ? 'Select Your Vehicle' : 'اختر سيارتك لتصفية القطع'}</span>
         </button>
       `;
@@ -485,7 +509,7 @@ function renderTopBar() {
       toggleVehicleEditor(!finderState.vehicleEditorOpen);
     });
     vehiclePillSlot.querySelector('[data-vpf-clear-vehicle]')?.addEventListener('click', () => {
-      applyVehicleFilter({ make: '', model: '', year: '' }, { explicitlyCleared: true });
+      applyVehicleFilter({ make: '', model: '', year: '', engineCC: '' }, { explicitlyCleared: true });
     });
   }
 
@@ -501,111 +525,45 @@ function renderTopBar() {
   }
 }
 
-function getCurrentEditorVehicleValues() {
-  if (vehiclePairController) {
-    return vehiclePairController.getValues();
-  }
-  return {
-    make: document.getElementById('vpf-make-select')?.value || '',
-    model: document.getElementById('vpf-model-select')?.value || '',
-    year: document.getElementById('vpf-year-select')?.value || ''
-  };
-}
-
-function renderVehiclePromptHighlight() {
-  const controlStrip = document.getElementById('vpf-control-strip');
-  const editorEl = document.getElementById('vpf-vehicle-editor');
-  const bannerEl = document.getElementById('vpf-vehicle-prompt-banner');
-  const active = Boolean(finderState.vehiclePromptActive && finderState.vehicleEditorOpen);
-
-  if (controlStrip) {
-    controlStrip.classList.toggle('vpf-vehicle-spotlight', active);
-  }
-  if (editorEl) {
-    editorEl.classList.toggle('vpf-vehicle-editor-spotlight', active);
-  }
-
-  const vals = getCurrentEditorVehicleValues();
-  const missingMake = !vals.make;
-  const missingModel = !vals.model;
-  const missingYear = !vals.year;
-
-  document.querySelector('[data-vpf-field="make"]')?.classList.toggle('vpf-field-needs-attention', active && missingMake);
-  document.querySelector('[data-vpf-field="model"]')?.classList.toggle('vpf-field-needs-attention', active && missingModel);
-  document.querySelector('[data-vpf-field="year"]')?.classList.toggle('vpf-field-needs-attention', active && missingYear);
-
-  if (!bannerEl) return;
-  if (!active) {
-    bannerEl.classList.add('hidden');
-    bannerEl.innerHTML = '';
-    return;
-  }
-
-  const en = isEn();
-  const missingLabels = [];
-  if (missingMake) missingLabels.push(en ? 'Make' : 'الماركة');
-  if (missingModel) missingLabels.push(en ? 'Model' : 'الموديل');
-  if (missingYear) missingLabels.push(en ? 'Year' : 'سنة الصنع');
-
-  const headline = en
-    ? 'Select your car make, model, and year first'
-    : 'اختر ماركة سيارتك والموديل وسنة الصنع أولاً';
-  const subcopy = missingLabels.length > 0
-    ? (en
-        ? `Choose ${missingLabels.join(', ')} below so the diagram shows exact compatible stock for your car.`
-        : `حدد ${missingLabels.join(' و')} أدناه لعرض القطع المتوافقة والمتوفرة لسيارتك بدقة على المخطط.`)
-    : (en
-        ? 'Your car details are ready — click Apply to filter compatible parts on the diagram.'
-        : 'بيانات سيارتك جاهزة — اضغط تطبيق لعرض القطع المتوافقة على المخطط.');
-
-  bannerEl.classList.remove('hidden');
-  bannerEl.innerHTML = `
-    <div class="flex items-start gap-2.5 rounded-lg bg-[#EBF4FF] border border-[#2B6CB0]/35 px-3 py-2.5 text-[#1E293B]">
-      <span class="w-7 h-7 rounded-md bg-[#2B6CB0] text-white flex items-center justify-center shrink-0 mt-0.5">
-        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">directions_car</span>
-      </span>
-      <div class="min-w-0">
-        <p class="text-xs sm:text-[13px] font-extrabold text-[#1E293B] leading-snug">${escapeHtml(headline)}</p>
-        <p class="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-relaxed">${escapeHtml(subcopy)}</p>
-      </div>
-    </div>
-  `;
-}
-
-function toggleVehicleEditor(open, { prompt = false } = {}) {
-  finderState.vehicleEditorOpen = open;
-  if (prompt) {
-    finderState.vehiclePromptActive = true;
-  } else if (!open) {
-    finderState.vehiclePromptActive = false;
-  }
+function toggleVehicleEditor(open) {
+  finderState.vehicleEditorOpen = Boolean(open);
   const editorEl = document.getElementById('vpf-vehicle-editor');
   if (!editorEl) return;
-  editorEl.classList.toggle('hidden', !open);
-  if (open && vehiclePairController) {
-    vehiclePairController.setValues({
+  editorEl.classList.toggle('hidden', !finderState.vehicleEditorOpen);
+  if (finderState.vehicleEditorOpen) {
+    nestedVehicleController?.setState({
       make: finderState.make,
       model: finderState.model,
-      year: finderState.year
-    }, { silent: true });
+      year: finderState.year,
+      engine_cc: finderState.engineCC || ''
+    });
+  } else {
+    nestedVehicleController?.close();
   }
-  renderVehiclePromptHighlight();
 }
 
-function applyVehicleFilter(nextVehicle, { explicitlyCleared = false } = {}) {
+function applyVehicleFilter(nextVehicle, { explicitlyCleared = false, keepEditorOpen = false } = {}) {
   const norm = normalizeVehicleFilter(nextVehicle);
   finderState.make = norm.make;
   finderState.model = norm.model;
   finderState.year = norm.year;
+  finderState.engineCC = norm.engineCC;
   finderState.vehicleExplicitlyCleared = explicitlyCleared && !hasActiveVehicleFilter(norm);
-  finderState.vehicleEditorOpen = false;
-  finderState.vehiclePromptActive = false;
-  document.getElementById('vpf-vehicle-editor')?.classList.add('hidden');
-  renderVehiclePromptHighlight();
+  if (!keepEditorOpen) {
+    finderState.vehicleEditorOpen = false;
+    document.getElementById('vpf-vehicle-editor')?.classList.add('hidden');
+    nestedVehicleController?.close();
+    nestedVehicleController?.setState({
+      make: norm.make,
+      model: norm.model,
+      year: norm.year,
+      engine_cc: norm.engineCC || ''
+    });
+  }
 
   syncVisualFinderVehiclePersistence(norm);
   recomputeAvailability();
-  syncUrlState({ push: true });
+  syncUrlState({ push: !keepEditorOpen });
   renderAll();
 }
 
@@ -614,17 +572,23 @@ function applyVehicleFilter(nextVehicle, { explicitlyCleared = false } = {}) {
 // =============================================================================
 function getSelectedPinIdForCurrentStage(diagram) {
   if (!diagram || !finderState.partId) return '';
-  const match = (diagram.pins || []).find((p) => p.partId === finderState.partId);
+  const match = (diagram.pins || []).find((p) => (
+    p.partId === finderState.partId
+    || (Array.isArray(p.variantPartIds) && p.variantPartIds.includes(finderState.partId))
+  ));
   return match ? match.id : '';
 }
 
-function applyActivePinHighlight(frameEl, activePinId, chipContainerEl = null) {
+function applyActivePinHighlight(frameEl, activePinId, activeZoneEl = null) {
   if (!frameEl) return;
   const effectivePinId = activePinId || '';
   frameEl.dataset.hasActivePin = effectivePinId ? 'true' : 'false';
 
   frameEl.querySelectorAll('[data-vpf-hit-zone]').forEach((zoneEl) => {
-    zoneEl.classList.toggle('is-active', Boolean(effectivePinId && zoneEl.dataset.vpfHitZone === effectivePinId));
+    const isMatch = activeZoneEl
+      ? zoneEl === activeZoneEl
+      : Boolean(effectivePinId && zoneEl.dataset.vpfHitZone === effectivePinId);
+    zoneEl.classList.toggle('is-active', isMatch);
   });
   frameEl.querySelectorAll('[data-vpf-leader-line]').forEach((lineEl) => {
     lineEl.classList.toggle('is-active', Boolean(effectivePinId && lineEl.dataset.vpfLeaderLine === effectivePinId));
@@ -635,20 +599,6 @@ function applyActivePinHighlight(frameEl, activePinId, chipContainerEl = null) {
   frameEl.querySelectorAll('[data-vpf-pin-label]').forEach((labelEl) => {
     labelEl.classList.toggle('is-active', Boolean(effectivePinId && labelEl.dataset.vpfPinLabel === effectivePinId));
   });
-  frameEl.querySelectorAll('[data-vpf-mobile-dot]').forEach((mDotEl) => {
-    const active = Boolean(effectivePinId && mDotEl.dataset.vpfMobileDot === effectivePinId);
-    mDotEl.classList.toggle('is-active', active);
-  });
-
-  if (chipContainerEl) {
-    chipContainerEl.querySelectorAll('[data-vpf-mobile-chip]').forEach((chipEl) => {
-      const active = Boolean(effectivePinId && chipEl.dataset.vpfMobileChip === effectivePinId);
-      chipEl.classList.toggle('border-[#2B6CB0]', active);
-      chipEl.classList.toggle('bg-[#EBF4FF]', active);
-      chipEl.classList.toggle('border-[#1E293B]/25', !active);
-      chipEl.classList.toggle('bg-[#FFFDF7]', !active);
-    });
-  }
 }
 
 // =============================================================================
@@ -661,6 +611,9 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
   const getPinCount = (pin) => {
     if (pin.targetType === 'category') {
       return finderState.availability.categoryCounts[pin.categoryId] || 0;
+    }
+    if (Array.isArray(pin.variantPartIds) && pin.variantPartIds.length > 0) {
+      return pin.variantPartIds.reduce((sum, id) => sum + (finderState.availability.partCounts[id] || 0), 0);
     }
     return finderState.availability.partCounts[pin.partId] || 0;
   };
@@ -694,6 +647,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         data-vpf-parent-label="${escapeHtml(labelText)}"
         ${targetAttr}
         points="${escapeHtml(zone.points)}"
+        vector-effect="non-scaling-stroke"
         role="button"
         aria-label="${escapeHtml(ariaLabel)}"
         class="vpf-hit-zone"
@@ -714,7 +668,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
     />
   `).join('');
 
-  // Desktop/Tablet pinpoint steel-blue dots at (pinX, pinY)
+  // Pinpoint steel-blue dots at (pinX, pinY) — unified web & mobile blueprint layout
   const desktopDotsHtml = pins.map((pin) => {
     const labelText = getPinLabel(pin);
     const count = getPinCount(pin);
@@ -726,18 +680,18 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         type="button"
         data-vpf-pin-dot="${escapeHtml(pin.id)}"
         ${targetAttr}
-        class="vpf-pin-dot hidden md:flex items-center justify-center absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 z-20 cursor-pointer focus:outline-none"
+        class="vpf-pin-dot flex items-center justify-center absolute w-6 h-6 z-20 cursor-pointer focus:outline-none"
         style="left: ${pin.pinX}%; top: ${pin.pinY}%;"
         aria-label="${escapeHtml(labelText)} (${count})"
         title="${escapeHtml(labelText)}"
       >
-        <span class="vpf-dot-pulse absolute inset-0 rounded-full bg-[#2B6CB0]"></span>
+        <span class="vpf-dot-pulse absolute inset-0 rounded-full bg-[#DC2626]"></span>
         <span class="vpf-dot-core relative w-3 h-3 rounded-full bg-[#2B6CB0] border-2 border-white shadow-sm transition-transform"></span>
       </button>
     `;
   }).join('');
 
-  // Desktop/Tablet clean boxed labels positioned in the open margins at (labelX, labelY)
+  // Clean boxed callout labels in the open margins at (labelX, labelY) — unified web & mobile layout
   const desktopLabelsHtml = pins.map((pin) => {
     const labelText = getPinLabel(pin);
     const count = getPinCount(pin);
@@ -751,69 +705,48 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         type="button"
         data-vpf-pin-label="${escapeHtml(pin.id)}"
         ${targetAttr}
-        class="vpf-label-box hidden md:inline-flex items-center gap-1.5 absolute -translate-x-1/2 -translate-y-1/2 z-30 px-2 lg:px-2.5 py-1 rounded-md border border-[#1E293B] bg-[#FFFDF7]/95 text-[#1E293B] text-[10.5px] lg:text-[11.5px] xl:text-xs font-extrabold leading-tight whitespace-nowrap shadow-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B6CB0]"
-        style="left: clamp(66px, ${pin.labelX}%, calc(100% - 66px)); top: clamp(16px, ${pin.labelY}%, calc(100% - 16px));"
+        class="vpf-label-box inline-flex items-center gap-1.5 absolute z-30 px-2 lg:px-2.5 py-1 rounded-md border border-[#1E293B] bg-[#FFFDF7]/95 text-[#1E293B] text-[10.5px] lg:text-[11.5px] xl:text-xs font-extrabold leading-tight whitespace-nowrap shadow-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B6CB0]"
+        style="left: clamp(46px, ${pin.labelX}%, calc(100% - 46px)); top: clamp(12px, ${pin.labelY}%, calc(100% - 12px));"
         aria-label="${escapeHtml(labelText)} (${count})"
       >
         <span>${escapeHtml(labelText)}</span>
         <span class="opacity-45 select-none">•</span>
-        <span class="font-mono text-[10px] lg:text-[11px] font-bold tabular-nums ${count > 0 ? 'text-[#2B6CB0]' : 'text-neutral-400'}">
+        <span class="vpf-label-count font-mono text-[10px] lg:text-[11px] font-bold tabular-nums ${count > 0 ? 'text-[#2B6CB0]' : 'text-neutral-400'}">
           ${count}
         </span>
-        ${hasSubDiagram ? `<span class="w-1.5 h-1.5 rounded-full bg-[#2B6CB0] shrink-0" title="${en ? 'Exploded diagram available' : 'يحتوي على مخطط تفصيلي'}"></span>` : ''}
+        ${hasSubDiagram ? `<span class="w-1.5 h-1.5 rounded-full bg-[#2B6CB0] shrink-0 hidden sm:inline-block" title="${en ? 'Exploded diagram available' : 'يحتوي على مخطط تفصيلي'}"></span>` : ''}
       </button>
     `;
   }).join('');
 
-  // Mobile numbered pinpoint dots at (pinX, pinY) — compact badge with counter-scaling on zoom
-  const mobileDotsHtml = pins.map((pin, idx) => {
-    const labelText = getPinLabel(pin);
-    const targetAttr = pin.targetType === 'category'
-      ? `data-vpf-open-category="${escapeHtml(pin.categoryId)}"`
-      : `data-vpf-open-part="${escapeHtml(pin.partId)}"`;
-    return `
-      <button
-        type="button"
-        data-vpf-mobile-dot="${escapeHtml(pin.id)}"
-        ${targetAttr}
-        class="vpf-mobile-dot z-20 cursor-pointer focus:outline-none"
-        style="left: ${pin.pinX}%; top: ${pin.pinY}%;"
-        aria-label="${idx + 1}. ${escapeHtml(labelText)}"
-      >
-        <span class="vpf-mobile-dot-badge">${idx + 1}</span>
-      </button>
-    `;
-  }).join('');
-
-  // Mobile synced tappable chip bar underneath the illustration
-  const mobileChipBarHtml = `
-    <div class="md:hidden vpf-manual-card rounded-xl p-3 shadow-sm space-y-2.5" data-vpf-mobile-chips>
-      <div class="flex items-center justify-between gap-2">
-        <p class="text-[11px] font-extrabold text-[#1E293B]">
-          ${en ? 'Tap a numbered part to inspect live stock' : 'اضغط على الرقم أو اسم القطعة لعرض المتوفر'}
-        </p>
-        <span class="font-mono text-[10px] font-bold text-[#2B6CB0]">${pins.length} ${en ? 'pins' : 'نقطة'}</span>
-      </div>
-      <div class="flex flex-wrap gap-1.5">
-        ${pins.map((pin, idx) => {
-          const labelText = getPinLabel(pin);
-          const count = getPinCount(pin);
-          const targetAttr = pin.targetType === 'category'
-            ? `data-vpf-open-category="${escapeHtml(pin.categoryId)}"`
-            : `data-vpf-open-part="${escapeHtml(pin.partId)}"`;
-          return `
-            <button
-              type="button"
-              data-vpf-mobile-chip="${escapeHtml(pin.id)}"
-              ${targetAttr}
-              class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-[#1E293B]/25 bg-[#FFFDF7] text-[#1E293B] text-xs font-bold transition-colors cursor-pointer"
-            >
-              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#2B6CB0] text-white font-mono text-[10px] font-bold shrink-0">${idx + 1}</span>
-              <span>${escapeHtml(labelText)}</span>
-              <span class="font-mono text-[10px] font-bold tabular-nums ${count > 0 ? 'text-[#2B6CB0]' : 'text-neutral-400'}">• ${count}</span>
-            </button>
-          `;
-        }).join('')}
+  // Portrait mobile rotate-to-landscape guidance overlay (automatically hidden in landscape & desktop)
+  const rotatePhoneOverlayHtml = `
+    <div
+      data-vpf-rotate-overlay
+      class="vpf-rotate-overlay absolute inset-0 z-40 items-center justify-center p-4 bg-[#F7F3E9]/92"
+    >
+      <div class="vpf-manual-card rounded-2xl px-4 py-4 max-w-[300px] w-full text-center shadow-lg space-y-2.5">
+        <div class="w-11 h-11 mx-auto rounded-xl bg-[#EBF4FF] border border-[#2B6CB0]/30 text-[#2B6CB0] flex items-center justify-center">
+          <span class="material-symbols-outlined text-[26px] vpf-rotate-phone-icon" aria-hidden="true">screen_rotation</span>
+        </div>
+        <div class="space-y-1">
+          <p class="text-sm font-black text-[#1E293B] leading-snug">
+            ${en ? 'Rotate your phone horizontally' : 'اقلب الهاتف بالعرض لأفضل تجربة'}
+          </p>
+          <p class="text-[11px] font-medium text-neutral-600 leading-relaxed">
+            ${en
+              ? 'Tilt your screen to landscape to explore the full interactive car blueprint and part labels clearly just like desktop.'
+              : 'أدِر هاتفك للوضع الأفقي لاستعراض مخطط السيارة الكامل وأسماء القطع بوضوح مثل نسخة الكمبيوتر.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          data-vpf-dismiss-rotate
+          class="inline-flex items-center justify-center gap-1.5 w-full min-h-[36px] px-3 py-1.5 rounded-lg border border-[#1E293B]/25 bg-[#F7F3E9] hover:bg-[#EFE9DA] text-[#1E293B] text-xs font-extrabold transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-outlined text-[15px] text-[#2B6CB0]" aria-hidden="true">visibility</span>
+          <span>${en ? 'Continue in portrait view' : 'عرض المخطط بالوضع الحالي'}</span>
+        </button>
       </div>
     </div>
   `;
@@ -866,7 +799,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
     <div class="space-y-4">
       <section class="vpf-drafting-surface rounded-2xl shadow-sm overflow-hidden">
         <!-- Technical Manual Header Bar -->
-        <div class="px-4 py-3 bg-[#FFFDF7] border-b border-[#1E293B]/20 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="vpf-diagram-header-bar px-4 py-3 bg-[#FFFDF7] border-b border-[#1E293B]/20 flex flex-wrap items-center justify-between gap-2.5">
           <div class="min-w-0">
             <p class="text-[11px] font-mono font-bold text-[#2B6CB0]">
               ${escapeHtml(figureCode)}
@@ -874,14 +807,14 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
             <h1 class="font-heading text-base sm:text-lg font-black text-[#1E293B] leading-snug">
               ${escapeHtml(en ? headingEn : headingAr)}
             </h1>
-            <p class="text-[11px] sm:text-xs text-neutral-600 mt-0.5">
+            <p class="vpf-diagram-header-subtitle text-[11px] sm:text-xs text-neutral-600 mt-0.5">
               ${escapeHtml(en ? subtitleEn : subtitleAr)}
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Mobile Zoom Controls -->
-            <div class="flex md:hidden items-center gap-1">
+            <!-- Touch / Mobile Zoom Controls (available in both portrait and landscape mobile) -->
+            <div class="flex lg:hidden items-center gap-1">
               <button type="button" data-vpf-mzoom-out class="w-8 h-8 rounded-lg border border-[#1E293B]/30 bg-white text-[#1E293B] flex items-center justify-center cursor-pointer" aria-label="${en ? 'Zoom out' : 'تصغير'}">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
               </button>
@@ -915,8 +848,13 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
           </div>
         </div>
 
-        <!-- Responsive 16:9 Cutaway Illustration + SVG Hit-Zones & Leader-Line Overlay -->
-        <div class="vpf-diagram-frame" data-vpf-diagram-frame data-has-active-pin="false">
+        <!-- Responsive 16:9 Cutaway Illustration + SVG Hit-Zones & Leader-Line Overlay (Web & Mobile Parity) -->
+        <div
+          class="vpf-diagram-frame"
+          data-vpf-diagram-frame
+          data-has-active-pin="false"
+          data-rotate-dismissed="${finderState.portraitPromptDismissed ? 'true' : 'false'}"
+        >
           <div class="vpf-mobile-pan-wrap relative w-full h-full" data-vpf-mobile-canvas>
             <img
               src="${escapeHtml(diagram.imageUrl)}"
@@ -924,7 +862,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
               draggable="false"
               class="w-full h-full object-cover select-none pointer-events-none block"
             />
-            <!-- Interactive Full-Part Hit-Zone Polygons (All Viewports) + Leader Lines (Desktop/Tablet) -->
+            <!-- Interactive Full-Part Hit-Zone Polygons + Leader Lines (All Viewports) -->
             <svg
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
@@ -933,20 +871,19 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
               <g class="vpf-hitzones-layer">
                 ${svgHitZonesHtml}
               </g>
-              <g class="hidden md:block pointer-events-none" aria-hidden="true">
+              <g class="pointer-events-none" aria-hidden="true">
                 ${svgLinesHtml}
               </g>
             </svg>
             ${desktopDotsHtml}
             ${desktopLabelsHtml}
-            ${mobileDotsHtml}
           </div>
           <!-- Floating Sub-Component Badge (shown when hovering multi-component full-car hit zones) -->
           <div class="vpf-sublabel-tooltip hidden" data-vpf-sublabel-tooltip aria-live="polite"></div>
+          ${rotatePhoneOverlayHtml}
         </div>
       </section>
 
-      ${mobileChipBarHtml}
       ${unpinnedStripHtml}
     </div>
   `;
@@ -954,9 +891,16 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
   // Wire coordinated two-way hover & focus highlight/dimming between hitZone <-> dot <-> line <-> label
   const frameEl = container.querySelector('[data-vpf-diagram-frame]');
   const mobileCanvasEl = container.querySelector('[data-vpf-mobile-canvas]');
-  const mobileChipsEl = container.querySelector('[data-vpf-mobile-chips]');
+  const mobileChipsEl = null;
   const zoomLabelEl = container.querySelector('[data-vpf-mzoom-label]');
   const subLabelTooltipEl = container.querySelector('[data-vpf-sublabel-tooltip]');
+
+  container.querySelector('[data-vpf-dismiss-rotate]')?.addEventListener('click', () => {
+    finderState.portraitPromptDismissed = true;
+    if (frameEl) {
+      frameEl.dataset.rotateDismissed = 'true';
+    }
+  });
 
   const hideSubLabelTooltip = () => {
     if (!subLabelTooltipEl) return;
@@ -971,7 +915,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
     }
     const arrow = en ? '→' : '←';
     subLabelTooltipEl.innerHTML = `
-      <span class="text-[#2B6CB0]">${escapeHtml(subLabel)}</span>
+      <span class="text-[#DC2626]">${escapeHtml(subLabel)}</span>
       <span class="opacity-55 select-none" aria-hidden="true">${arrow}</span>
       <span>${escapeHtml(parentLabel)}</span>
     `;
@@ -996,26 +940,26 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
 
   const selectedPinId = getSelectedPinIdForCurrentStage(diagram);
   if (selectedPinId) {
-    applyActivePinHighlight(frameEl, selectedPinId, mobileChipsEl);
+    applyActivePinHighlight(frameEl, selectedPinId);
   }
 
-  const bindPinHover = (el, pinId) => {
+  const bindPinHover = (el, pinId, targetZoneEl = null) => {
     el.addEventListener('mouseenter', () => {
       finderState.hoveredPinId = pinId;
-      applyActivePinHighlight(frameEl, pinId, mobileChipsEl);
+      applyActivePinHighlight(frameEl, pinId, targetZoneEl);
     });
     el.addEventListener('mouseleave', () => {
       finderState.hoveredPinId = '';
-      applyActivePinHighlight(frameEl, getSelectedPinIdForCurrentStage(diagram), mobileChipsEl);
+      applyActivePinHighlight(frameEl, getSelectedPinIdForCurrentStage(diagram));
       hideSubLabelTooltip();
     });
     el.addEventListener('focus', () => {
       finderState.hoveredPinId = pinId;
-      applyActivePinHighlight(frameEl, pinId, mobileChipsEl);
+      applyActivePinHighlight(frameEl, pinId, targetZoneEl);
     });
     el.addEventListener('blur', () => {
       finderState.hoveredPinId = '';
-      applyActivePinHighlight(frameEl, getSelectedPinIdForCurrentStage(diagram), mobileChipsEl);
+      applyActivePinHighlight(frameEl, getSelectedPinIdForCurrentStage(diagram));
       hideSubLabelTooltip();
     });
   };
@@ -1026,7 +970,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
     const pinId = zoneEl.dataset.vpfHitZone;
     const subLabel = zoneEl.dataset.vpfSublabel || '';
     const parentLabel = zoneEl.dataset.vpfParentLabel || '';
-    bindPinHover(zoneEl, pinId);
+    bindPinHover(zoneEl, pinId, zoneEl);
     if (subLabel) {
       zoneEl.addEventListener('mouseenter', (event) => {
         showSubLabelTooltip(subLabel, parentLabel, event.clientX, event.clientY);
@@ -1048,7 +992,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
   container.querySelectorAll('[data-vpf-open-part]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const partId = btn.dataset.vpfOpenPart;
-      if (partId) openPartDrawer(partId);
+      if (partId) openPartDrawer(partId, '', { fromDiagramPin: true });
     });
   });
 
@@ -1214,6 +1158,7 @@ function renderPartDrawer() {
     make: finderState.make,
     model: finderState.model,
     year: finderState.year,
+    engineCC: finderState.engineCC,
     limit: 6
   });
 
@@ -1223,7 +1168,8 @@ function renderPartDrawer() {
     position: finderState.position,
     make: finderState.make,
     model: finderState.model,
-    year: finderState.year
+    year: finderState.year,
+    engineCC: finderState.engineCC
   });
 
   const sellerAddUrl = buildSellerAddPartUrl({
@@ -1232,59 +1178,104 @@ function renderPartDrawer() {
     position: finderState.position,
     make: finderState.make,
     model: finderState.model,
-    year: finderState.year
+    year: finderState.year,
+    engineCC: finderState.engineCC
   });
 
   const customReqParams = new URLSearchParams();
   if (finderState.make) customReqParams.set('make', finderState.make);
   if (finderState.model) customReqParams.set('model', finderState.model);
   if (finderState.year) customReqParams.set('year', finderState.year);
-  const vehLabel = formatVehicleFilterLabel({ make: finderState.make, model: finderState.model, year: finderState.year }, lang);
+  if (finderState.engineCC && finderState.engineCC !== 'all') customReqParams.set('engine_cc', finderState.engineCC);
+  const vehLabel = formatVehicleFilterLabel({
+    make: finderState.make,
+    model: finderState.model,
+    year: finderState.year,
+    engineCC: finderState.engineCC
+  }, lang);
   if (vehLabel) customReqParams.set('car', vehLabel);
   customReqParams.set('part', en ? part.name_en : part.name_ar);
   const customReqHref = `/?${customReqParams.toString()}#custom-request-section`;
 
   // Dynamic Position Selector Pills from catalog position_type
+  const allPositionsCount = posOptions.length > 0
+    ? getMatchingListingsForPart(finderState.listings, {
+        categoryId: cat.id,
+        partId: part.id,
+        position: '',
+        make: finderState.make,
+        model: finderState.model,
+        year: finderState.year,
+        engineCC: finderState.engineCC,
+        limit: 1
+      }).totalCount
+    : 0;
+
   const positionSelectorHtml = posOptions.length > 0
     ? `
-      <div class="space-y-2 pb-3 border-b border-[#1E293B]/15">
-        <div class="flex items-center justify-between gap-2">
-          <p class="text-xs font-extrabold text-[#1E293B]">
-            ${en ? 'Select Side / Position' : 'اختر الجهة / الموقع'}
-          </p>
-          ${finderState.position ? `
-            <span class="text-[11px] font-bold text-[#2B6CB0]">
-              ${escapeHtml(getPositionLabel(finderState.position, lang))}
+      <div class="rounded-xl border border-[#2B6CB0]/25 bg-[#F8FAFC] p-3.5 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[#2B6CB0]/10 text-[#2B6CB0] inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_with</span>
             </span>
-          ` : ''}
+            <div class="min-w-0">
+              <p class="text-[13px] font-extrabold text-[#1E293B] leading-tight">
+                ${en ? 'Select Side / Position' : 'اختر الجهة / الموقع'}
+              </p>
+              <p class="text-[11px] font-medium text-neutral-500 mt-0.5">
+                ${en ? 'Choose the exact side to filter matching listings' : 'حدّد الجهة المطلوبة لتصفية القطع المتوفرة'}
+              </p>
+            </div>
+          </div>
+          <span class="rounded-full bg-[#2B6CB0]/10 border border-[#2B6CB0]/25 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1E4E8C] whitespace-nowrap shrink-0">
+            ${escapeHtml(finderState.position ? getPositionLabel(finderState.position, lang) : (en ? 'All Sides' : 'كل الجهات'))}
+          </span>
         </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex flex-wrap gap-2">
           <button
             type="button"
             data-vpf-pos-pill=""
             aria-pressed="${!finderState.position}"
-            class="min-h-[36px] px-3 py-1 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+            class="min-h-[40px] px-3.5 py-1.5 rounded-lg border text-xs sm:text-[13px] font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
               !finderState.position
-                ? 'bg-[#1E293B] text-white border-[#1E293B]'
-                : 'bg-white text-[#1E293B] border-[#1E293B]/25 hover:bg-[#F7F3E9]'
+                ? 'bg-[#1E293B] text-white border-[#1E293B] shadow-sm'
+                : 'bg-white text-[#1E293B] border-[#1E293B]/25 hover:border-[#2B6CB0] hover:bg-[#EBF4FF]/60'
             }"
           >
-            ${en ? 'All Positions' : 'الكل'}
+            ${!finderState.position ? '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>' : ''}
+            <span>${en ? 'All' : 'الكل'}</span>
+            ${allPositionsCount > 0 ? `<span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-extrabold tabular-nums ${!finderState.position ? 'bg-white/20 text-white' : 'bg-[#1E293B]/10 text-[#1E293B]'}">${allPositionsCount}</span>` : ''}
           </button>
           ${posOptions.map((opt) => {
             const active = finderState.position === opt.id;
+            const optLabel = en
+              ? (opt.en || getPositionLabel(opt.id, 'en') || opt.id)
+              : (opt.ar || getPositionLabel(opt.id, 'ar') || opt.id);
+            const optCount = getMatchingListingsForPart(finderState.listings, {
+              categoryId: cat.id,
+              partId: part.id,
+              position: opt.id,
+              make: finderState.make,
+              model: finderState.model,
+              year: finderState.year,
+              engineCC: finderState.engineCC,
+              limit: 1
+            }).totalCount;
             return `
               <button
                 type="button"
                 data-vpf-pos-pill="${escapeHtml(opt.id)}"
                 aria-pressed="${active}"
-                class="min-h-[36px] px-3 py-1 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+                class="min-h-[40px] px-3.5 py-1.5 rounded-lg border text-xs sm:text-[13px] font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#2B6CB0] text-white border-[#2B6CB0]'
-                    : 'bg-white text-[#1E293B] border-[#1E293B]/25 hover:bg-[#F7F3E9]'
+                    ? 'bg-[#2B6CB0] text-white border-[#2B6CB0] shadow-sm'
+                    : 'bg-white text-[#1E293B] border-[#1E293B]/25 hover:border-[#2B6CB0] hover:bg-[#EBF4FF]/60'
                 }"
               >
-                ${escapeHtml(en ? opt.label_en : opt.label_ar)}
+                ${active ? '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>' : ''}
+                <span>${escapeHtml(optLabel)}</span>
+                ${optCount > 0 ? `<span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-extrabold tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-[#2B6CB0]/10 text-[#1E4E8C]'}">${optCount}</span>` : ''}
               </button>
             `;
           }).join('')}
@@ -1339,6 +1330,71 @@ function renderPartDrawer() {
     `;
   }
 
+  const isTransmissionPart = TRANSMISSION_PART_IDS.has(part.id);
+  const transmissionToggleHtml = isTransmissionPart
+    ? `
+      <div data-vpf-transmission-toggle class="rounded-xl border border-[#1E293B]/20 bg-[#F7F3E9] p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[#1E293B]/10 text-[#1E293B] inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+            </span>
+            <div class="min-w-0">
+              <p class="text-[13px] font-extrabold text-[#1E293B] leading-tight">
+                ${en ? 'Transmission Type' : 'نوع الفتيس'}
+              </p>
+              <p class="text-[11px] font-medium text-neutral-500 mt-0.5">
+                ${en ? 'Switch between Automatic and Manual' : 'اختر بين الفتيس الأوتوماتيك أو المانيوال'}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div role="radiogroup" aria-label="${en ? 'Transmission Type' : 'نوع الفتيس'}" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFE9DA] border border-[#1E293B]/15">
+          ${TRANSMISSION_VARIANT_PARTS.map((variant) => {
+            const active = part.id === variant.id;
+            const variantCount = getMatchingListingsForPart(finderState.listings, {
+              categoryId: cat.id,
+              partId: variant.id,
+              position: '',
+              make: finderState.make,
+              model: finderState.model,
+              year: finderState.year,
+              engineCC: finderState.engineCC,
+              limit: 1
+            }).totalCount;
+            return `
+              <button
+                type="button"
+                role="radio"
+                aria-checked="${active}"
+                data-vpf-trans-option="${escapeHtml(variant.id)}"
+                class="min-h-[42px] px-3 py-2 rounded-lg text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#1E293B] text-white shadow-sm'
+                    : 'bg-transparent text-[#1E293B] hover:bg-white/80'
+                }"
+              >
+                ${active ? '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>' : ''}
+                <span>${escapeHtml(en ? variant.en : variant.ar)}</span>
+                <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-mono font-extrabold tabular-nums ${
+                  active ? 'bg-white/20 text-white' : 'bg-[#1E293B]/10 text-[#1E293B]'
+                }">${variantCount}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  const drawerTitleAr = isTransmissionPart ? 'فتيس' : part.name_ar;
+  const drawerTitleEn = isTransmissionPart ? 'Transmission' : part.name_en;
+  const drawerSubLabel = isTransmissionPart
+    ? (en
+        ? (part.id === 'manual_transmission' ? 'Manual Transmission' : 'Automatic Transmission')
+        : (part.id === 'manual_transmission' ? 'مانيوال — Manual Transmission' : 'أوتوماتيك — Automatic Transmission'))
+    : (en ? '' : part.name_en);
+
   contentEl.innerHTML = `
     <!-- Drawer Header -->
     <div class="px-4 sm:px-5 py-4 bg-[#F7F3E9] border-b border-[#1E293B]/20 flex items-start justify-between gap-3 shrink-0">
@@ -1348,9 +1404,9 @@ function renderPartDrawer() {
           <span>${escapeHtml(en ? cat.name_en : cat.name_ar)}</span>
         </span>
         <h2 id="vpf-drawer-title" class="font-heading text-lg font-black text-[#1E293B] mt-1.5 leading-snug">
-          ${escapeHtml(en ? part.name_en : part.name_ar)}
+          ${escapeHtml(en ? drawerTitleEn : drawerTitleAr)}
         </h2>
-        ${en ? '' : `<p class="text-xs font-semibold text-neutral-600">${escapeHtml(part.name_en)}</p>`}
+        ${drawerSubLabel ? `<p class="text-xs font-semibold text-neutral-600">${escapeHtml(drawerSubLabel)}</p>` : ''}
       </div>
       <button
         type="button"
@@ -1364,6 +1420,7 @@ function renderPartDrawer() {
 
     <!-- Drawer Scrollable Body -->
     <div class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
+      ${transmissionToggleHtml}
       ${positionSelectorHtml}
 
       <div class="space-y-2.5">
@@ -1404,6 +1461,17 @@ function renderPartDrawer() {
   `;
 
   contentEl.querySelector('[data-vpf-close-drawer]')?.addEventListener('click', closePartDrawer);
+  contentEl.querySelectorAll('[data-vpf-trans-option]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextPartId = btn.dataset.vpfTransOption || '';
+      if (!nextPartId || nextPartId === finderState.partId) return;
+      finderState.partId = nextPartId;
+      finderState.position = '';
+      syncUrlState({ push: false });
+      renderTopBar();
+      renderPartDrawer();
+    });
+  });
   contentEl.querySelectorAll('[data-vpf-pos-pill]').forEach((btn) => {
     btn.addEventListener('click', () => {
       finderState.position = btn.dataset.vpfPosPill || '';
@@ -1436,8 +1504,18 @@ function navigateToCategory(categoryId) {
   renderAll();
 }
 
-function openPartDrawer(partId, defaultPosition = '') {
-  const part = getPartRecord(partId, finderState.categoryId);
+function openPartDrawer(partId, defaultPosition = '', { fromDiagramPin = false } = {}) {
+  let effectivePartId = partId;
+  if (fromDiagramPin && TRANSMISSION_PART_IDS.has(partId)) {
+    const autoCount = finderState.availability.partCounts.automatic_transmission || 0;
+    const manualCount = finderState.availability.partCounts.manual_transmission || 0;
+    if (autoCount === 0 && manualCount > 0) {
+      effectivePartId = 'manual_transmission';
+    } else {
+      effectivePartId = 'automatic_transmission';
+    }
+  }
+  const part = getPartRecord(effectivePartId, finderState.categoryId);
   if (!part) return;
   const changedCategory = finderState.categoryId !== part.category_id;
   finderState.categoryId = part.category_id;
@@ -1453,8 +1531,7 @@ function openPartDrawer(partId, defaultPosition = '') {
     if (diagram && stageEl) {
       applyActivePinHighlight(
         stageEl.querySelector('[data-vpf-diagram-frame]'),
-        getSelectedPinIdForCurrentStage(diagram),
-        stageEl.querySelector('[data-vpf-mobile-chips]')
+        getSelectedPinIdForCurrentStage(diagram)
       );
     }
   }
@@ -1472,8 +1549,7 @@ function closePartDrawer() {
   if (diagram && stageEl) {
     applyActivePinHighlight(
       stageEl.querySelector('[data-vpf-diagram-frame]'),
-      '',
-      stageEl.querySelector('[data-vpf-mobile-chips]')
+      ''
     );
   }
   renderPartDrawer();
@@ -1499,16 +1575,6 @@ function renderAll() {
 // =============================================================================
 // Data Loading & Bootstrap
 // =============================================================================
-function populateYearSelect() {
-  const yearEl = document.getElementById('vpf-year-select');
-  if (!yearEl) return;
-  const options = ['<option value="">كل السنوات</option>'];
-  for (let yr = MAX_YEAR; yr >= MIN_YEAR; yr -= 1) {
-    options.push(`<option value="${yr}">${yr}</option>`);
-  }
-  yearEl.innerHTML = options.join('');
-}
-
 async function loadLiveListings({ forceRefresh = false } = {}) {
   try {
     const listings = await fetchApprovedListings({ forceRefresh }).catch(() => []);
@@ -1554,40 +1620,60 @@ function wireGlobalControls() {
     }
   });
 
-  const makeSelect = document.getElementById('vpf-make-select');
-  const modelSelect = document.getElementById('vpf-model-select');
-  const yearSelect = document.getElementById('vpf-year-select');
-  if (makeSelect && modelSelect) {
-    vehiclePairController = createVehicleComboboxPair({
-      makeEl: makeSelect,
-      modelEl: modelSelect,
-      yearEl: yearSelect || null,
-      allowAll: true,
-      required: false,
-      autoAdvance: false,
-      initialMake: finderState.make,
-      initialModel: finderState.model,
-      initialYear: finderState.year
-    });
-  } else {
-    populateYearSelect();
-  }
-
   const vehicleForm = document.getElementById('vpf-vehicle-form');
-  vehicleForm?.addEventListener('change', () => {
-    if (finderState.vehiclePromptActive) {
-      renderVehiclePromptHighlight();
-    }
-  });
-  vehicleForm?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const vals = getCurrentEditorVehicleValues();
-    applyVehicleFilter(vals, { explicitlyCleared: !vals.make && !vals.model && !vals.year });
-  });
-
-  document.getElementById('vpf-vehicle-cancel-btn')?.addEventListener('click', () => {
-    toggleVehicleEditor(false);
-  });
+  if (vehicleForm) {
+    nestedVehicleController = mountNestedVehicleSearch(vehicleForm, {
+      steps: ['make', 'model', 'year', 'engine_cc'],
+      autoNavigate: false,
+      alertWhenEmpty: true,
+      idPrefix: 'vpf-nested-vehicle-search',
+      initial: {
+        make: finderState.make,
+        model: finderState.model,
+        year: finderState.year,
+        engine_cc: finderState.engineCC || ''
+      },
+      copyOverrides: {
+        ar: {
+          floatingLabel: 'فلتر السيارة',
+          triggerPlaceholder: 'حدد عربيتك'
+        },
+        en: {
+          floatingLabel: 'Vehicle Filter',
+          triggerPlaceholder: 'Select your car'
+        }
+      },
+      onChange: (sel, { fromHover } = {}) => {
+        if (fromHover) return;
+        const normCC = normalizeEngineCC(sel?.engine_cc ?? sel?.engineCC ?? '') || '';
+        const vals = {
+          make: sel?.make || '',
+          model: sel?.model || '',
+          year: sel?.year || '',
+          engineCC: normCC === 'all' ? '' : normCC
+        };
+        applyVehicleFilter(vals, {
+          explicitlyCleared: !vals.make && !vals.model && !vals.year && !vals.engineCC,
+          keepEditorOpen: true
+        });
+      },
+      onComplete: (sel) => {
+        const normCC = normalizeEngineCC(sel?.engine_cc ?? sel?.engineCC ?? '') || '';
+        const vals = {
+          make: sel?.make || '',
+          model: sel?.model || '',
+          year: sel?.year || '',
+          engineCC: normCC === 'all' ? '' : normCC
+        };
+        applyVehicleFilter(vals, { explicitlyCleared: !vals.make && !vals.model && !vals.year && !vals.engineCC });
+      },
+      onClear: () => {
+        if (hasActiveVehicleFilter(finderState)) {
+          applyVehicleFilter({ make: '', model: '', year: '', engineCC: '' }, { explicitlyCleared: true, keepEditorOpen: true });
+        }
+      }
+    });
+  }
 
   window.addEventListener('popstate', () => {
     const parsed = parseVisualFinderUrlState(window.location.search, {
@@ -1599,13 +1685,18 @@ function wireGlobalControls() {
     finderState.make = parsed.make;
     finderState.model = parsed.model;
     finderState.year = parsed.year;
+    finderState.engineCC = parsed.engineCC || '';
+    nestedVehicleController?.setState({
+      make: parsed.make,
+      model: parsed.model,
+      year: parsed.year,
+      engine_cc: parsed.engineCC || ''
+    });
     recomputeAvailability();
     renderAll();
   });
 
   window.addEventListener('seller-language-changed', () => {
-    vehiclePairController?.refreshLanguage();
-    renderVehiclePromptHighlight();
     renderAll();
   });
 
@@ -1635,6 +1726,7 @@ function bootstrapVisualFinder() {
   finderState.make = initial.make;
   finderState.model = initial.model;
   finderState.year = initial.year;
+  finderState.engineCC = initial.engineCC || '';
 
   wireGlobalControls();
   initSellerDetection();
@@ -1643,15 +1735,9 @@ function bootstrapVisualFinder() {
   // Render built-in diagram immediately without waiting for network, then populate live counts
   renderAll();
   if (shouldPromptVehicle) {
-    toggleVehicleEditor(true, { prompt: true });
+    toggleVehicleEditor(true);
     const controlStrip = document.getElementById('vpf-control-strip');
     controlStrip?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    if (window.innerWidth >= 768) {
-      const vals = getCurrentEditorVehicleValues();
-      const firstField = !vals.make ? 'make' : !vals.model ? 'model' : 'year';
-      const targetInput = document.querySelector(`[data-vpf-field="${firstField}"] input[type="text"], [data-vpf-field="${firstField}"] select`);
-      targetInput?.focus?.({ preventScroll: true });
-    }
   }
   void loadLiveListings({ forceRefresh: true });
 }

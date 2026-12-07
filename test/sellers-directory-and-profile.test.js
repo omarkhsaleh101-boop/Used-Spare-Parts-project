@@ -490,7 +490,7 @@ test('deriveSellerVehiclesFromListings pulls make, model, and year strictly from
   assert.equal(arEntries[0].models[0].yearLabel, '2016–2019');
 
   const sellerAccountHtml = await readFile(new URL('../seller_account/code.html', import.meta.url), 'utf8');
-  assert.ok(sellerAccountHtml.includes('id="seller-auto-vehicles-box"'));
+  assert.equal(sellerAccountHtml.includes('id="seller-auto-vehicles-box"'), false);
   assert.equal(sellerAccountHtml.includes('id="seller-makes-picker"'), false);
 
   const sellersPageHtml = await readFile(new URL('../sellers_page/code.html', import.meta.url), 'utf8');
@@ -555,9 +555,14 @@ test('unverified seller marketplace gating hides listings/profiles and handles 4
   assert.match(migration16, /CREATE OR REPLACE FUNCTION public\.get_available_vehicle_options[\s\S]*?public\.is_seller_verified\(l\.seller_id\)/);
   assert.match(migration16, /NOTIFY pgrst, 'reload schema';/);
 
-  // Seller dashboard & account show clear pending-verification banners
+  // Seller dashboard & account show clear pending-verification banners and empty-inventory onboarding
   const dashboardHtml = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
   assert.ok(dashboardHtml.includes('id="seller-unverified-banner"'));
+  assert.ok(dashboardHtml.includes('id="seller-empty-inventory-onboarding"'));
+  assert.ok(dashboardHtml.includes('if (allListings.length === 0)'));
+  assert.ok(dashboardHtml.includes('href="/seller_product_creation"'));
+  assert.ok(dashboardHtml.includes('href="/seller_product_import"'));
+  assert.ok(dashboardHtml.includes('data-open-handwritten-scanner="inventory"'));
   const accountHtml = await readFile(new URL('../seller_account/code.html', import.meta.url), 'utf8');
   assert.ok(accountHtml.includes('id="seller-account-unverified-banner"'));
 });

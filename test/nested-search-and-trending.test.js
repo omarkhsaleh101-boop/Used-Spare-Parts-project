@@ -7,6 +7,7 @@ import {
   NESTED_SEARCH_STEPS,
   buildNestedSearchUrl,
   computeFlyoutTopOffset,
+  computeTriggerTopScrollY,
   formatNestedSearchSummary,
   getNestedOptionsForLevel,
   isNestedSearchComplete
@@ -34,6 +35,9 @@ test('nested-vehicle-search helpers populate all 5 cascading levels, compact Lev
   assert.equal(computeFlyoutTopOffset(0, 64, 0), 64);
   assert.equal(computeFlyoutTopOffset(100, 120, 0), 120);
   assert.equal(computeFlyoutTopOffset(0, 10, 50), 0);
+  assert.equal(computeTriggerTopScrollY({ triggerTop: 420, currentScrollY: 0, stickyHeaderBottom: 70, gap: 10 }), 340);
+  assert.equal(computeTriggerTopScrollY({ triggerTop: 300, currentScrollY: 120, stickyHeaderBottom: 70, gap: 10 }), 340);
+  assert.equal(computeTriggerTopScrollY({ triggerTop: 20, currentScrollY: 0, stickyHeaderBottom: 70, gap: 10 }), 0);
 
   // Level 1 (make): compact popular-first by default with expandable count, full search when typing
   const level1Compact = getNestedOptionsForLevel(0, {}, '', 'ar');
@@ -75,6 +79,7 @@ test('nested-vehicle-search helpers populate all 5 cascading levels, compact Lev
   assert.match(nestedSrc, /handledInsideClickEvents/);
   assert.match(nestedSrc, /composedPath/);
   assert.match(nestedSrc, /touch-manipulation/);
+  assert.match(nestedSrc, /scrollTriggerToTop/);
   assert.doesNotMatch(nestedSrc, /triggerTrail\.style\.paddingLeft/);
 
   assert.equal(isNestedSearchComplete({ make: 'hyundai', model: 'elantra_hd', year: '2023' }), false);

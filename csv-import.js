@@ -19,6 +19,7 @@ import {
   normalizeConditionGrade,
   normalizePartType
 } from './src/lib/part-condition.js';
+import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 
 const ARABIC_DIGIT_MAP = Object.freeze({
   '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
@@ -82,6 +83,20 @@ const HEADER_ALIAS_MAP = new Map([
   ['سنة الصنع', 'year'],
   ['سنه الصنع', 'year'],
   ['سنوات الصنع', 'year'],
+  // Engine displacement (CC)
+  ['enginecc', 'engineCC'],
+  ['engine_cc', 'engineCC'],
+  ['engine cc', 'engineCC'],
+  ['cc', 'engineCC'],
+  ['displacement', 'engineCC'],
+  ['engine_displacement', 'engineCC'],
+  ['سعة المحرك', 'engineCC'],
+  ['سعه المحرك', 'engineCC'],
+  ['سعة الموتور', 'engineCC'],
+  ['سعه الموتور', 'engineCC'],
+  ['السعة اللترية', 'engineCC'],
+  ['السعه اللتريه', 'engineCC'],
+  ['سي سي', 'engineCC'],
   // Category
   ['category', 'category'],
   ['التصنيف', 'category'],
@@ -424,6 +439,15 @@ export function normalizeImportRowObject(rawRow = {}) {
   const rawCountry = String(normalized.manufacturerCountry ?? '').trim();
   if (rawCountry) {
     normalized.manufacturerCountry = localizeManufacturerCountry(rawCountry, 'ar');
+  }
+
+  // Normalize optional engine displacement (CC)
+  const rawEngineCC = String(normalized.engineCC ?? normalized.engine_cc ?? '').trim();
+  if (rawEngineCC) {
+    const canonicalCC = normalizeEngineCC(rawEngineCC);
+    normalized.engineCC = canonicalCC || rawEngineCC;
+  } else if (normalized.engineCC !== undefined || normalized.engine_cc !== undefined) {
+    normalized.engineCC = '';
   }
 
   // Normalize vehicle make/model (including "الماركة | الموديل" dropdown values)
@@ -782,6 +806,10 @@ export function validateImportRow(row) {
       errors.push(yearParsed.error);
     }
   }
+  const rawEngineCC = String(row.engineCC ?? row.engine_cc ?? '').trim();
+  if (rawEngineCC && !normalizeEngineCC(rawEngineCC)) {
+    errors.push('سعة المحرك غير صالحة. استخدم قيمة مثل 1600 أو 1500T أو جميع المحركات (engineCC)');
+  }
   const rawCat = String(row.category ?? '').trim();
   const rawSub = String(row.subcategory ?? '').trim();
   const rawPosInput = String(row.position ?? '').trim();
@@ -837,7 +865,7 @@ export function validateImportRow(row) {
       errors.push('اسم بلد التصنيع طويل جداً (manufacturerCountry)');
     }
   } else if (row.conditionGrade?.trim() && !normalizeConditionGrade(row.conditionGrade)) {
-    errors.push('درجة الحالة غير صالحة. اختر ممتازة أو جيدة جداً أو مقبولة (conditionGrade)');
+    errors.push('درجة الحالة غير صالحة. اختر ممتازة أو جيدة جداً أو جيدة (conditionGrade)');
   }
   if (row.price?.trim()) {
     const price = Number(row.price);
@@ -859,7 +887,7 @@ export function validateImportRow(row) {
 
 // Convert an array of objects to CSV string
 export function exportListingsToCsv(listings) {
-  const headers = ['id', 'partName', 'partNumber', 'make', 'model', 'year', 'category', 'subcategory', 'position', 'source', 'price', 'warrantyDays', 'quantity', 'photoUrl'];
+  const headers = ['id', 'partName', 'partNumber', 'make', 'model', 'year', 'engineCC', 'category', 'subcategory', 'position', 'source', 'price', 'warrantyDays', 'quantity', 'photoUrl'];
   const escapeCsvValue = (val) => {
     if (val === undefined || val === null) return '';
     let str = String(val);
@@ -877,6 +905,9 @@ export function exportListingsToCsv(listings) {
     const row = headers.map(header => {
       if (header === 'photoUrl') {
         return escapeCsvValue(item.photoUrls?.[0] || item.photoUrl || '');
+      }
+      if (header === 'engineCC') {
+        return escapeCsvValue(item.engineCC ?? item.engine_cc ?? '');
       }
       return escapeCsvValue(item[header] ?? '');
     });

@@ -17,6 +17,7 @@ import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from './network-guards.js
 import {
   buildPublicMediaConfig,
   buildSafeObjectKey,
+  buildSafeOrderProofObjectKey,
   createS3PresignedPutUrl,
   resolveMediaStorageConfig,
   verifySupabaseAccessToken
@@ -48,7 +49,11 @@ import {
   validateSellerToBuyerRatingPayload
 } from './src/lib/ratings.js';
 import { deriveSellerVehiclesFromListings } from './src/lib/seller-specialties.js';
-import { LEGACY_CATEGORY_TO_CANONICAL, PRODUCT_CATEGORIES } from './product-categories.js';
+import {
+  LEGACY_CATEGORY_TO_CANONICAL,
+  PRODUCT_CATEGORIES,
+  isListingEngineCCSensitive
+} from './product-categories.js';
 import {
   DEFAULT_WARRANTY_DAYS,
   formatWarrantyLabel,
@@ -90,6 +95,27 @@ import {
   validateLeadPayload,
   validateShippingUpdatePayload
 } from './src/lib/order-leads-shipping.js';
+import {
+  ALLOWED_VIDEO_MIME_TYPES,
+  MAX_INSPECTION_PHOTOS,
+  MAX_INSPECTION_VIDEO_BYTES,
+  MAX_LISTING_PHOTOS,
+  buildBuyerProofWhatsAppShareUrl,
+  buildWorkerWhatsAppShareUrl,
+  isSimilarSellerListing,
+  mergeListingPhotoUrls,
+  normalizeVisualStatus,
+  sanitizeInspectionMediaUrl,
+  sanitizeInspectionPhotoList,
+  validateBuyerProofDecisionPayload,
+  validateInspectionSubmissionPayload
+} from './src/lib/order-visual-proof.js';
+import {
+  PROOF_TOKEN_PURPOSES,
+  signOrderCapabilityToken,
+  verifyOrderCapabilityToken
+} from './src/lib/order-proof-tokens.js';
+import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -126,12 +152,15 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/lib/supply-moderation.js' ||
     cleanPath === '/src/lib/seller-onboarding-checklist.js' ||
     cleanPath === '/src/lib/visual-diagrams.js' ||
+    cleanPath === '/src/lib/visual-car-3d.js' ||
     cleanPath === '/src/data/visualDiagrams.js' ||
+    cleanPath === '/src/data/engineDisplacements.js' ||
     cleanPath === '/src/lib/product-card.js' ||
     cleanPath === '/src/lib/part-placeholders.js' ||
     cleanPath === '/src/lib/dummy-catalog.js' ||
     cleanPath === '/src/lib/handwritten-sheet-scanner.js' ||
     cleanPath === '/src/lib/order-leads-shipping.js' ||
+    cleanPath === '/src/lib/order-visual-proof.js' ||
     cleanPath === '/src/lib/quick-import-presets.js' ||
     cleanPath === '/handwritten-sheet-ui.js' ||
     cleanPath === '/visual-finder-ui.js' ||
@@ -256,7 +285,9 @@ const PRIVATE_PAGE_DIRS = new Set([
   'seller_account',
   'seller_dashboard',
   'seller_product_creation',
-  'seller_product_import'
+  'seller_product_import',
+  'order_capture',
+  'order_proof'
 ]);
 
 const CANONICAL_DIR_ROUTES = Object.freeze({
@@ -710,7 +741,9 @@ const PUBLIC_PAGE_DIRS = [
   'seller_account',
   'seller_dashboard',
   'seller_product_creation',
-  'seller_product_import'
+  'seller_product_import',
+  'order_capture',
+  'order_proof'
 ];
 
 const ADMIN_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -3021,13 +3054,28 @@ export function createApp({
       .insert(rowPayload)
       .select('*')
       .single();
-    if (insertErr && (insertErr.code === '42703' || insertErr.code === 'PGRST204') && String(insertErr.message || '').toLowerCase().includes('position')) {
-      const { position: _omitPosition, ...compatPayload } = rowPayload;
-      ({ data: created, error: insertErr } = await adminClient
-        .from('listings')
-        .insert(compatPayload)
-        .select('*')
-        .single());
+    if (insertErr && (insertErr.code === '42703' || insertErr.code === 'PGRST204')) {
+      const msg = String(insertErr.message || '').toLowerCase();
+      if (msg.includes('position') || msg.includes('engine_cc')) {
+        const compatPayload = { ...rowPayload };
+        if (msg.includes('position')) delete compatPayload.position;
+        if (msg.includes('engine_cc')) delete compatPayload.engine_cc;
+        ({ data: created, error: insertErr } = await adminClient
+          .from('listings')
+          .insert(compatPayload)
+          .select('*')
+          .single());
+        if (insertErr && (insertErr.code === '42703' || insertErr.code === 'PGRST204')) {
+          const fallbackPayload = { ...compatPayload };
+          delete fallbackPayload.position;
+          delete fallbackPayload.engine_cc;
+          ({ data: created, error: insertErr } = await adminClient
+            .from('listings')
+            .insert(fallbackPayload)
+            .select('*')
+            .single());
+        }
+      }
     }
 
     if (req.timedOut || res.headersSent) return;
@@ -3141,12 +3189,27 @@ export function createApp({
         .from('listings')
         .insert(chunk)
         .select('*');
-      if (chunkErr && (chunkErr.code === '42703' || chunkErr.code === 'PGRST204') && String(chunkErr.message || '').toLowerCase().includes('position')) {
-        const compatChunk = chunk.map(({ position: _omitPosition, ...rest }) => rest);
-        ({ data: chunkData, error: chunkErr } = await adminClient
-          .from('listings')
-          .insert(compatChunk)
-          .select('*'));
+      if (chunkErr && (chunkErr.code === '42703' || chunkErr.code === 'PGRST204')) {
+        const msg = String(chunkErr.message || '').toLowerCase();
+        if (msg.includes('position') || msg.includes('engine_cc')) {
+          const compatChunk = chunk.map((item) => {
+            const copy = { ...item };
+            if (msg.includes('position')) delete copy.position;
+            if (msg.includes('engine_cc')) delete copy.engine_cc;
+            return copy;
+          });
+          ({ data: chunkData, error: chunkErr } = await adminClient
+            .from('listings')
+            .insert(compatChunk)
+            .select('*'));
+          if (chunkErr && (chunkErr.code === '42703' || chunkErr.code === 'PGRST204')) {
+            const fallbackChunk = compatChunk.map(({ position: _p, engine_cc: _c, ...rest }) => rest);
+            ({ data: chunkData, error: chunkErr } = await adminClient
+              .from('listings')
+              .insert(fallbackChunk)
+              .select('*'));
+          }
+        }
       }
 
       if (req.timedOut || res.headersSent) return;
@@ -4653,11 +4716,13 @@ export function createApp({
 
   const FALLBACK_GUEST_ORDER_TARGET = 'guest_order_record';
   const FALLBACK_ORDER_SHIPPING_TARGET = 'order_shipping_monitor';
+  const FALLBACK_ORDER_VISUAL_TARGET = 'order_visual_proof';
   const FALLBACK_ORDER_CLAIM_TARGET = 'guest_order_claim';
   const FALLBACK_SELLER_LEAD_TARGET = 'seller_lead_record';
 
   const fallbackGuestOrdersMemory = new Map();
   const fallbackShippingOverridesMemory = new Map();
+  const fallbackVisualOverridesMemory = new Map();
   const fallbackOrderClaimsMemory = new Map();
   const fallbackSellerLeadsMemory = [];
 
@@ -4678,9 +4743,32 @@ export function createApp({
       msg.includes('buyer_phone_normalized') ||
       msg.includes('tracking_code') ||
       msg.includes('monitoring_notes') ||
+      msg.includes('visual_status') ||
+      msg.includes('inspection_photos') ||
+      msg.includes('inspection_video_url') ||
+      msg.includes('worker_name') ||
+      msg.includes('visual_updated_at') ||
+      msg.includes('buyer_decision_at') ||
       msg.includes('buyer_id') ||
       msg.includes('schema cache') ||
       msg.includes('does not exist')
+    );
+  }
+
+  function isMissingVisualProofColumnsError(err) {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || '').toLowerCase();
+    return (
+      (code === '42703' || code === 'PGRST204' || msg.includes('schema cache') || msg.includes('does not exist')) &&
+      (
+        msg.includes('visual_status') ||
+        msg.includes('inspection_photos') ||
+        msg.includes('inspection_video_url') ||
+        msg.includes('worker_name') ||
+        msg.includes('visual_updated_at') ||
+        msg.includes('buyer_decision_at')
+      )
     );
   }
 
@@ -4703,6 +4791,7 @@ export function createApp({
   async function hydrateFallbackOrderStore(adminClient) {
     const guestOrders = new Map(fallbackGuestOrdersMemory);
     const shippingOverrides = new Map(fallbackShippingOverridesMemory);
+    const visualOverrides = new Map(fallbackVisualOverridesMemory);
     const orderClaims = new Map(fallbackOrderClaimsMemory);
 
     if (adminClient) {
@@ -4713,6 +4802,7 @@ export function createApp({
           .in('target_type', [
             FALLBACK_GUEST_ORDER_TARGET,
             FALLBACK_ORDER_SHIPPING_TARGET,
+            FALLBACK_ORDER_VISUAL_TARGET,
             FALLBACK_ORDER_CLAIM_TARGET
           ])
           .order('created_at', { ascending: true })
@@ -4730,6 +4820,9 @@ export function createApp({
             } else if (targetType === FALLBACK_ORDER_SHIPPING_TARGET) {
               const prev = shippingOverrides.get(targetId) || {};
               shippingOverrides.set(targetId, { ...prev, ...details });
+            } else if (targetType === FALLBACK_ORDER_VISUAL_TARGET) {
+              const prev = visualOverrides.get(targetId) || {};
+              visualOverrides.set(targetId, { ...prev, ...details });
             } else if (targetType === FALLBACK_ORDER_CLAIM_TARGET && details.buyerId) {
               orderClaims.set(targetId, String(details.buyerId));
             }
@@ -4740,7 +4833,7 @@ export function createApp({
       }
     }
 
-    return { guestOrders, shippingOverrides, orderClaims };
+    return { guestOrders, shippingOverrides, visualOverrides, orderClaims };
   }
 
   async function hydrateFallbackSellerLeads(adminClient, sellerId = '') {
@@ -4786,7 +4879,7 @@ export function createApp({
     return Array.from(leadsMap.values());
   }
 
-  function normalizeOrderForApi(row = {}, { shippingOverride = null, claimedBuyerId = null, sellerPhone = '' } = {}) {
+  function normalizeOrderForApi(row = {}, { shippingOverride = null, visualOverride = null, claimedBuyerId = null, sellerPhone = '', listingPosition = '' } = {}) {
     const orderStatus = String(row.status || 'pending').trim().toLowerCase() || 'pending';
     const mergedBuyerId = claimedBuyerId || row.buyer_id || row.buyerId || null;
     const rawShippingStatus = shippingOverride?.shippingStatus ?? shippingOverride?.shipping_status ?? row.shipping_status ?? row.shippingStatus;
@@ -4807,6 +4900,20 @@ export function createApp({
     const buyerPhoneNormalized = String(
       row.buyer_phone_normalized ?? row.buyerPhoneNormalized ?? normalizeEgyptianPhone(buyerContact)
     ).trim();
+    const visualStatus = normalizeVisualStatus(
+      visualOverride?.visualStatus ?? visualOverride?.visual_status ?? row.visual_status ?? row.visualStatus
+    );
+    const rawInspectionPhotos = visualOverride?.inspectionPhotos ?? visualOverride?.inspection_photos ?? row.inspection_photos ?? row.inspectionPhotos ?? [];
+    const inspectionPhotos = sanitizeInspectionPhotoList(Array.isArray(rawInspectionPhotos) ? rawInspectionPhotos : []);
+    const inspectionVideoUrl = sanitizeInspectionMediaUrl(
+      visualOverride?.inspectionVideoUrl ?? visualOverride?.inspection_video_url ?? row.inspection_video_url ?? row.inspectionVideoUrl ?? '',
+      { allowVideoDataUrl: true }
+    );
+    const workerName = String(
+      visualOverride?.workerName ?? visualOverride?.worker_name ?? row.worker_name ?? row.workerName ?? ''
+    ).trim();
+    const visualUpdatedAt = visualOverride?.visualUpdatedAt ?? visualOverride?.visual_updated_at ?? row.visual_updated_at ?? row.visualUpdatedAt ?? null;
+    const buyerDecisionAt = visualOverride?.buyerDecisionAt ?? visualOverride?.buyer_decision_at ?? row.buyer_decision_at ?? row.buyerDecisionAt ?? null;
 
     return {
       id: String(row.id || ''),
@@ -4820,6 +4927,8 @@ export function createApp({
       listingMake: String(row.listing_make ?? row.listingMake ?? '').trim(),
       listingModel: String(row.listing_model ?? row.listingModel ?? '').trim(),
       listingYear: String(row.listing_year ?? row.listingYear ?? '').trim(),
+      listingEngineCC: normalizeEngineCC(row.listing_engine_cc ?? row.listingEngineCC ?? row.engine_cc ?? '') || null,
+      listingPosition: String(listingPosition || row.listing_position || row.listingPosition || '').trim() || null,
       listingPrice: Number(row.listing_price ?? row.listingPrice ?? 0) || 0,
       sellerName: String(row.seller_name ?? row.sellerName ?? '').trim(),
       sellerPhone: String(sellerPhone || row.seller_phone || row.sellerPhone || '').trim(),
@@ -4833,10 +4942,16 @@ export function createApp({
       shippingStatus,
       trackingCode,
       monitoringNotes,
+      visualStatus,
+      inspectionPhotos,
+      inspectionVideoUrl,
+      workerName,
+      visualUpdatedAt,
+      buyerDecisionAt,
       stockReserved: Boolean(row.stock_reserved ?? row.stockReserved ?? false),
       deliveredAt: row.delivered_at ?? row.deliveredAt ?? null,
       createdAt: row.created_at ?? row.createdAt ?? null,
-      updatedAt: shippingOverride?.updatedAt ?? row.updated_at ?? row.updatedAt ?? null
+      updatedAt: visualOverride?.updatedAt ?? shippingOverride?.updatedAt ?? row.updated_at ?? row.updatedAt ?? null
     };
   }
 
@@ -5004,6 +5119,14 @@ export function createApp({
         return;
       }
 
+      const listingNormCC = normalizeEngineCC(listing.engine_cc ?? listing.engineCC ?? '');
+      const listingSpecificCC = listingNormCC && listingNormCC !== 'all' ? listingNormCC : null;
+      const effectiveEngineCC = payload.engineCC || listingSpecificCC || null;
+      if (isListingEngineCCSensitive(listing) && !effectiveEngineCC) {
+        res.status(400).json({ error: 'هذه القطعة تتأثر بسعة المحرك — يرجى تحديد سعة محرك سيارتك (CC) قبل إتمام الطلب.' });
+        return;
+      }
+
       // Check seller profile verification & suspension status
       const { data: sellerProfile } = await adminClient
         .from('seller_profiles')
@@ -5031,6 +5154,7 @@ export function createApp({
         listing_make: String(listing.make || '').slice(0, 100),
         listing_model: String(listing.model || '').slice(0, 100),
         listing_year: String(listing.year || '').slice(0, 40),
+        listing_engine_cc: effectiveEngineCC,
         listing_price: Number(listing.price || 0) || 0,
         seller_name: sellerName.slice(0, 200),
         quantity: payload.quantity,
@@ -5043,18 +5167,61 @@ export function createApp({
         shipping_status: 'pending_confirmation',
         tracking_code: '',
         monitoring_notes: '',
+        visual_status: 'awaiting_capture',
+        inspection_photos: [],
+        inspection_video_url: '',
+        worker_name: '',
         stock_reserved: false
       };
 
-      const { data: insertedOrder, error: insertErr } = await adminClient
+      let { data: insertedOrder, error: insertErr } = await adminClient
         .from('orders')
         .insert(fullInsertRow)
         .select('*')
         .single();
 
+      // If migration 022 (visual proof columns) is pending, retry cleanly without visual proof columns
+      if (insertErr && isMissingVisualProofColumnsError(insertErr)) {
+        const {
+          visual_status: _omitVs,
+          inspection_photos: _omitIp,
+          inspection_video_url: _omitIv,
+          worker_name: _omitWn,
+          ...rowWithoutVisual
+        } = fullInsertRow;
+        ({ data: insertedOrder, error: insertErr } = await adminClient
+          .from('orders')
+          .insert(rowWithoutVisual)
+          .select('*')
+          .single());
+      }
+
+      // If only migration 021 (listing_engine_cc) is pending, retry cleanly without listing_engine_cc
+      if (insertErr && (insertErr.code === '42703' || insertErr.code === 'PGRST204') && String(insertErr.message || '').toLowerCase().includes('listing_engine_cc')) {
+        const {
+          listing_engine_cc: _omitCC,
+          visual_status: _omitVs2,
+          inspection_photos: _omitIp2,
+          inspection_video_url: _omitIv2,
+          worker_name: _omitWn2,
+          ...rowWithoutEngineCC
+        } = fullInsertRow;
+        ({ data: insertedOrder, error: insertErr } = await adminClient
+          .from('orders')
+          .insert(rowWithoutEngineCC)
+          .select('*')
+          .single());
+        if (!insertErr && insertedOrder && fullInsertRow.listing_engine_cc) {
+          insertedOrder.listing_engine_cc = fullInsertRow.listing_engine_cc;
+        }
+      }
+
       if (!insertErr && insertedOrder) {
         res.status(201).json({
-          order: normalizeOrderForApi(insertedOrder, { sellerPhone })
+          order: normalizeOrderForApi(insertedOrder, {
+            sellerPhone,
+            listingPosition: String(listing.position || '').trim()
+          })
         });
         return;
       }
@@ -5274,7 +5441,7 @@ export function createApp({
 
     try {
       const claimResult = await claimGuestOrdersForVerifiedBuyer(ctx.claims, adminClient);
-      const { guestOrders, shippingOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
+      const { guestOrders, shippingOverrides, visualOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
 
       const { data: dbOrders, error: dbErr } = await adminClient
         .from('orders')
@@ -5290,7 +5457,8 @@ export function createApp({
       const byId = new Map();
       for (const row of Array.isArray(dbOrders) ? dbOrders : []) {
         byId.set(row.id, normalizeOrderForApi(row, {
-          shippingOverride: shippingOverrides.get(row.id) || null
+          shippingOverride: shippingOverrides.get(row.id) || null,
+          visualOverride: visualOverrides.get(row.id) || null
         }));
       }
 
@@ -5300,6 +5468,7 @@ export function createApp({
         if (byId.has(orderId)) continue;
         byId.set(orderId, normalizeOrderForApi(record, {
           shippingOverride: shippingOverrides.get(orderId) || null,
+          visualOverride: visualOverrides.get(orderId) || null,
           claimedBuyerId: ctx.claims.uid
         }));
       }
@@ -5338,11 +5507,11 @@ export function createApp({
     const sellerId = ctx.claims.uid;
 
     try {
-      const { guestOrders, shippingOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
+      const { guestOrders, shippingOverrides, visualOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
 
       const { data: dbOrders, error: ordersErr } = await adminClient
         .from('orders')
-        .select('id, order_number, listing_id, seller_id, buyer_id, part_name, part_number, listing_make, listing_model, listing_year, listing_price, seller_name, quantity, buyer_name, buyer_contact, status, stock_reserved, delivered_at, created_at, updated_at')
+        .select('*')
         .eq('seller_id', sellerId)
         .order('created_at', { ascending: false })
         .limit(1000);
@@ -5358,6 +5527,7 @@ export function createApp({
         if (dbOrderIds.has(orderId)) continue;
         extraOrders.push(normalizeOrderForApi(record, {
           shippingOverride: shippingOverrides.get(orderId) || null,
+          visualOverride: visualOverrides.get(orderId) || null,
           claimedBuyerId: orderClaims.get(orderId) || record.buyer_id || null
         }));
       }
@@ -5407,11 +5577,37 @@ export function createApp({
         };
       }
 
+      const visualMetaByOrderId = {};
+      for (const row of Array.isArray(dbOrders) ? dbOrders : []) {
+        const normalized = normalizeOrderForApi(row, {
+          visualOverride: visualOverrides.get(row.id) || null
+        });
+        visualMetaByOrderId[row.id] = {
+          visualStatus: normalized.visualStatus,
+          inspectionPhotos: normalized.inspectionPhotos,
+          inspectionVideoUrl: normalized.inspectionVideoUrl,
+          workerName: normalized.workerName,
+          visualUpdatedAt: normalized.visualUpdatedAt,
+          buyerDecisionAt: normalized.buyerDecisionAt
+        };
+      }
+      for (const extra of extraOrders) {
+        visualMetaByOrderId[extra.id] = {
+          visualStatus: extra.visualStatus,
+          inspectionPhotos: extra.inspectionPhotos,
+          inspectionVideoUrl: extra.inspectionVideoUrl,
+          workerName: extra.workerName,
+          visualUpdatedAt: extra.visualUpdatedAt,
+          buyerDecisionAt: extra.buyerDecisionAt
+        };
+      }
+
       if (req.timedOut || res.headersSent) return;
       res.status(200).json({
         ...stats,
         extraOrders,
-        shippingMetaByOrderId
+        shippingMetaByOrderId,
+        visualMetaByOrderId
       });
     } catch (err) {
       logger?.error?.(JSON.stringify({
@@ -5423,6 +5619,829 @@ export function createApp({
       }));
       if (req.timedOut || res.headersSent) return;
       res.status(500).json({ error: 'تعذر تحميل إحصائيات الشهر حاليًا.' });
+    }
+  }));
+
+  // ---------------------------------------------------------------------------
+  // Option 2 Pre-Dispatch Visual Proof APIs:
+  // - Seller generates passwordless worker capture link & buyer proof link
+  // - Worker opens tokenized capture link without login, uploads unit photos/video
+  // - Buyer inspects exact unit before shipping & approves or requests reshoot
+  // - Seller may optionally promote an inspection photo to the parent listing
+  // ---------------------------------------------------------------------------
+
+  async function findOrderWithVisualContext(adminClient, orderId) {
+    const { guestOrders, shippingOverrides, visualOverrides, orderClaims } = await hydrateFallbackOrderStore(adminClient);
+    let dbOrder = null;
+    if (adminClient) {
+      const { data, error } = await adminClient
+        .from('orders')
+        .select('*')
+        .eq('id', orderId)
+        .maybeSingle();
+      if (error && !isMissingOrderShippingSchemaError(error)) {
+        throw error;
+      }
+      if (data) dbOrder = data;
+    }
+    const fallbackOrder = guestOrders.get(orderId) || null;
+    const rawOrder = dbOrder || fallbackOrder;
+    if (!rawOrder) return null;
+
+    let listingPosition = '';
+    if (adminClient && rawOrder.listing_id) {
+      try {
+        const { data: listingRow } = await adminClient
+          .from('listings')
+          .select('position')
+          .eq('id', rawOrder.listing_id)
+          .maybeSingle();
+        if (listingRow?.position) {
+          listingPosition = String(listingRow.position).trim();
+        }
+      } catch {
+        // Optional enrichment
+      }
+    }
+
+    return {
+      dbOrder,
+      rawOrder,
+      shippingOverride: shippingOverrides.get(orderId) || null,
+      visualOverride: visualOverrides.get(orderId) || null,
+      claimedBuyerId: orderClaims.get(orderId) || rawOrder.buyer_id || null,
+      listingPosition
+    };
+  }
+
+  async function persistOrderVisualProofUpdate(adminClient, orderId, existingCtx, patch, auditActor = {}) {
+    const nowIso = patch.updated_at || new Date().toISOString();
+    let persistedInOrdersTable = false;
+    let updatedRow = { ...existingCtx.rawOrder };
+
+    if (existingCtx.dbOrder && adminClient) {
+      const { data: updatedDb, error: updateErr } = await adminClient
+        .from('orders')
+        .update(patch)
+        .eq('id', orderId)
+        .select('*')
+        .single();
+
+      if (!updateErr && updatedDb) {
+        updatedRow = updatedDb;
+        persistedInOrdersTable = true;
+      } else if (updateErr && !isMissingOrderShippingSchemaError(updateErr)) {
+        throw updateErr;
+      }
+    }
+
+    const prevVisual = existingCtx.visualOverride || {};
+    const visualDetails = {
+      ...prevVisual,
+      ...(patch.visual_status !== undefined ? { visualStatus: patch.visual_status } : {}),
+      ...(patch.inspection_photos !== undefined ? { inspectionPhotos: patch.inspection_photos } : {}),
+      ...(patch.inspection_video_url !== undefined ? { inspectionVideoUrl: patch.inspection_video_url } : {}),
+      ...(patch.worker_name !== undefined ? { workerName: patch.worker_name } : {}),
+      ...(patch.visual_updated_at !== undefined ? { visualUpdatedAt: patch.visual_updated_at } : {}),
+      ...(patch.buyer_decision_at !== undefined ? { buyerDecisionAt: patch.buyer_decision_at } : {}),
+      updatedAt: nowIso
+    };
+
+    if (!persistedInOrdersTable) {
+      fallbackVisualOverridesMemory.set(orderId, visualDetails);
+      if (fallbackGuestOrdersMemory.has(orderId)) {
+        fallbackGuestOrdersMemory.set(orderId, {
+          ...fallbackGuestOrdersMemory.get(orderId),
+          ...patch,
+          updated_at: nowIso
+        });
+      }
+      if (patch.shipping_status !== undefined) {
+        const prevShip = existingCtx.shippingOverride || {};
+        fallbackShippingOverridesMemory.set(orderId, {
+          ...prevShip,
+          shippingStatus: patch.shipping_status,
+          updatedAt: nowIso
+        });
+      }
+      if (adminClient) {
+        await writeAdminAuditLog(
+          adminClient,
+          {
+            adminId: String(auditActor.id || existingCtx.rawOrder.seller_id),
+            adminEmail: String(auditActor.email || 'visual-proof@souqalasli.com'),
+            action: String(auditActor.action || 'order.visual_proof_update'),
+            targetType: FALLBACK_ORDER_VISUAL_TARGET,
+            targetId: orderId,
+            details: visualDetails
+          },
+          { logger }
+        );
+      }
+    }
+
+    return normalizeOrderForApi(updatedRow, {
+      shippingOverride: persistedInOrdersTable
+        ? null
+        : (patch.shipping_status !== undefined
+            ? { ...(existingCtx.shippingOverride || {}), shippingStatus: patch.shipping_status, updatedAt: nowIso }
+            : existingCtx.shippingOverride),
+      visualOverride: persistedInOrdersTable ? null : visualDetails,
+      claimedBuyerId: existingCtx.claimedBuyerId,
+      listingPosition: existingCtx.listingPosition
+    });
+  }
+
+  function buildOrderProofSafePayload(order) {
+    return {
+      id: order.id,
+      orderNumber: order.orderNumber,
+      listingId: order.listingId,
+      partName: order.partName,
+      partNumber: order.partNumber,
+      listingMake: order.listingMake,
+      listingModel: order.listingModel,
+      listingYear: order.listingYear,
+      listingEngineCC: order.listingEngineCC,
+      listingPosition: order.listingPosition,
+      listingPrice: order.listingPrice,
+      quantity: order.quantity,
+      sellerName: order.sellerName,
+      governorate: order.governorate,
+      status: order.status,
+      shippingStatus: order.shippingStatus,
+      visualStatus: order.visualStatus,
+      inspectionPhotos: order.inspectionPhotos,
+      inspectionVideoUrl: order.inspectionVideoUrl,
+      workerName: order.workerName,
+      visualUpdatedAt: order.visualUpdatedAt,
+      buyerDecisionAt: order.buyerDecisionAt,
+      createdAt: order.createdAt
+    };
+  }
+
+  // POST /api/seller/orders/:orderId/capture-link — Authenticated seller generates worker capture & buyer proof links
+  instance.post('/api/seller/orders/:orderId/capture-link', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const orderId = String(req.params.orderId || '').trim();
+    if (!isValidUuid(orderId)) {
+      res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+      return;
+    }
+
+    try {
+      const found = await findOrderWithVisualContext(adminClient, orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+      if (String(found.rawOrder.seller_id || '') !== String(ctx.claims.uid)) {
+        res.status(403).json({ error: 'غير مصرح لك بإنشاء رابط تصوير لهذا الطلب.' });
+        return;
+      }
+
+      const normalizedOrder = normalizeOrderForApi(found.rawOrder, {
+        shippingOverride: found.shippingOverride,
+        visualOverride: found.visualOverride,
+        claimedBuyerId: found.claimedBuyerId,
+        listingPosition: found.listingPosition
+      });
+
+      const workerToken = signOrderCapabilityToken({
+        orderId,
+        sellerId: ctx.claims.uid,
+        purpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+        env
+      });
+      const buyerToken = signOrderCapabilityToken({
+        orderId,
+        sellerId: ctx.claims.uid,
+        purpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+        env
+      });
+
+      const origin = resolveSiteOrigin(req, env);
+      const workerCaptureUrl = `${origin}/order_capture?token=${encodeURIComponent(workerToken)}`;
+      const buyerProofUrl = `${origin}/order_proof?token=${encodeURIComponent(buyerToken)}`;
+      const lang = String(req.body?.lang || 'ar').toLowerCase() === 'en' ? 'en' : 'ar';
+
+      res.status(200).json({
+        orderId,
+        orderNumber: normalizedOrder.orderNumber,
+        visualStatus: normalizedOrder.visualStatus,
+        workerToken,
+        workerCaptureUrl,
+        buyerProofUrl,
+        workerWhatsAppUrl: buildWorkerWhatsAppShareUrl({
+          order: normalizedOrder,
+          captureUrl: workerCaptureUrl,
+          lang
+        }),
+        buyerWhatsAppUrl: buildBuyerProofWhatsAppShareUrl({
+          order: normalizedOrder,
+          proofUrl: buyerProofUrl,
+          buyerPhone: normalizedOrder.buyerContact,
+          lang
+        }),
+        mediaConfig: {
+          provider: mediaStorageConfig.provider,
+          presignEndpoint: '/api/order-capture/presign',
+          maxPhotos: MAX_INSPECTION_PHOTOS,
+          maxImageBytes: MAX_IMAGE_FILE_BYTES,
+          maxVideoBytes: MAX_INSPECTION_VIDEO_BYTES,
+          allowedImageMimeTypes: [...ALLOWED_IMAGE_MIME_TYPES],
+          allowedVideoMimeTypes: [...ALLOWED_VIDEO_MIME_TYPES],
+          ...(mediaStorageConfig.provider === 'cloudinary' && mediaStorageConfig.cloudinary
+            ? { cloudinary: mediaStorageConfig.cloudinary }
+            : {})
+        }
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_capture_link_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        orderId,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر إنشاء رابط التصوير للطلب حاليًا.' });
+    }
+  }));
+
+  // GET /api/order-capture?token=... — Passwordless warehouse worker order read (strictly PII-redacted)
+  instance.get('/api/order-capture', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const token = String(req.query.token || '').trim();
+    const verified = verifyOrderCapabilityToken(token, {
+      expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+      env
+    });
+    if (!verified.valid) {
+      res.status(401).json({ error: 'رابط التصوير غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا من التاجر.' });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    try {
+      const found = await findOrderWithVisualContext(adminClient, verified.payload.orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب المرتبط بهذا الرابط غير موجود.' });
+        return;
+      }
+
+      const order = normalizeOrderForApi(found.rawOrder, {
+        shippingOverride: found.shippingOverride,
+        visualOverride: found.visualOverride,
+        claimedBuyerId: found.claimedBuyerId,
+        listingPosition: found.listingPosition
+      });
+
+      const safeOrder = buildOrderProofSafePayload(order);
+      // Remove buyer governorate too from worker screen — worker only needs exact part specs to pull from shelf
+      delete safeOrder.governorate;
+      delete safeOrder.listingPrice;
+
+      res.status(200).json({
+        order: safeOrder,
+        mediaConfig: {
+          provider: mediaStorageConfig.provider,
+          presignEndpoint: '/api/order-capture/presign',
+          maxPhotos: MAX_INSPECTION_PHOTOS,
+          maxImageBytes: MAX_IMAGE_FILE_BYTES,
+          maxVideoBytes: MAX_INSPECTION_VIDEO_BYTES,
+          allowedImageMimeTypes: [...ALLOWED_IMAGE_MIME_TYPES],
+          allowedVideoMimeTypes: [...ALLOWED_VIDEO_MIME_TYPES],
+          ...(mediaStorageConfig.provider === 'cloudinary' && mediaStorageConfig.cloudinary
+            ? { cloudinary: mediaStorageConfig.cloudinary }
+            : {})
+        }
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'order_capture_load_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر تحميل بيانات الطلب حاليًا.' });
+    }
+  }));
+
+  // POST /api/order-capture/presign — Scoped capability-token presigned PUT URL for worker inspection media
+  instance.post('/api/order-capture/presign', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+
+    const token = String(req.body?.token || req.headers['x-order-capture-token'] || '').trim();
+    const verified = verifyOrderCapabilityToken(token, {
+      expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+      env
+    });
+    if (!verified.valid) {
+      res.status(401).json({ error: 'رابط التصوير غير صالح أو منتهي الصلاحية.' });
+      return;
+    }
+
+    const quota = sellerPresignQuota.check(`worker-presign:${verified.payload.orderId}`);
+    if (!quota.allowed) {
+      res.status(429).json({ error: 'تم تجاوز الحد المسموح لرفع الملفات لهذا الطلب. انتظر قليلاً.' });
+      return;
+    }
+
+    const contentType = String(req.body?.contentType || '').trim().toLowerCase();
+    const isImage = ALLOWED_IMAGE_MIME_TYPES.includes(contentType);
+    const isVideo = ALLOWED_VIDEO_MIME_TYPES.includes(contentType);
+    if (!isImage && !isVideo) {
+      res.status(400).json({ error: 'صيغة الملف غير مدعومة. استخدم صور JPG/PNG/WebP أو فيديو MP4/WebM.' });
+      return;
+    }
+
+    const sizeBytes = Number(req.body?.sizeBytes);
+    const maxBytes = isVideo ? MAX_INSPECTION_VIDEO_BYTES : MAX_IMAGE_FILE_BYTES;
+    if (!Number.isInteger(sizeBytes) || sizeBytes <= 0) {
+      res.status(400).json({ error: 'حجم الملف غير صالح.' });
+      return;
+    }
+    if (sizeBytes > maxBytes) {
+      res.status(413).json({
+        error: isVideo
+          ? 'حجم الفيديو يتجاوز الحد الأقصى المسموح به (25 ميجابايت).'
+          : 'حجم الصورة يتجاوز الحد الأقصى المسموح به (5 ميجابايت).'
+      });
+      return;
+    }
+
+    const objectKey = buildSafeOrderProofObjectKey({
+      orderId: verified.payload.orderId,
+      contentType
+    });
+
+    if (mediaStorageConfig.provider === 's3' && mediaStorageConfig.s3) {
+      const signed = createS3PresignedPutUrl({
+        endpoint: mediaStorageConfig.s3.endpoint,
+        region: mediaStorageConfig.s3.region,
+        bucket: mediaStorageConfig.s3.bucket,
+        accessKeyId: mediaStorageConfig.s3.accessKeyId,
+        secretAccessKey: mediaStorageConfig.s3.secretAccessKey,
+        publicBaseUrl: mediaStorageConfig.s3.publicBaseUrl,
+        objectKey,
+        contentType
+      });
+      res.status(200).json({ ...signed, storage: 's3' });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    if (adminClient?.storage?.from) {
+      try {
+        const bucket = adminClient.storage.from('order-inspection-media');
+        if (typeof bucket.createSignedUploadUrl === 'function') {
+          const { data: signedUpload, error: signErr } = await bucket.createSignedUploadUrl(objectKey);
+          if (!signErr && signedUpload?.signedUrl) {
+            const { data: pubData } = bucket.getPublicUrl(objectKey);
+            if (pubData?.publicUrl) {
+              res.status(200).json({
+                uploadUrl: signedUpload.signedUrl,
+                publicUrl: pubData.publicUrl,
+                objectKey,
+                method: 'PUT',
+                headers: { 'Content-Type': contentType },
+                storage: 'supabase-storage'
+              });
+              return;
+            }
+          }
+        }
+      } catch {
+        // Fall through to 503 so client uses safe compressed fallback
+      }
+    }
+
+    res.status(503).json({ error: 'التخزين السحابي المباشر غير متاح حاليًا.' });
+  }));
+
+  // POST /api/order-capture/submit — Worker (or tokenized capture page) submits unit photos/video
+  instance.post('/api/order-capture/submit', listingWriteLimiter, asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+
+    const token = String(req.body?.token || req.headers['x-order-capture-token'] || '').trim();
+    const verified = verifyOrderCapabilityToken(token, {
+      expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+      env
+    });
+    if (!verified.valid) {
+      res.status(401).json({ error: 'رابط التصوير غير صالح أو منتهي الصلاحية.' });
+      return;
+    }
+
+    const validation = validateInspectionSubmissionPayload(req.body || {});
+    if (!validation.valid) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    try {
+      const orderId = verified.payload.orderId;
+      const found = await findOrderWithVisualContext(adminClient, orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+      const orderStatus = String(found.rawOrder.status || '').toLowerCase();
+      if (orderStatus === 'cancelled' || orderStatus === 'declined') {
+        res.status(400).json({ error: 'لا يمكن رفع صور لطلب ملغي.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const updatedOrder = await persistOrderVisualProofUpdate(
+        adminClient,
+        orderId,
+        found,
+        {
+          visual_status: 'pending_buyer_approval',
+          inspection_photos: validation.value.photos,
+          inspection_video_url: validation.value.videoUrl,
+          worker_name: validation.value.workerName,
+          visual_updated_at: nowIso,
+          updated_at: nowIso
+        },
+        {
+          id: found.rawOrder.seller_id,
+          email: 'worker-capture@souqalasli.com',
+          action: 'order.worker_capture_submit'
+        }
+      );
+
+      const safeOrder = buildOrderProofSafePayload(updatedOrder);
+      delete safeOrder.governorate;
+      delete safeOrder.listingPrice;
+
+      res.status(200).json({
+        order: safeOrder,
+        message: 'تم إرسال صور المعاينة بنجاح وهي جاهزة لإرسالها للمشتري.'
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'order_capture_submit_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر حفظ صور المعاينة حاليًا.' });
+    }
+  }));
+
+  async function resolveBuyerProofAuth(req, { tokenParam = '', orderIdParam = '' } = {}) {
+    const cleanToken = String(tokenParam || '').trim();
+    if (cleanToken) {
+      const verified = verifyOrderCapabilityToken(cleanToken, {
+        expectedPurpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+        env
+      });
+      if (!verified.valid) {
+        return { ok: false, status: 401, error: 'رابط المعاينة غير صالح أو منتهي الصلاحية.' };
+      }
+      return { ok: true, mode: 'token', orderId: verified.payload.orderId };
+    }
+
+    const claims = await tryAuthenticateOptionalUser(req);
+    const cleanOrderId = String(orderIdParam || '').trim();
+    if (!claims?.uid || !isValidUuid(cleanOrderId)) {
+      return { ok: false, status: 401, error: 'مطلوب رابط معاينة صالح أو تسجيل الدخول بحساب المشتري.' };
+    }
+    return { ok: true, mode: 'buyer_auth', orderId: cleanOrderId, buyerUid: claims.uid };
+  }
+
+  // GET /api/order-proof?token=... OR ?orderId=... (authenticated buyer)
+  instance.get('/api/order-proof', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const authRes = await resolveBuyerProofAuth(req, {
+      tokenParam: req.query.token,
+      orderIdParam: req.query.orderId
+    });
+    if (!authRes.ok) {
+      res.status(authRes.status).json({ error: authRes.error });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    try {
+      const found = await findOrderWithVisualContext(adminClient, authRes.orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+
+      if (authRes.mode === 'buyer_auth') {
+        const ownerBuyerId = found.claimedBuyerId || found.rawOrder.buyer_id || '';
+        if (String(ownerBuyerId) !== String(authRes.buyerUid)) {
+          res.status(403).json({ error: 'غير مصرح لك بعرض معاينة هذا الطلب.' });
+          return;
+        }
+      }
+
+      const order = normalizeOrderForApi(found.rawOrder, {
+        shippingOverride: found.shippingOverride,
+        visualOverride: found.visualOverride,
+        claimedBuyerId: found.claimedBuyerId,
+        listingPosition: found.listingPosition
+      });
+
+      res.status(200).json({ order: buildOrderProofSafePayload(order) });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'order_proof_load_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر تحميل معاينة الطلب حاليًا.' });
+    }
+  }));
+
+  // POST /api/order-proof/decision — Buyer approves captured part for shipping or requests reshoot
+  instance.post('/api/order-proof/decision', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+
+    const authRes = await resolveBuyerProofAuth(req, {
+      tokenParam: req.body?.token,
+      orderIdParam: req.body?.orderId
+    });
+    if (!authRes.ok) {
+      res.status(authRes.status).json({ error: authRes.error });
+      return;
+    }
+
+    const validation = validateBuyerProofDecisionPayload(req.body || {});
+    if (!validation.valid) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+
+    try {
+      const found = await findOrderWithVisualContext(adminClient, authRes.orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+
+      if (authRes.mode === 'buyer_auth') {
+        const ownerBuyerId = found.claimedBuyerId || found.rawOrder.buyer_id || '';
+        if (String(ownerBuyerId) !== String(authRes.buyerUid)) {
+          res.status(403).json({ error: 'غير مصرح لك بتأكيد معاينة هذا الطلب.' });
+          return;
+        }
+      }
+
+      const currentOrder = normalizeOrderForApi(found.rawOrder, {
+        shippingOverride: found.shippingOverride,
+        visualOverride: found.visualOverride,
+        claimedBuyerId: found.claimedBuyerId,
+        listingPosition: found.listingPosition
+      });
+      if (currentOrder.status === 'cancelled' || currentOrder.status === 'declined') {
+        res.status(400).json({ error: 'لا يمكن تعديل معاينة طلب ملغي.' });
+        return;
+      }
+      if (currentOrder.inspectionPhotos.length === 0 && !currentOrder.inspectionVideoUrl) {
+        res.status(400).json({ error: 'لم يرفع التاجر صور المعاينة لهذا الطلب بعد.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextShippingStatus = validation.value.visualStatus === 'buyer_approved' &&
+        currentOrder.shippingStatus === 'pending_confirmation'
+        ? 'ready_for_pickup'
+        : currentOrder.shippingStatus;
+
+      const updatedOrder = await persistOrderVisualProofUpdate(
+        adminClient,
+        authRes.orderId,
+        found,
+        {
+          visual_status: validation.value.visualStatus,
+          buyer_decision_at: nowIso,
+          updated_at: nowIso,
+          ...(nextShippingStatus !== currentOrder.shippingStatus ? { shipping_status: nextShippingStatus } : {})
+        },
+        {
+          id: authRes.buyerUid || currentOrder.sellerId,
+          email: 'buyer-proof@souqalasli.com',
+          action: validation.value.decision === 'approve' ? 'order.buyer_proof_approve' : 'order.buyer_proof_reshoot'
+        }
+      );
+
+      res.status(200).json({
+        order: buildOrderProofSafePayload(updatedOrder),
+        message: validation.value.decision === 'approve'
+          ? 'تمت الموافقة! جارٍ تجهيز القطعة للشحن.'
+          : 'تم إرسال طلب إعادة تصوير القطعة للتاجر.'
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'order_proof_decision_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر تسجيل قرار المعاينة حاليًا.' });
+    }
+  }));
+
+  // POST /api/seller/orders/:orderId/promote-photo — Seller optionally copies a clean order inspection photo to parent listing
+  instance.post('/api/seller/orders/:orderId/promote-photo', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const orderId = String(req.params.orderId || '').trim();
+    if (!isValidUuid(orderId)) {
+      res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+      return;
+    }
+
+    const rawPhotoInputs = Array.isArray(req.body?.photoUrls) && req.body.photoUrls.length > 0
+      ? req.body.photoUrls
+      : (req.body?.photoUrl ? [req.body.photoUrl] : []);
+    const candidatePhotoUrls = [];
+    for (const rawUrl of rawPhotoInputs) {
+      const safe = sanitizeInspectionMediaUrl(rawUrl);
+      if (safe && !candidatePhotoUrls.includes(safe)) {
+        candidatePhotoUrls.push(safe);
+      }
+    }
+    if (candidatePhotoUrls.length === 0) {
+      res.status(400).json({ error: 'رابط الصورة غير صالح.' });
+      return;
+    }
+
+    const rawScope = String(req.body?.scope || 'similar').trim().toLowerCase();
+    const scope = rawScope === 'listing' ? 'listing' : 'similar';
+
+    try {
+      const found = await findOrderWithVisualContext(adminClient, orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+      if (String(found.rawOrder.seller_id || '') !== String(ctx.claims.uid)) {
+        res.status(403).json({ error: 'غير مصرح لك بتعديل إعلان هذا الطلب.' });
+        return;
+      }
+      const order = normalizeOrderForApi(found.rawOrder, {
+        visualOverride: found.visualOverride
+      });
+      const validOrderPhotos = candidatePhotoUrls.filter(url => order.inspectionPhotos.includes(url));
+      if (validOrderPhotos.length !== candidatePhotoUrls.length) {
+        res.status(400).json({ error: 'الصورة المختارة غير مرتبطة بمعاينة هذا الطلب.' });
+        return;
+      }
+
+      const { data: listing, error: listErr } = await adminClient
+        .from('listings')
+        .select('id, seller_id, make, model, category, subcategory, position, part_name, part_number, photo_urls')
+        .eq('id', order.listingId)
+        .maybeSingle();
+
+      if (listErr) throw listErr;
+      if (!listing || String(listing.seller_id || '') !== String(ctx.claims.uid)) {
+        res.status(404).json({ error: 'الإعلان المرتبط بالطلب غير موجود.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      if (scope === 'listing') {
+        const merged = mergeListingPhotoUrls(listing.photo_urls, validOrderPhotos, MAX_LISTING_PHOTOS);
+        const currentCount = Array.isArray(listing.photo_urls) ? listing.photo_urls.length : 0;
+        if (!merged.added && currentCount >= MAX_LISTING_PHOTOS && validOrderPhotos.some(u => !(listing.photo_urls || []).includes(u))) {
+          res.status(400).json({ error: `يحتوي الإعلان بالفعل على الحد الأقصى للصور (${MAX_LISTING_PHOTOS} صور).` });
+          return;
+        }
+        if (merged.added) {
+          const { error: updateErr } = await adminClient
+            .from('listings')
+            .update({ photo_urls: merged.photoUrls, updated_at: nowIso })
+            .eq('id', listing.id);
+          if (updateErr) throw updateErr;
+        }
+        res.status(200).json({
+          scope: 'listing',
+          photoUrls: merged.photoUrls,
+          added: merged.added,
+          updatedListingsCount: merged.added ? 1 : 0,
+          updatedListingIds: merged.added ? [listing.id] : []
+        });
+        return;
+      }
+
+      const { data: sellerListings, error: sellerListErr } = await adminClient
+        .from('listings')
+        .select('id, seller_id, make, model, category, subcategory, position, part_name, part_number, photo_urls')
+        .eq('seller_id', ctx.claims.uid);
+
+      if (sellerListErr) throw sellerListErr;
+
+      const allSellerRows = Array.isArray(sellerListings) && sellerListings.length > 0 ? sellerListings : [listing];
+      const matchingRows = allSellerRows.filter(candidate => isSimilarSellerListing(listing, candidate));
+      if (!matchingRows.some(row => row.id === listing.id)) {
+        matchingRows.unshift(listing);
+      }
+
+      let primaryPhotoUrls = Array.isArray(listing.photo_urls) ? [...listing.photo_urls] : [];
+      const updatedListingIds = [];
+
+      for (const targetRow of matchingRows) {
+        const merged = mergeListingPhotoUrls(targetRow.photo_urls, validOrderPhotos, MAX_LISTING_PHOTOS);
+        if (targetRow.id === listing.id) {
+          primaryPhotoUrls = merged.photoUrls;
+        }
+        if (!merged.added) continue;
+        const { error: rowUpdateErr } = await adminClient
+          .from('listings')
+          .update({ photo_urls: merged.photoUrls, updated_at: nowIso })
+          .eq('id', targetRow.id)
+          .eq('seller_id', ctx.claims.uid);
+        if (rowUpdateErr) throw rowUpdateErr;
+        updatedListingIds.push(targetRow.id);
+      }
+
+      res.status(200).json({
+        scope: 'similar',
+        photoUrls: primaryPhotoUrls,
+        added: updatedListingIds.length > 0,
+        updatedListingsCount: updatedListingIds.length,
+        updatedListingIds
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_promote_order_photo_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        orderId,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر حفظ الصورة في الإعلان حاليًا.' });
     }
   }));
 
@@ -5709,6 +6728,8 @@ export function createApp({
       'Disallow: /seller_products',
       'Disallow: /seller_product_creation',
       'Disallow: /seller_product_import',
+      'Disallow: /order_capture',
+      'Disallow: /order_proof',
       '',
       `Sitemap: ${origin}/sitemap.xml`,
       ''
@@ -5828,6 +6849,16 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'seller_product_import', 'code.html'), next);
   });
 
+  instance.get(['/order_capture', '/order_capture/', '/capture_order', '/capture_order/'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    sendStaticFile(res, path.join(__dirname, 'order_capture', 'code.html'), next);
+  });
+
+  instance.get(['/order_proof', '/order_proof/', '/buyer_proof', '/buyer_proof/'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    sendStaticFile(res, path.join(__dirname, 'order_proof', 'code.html'), next);
+  });
+
   instance.get(['/supabase-client.js', '/login/supabase-client.js'], (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'supabase-client.js'), next);
   });
@@ -5888,8 +6919,26 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'visual-diagrams.js'), next);
   });
 
+  instance.get('/src/lib/visual-car-3d.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'visual-car-3d.js'), next);
+  });
+
   instance.get('/src/data/visualDiagrams.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'data', 'visualDiagrams.js'), next);
+  });
+
+  instance.get('/src/data/engineDisplacements.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'data', 'engineDisplacements.js'), next);
+  });
+
+  instance.get('/downloads/parts-onboarding-categories.docx', (req, res, next) => {
+    const filePath = path.join(__dirname, 'public', 'downloads', 'parts-onboarding-categories.docx');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.setHeader('Content-Disposition', 'attachment; filename="parts-onboarding-categories.docx"');
+    res.setHeader('Cache-Control', 'no-store');
+    res.sendFile(filePath, (err) => {
+      if (err) next(err);
+    });
   });
 
   const ALLOWED_DIAGRAM_FILES = new Set([
@@ -5926,6 +6975,10 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'order-leads-shipping.js'), next);
   });
 
+  instance.get('/src/lib/order-visual-proof.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'order-visual-proof.js'), next);
+  });
+
   instance.get('/src/lib/quick-import-presets.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'quick-import-presets.js'), next);
   });
@@ -5949,6 +7002,23 @@ export function createApp({
   instance.get('/vendor/supabase.js', (req, res, next) => {
     res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
     sendStaticFile(res, path.join(__dirname, 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js'), next);
+  });
+
+  const ALLOWED_THREE_VENDOR_FILES = new Map([
+    ['build/three.module.js', path.join(__dirname, 'node_modules', 'three', 'build', 'three.module.js')],
+    ['build/three.core.js', path.join(__dirname, 'node_modules', 'three', 'build', 'three.core.js')],
+    ['examples/jsm/controls/OrbitControls.js', path.join(__dirname, 'node_modules', 'three', 'examples', 'jsm', 'controls', 'OrbitControls.js')],
+    ['examples/jsm/environments/RoomEnvironment.js', path.join(__dirname, 'node_modules', 'three', 'examples', 'jsm', 'environments', 'RoomEnvironment.js')]
+  ]);
+  instance.get('/vendor/three/*', (req, res, next) => {
+    const subPath = String(req.params[0] || '').replace(/^\/+/, '');
+    const targetPath = ALLOWED_THREE_VENDOR_FILES.get(subPath);
+    if (!targetPath) {
+      res.status(404).type('text/plain').send('Not Found');
+      return;
+    }
+    res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    sendStaticFile(res, targetPath, next);
   });
 
   instance.get(['/seller-locale.js', '/login/seller-locale.js'], (req, res, next) => {
@@ -5986,6 +7056,7 @@ export function createApp({
       reqPath === '/error-monitoring.js' ||
       reqPath === '/rate-limit-store.js' ||
       reqPath === '/src/lib/supabase-server.js' ||
+      reqPath === '/src/lib/order-proof-tokens.js' ||
       reqPath === '/src/lib/gemini-handwritten-server.js' ||
       reqPath.startsWith('/supabase/') ||
       reqPath.startsWith('/test/') ||

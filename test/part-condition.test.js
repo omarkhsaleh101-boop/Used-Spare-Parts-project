@@ -112,7 +112,7 @@ test('part-condition formats bilingual badges for New and 3-level Imported Used 
   assert.equal(usedGoodEn.shortLabel, 'Imported Used · Good');
 
   const usedFairAr = formatPartConditionBadge({ partType: 'used', conditionGrade: 'fair' }, 'ar');
-  assert.equal(usedFairAr.shortLabel, 'استيراد · مقبولة');
+  assert.equal(usedFairAr.shortLabel, 'استيراد · جيدة');
 });
 
 test('seller creation, dashboard, listing, and product detail pages wire New/Used part type and 3-level condition', () => {

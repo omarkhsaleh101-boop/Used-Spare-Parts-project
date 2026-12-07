@@ -13,6 +13,7 @@ import {
   SHOW_CONSUMABLES
 } from '../../product-categories.js';
 import { escapeHtml } from '../../html-utils.js';
+import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
 
 export const CHECKLIST_THEMES = Object.freeze({
   BRANDED: 'branded',
@@ -20,9 +21,8 @@ export const CHECKLIST_THEMES = Object.freeze({
 });
 
 export const CHECKLIST_CONDITIONS = Object.freeze([
-  { id: 'import', labelAr: 'استيراد', labelEn: 'Import (Estirad)' },
-  { id: 'new', labelAr: 'جديد', labelEn: 'New' },
-  { id: 'used', labelAr: 'مستعمل', labelEn: 'Used' }
+  { id: 'import', labelAr: 'استيراد', labelEn: 'Imported' },
+  { id: 'new', labelAr: 'جديد', labelEn: 'New' }
 ]);
 
 export const POSITION_LEGEND_ITEMS = Object.freeze([
@@ -33,7 +33,7 @@ export const POSITION_LEGEND_ITEMS = Object.freeze([
   { code: 'طقم', label: 'طقم كامل' }
 ]);
 
-export const CHECKLIST_EXTRA_ROWS_COUNT = 6;
+export const CHECKLIST_EXTRA_ROWS_COUNT = 12;
 
 const CATEGORY_ACCENTS = Object.freeze({
   engine_transmission_drivetrain: { accent: '#0f172a', soft: '#f1f5f9', border: '#cbd5e1', icon: '#1e293b' },
@@ -226,9 +226,10 @@ export function getDefaultChecklistConfig() {
     vehicleMake: '',
     vehicleModel: '',
     vehicleYear: '',
+    vehicleEngineCC: '',
     defaultCondition: '',
     selectedCategoryIds: CATALOG_CATEGORIES.map((category) => category.id),
-    includeConsumables: Boolean(SHOW_CONSUMABLES),
+    includeConsumables: false,
     includePriceColumn: false,
     theme: CHECKLIST_THEMES.BRANDED
   };
@@ -244,7 +245,7 @@ export function normalizeChecklistConfig(rawConfig = {}) {
     ? rawConfig.selectedCategoryIds.filter((id) => validCategoryIds.has(id))
     : defaults.selectedCategoryIds;
 
-  const validConditions = new Set(['', 'import', 'new', 'used']);
+  const validConditions = new Set(['', 'import', 'new']);
   const rawCondition = String(rawConfig.defaultCondition || '').trim().toLowerCase();
   const defaultCondition = validConditions.has(rawCondition) ? rawCondition : '';
 
@@ -258,6 +259,7 @@ export function normalizeChecklistConfig(rawConfig = {}) {
     vehicleMake: String(rawConfig.vehicleMake || '').trim().slice(0, 80),
     vehicleModel: String(rawConfig.vehicleModel || '').trim().slice(0, 80),
     vehicleYear: String(rawConfig.vehicleYear || '').trim().slice(0, 40),
+    vehicleEngineCC: String(rawConfig.vehicleEngineCC || '').trim().slice(0, 40),
     defaultCondition,
     selectedCategoryIds: selectedIds,
     includeConsumables: rawConfig.includeConsumables === undefined
@@ -311,22 +313,39 @@ export function getFilteredCatalogForChecklist(config = {}) {
   };
 }
 
+function isBundlePart(part) {
+  return Array.isArray(part?.included_components) && part.included_components.length > 0;
+}
+
+function isWideSimplePart(part) {
+  return String(part?.name_ar || '').length > 34;
+}
+
+function isFullWidthDirectionalPart(part, includePriceColumn = false) {
+  const threshold = (includePriceColumn && part?.position_type === POSITION_TYPES.FOUR_CORNERS) ? 22 : 26;
+  return String(part?.name_ar || '').length > threshold;
+}
+
 /**
  * Estimates printable vertical height (in mm) of a category card so the A4 paginator
  * places all 10 categories cleanly onto 2 balanced A4 pages without ever splitting a card.
  */
 function estimateCategoryHeightMm(category, includePriceColumn = false) {
-  const simpleParts = category.parts.filter((part) => part.position_type === POSITION_TYPES.NONE);
-  const directionalParts = category.parts.filter((part) => part.position_type !== POSITION_TYPES.NONE);
+  const bundleParts = category.parts.filter((part) => isBundlePart(part));
+  const simpleParts = category.parts.filter((part) => !isBundlePart(part) && part.position_type === POSITION_TYPES.NONE);
+  const directionalParts = category.parts.filter((part) => !isBundlePart(part) && part.position_type !== POSITION_TYPES.NONE);
 
-  const simpleRowHeight = includePriceColumn ? 5.2 : 5.0;
-  const directionalRowHeight = includePriceColumn ? 5.5 : 5.3;
-  const simpleRows = Math.ceil(simpleParts.length / 3);
-  const directionalRows = directionalParts.length;
-  const longLabelWrapExtraMm = simpleParts.some((part) => String(part.name_ar || '').length > 32) ? 3.5 : 0;
+  const bundleRowHeight = includePriceColumn ? 5.6 : 5.3;
+  const simpleRowHeight = includePriceColumn ? 5.1 : 4.8;
+  const directionalRowHeight = includePriceColumn ? 5.3 : 5.0;
+  const simpleSlots = simpleParts.reduce((sum, part) => sum + (isWideSimplePart(part) ? 2 : 1), 0);
+  const simpleRows = Math.ceil(simpleSlots / 4);
+  const fullWidthDirCount = directionalParts.filter((part) => isFullWidthDirectionalPart(part, includePriceColumn)).length;
+  const pairedDirCount = directionalParts.length - fullWidthDirCount;
+  const directionalRows = Math.ceil(pairedDirCount / 2) + fullWidthDirCount;
 
-  const headerAndChromeMm = 7.5;
-  return headerAndChromeMm + (simpleRows * simpleRowHeight) + longLabelWrapExtraMm + (directionalRows * directionalRowHeight);
+  const headerAndChromeMm = 7.4;
+  return headerAndChromeMm + (bundleParts.length * bundleRowHeight) + (simpleRows * simpleRowHeight) + (directionalRows * directionalRowHeight);
 }
 
 /**
@@ -335,10 +354,10 @@ function estimateCategoryHeightMm(category, includePriceColumn = false) {
  * the final page for the Extra Parts & Notes box.
  */
 export function paginateChecklistPages(categories, { includePriceColumn = false } = {}) {
-  const PAGE_1_BUDGET_MM = 235;
-  const CONTINUATION_PAGE_BUDGET_MM = 264;
-  const EXTRA_NOTES_BOX_MM = 28;
-  const SECTION_GAP_MM = 2.2;
+  const PAGE_1_BUDGET_MM = 232;
+  const CONTINUATION_PAGE_BUDGET_MM = 258;
+  const EXTRA_NOTES_BOX_MM = 58;
+  const SECTION_GAP_MM = 2.4;
 
   if (!Array.isArray(categories) || categories.length === 0) {
     return [{ pageNumber: 1, totalPages: 1, categories: [], includeExtraNotes: true }];
@@ -415,24 +434,76 @@ function renderPriceBlankHtml(includePriceColumn) {
   return '<span class="chk-price-blank" aria-label="السعر"><span class="chk-price-dots"></span><span class="chk-price-unit">ج</span></span>';
 }
 
-function getDirectionalChoicesForPositionType(positionType) {
+function getDirectionalChoicesForPart(part) {
+  const positionType = typeof part === 'string' ? part : part?.position_type;
+  const omitSet = typeof part === 'object' && Boolean(part?.omit_set_option);
   switch (positionType) {
     case POSITION_TYPES.FOUR_CORNERS:
-      return ['أ.ي', 'أ.ش', 'خ.ي', 'خ.ش', 'طقم'];
+      return omitSet ? ['أ.ي', 'أ.ش', 'خ.ي', 'خ.ش'] : ['أ.ي', 'أ.ش', 'خ.ي', 'خ.ش', 'طقم'];
     case POSITION_TYPES.FRONT_REAR:
-      return ['أمامي', 'خلفي', 'طقم'];
+      return omitSet ? ['أمامي', 'خلفي'] : ['أمامي', 'خلفي', 'طقم'];
     case POSITION_TYPES.LEFT_RIGHT:
-      return ['يمين', 'شمال', 'طقم'];
+      return omitSet ? ['يمين', 'شمال'] : ['يمين', 'شمال', 'طقم'];
     default:
       return [];
   }
 }
 
-function renderSimplePartRow(part, includePriceColumn) {
+function assignGridRowMeta(items, columns, getSpan) {
+  const placed = [];
+  let rowIndex = 0;
+  let col = 0;
+  for (const item of items) {
+    const span = Math.min(columns, Math.max(1, getSpan(item)));
+    if (col > 0 && col + span > columns) {
+      rowIndex += 1;
+      col = 0;
+    }
+    placed.push({
+      item,
+      span,
+      rowIndex,
+      colIndex: col
+    });
+    col += span;
+    if (col >= columns) {
+      rowIndex += 1;
+      col = 0;
+    }
+  }
+  const lastRowIndex = placed.length > 0 ? placed[placed.length - 1].rowIndex : 0;
+  return placed.map((entry) => ({
+    ...entry,
+    hasVerticalDivider: entry.colIndex > 0,
+    isLastRow: entry.rowIndex === lastRowIndex
+  }));
+}
+
+function renderBundlePartRow(part, includePriceColumn, isLast) {
+  const components = Array.isArray(part.included_components) ? part.included_components : [];
+  const lastClass = isLast ? ' chk-cell--last-row' : '';
+  return `<div class="chk-part-row chk-part-row--bundle${lastClass}" data-part-id="${escapeHtml(part.id)}" data-position-type="none" data-dynamic-components="true">
+    <div class="chk-bundle-title-group">
+      ${renderCheckboxHtml('')}
+      <span class="chk-part-name chk-part-name--bundle">${escapeHtml(part.name_ar)}</span>
+      <span class="chk-bundle-hint">(حدد المشمول):</span>
+    </div>
+    <div class="chk-bundle-components">
+      ${components.map((label) => renderCheckboxHtml(label)).join('')}
+    </div>
+    ${renderPriceBlankHtml(includePriceColumn)}
+  </div>`;
+}
+
+function renderSimplePartRow(entry, includePriceColumn) {
+  const { item: part, span, hasVerticalDivider, isLastRow } = entry;
   const consumableTag = part.is_consumable
     ? '<span class="chk-consumable-mark" title="قطعة استهلاكية">• استهلاكي</span>'
     : '';
-  return `<div class="chk-part-row chk-part-row--simple" data-part-id="${escapeHtml(part.id)}" data-position-type="none">
+  const spanClass = span > 1 ? ' chk-part-row--simple-span2' : '';
+  const dividerClass = hasVerticalDivider ? ' chk-cell--has-divider' : '';
+  const lastRowClass = isLastRow ? ' chk-cell--last-row' : '';
+  return `<div class="chk-part-row chk-part-row--simple${spanClass}${dividerClass}${lastRowClass}" data-part-id="${escapeHtml(part.id)}" data-position-type="none">
     <div class="chk-part-main">
       ${renderCheckboxHtml('')}
       <span class="chk-part-name">${escapeHtml(part.name_ar)}</span>${consumableTag}
@@ -441,13 +512,17 @@ function renderSimplePartRow(part, includePriceColumn) {
   </div>`;
 }
 
-function renderDirectionalPartRow(part, includePriceColumn) {
-  const choices = getDirectionalChoicesForPositionType(part.position_type);
+function renderDirectionalPartRow(entry, includePriceColumn) {
+  const { item: part, span, hasVerticalDivider, isLastRow } = entry;
+  const choices = getDirectionalChoicesForPart(part);
   const consumableTag = part.is_consumable
     ? '<span class="chk-consumable-mark" title="قطعة استهلاكية">• استهلاكي</span>'
     : '';
+  const spanClass = span > 1 ? ' chk-part-row--dir-span' : '';
+  const dividerClass = hasVerticalDivider ? ' chk-cell--has-divider' : '';
+  const lastRowClass = isLastRow ? ' chk-cell--last-row' : '';
 
-  return `<div class="chk-part-row chk-part-row--directional" data-part-id="${escapeHtml(part.id)}" data-position-type="${escapeHtml(part.position_type)}">
+  return `<div class="chk-part-row chk-part-row--directional${spanClass}${dividerClass}${lastRowClass}" data-part-id="${escapeHtml(part.id)}" data-position-type="${escapeHtml(part.position_type)}">
     <div class="chk-part-dir-name">
       <span class="chk-part-name">${escapeHtml(part.name_ar)}</span>${consumableTag}
     </div>
@@ -465,15 +540,27 @@ function renderCategorySectionHtml(category, { includePriceColumn, theme }) {
     ? ''
     : `style="--chk-cat-accent:${accent.accent};--chk-cat-soft:${accent.soft};--chk-cat-border:${accent.border};--chk-cat-icon:${accent.icon};"`;
 
-  const simpleParts = category.parts.filter((part) => part.position_type === POSITION_TYPES.NONE);
-  const directionalParts = category.parts.filter((part) => part.position_type !== POSITION_TYPES.NONE);
+  const bundleParts = category.parts.filter((part) => isBundlePart(part));
+  const simpleParts = category.parts.filter((part) => !isBundlePart(part) && part.position_type === POSITION_TYPES.NONE);
+  const directionalParts = category.parts.filter((part) => !isBundlePart(part) && part.position_type !== POSITION_TYPES.NONE);
+  const orderedDirectionalParts = [
+    ...directionalParts.filter((part) => !isFullWidthDirectionalPart(part, includePriceColumn)),
+    ...directionalParts.filter((part) => isFullWidthDirectionalPart(part, includePriceColumn))
+  ];
 
-  const simpleGridHtml = simpleParts.length > 0
-    ? `<div class="chk-simple-grid">${simpleParts.map((part) => renderSimplePartRow(part, includePriceColumn)).join('')}</div>`
+  const placedSimple = assignGridRowMeta(simpleParts, 4, (part) => (isWideSimplePart(part) ? 2 : 1));
+  const placedDirectional = assignGridRowMeta(orderedDirectionalParts, 2, (part) => (isFullWidthDirectionalPart(part, includePriceColumn) ? 2 : 1));
+
+  const bundleListHtml = bundleParts.length > 0
+    ? `<div class="chk-bundle-list">${bundleParts.map((part, idx) => renderBundlePartRow(part, includePriceColumn, idx === bundleParts.length - 1)).join('')}</div>`
     : '';
 
-  const directionalListHtml = directionalParts.length > 0
-    ? `<div class="chk-dir-list">${directionalParts.map((part) => renderDirectionalPartRow(part, includePriceColumn)).join('')}</div>`
+  const simpleGridHtml = placedSimple.length > 0
+    ? `<div class="chk-simple-grid">${placedSimple.map((entry) => renderSimplePartRow(entry, includePriceColumn)).join('')}</div>`
+    : '';
+
+  const directionalListHtml = placedDirectional.length > 0
+    ? `<div class="chk-dir-list">${placedDirectional.map((entry) => renderDirectionalPartRow(entry, includePriceColumn)).join('')}</div>`
     : '';
 
   return `<section class="chk-category-card" data-category-id="${escapeHtml(category.id)}" ${headerStyle}>
@@ -485,6 +572,7 @@ function renderCategorySectionHtml(category, { includePriceColumn, theme }) {
       <span class="chk-category-count">${category.parts.length} قطعة</span>
     </header>
     <div class="chk-category-body">
+      ${bundleListHtml}
       ${simpleGridHtml}
       ${directionalListHtml}
     </div>
@@ -503,6 +591,8 @@ function renderPage1TopHeaderHtml(config) {
   const conditionChecksHtml = CHECKLIST_CONDITIONS.map((item) =>
     renderCheckboxHtml(item.labelAr, config.defaultCondition === item.id)
   ).join('');
+  const canonicalCC = normalizeEngineCC(config.vehicleEngineCC);
+  const displayCC = canonicalCC ? formatEngineCCLabel(canonicalCC, 'ar') : config.vehicleEngineCC;
 
   return `
     <!-- Seller & Vehicle Details Box -->
@@ -516,6 +606,7 @@ function renderPage1TopHeaderHtml(config) {
         ${renderInfoFieldHtml('الماركة:', config.vehicleMake)}
         ${renderInfoFieldHtml('الموديل:', config.vehicleModel)}
         ${renderInfoFieldHtml('سنة الصنع:', config.vehicleYear, 'chk-info-field--year')}
+        ${renderInfoFieldHtml('سعة المحرك (CC):', displayCC, 'chk-info-field--cc')}
         <div class="chk-info-field chk-info-field--condition">
           <span class="chk-info-label">الحالة:</span>
           <div class="chk-condition-options">${conditionChecksHtml}</div>
@@ -549,7 +640,6 @@ function renderExtraPartsNotesBoxHtml(includePriceColumn) {
 function renderPageFooterHtml(pageNumber, totalPages) {
   return `<footer class="chk-page-footer">
     <span class="chk-footer-brand">سوق الأصلي — نموذج جرد البائعين</span>
-    <span class="chk-footer-hint">تأكد من التصوير في إضاءة واضحة بعد تحديد القطع</span>
     <span class="chk-footer-page">صفحة ${pageNumber} من ${totalPages}</span>
   </footer>`;
 }

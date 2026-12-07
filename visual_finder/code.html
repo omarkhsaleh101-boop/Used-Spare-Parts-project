@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261205-header3">
+  <link rel="stylesheet" href="/app.css?v=20261206-vpftrans1">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -57,72 +57,106 @@
     .vpf-label-box {
       transition: opacity 180ms ease, transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
     }
-    .vpf-mobile-dot {
-      position: absolute;
-      width: 26px;
-      height: 26px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .vpf-pin-dot {
       transform: translate(-50%, -50%) scale(var(--vpf-dot-scale, 1));
       transform-origin: center center;
-      will-change: transform;
-      transition: opacity 160ms ease, transform 180ms ease-out;
       -webkit-tap-highlight-color: transparent;
     }
-    @media (min-width: 768px) {
-      .vpf-mobile-dot {
-        display: none;
-      }
+    .vpf-label-box {
+      transform: translate(-50%, -50%) scale(var(--vpf-label-scale, 1));
+      transform-origin: center center;
+      -webkit-tap-highlight-color: transparent;
     }
-    .vpf-mobile-pan-wrap.is-gesturing .vpf-mobile-dot {
+    .vpf-mobile-pan-wrap.is-gesturing .vpf-pin-dot,
+    .vpf-mobile-pan-wrap.is-gesturing .vpf-label-box {
       transition: none;
     }
-    .vpf-mobile-dot-badge {
-      width: 15px;
-      height: 15px;
-      border-radius: 9999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background-color: rgba(43, 108, 176, 0.88);
-      border: 1.25px solid #ffffff;
-      color: #ffffff;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "JetBrains Mono", monospace;
-      font-size: 8.5px;
-      font-weight: 800;
-      line-height: 1;
-      letter-spacing: -0.03em;
-      box-shadow: 0 1px 2.5px rgba(15, 23, 42, 0.32);
-      transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    /* Responsive compact web-style labels & pins on phone landscape / narrow screens */
+    @media (max-width: 1023px) {
+      .vpf-label-box {
+        padding: 2px 6px;
+        gap: 3px;
+        font-size: 9.5px;
+        border-radius: 5px;
+      }
+      .vpf-label-box .vpf-label-count {
+        font-size: 9px;
+      }
+      .vpf-pin-dot {
+        width: 20px;
+        height: 20px;
+      }
+      .vpf-pin-dot .vpf-dot-core {
+        width: 9px;
+        height: 9px;
+        border-width: 1.5px;
+      }
     }
-    .vpf-mobile-dot.is-active {
-      z-index: 35;
-      transform: translate(-50%, -50%) scale(calc(var(--vpf-dot-scale, 1) * 1.18));
+    @media (max-width: 639px) {
+      .vpf-label-box {
+        padding: 1.5px 5px;
+        gap: 2.5px;
+        font-size: 8px;
+        border-radius: 4px;
+      }
+      .vpf-label-box .vpf-label-count {
+        font-size: 7.5px;
+      }
+      .vpf-pin-dot {
+        width: 16px;
+        height: 16px;
+      }
+      .vpf-pin-dot .vpf-dot-core {
+        width: 7px;
+        height: 7px;
+        border-width: 1.5px;
+      }
     }
-    .vpf-mobile-dot.is-active .vpf-mobile-dot-badge {
-      background-color: #1E293B;
-      box-shadow: 0 0 0 2px rgba(43, 108, 176, 0.45), 0 2px 5px rgba(15, 23, 42, 0.35);
+    /* Portrait-phone tilt prompt overlay: automatically hidden in landscape & on tablets/desktops */
+    .vpf-rotate-overlay {
+      display: none;
     }
-    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-mobile-dot:not(.is-active) {
-      opacity: 0.55;
+    @media (max-width: 767px) and (orientation: portrait) {
+      .vpf-diagram-frame[data-rotate-dismissed="false"] {
+        min-height: 280px;
+      }
+      .vpf-diagram-frame[data-rotate-dismissed="false"] .vpf-rotate-overlay {
+        display: flex;
+      }
+    }
+    .vpf-rotate-phone-icon {
+      animation: vpfTiltPhone 2.4s ease-in-out infinite;
+      transform-origin: center center;
+    }
+    @keyframes vpfTiltPhone {
+      0%, 15% { transform: rotate(0deg); }
+      45%, 65% { transform: rotate(-90deg); }
+      90%, 100% { transform: rotate(0deg); }
+    }
+    /* Ultra-clean landscape phone workspace so the full 16:9 blueprint fills the screen */
+    @media (max-height: 520px) and (orientation: landscape) {
+      .vpf-diagram-header-bar {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+      }
+      .vpf-diagram-header-subtitle {
+        display: none;
+      }
     }
     .vpf-hit-zone {
       fill: transparent;
       stroke: transparent;
-      stroke-width: 0.45;
+      stroke-width: 2;
       stroke-linejoin: round;
+      stroke-linecap: round;
       cursor: pointer;
       pointer-events: auto;
       transition: fill 160ms ease, stroke 160ms ease, opacity 160ms ease;
     }
     .vpf-hit-zone.is-active {
-      fill: rgba(43, 108, 176, 0.22);
-      stroke: #2B6CB0;
-      stroke-width: 0.45;
+      fill: rgba(220, 38, 38, 0.22);
+      stroke: #DC2626;
+      stroke-width: 2.25;
     }
     .vpf-sublabel-tooltip {
       position: absolute;
@@ -157,23 +191,24 @@
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-leader-line.is-active {
       opacity: 1;
-      stroke: #2B6CB0;
+      stroke: #DC2626;
       stroke-width: 2.3;
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-label-box.is-active {
       opacity: 1;
       z-index: 40;
-      border-color: #2B6CB0;
-      background-color: #EBF4FF;
-      box-shadow: 0 6px 18px -4px rgba(43, 108, 176, 0.32);
+      border-color: #DC2626;
+      background-color: #FEF2F2;
+      box-shadow: 0 6px 18px -4px rgba(220, 38, 38, 0.30);
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot.is-active {
       opacity: 1;
       z-index: 40;
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot.is-active .vpf-dot-core {
+      background-color: #DC2626;
       transform: scale(1.25);
-      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.25);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28);
     }
     .vpf-pin-dot .vpf-dot-pulse {
       opacity: 0;
@@ -193,28 +228,6 @@
     .vpf-mobile-pan-wrap {
       transform-origin: 0 0;
       will-change: transform;
-    }
-    .vpf-vehicle-spotlight {
-      border-color: #2B6CB0 !important;
-      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.2), 0 10px 24px -10px rgba(43, 108, 176, 0.28);
-      animation: vpfSpotlightPulse 1.45s ease-out 2;
-    }
-    .vpf-vehicle-editor-spotlight {
-      background: linear-gradient(180deg, rgba(235, 244, 255, 0.72) 0%, rgba(255, 253, 247, 0.96) 100%);
-      border-radius: 0.75rem;
-      padding: 0.875rem;
-      border: 1.5px solid rgba(43, 108, 176, 0.55) !important;
-      margin-top: 0.75rem;
-    }
-    .vpf-field-needs-attention input[type="text"],
-    .vpf-field-needs-attention select {
-      border-color: #2B6CB0 !important;
-      box-shadow: 0 0 0 2px rgba(43, 108, 176, 0.16);
-    }
-    @keyframes vpfSpotlightPulse {
-      0% { box-shadow: 0 0 0 0 rgba(43, 108, 176, 0.45), 0 10px 24px -10px rgba(43, 108, 176, 0.25); }
-      60% { box-shadow: 0 0 0 7px rgba(43, 108, 176, 0), 0 10px 24px -10px rgba(43, 108, 176, 0.25); }
-      100% { box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.2), 0 10px 24px -10px rgba(43, 108, 176, 0.28); }
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -471,7 +484,7 @@
     <section
       id="vpf-control-strip"
       aria-label="شريط التنقل واختيار السيارة"
-      class="vpf-manual-card rounded-xl px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-sm mb-4 sm:mb-5 transition-all"
+      class="vpf-manual-card relative z-30 rounded-xl px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-sm mb-4 sm:mb-5 transition-all"
     >
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <!-- Back to Full Car & Breadcrumb Navigation -->
@@ -504,57 +517,14 @@
         </div>
       </div>
 
-      <!-- Inline Vehicle Selector Popover (collapsed until user clicks Change / Select Vehicle or arrives without vehicle selection) -->
-      <div id="vpf-vehicle-editor" class="hidden mt-3 pt-3 border-t border-[#1E293B]/15 transition-all">
-        <div id="vpf-vehicle-prompt-banner" class="hidden mb-3"></div>
-        <form id="vpf-vehicle-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end">
-          <div data-vpf-field="make">
-            <label for="vpf-make-select" class="block text-[11px] font-bold text-[#1E293B] mb-1">الماركة (Make)</label>
-            <select
-              id="vpf-make-select"
-              name="make"
-              class="w-full min-h-[40px] rounded-lg border border-[#1E293B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 focus:border-[#2B6CB0] focus:ring-1 focus:ring-[#2B6CB0]"
-            >
-              <option value="">كل الماركات</option>
-            </select>
-          </div>
-          <div data-vpf-field="model">
-            <label for="vpf-model-select" class="block text-[11px] font-bold text-[#1E293B] mb-1">الموديل (Model)</label>
-            <select
-              id="vpf-model-select"
-              name="model"
-              disabled
-              class="w-full min-h-[40px] rounded-lg border border-[#1E293B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-400 focus:border-[#2B6CB0] focus:ring-1 focus:ring-[#2B6CB0]"
-            >
-              <option value="">كل الموديلات</option>
-            </select>
-          </div>
-          <div data-vpf-field="year">
-            <label for="vpf-year-select" class="block text-[11px] font-bold text-[#1E293B] mb-1">سنة الصنع (Year)</label>
-            <select
-              id="vpf-year-select"
-              name="year"
-              class="w-full min-h-[40px] rounded-lg border border-[#1E293B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 focus:border-[#2B6CB0] focus:ring-1 focus:ring-[#2B6CB0]"
-            >
-              <option value="">كل السنوات</option>
-            </select>
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="submit"
-              class="flex-1 inline-flex items-center justify-center gap-1 min-h-[40px] px-4 py-2 rounded-lg bg-[#2B6CB0] hover:bg-[#1E4E8C] text-white text-xs font-bold transition-colors cursor-pointer"
-            >
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
-              <span>تطبيق</span>
-            </button>
-            <button
-              id="vpf-vehicle-cancel-btn"
-              type="button"
-              class="inline-flex items-center justify-center min-h-[40px] px-3 py-2 rounded-lg border border-[#1E293B]/25 bg-white hover:bg-neutral-100 text-xs font-bold text-neutral-700 cursor-pointer"
-            >
-              إغلاق
-            </button>
-          </div>
+      <!-- Inline Single Nested Vehicle Selector (same cascading dropdown UX as landing page) -->
+      <div id="vpf-vehicle-editor" class="hidden mt-3 pt-3 border-t border-[#1E293B]/15">
+        <form id="vpf-vehicle-form" data-vpf-nested-vehicle-search class="w-full">
+          <input type="hidden" name="make" value="">
+          <input type="hidden" name="model" value="">
+          <input type="hidden" name="year" value="">
+          <input type="hidden" name="engine_cc" value="">
+          <div data-nested-search-root class="w-full min-h-[56px] rounded-xl border-2 border-red-500 ring-2 ring-red-500/20 bg-white flex items-center px-4 text-sm text-neutral-500">حدد عربيتك</div>
         </form>
       </div>
     </section>
@@ -582,7 +552,7 @@
     </div>
   </aside>
 
-  <script type="module" src="/visual-finder-ui.js?v=20261205-all10diagrams"></script>
+  <script type="module" src="/visual-finder-ui.js?v=20261206-cc4"></script>
   <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
   <script type="module" src="/platform-settings-ui.js"></script>
   <script src="/seller-locale.js?v=20261205-header1"></script>

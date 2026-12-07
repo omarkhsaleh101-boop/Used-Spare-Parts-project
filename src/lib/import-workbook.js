@@ -18,6 +18,7 @@ import {
   mapImportHeader,
   normalizeImportRowObject
 } from '../../csv-import.js';
+import { ENGINE_CC_OPTIONS } from '../data/engineDisplacements.js';
 
 const DATA_SHEET_NAME = 'قائمة القطع';
 const LOOKUP_SHEET_NAME = 'القوائم';
@@ -64,6 +65,16 @@ export const IMPORT_TEMPLATE_COLUMNS = Object.freeze([
     guide: 'اختر سنة واحدة من القائمة المنسدلة أو اكتب نطاق سنوات مثل 2014-2019 (مطلوب).'
   },
   {
+    key: 'engineCC',
+    header: 'سعة المحرك (CC)',
+    required: false,
+    width: 20,
+    numFmt: '@',
+    dropdown: 'engineCCs',
+    allowCustom: true,
+    guide: 'اختياري: اختر سعة المحرك من القائمة (مثل 1600 CC أو 1500 CC تيربو أو جميع المحركات) أو اكتب مثل 1.6 أو 1600.'
+  },
+  {
     key: 'category',
     header: 'التصنيف',
     required: false,
@@ -106,7 +117,7 @@ export const IMPORT_TEMPLATE_COLUMNS = Object.freeze([
     width: 28,
     numFmt: '@',
     dropdown: 'conditionGrades',
-    guide: 'للقطع المستوردة المستعملة: اختر ممتازة (كسر زيرو) أو جيدة جداً أو مقبولة.'
+    guide: 'للقطع المستوردة المستعملة: اختر ممتازة (كسر زيرو) أو جيدة جداً أو جيدة.'
   },
   {
     key: 'manufacturerCountry',
@@ -216,6 +227,7 @@ function buildLookupLists() {
     }
   }
   const years = getVehicleYears();
+  const engineCCs = ENGINE_CC_OPTIONS.map(opt => opt.ar);
   const countries = MANUFACTURER_COUNTRIES.map(c => c.ar);
   const positions = ALL_POSITION_OPTIONS.map(p => p.ar);
 
@@ -226,6 +238,7 @@ function buildLookupLists() {
     subcategories,
     positions,
     years,
+    engineCCs,
     partTypes: [...PART_TYPE_OPTIONS],
     conditionGrades: [...CONDITION_GRADE_OPTIONS],
     countries,
@@ -251,6 +264,7 @@ const SAMPLE_TEMPLATE_ROWS = Object.freeze([
     make: 'تويوتا',
     model: 'تويوتا | كورولا (2014-2019)',
     year: '2014-2019',
+    engineCC: '1600 CC',
     category: 'عفشة ودركسيون',
     subcategory: 'عفشة ودركسيون | اسكترا',
     position: '',
@@ -269,6 +283,7 @@ const SAMPLE_TEMPLATE_ROWS = Object.freeze([
     make: 'كيا',
     model: 'كيا | سيراتو K3 (2014-2018)',
     year: '2015',
+    engineCC: '1600 CC',
     category: 'تكييف',
     subcategory: 'تكييف | كباس تكييف',
     position: '',
@@ -287,6 +302,7 @@ const SAMPLE_TEMPLATE_ROWS = Object.freeze([
     make: 'هيونداي',
     model: 'هيونداي | إلنترا AD',
     year: '2019',
+    engineCC: 'جميع المحركات',
     category: 'عفشة ودركسيون',
     subcategory: 'عفشة ودركسيون | مساعد',
     position: 'طقم أمامي',
@@ -428,6 +444,7 @@ export async function buildSellerImportTemplateWorkbook() {
     { key: 'subcategories', title: 'أنواع القطع', values: lists.subcategories },
     { key: 'positions', title: 'الجهة / الموضع', values: lists.positions },
     { key: 'years', title: 'سنوات الصنع', values: lists.years },
+    { key: 'engineCCs', title: 'سعة المحرك', values: lists.engineCCs },
     { key: 'partTypes', title: 'حالة القطعة', values: lists.partTypes },
     { key: 'conditionGrades', title: 'درجة الحالة', values: lists.conditionGrades },
     { key: 'countries', title: 'بلد التصنيع', values: lists.countries },

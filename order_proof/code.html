@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html class="min-h-full" dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+  <meta name="robots" content="noindex, nofollow"/>
+  <title>معاينة القطعة قبل الشحن | سوق الأصلي</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet"/>
+  <link rel="stylesheet" href="/app.css?v=20261207-proof1"/>
+  <style>
+    .material-symbols-outlined {
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    html:not(.icons-ready) .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      overflow: hidden;
+      color: transparent !important;
+      user-select: none;
+    }
+  </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function hasLoadedMaterialIcons() {
+        if (!document.fonts) return true;
+        var loaded = false;
+        document.fonts.forEach(function (face) {
+          if (face.family.replace(/['"]/g, '') === 'Material Symbols Outlined' && face.status === 'loaded') {
+            loaded = true;
+          }
+        });
+        return loaded;
+      }
+      function revealIcons() {
+        if (root.classList.contains('icons-ready')) return true;
+        if (hasLoadedMaterialIcons()) {
+          root.classList.add('icons-ready');
+          return true;
+        }
+        return false;
+      }
+      if (revealIcons()) return;
+      if (document.fonts) {
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', revealIcons);
+        }
+        var triggerLoad = function () {
+          if (revealIcons()) return;
+          if (typeof document.fonts.load === 'function') {
+            document.fonts.load('24px "Material Symbols Outlined"').then(revealIcons, function () {});
+          }
+        };
+        document.fonts.ready.then(triggerLoad);
+        document.addEventListener('DOMContentLoaded', triggerLoad, { once: true });
+        window.addEventListener('load', triggerLoad, { once: true });
+      }
+    })();
+  </script>
+</head>
+<body class="min-h-screen bg-slate-50 font-[Tajawal] text-slate-900 pb-28 sm:pb-12">
+  <header class="bg-white border-b border-zinc-200 sticky top-0 z-40">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5 min-h-[44px] shrink-0">
+        <span class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">car_repair</span>
+        </span>
+        <span class="font-extrabold text-base sm:text-lg text-zinc-900" style="font-family: Cairo, sans-serif;">سوق الأصلي</span>
+      </a>
+      <a href="/buyer_account#orders" class="min-h-[40px] inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 px-3.5 py-1.5 text-xs sm:text-sm font-bold text-zinc-800 transition-colors">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span>
+        <span>طلباتي</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-5 sm:py-8 space-y-5">
+    <!-- Loading State -->
+    <section id="proof-loading" class="space-y-4" aria-busy="true" role="status">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 animate-pulse">
+        <div class="h-5 w-36 rounded bg-slate-200"></div>
+        <div class="h-7 w-2/3 rounded bg-slate-200"></div>
+        <div class="h-24 rounded-xl bg-slate-100"></div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 animate-pulse">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="aspect-square rounded-xl bg-slate-100"></div>
+          <div class="aspect-square rounded-xl bg-slate-100"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error / Unauthorized State -->
+    <section id="proof-error-state" class="hidden rounded-2xl border border-rose-200 bg-white p-6 sm:p-8 text-center space-y-4 shadow-sm">
+      <div class="mx-auto w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+        <span class="material-symbols-outlined text-3xl" aria-hidden="true">error</span>
+      </div>
+      <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">تعذر عرض معاينة الطلب</h1>
+      <p id="proof-error-message" class="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">الرابط غير صالح أو يلزم تسجيل الدخول بحساب المشتري لمتابعة هذا الطلب.</p>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <a id="proof-error-login-link" href="/buyer_account#orders" class="min-h-[44px] inline-flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white px-5 py-2.5 text-sm font-bold transition-colors">
+          الانتقال إلى طلباتي
+        </a>
+      </div>
+    </section>
+
+    <!-- Loaded Proof Workspace -->
+    <div id="proof-workspace" class="hidden space-y-5">
+      <!-- Status & Order Summary Card -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-flex items-center gap-1 rounded-md bg-zinc-900 text-white px-2.5 py-1 text-xs font-mono font-bold" dir="ltr">
+              #<span id="proof-order-number">—</span>
+            </span>
+            <span id="proof-visual-badge" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold bg-sky-50 text-sky-800 border-sky-200">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">visibility</span>
+              <span id="proof-visual-status-text">—</span>
+            </span>
+          </div>
+          <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
+            <span>فحص قبل الشحن بدون دفع مقدم</span>
+          </span>
+        </div>
+
+        <div>
+          <h1 id="proof-part-name" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug" data-preserve-language>—</h1>
+          <p id="proof-store-name" class="mt-1 text-sm text-slate-600 font-medium"></p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <span class="text-[11px] font-bold text-slate-500 block">السيارة والتوافق</span>
+            <strong id="proof-vehicle" class="mt-0.5 block text-xs sm:text-sm font-extrabold text-slate-900" data-preserve-language>—</strong>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <span class="text-[11px] font-bold text-slate-500 block">الجهة / الموضع</span>
+            <strong id="proof-position" class="mt-0.5 block text-xs sm:text-sm font-extrabold text-slate-900" data-preserve-language>غير محدد</strong>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <span class="text-[11px] font-bold text-slate-500 block">الكمية</span>
+            <strong id="proof-quantity" class="mt-0.5 block text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">1 قطعة</strong>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <span class="text-[11px] font-bold text-slate-500 block">السعر المتفق عليه</span>
+            <strong id="proof-price" class="mt-0.5 block text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">—</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Approved State Banner -->
+      <section id="proof-approved-banner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-5 flex items-start gap-3 shadow-sm">
+        <span class="material-symbols-outlined text-emerald-700 text-3xl shrink-0" style="font-variation-settings:'FILL' 1;" aria-hidden="true">task_alt</span>
+        <div class="space-y-1">
+          <h2 class="text-base font-extrabold text-emerald-950">تمت موافقتك على القطعة — جارٍ تجهيز الشحن</h2>
+          <p class="text-xs sm:text-sm text-emerald-800 leading-relaxed">تم إبلاغ التاجر وفريق الشحن بموافقتك. تخضع القطعة كذلك لضمان التجربة 14 يومًا.</p>
+        </div>
+      </section>
+
+      <!-- Reshoot Requested Banner -->
+      <section id="proof-reshoot-banner" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-5 flex items-start gap-3 shadow-sm">
+        <span class="material-symbols-outlined text-amber-700 text-3xl shrink-0" aria-hidden="true">replay</span>
+        <div class="space-y-1">
+          <h2 class="text-base font-extrabold text-amber-950">تم طلب تصوير أوضح أو قطعة بديلة من التاجر</h2>
+          <p class="text-xs sm:text-sm text-amber-800 leading-relaxed">سيرسل لك التاجر صورًا أو فيديو محدثًا على نفس هذا الرابط فور تجهيزه قبل شحن الطلب.</p>
+        </div>
+      </section>
+
+      <!-- Awaiting Capture Empty State -->
+      <section id="proof-awaiting-capture" class="hidden rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 text-center space-y-3 shadow-sm">
+        <div class="mx-auto w-14 h-14 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center">
+          <span class="material-symbols-outlined text-3xl" aria-hidden="true">photo_camera</span>
+        </div>
+        <h2 class="text-lg font-extrabold text-slate-900">التاجر يجهّز تصوير القطعة من المخزن الآن</h2>
+        <p class="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">بمجرد التقاط الصور أو الفيديو للقطعة الفعلية المخصصة لطلبك ستظهر هنا للمعاينة قبل الشحن.</p>
+        <button id="btn-refresh-proof" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2 text-sm font-bold text-slate-800 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+          <span>تحديث الحالة</span>
+        </button>
+      </section>
+
+      <!-- Captured Media Inspection Gallery + Video -->
+      <section id="proof-media-section" class="hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">صور وفيديو القطعة الفعلية من المخزن</h2>
+            <p class="text-xs text-slate-500 mt-0.5">اضغط على أي صورة لتكبيرها وفحص تفاصيل القطعة قبل تأكيد الشحن.</p>
+          </div>
+          <span id="proof-worker-attribution" class="hidden text-xs font-medium text-slate-500"></span>
+        </div>
+
+        <div id="proof-photos-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 empty:hidden"></div>
+
+        <div id="proof-video-wrap" class="hidden space-y-2">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px] text-zinc-900" aria-hidden="true">play_circle</span>
+            <span>فيديو معاينة القطعة</span>
+          </h3>
+          <div class="rounded-xl overflow-hidden border border-slate-200 bg-black">
+            <video id="proof-video-player" controls playsinline preload="metadata" class="w-full max-h-[420px] bg-black"></video>
+          </div>
+        </div>
+      </section>
+
+      <p id="proof-action-feedback" class="hidden rounded-xl px-4 py-3 text-sm font-bold" role="status" aria-live="polite"></p>
+
+      <!-- Desktop Buyer Decision Bar -->
+      <section id="proof-decision-desktop" class="hidden sm:flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="text-sm text-slate-700 font-medium">هل القطعة الظاهرة مطابقة ومناسبة لطلبك؟</div>
+        <div class="flex items-center gap-3">
+          <button type="button" data-proof-decision="reshoot" class="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 px-5 py-2.5 text-sm font-bold transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+            <span>طلب تصوير أوضح / قطعة بديلة</span>
+          </button>
+          <button type="button" data-proof-decision="approve" class="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2.5 text-sm font-extrabold shadow-sm transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+            <span>موافق — ابدأ الشحن</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Mobile Sticky Buyer Decision Bar -->
+  <div id="proof-decision-mobile" class="hidden fixed inset-x-0 bottom-0 z-40 sm:hidden bg-white/95 backdrop-blur border-t border-slate-200 px-4 pt-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
+    <div class="grid grid-cols-2 gap-2.5">
+      <button type="button" data-proof-decision="reshoot" class="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 px-3 py-2.5 text-xs font-extrabold active:scale-[0.98] transition-all cursor-pointer">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">replay</span>
+        <span>تصوير أوضح</span>
+      </button>
+      <button type="button" data-proof-decision="approve" class="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 text-white px-3 py-2.5 text-xs font-extrabold shadow-sm active:scale-[0.98] transition-all cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+        <span>موافق — ابدأ الشحن</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Photo Zoom Lightbox Dialog -->
+  <dialog id="proof-lightbox-dialog" class="m-auto w-[calc(100%-1.5rem)] max-w-3xl max-h-[92dvh] rounded-2xl border border-slate-200 bg-black p-0 shadow-2xl backdrop:bg-black/80">
+    <div class="relative flex flex-col">
+      <button id="proof-lightbox-close" type="button" aria-label="إغلاق الصورة" class="absolute top-3 left-3 z-10 inline-flex items-center justify-center w-11 h-11 rounded-full bg-black/75 text-white hover:bg-black cursor-pointer">
+        <span class="material-symbols-outlined text-2xl" aria-hidden="true">close</span>
+      </button>
+      <img id="proof-lightbox-img" src="" alt="تكبير صورة القطعة" class="w-full max-h-[85dvh] object-contain bg-black"/>
+    </div>
+  </dialog>
+
+  <script type="module">
+    import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+    import { getSessionAccessToken, waitForInitialAuthSession } from '/supabase-client.js';
+    import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
+    import { getVisualStatusMeta, sanitizeInspectionMediaUrl } from '/src/lib/order-visual-proof.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const token = String(params.get('token') || '').trim();
+    const orderId = String(params.get('orderId') || '').trim();
+
+    const loadingEl = document.getElementById('proof-loading');
+    const errorStateEl = document.getElementById('proof-error-state');
+    const errorMessageEl = document.getElementById('proof-error-message');
+    const workspaceEl = document.getElementById('proof-workspace');
+    const feedbackEl = document.getElementById('proof-action-feedback');
+    const decisionDesktopEl = document.getElementById('proof-decision-desktop');
+    const decisionMobileEl = document.getElementById('proof-decision-mobile');
+    const lightboxDialog = document.getElementById('proof-lightbox-dialog');
+    const lightboxImg = document.getElementById('proof-lightbox-img');
+
+    let currentOrder = null;
+    let isSubmittingDecision = false;
+
+    function showError(message) {
+      loadingEl.classList.add('hidden');
+      workspaceEl.classList.add('hidden');
+      decisionMobileEl.classList.add('hidden');
+      errorMessageEl.textContent = message || 'تعذر تحميل معاينة الطلب.';
+      errorStateEl.classList.remove('hidden');
+    }
+
+    function showFeedback(message, isError = true) {
+      feedbackEl.textContent = message;
+      feedbackEl.className = isError
+        ? 'rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900';
+      feedbackEl.classList.remove('hidden');
+    }
+
+    function renderProofOrder(order) {
+      currentOrder = order;
+      document.getElementById('proof-order-number').textContent = order.orderNumber || '—';
+      document.getElementById('proof-part-name').textContent = order.partName || 'قطعة غيار';
+      document.getElementById('proof-store-name').textContent = order.sellerName ? `البائع: ${order.sellerName}` : '';
+
+      const vehicleParts = [order.listingMake, order.listingModel, order.listingYear]
+        .map((v) => String(v || '').trim())
+        .filter(Boolean);
+      const cc = normalizeEngineCC(order.listingEngineCC);
+      if (cc && cc !== 'all') {
+        vehicleParts.push(formatEngineCCLabel(cc, 'ar', { compact: true }));
+      }
+      document.getElementById('proof-vehicle').textContent = vehicleParts.join(' · ') || 'غير محدد';
+      document.getElementById('proof-position').textContent = order.listingPosition || 'غير محدد';
+      document.getElementById('proof-quantity').textContent = `${Math.max(1, Number(order.quantity || 1))} قطعة`;
+
+      const price = Number(order.listingPrice);
+      document.getElementById('proof-price').textContent = Number.isFinite(price) && price > 0
+        ? `${price.toLocaleString('ar-EG')} ج.م`
+        : '—';
+
+      const statusMeta = getVisualStatusMeta(order.visualStatus);
+      const badgeEl = document.getElementById('proof-visual-badge');
+      const statusTextEl = document.getElementById('proof-visual-status-text');
+      if (badgeEl) badgeEl.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${statusMeta.badgeClass}`;
+      if (statusTextEl) statusTextEl.textContent = statusMeta.ar;
+
+      const photos = Array.isArray(order.inspectionPhotos) ? order.inspectionPhotos : [];
+      const safeVideoUrl = sanitizeInspectionMediaUrl(order.inspectionVideoUrl, { allowVideoDataUrl: true });
+      const hasMedia = photos.length > 0 || Boolean(safeVideoUrl);
+
+      document.getElementById('proof-awaiting-capture').classList.toggle('hidden', hasMedia);
+      document.getElementById('proof-media-section').classList.toggle('hidden', !hasMedia);
+
+      const workerAttrEl = document.getElementById('proof-worker-attribution');
+      if (workerAttrEl) {
+        if (order.workerName) {
+          workerAttrEl.textContent = `تم التصوير بواسطة: ${order.workerName}`;
+          workerAttrEl.classList.remove('hidden');
+        } else {
+          workerAttrEl.classList.add('hidden');
+        }
+      }
+
+      const photosGrid = document.getElementById('proof-photos-grid');
+      photosGrid.innerHTML = photos.map((src, idx) => {
+        const safeSrc = sanitizeImageUrl(src);
+        if (!safeSrc) return '';
+        return `
+          <button type="button" data-zoom-src="${escapeHtml(safeSrc)}" class="group relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 cursor-zoom-in">
+            <img src="${escapeHtml(safeSrc)}" alt="معاينة القطعة ${idx + 1}" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" loading="lazy"/>
+            <span class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">zoom_in</span>
+              <span>تكبير</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      const videoWrap = document.getElementById('proof-video-wrap');
+      const videoPlayer = document.getElementById('proof-video-player');
+      if (safeVideoUrl) {
+        videoPlayer.src = safeVideoUrl;
+        videoWrap.classList.remove('hidden');
+      } else {
+        videoPlayer.removeAttribute('src');
+        videoWrap.classList.add('hidden');
+      }
+
+      const isApproved = order.visualStatus === 'buyer_approved';
+      const isReshoot = order.visualStatus === 'reshoot_requested';
+      const isClosed = order.status === 'cancelled' || order.status === 'declined';
+
+      document.getElementById('proof-approved-banner').classList.toggle('hidden', !isApproved);
+      document.getElementById('proof-reshoot-banner').classList.toggle('hidden', !isReshoot);
+
+      const canDecide = hasMedia && !isApproved && !isClosed;
+      decisionDesktopEl.classList.toggle('hidden', !canDecide);
+      if (canDecide) {
+        decisionDesktopEl.classList.add('sm:flex');
+      } else {
+        decisionDesktopEl.classList.remove('sm:flex');
+      }
+      decisionMobileEl.classList.toggle('hidden', !canDecide);
+
+      loadingEl.classList.add('hidden');
+      errorStateEl.classList.add('hidden');
+      workspaceEl.classList.remove('hidden');
+    }
+
+    document.getElementById('proof-photos-grid')?.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-zoom-src]');
+      if (!btn || !lightboxDialog || !lightboxImg) return;
+      const src = sanitizeImageUrl(btn.getAttribute('data-zoom-src'));
+      if (!src) return;
+      lightboxImg.src = src;
+      lightboxDialog.showModal();
+    });
+
+    document.getElementById('proof-lightbox-close')?.addEventListener('click', () => lightboxDialog?.close());
+    lightboxDialog?.addEventListener('click', (event) => {
+      if (event.target === lightboxDialog) lightboxDialog.close();
+    });
+
+    async function loadProofOrder() {
+      if (!token && !orderId) {
+        showError('رابط المعاينة غير مكتمل. افتح الرابط من رسالة الواتساب أو من صفحة طلباتي.');
+        return;
+      }
+
+      const headers = { Accept: 'application/json' };
+      let endpoint = '';
+      if (token) {
+        endpoint = `/api/order-proof?token=${encodeURIComponent(token)}`;
+      } else {
+        await waitForInitialAuthSession();
+        const accessToken = await getSessionAccessToken();
+        if (!accessToken) {
+          showError('سجّل الدخول بحساب المشتري أولاً لعرض معاينة هذا الطلب.');
+          return;
+        }
+        headers.Authorization = `Bearer ${accessToken}`;
+        endpoint = `/api/order-proof?orderId=${encodeURIComponent(orderId)}`;
+      }
+
+      try {
+        const res = await fetch(endpoint, { method: 'GET', headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.order) {
+          showError(data?.error || 'تعذر تحميل معاينة الطلب.');
+          return;
+        }
+        renderProofOrder(data.order);
+      } catch (err) {
+        showError(err?.message || 'حدث خطأ أثناء تحميل المعاينة.');
+      }
+    }
+
+    async function submitBuyerDecision(decision) {
+      if (isSubmittingDecision) return;
+      isSubmittingDecision = true;
+      feedbackEl.classList.add('hidden');
+
+      const decisionButtons = Array.from(document.querySelectorAll('[data-proof-decision]'));
+      decisionButtons.forEach((btn) => { btn.disabled = true; });
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        const body = { decision };
+        if (token) {
+          body.token = token;
+        } else {
+          const accessToken = await getSessionAccessToken();
+          if (!accessToken) {
+            throw new Error('سجّل الدخول بحساب المشتري لتأكيد قرارك.');
+          }
+          headers.Authorization = `Bearer ${accessToken}`;
+          body.orderId = orderId;
+        }
+
+        const res = await fetch('/api/order-proof/decision', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.order) {
+          throw new Error(data?.error || 'تعذر تسجيل قرار المعاينة.');
+        }
+
+        renderProofOrder(data.order);
+        showFeedback(data.message || 'تم تسجيل قرارك بنجاح.', false);
+      } catch (err) {
+        showFeedback(err?.message || 'تعذر إرسال قرار المعاينة.');
+      } finally {
+        isSubmittingDecision = false;
+        decisionButtons.forEach((btn) => { btn.disabled = false; });
+      }
+    }
+
+    document.querySelectorAll('[data-proof-decision]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const decision = btn.getAttribute('data-proof-decision');
+        if (decision === 'approve' || decision === 'reshoot') {
+          submitBuyerDecision(decision);
+        }
+      });
+    });
+
+    document.getElementById('btn-refresh-proof')?.addEventListener('click', () => {
+      loadProofOrder();
+    });
+
+    loadProofOrder();
+  </script>
+</body>
+</html>

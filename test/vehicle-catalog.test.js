@@ -32,11 +32,11 @@ import {
 import { buildPostgrestIlikeOrFilter, mapListingClientToRow } from '../supabase-client.js';
 import { filterParts, buildZeroResultFallback } from '../parts-search.js';
 
-test('Egyptian market vehicle catalog loads all 61 brands and 572 models cleanly', () => {
+test('Egyptian market vehicle catalog loads all 61 brands and 573 models cleanly', () => {
   const makes = getAllMakes();
   const allModels = getAllModelsWithMake();
   assert.equal(makes.length, 61);
-  assert.equal(allModels.length, 572);
+  assert.equal(allModels.length, 573);
 
   const seenMakeSlugs = new Set();
   for (const make of makes) {

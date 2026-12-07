@@ -11,6 +11,11 @@ import {
   normalizePositionValue,
   resolveLegacyCategoryAndPart
 } from '../../product-categories.js';
+import {
+  extractEngineCCFromQuery,
+  formatEngineCCLabel,
+  normalizeEngineCC
+} from '../data/engineDisplacements.js';
 
 export const SCAN_MODES = Object.freeze({
   SALES_ORDER: 'sales_order',
@@ -232,7 +237,8 @@ export function buildHandwrittenScanSystemInstruction(mode = SCAN_MODES.SALES_OR
       '3. Egyptian side shorthand: "(ش/ي)" or "(ي/ش)" means both Left & Right (use "front_set" under an أمامية column, "rear_set" under a خلفية column, or "pair" for left_right parts).',
       '4. Crossed-out text & arrows: Ignore crossed-out/strikethrough words and read only the replacement word (e.g., "عمود ~~اسكترا~~ دركسيون" -> "عمود دركسيون"). Follow arrows if they indicate a line belongs to another column.',
       '5. Map each spare part to the closest canonical category_id, part_id, part_name_ar, and valid position slug from the provided 2-level catalog. Never invent nonexistent IDs; use null if uncertain.',
-      '6. Preserve readable remarks (condition like استيراد/أصلي, defects, vehicle fitment) concisely in notes or sheet_notes. Flag hard-to-read lines with needs_review: true and a short review_reason.'
+      '6. Engine displacement (engine_cc): If the sheet header or any line mentions an engine capacity (e.g., "شورت بلوك لانسر ١٦٠٠" -> "1600", "موتور فيرنا 1500" -> "1500", "تيربو 1.4" / "1.4 TSI" -> "1400T", "1.5T" -> "1500T", "هايبرد" -> "hybrid", "كهرباء" -> "ev", "جميع المحركات" -> "all"), populate engine_cc with the canonical code (800, 1000, 1000T, 1200, 1200T, 1300, 1300T, 1400, 1400T, 1500, 1500T, 1600, 1600T, 1800, 1800T, 2000, 2000T, 2400, 2500, 2700, 2800, 3000+, hybrid, ev, all). Use null when not written.',
+      '7. Preserve readable remarks (condition like استيراد/أصلي, defects, vehicle fitment) concisely in notes or sheet_notes. Flag hard-to-read lines with needs_review: true and a short review_reason.'
     ].join('\n');
   }
 
@@ -250,7 +256,8 @@ export function buildHandwrittenScanSystemInstruction(mode = SCAN_MODES.SALES_OR
     '   - Put bill-wide remarks (car make/model/year for the whole order, warranty/trial period like ضمان تجربة 3 أيام, pickup/delivery remarks, or any other readable text that is not a line item) into order_meta.vehicle_info, order_meta.warranty_terms, and order_meta.order_notes. Never silently drop readable handwritten notes.',
     '6. Put purely decorative shop letterhead/titles or column headings (e.g. محرك ومشتملاته، عفشة، أمامية، خلفية) that are not notes or items into ignored_headers.',
     '7. If the sheet is a list of parts without prices or customer details, still extract every part cleanly with unit_price: null, line_total: null, and bundles: [].',
-    '8. Map each item to the closest canonical category_id, part_id, part_name_ar, and position slug from the provided 2-level catalog (use null for category_id/part_id/position if unsure, and set needs_review: true).'
+    '8. Engine displacement (engine_cc): Whenever the bill header or a specific line mentions an engine capacity (e.g. "شورت بلوك لانسر ١٦٠٠" -> "1600", "موتور فيرنا 1500" -> "1500", "تيربو 1.4" -> "1400T", "هايبرد" -> "hybrid", "كهرباء" -> "ev"), set engine_cc to the canonical code; otherwise null.',
+    '9. Map each item to the closest canonical category_id, part_id, part_name_ar, and position slug from the provided 2-level catalog (use null for category_id/part_id/position if unsure, and set needs_review: true).'
   ].join('\n');
 }
 
@@ -281,6 +288,7 @@ export function buildHandwrittenScanResponseSchema(mode, Type) {
           type: Type.OBJECT,
           properties: {
             vehicle_info: { type: Type.STRING, nullable: true },
+            engine_cc: { type: Type.STRING, nullable: true },
             sheet_date: { type: Type.STRING, nullable: true },
             sheet_notes: { type: Type.STRING, nullable: true }
           }
@@ -299,6 +307,7 @@ export function buildHandwrittenScanResponseSchema(mode, Type) {
               part_id: { type: Type.STRING, nullable: true },
               part_name_ar: { type: Type.STRING },
               position: { type: Type.STRING, nullable: true },
+              engine_cc: { type: Type.STRING, nullable: true },
               quantity: { type: Type.NUMBER },
               unit_price: { type: Type.NUMBER, nullable: true },
               notes: { type: Type.STRING, nullable: true },
@@ -325,6 +334,7 @@ export function buildHandwrittenScanResponseSchema(mode, Type) {
           customer_name: { type: Type.STRING, nullable: true },
           customer_phone: { type: Type.STRING, nullable: true },
           vehicle_info: { type: Type.STRING, nullable: true },
+          engine_cc: { type: Type.STRING, nullable: true },
           payment_method: {
             type: Type.STRING,
             description: 'One of: cash, instapay, vodafone_cash, credit, other, or null',
@@ -364,6 +374,7 @@ export function buildHandwrittenScanResponseSchema(mode, Type) {
             part_id: { type: Type.STRING, nullable: true },
             part_name_ar: { type: Type.STRING },
             position: { type: Type.STRING, nullable: true },
+            engine_cc: { type: Type.STRING, nullable: true },
             quantity: { type: Type.NUMBER },
             unit_price: { type: Type.NUMBER, nullable: true },
             line_total: { type: Type.NUMBER, nullable: true },
@@ -527,12 +538,19 @@ export function postProcessSalesOrderScanResult(raw = {}) {
   const rawOrderDate = cleanOptionalString(srcMeta.order_date, 60);
   const normalizedOrderDate = rawOrderDate ? normalizeArabicNumerals(rawOrderDate) : null;
 
+  const vehicleInfoClean = cleanOptionalString(srcMeta.vehicle_info, 180);
+  const orderEngineCC =
+    normalizeEngineCC(srcMeta.engine_cc) ||
+    extractEngineCCFromQuery(vehicleInfoClean || '')?.engineCC ||
+    null;
+
   const order_meta = {
     receipt_number: normalizedReceiptNo,
     order_date: normalizedOrderDate,
     customer_name: cleanOptionalString(srcMeta.customer_name, 140),
     customer_phone: normalizedPhone,
-    vehicle_info: cleanOptionalString(srcMeta.vehicle_info, 180),
+    vehicle_info: vehicleInfoClean,
+    engine_cc: orderEngineCC,
     payment_method: normalizePaymentMethod(srcMeta.payment_method),
     written_total: normalizeEgyptianNumericInput(srcMeta.written_total),
     discount: normalizeEgyptianNumericInput(srcMeta.discount),
@@ -617,17 +635,26 @@ export function postProcessSalesOrderScanResult(raw = {}) {
       review_reason = review_reason || 'Low OCR confidence — please verify handwriting';
     }
 
+    const itemNotes = cleanOptionalString(rawItem.notes, 300);
+    const itemRawText = cleanOptionalString(rawItem.raw_text, 240) || mapped.part_name_ar;
+    const itemEngineCC =
+      normalizeEngineCC(rawItem.engine_cc) ||
+      extractEngineCCFromQuery(`${itemRawText} ${itemNotes || ''}`)?.engineCC ||
+      orderEngineCC ||
+      null;
+
     items.push({
-      raw_text: cleanOptionalString(rawItem.raw_text, 240) || mapped.part_name_ar,
+      raw_text: itemRawText,
       category_id: mapped.category_id,
       part_id: mapped.part_id,
       part_name_ar: mapped.part_name_ar,
       position: mapped.position,
+      engine_cc: itemEngineCC,
       quantity,
       unit_price,
       line_total,
       bundle_id,
-      notes: cleanOptionalString(rawItem.notes, 300),
+      notes: itemNotes,
       confidence,
       needs_review,
       review_reason
@@ -650,8 +677,14 @@ export function postProcessSalesOrderScanResult(raw = {}) {
 
 export function postProcessInventoryScanResult(raw = {}) {
   const srcMeta = (raw && typeof raw.sheet_meta === 'object' && raw.sheet_meta) ? raw.sheet_meta : {};
+  const vehicleInfoClean = cleanOptionalString(srcMeta.vehicle_info, 180);
+  const sheetEngineCC =
+    normalizeEngineCC(srcMeta.engine_cc) ||
+    extractEngineCCFromQuery(vehicleInfoClean || '')?.engineCC ||
+    null;
   const sheet_meta = {
-    vehicle_info: cleanOptionalString(srcMeta.vehicle_info, 180),
+    vehicle_info: vehicleInfoClean,
+    engine_cc: sheetEngineCC,
     sheet_date: cleanOptionalString(srcMeta.sheet_date ? normalizeArabicNumerals(srcMeta.sheet_date) : null, 60),
     sheet_notes: cleanOptionalString(srcMeta.sheet_notes, 1000)
   };
@@ -668,15 +701,23 @@ export function postProcessInventoryScanResult(raw = {}) {
     const quantity = rawQty !== null && rawQty > 0 ? Math.max(1, Math.round(rawQty)) : 1;
     const unit_price = normalizeEgyptianNumericInput(rawItem.unit_price);
     const confidence = normalizeConfidence(rawItem.confidence);
+    const itemNotes = cleanOptionalString(rawItem.notes, 300);
+    const itemRawText = cleanOptionalString(rawItem.raw_text, 240) || mapped.part_name_ar;
+    const itemEngineCC =
+      normalizeEngineCC(rawItem.engine_cc) ||
+      extractEngineCCFromQuery(`${itemRawText} ${itemNotes || ''}`)?.engineCC ||
+      sheetEngineCC ||
+      null;
     items.push({
-      raw_text: cleanOptionalString(rawItem.raw_text, 240) || mapped.part_name_ar,
+      raw_text: itemRawText,
       category_id: mapped.category_id,
       part_id: mapped.part_id,
       part_name_ar: mapped.part_name_ar,
       position: mapped.position,
+      engine_cc: itemEngineCC,
       quantity,
       unit_price,
-      notes: cleanOptionalString(rawItem.notes, 300),
+      notes: itemNotes,
       confidence,
       needs_review: Boolean(rawItem.needs_review) || confidence === 'low',
       review_reason: cleanOptionalString(rawItem.review_reason, 240)
@@ -706,14 +747,18 @@ export function buildSalesOrderSummaryText(data) {
   if (meta.customer_name) lines.push(`العميل: ${meta.customer_name}`);
   if (meta.customer_phone) lines.push(`الهاتف: ${meta.customer_phone}`);
   if (meta.vehicle_info) lines.push(`السيارة: ${meta.vehicle_info}`);
+  if (meta.engine_cc && meta.engine_cc !== 'all') {
+    lines.push(`سعة المحرك: ${formatEngineCCLabel(meta.engine_cc, 'ar')}`);
+  }
   lines.push('---');
 
   const unbundled = items.filter((it) => !it.bundle_id || !bundleMap.has(it.bundle_id));
   for (const it of unbundled) {
     const qtyLabel = it.quantity > 1 ? ` × ${it.quantity}` : '';
+    const ccLabel = it.engine_cc && it.engine_cc !== 'all' ? ` (${formatEngineCCLabel(it.engine_cc, 'ar')})` : '';
     const priceLabel = it.line_total != null ? ` — ${Number(it.line_total).toLocaleString()} ج.م` : ' — (بدون سعر)';
     const noteLabel = it.notes ? ` [${it.notes}]` : '';
-    lines.push(`• ${it.part_name_ar}${qtyLabel}${priceLabel}${noteLabel}`);
+    lines.push(`• ${it.part_name_ar}${ccLabel}${qtyLabel}${priceLabel}${noteLabel}`);
   }
 
   for (const b of bundles) {

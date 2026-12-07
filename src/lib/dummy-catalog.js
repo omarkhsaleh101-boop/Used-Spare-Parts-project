@@ -18,7 +18,7 @@ import {
   getSubcategories,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../product-categories.js';
+} from '../../product-categories.js?v=20261207-cc1';
 import {
   VEHICLE_YEAR_MAX,
   VEHICLE_YEAR_MIN,
@@ -38,7 +38,7 @@ import {
   getTokenVariants,
   normalizeSearchValue,
   tokenizeSearchQuery
-} from '../../parts-search.js?v=20261203-pos2';
+} from '../../parts-search.js?v=20261207-cc2';
 import { getPartPlaceholderUrl } from './part-placeholders.js';
 
 export const ENABLE_VIRTUAL_DUMMY_CATALOG = true;
@@ -305,6 +305,7 @@ export function buildDummyListing({ makeSlug, modelSlug, year = '', catIdx = 0, 
     subcategory === 'موتور كامل'
     || subcategory === 'فتيس أوتوماتيك'
     || subcategory.startsWith('نص أمامي كامل')
+    || subcategory.startsWith('نص خلفي كامل')
   ) {
     basePrice *= 5.2;
   } else if (

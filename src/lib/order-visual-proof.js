@@ -1,0 +1,341 @@
+// Shared Option 2 visual inspection helpers (status metadata, media validation, WhatsApp link builders).
+// Zero Node-only imports so this module works identically in Node tests, server.js, and browser pages.
+
+import { normalizeEgyptianPhone } from './order-leads-shipping.js';
+import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
+
+export const VISUAL_STATUSES = Object.freeze([
+  'awaiting_capture',
+  'pending_buyer_approval',
+  'buyer_approved',
+  'reshoot_requested'
+]);
+
+export const VISUAL_STATUS_META = Object.freeze({
+  awaiting_capture: Object.freeze({
+    id: 'awaiting_capture',
+    ar: 'بانتظار تصوير القطعة من المخزن',
+    shortAr: 'بانتظار التصوير',
+    en: 'Awaiting Warehouse Capture',
+    shortEn: 'Awaiting Capture',
+    icon: 'photo_camera',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200'
+  }),
+  pending_buyer_approval: Object.freeze({
+    id: 'pending_buyer_approval',
+    ar: 'تم التصوير — بانتظار موافقة المشتري',
+    shortAr: 'بانتظار موافقة المشتري',
+    en: 'Captured — Pending Buyer Approval',
+    shortEn: 'Pending Approval',
+    icon: 'visibility',
+    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200'
+  }),
+  buyer_approved: Object.freeze({
+    id: 'buyer_approved',
+    ar: 'تمت موافقة المشتري — جاهز للشحن',
+    shortAr: 'موافق للشحن',
+    en: 'Buyer Approved — Ready to Ship',
+    shortEn: 'Approved to Ship',
+    icon: 'verified',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200'
+  }),
+  reshoot_requested: Object.freeze({
+    id: 'reshoot_requested',
+    ar: 'المشتري طلب تصوير أوضح أو قطعة بديلة',
+    shortAr: 'مطلوب تصوير أوضح',
+    en: 'Buyer Requested Reshoot / Alternative',
+    shortEn: 'Reshoot Requested',
+    icon: 'replay',
+    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200'
+  })
+});
+
+export const MIN_INSPECTION_PHOTOS = 2;
+export const MAX_INSPECTION_PHOTOS = 4;
+export const MAX_INSPECTION_PHOTO_DATA_URL_LENGTH = 260_000;
+export const MAX_INSPECTION_TOTAL_PHOTOS_DATA_URL_LENGTH = 880_000;
+export const MAX_INSPECTION_VIDEO_BYTES = 25 * 1024 * 1024;
+export const ALLOWED_VIDEO_MIME_TYPES = Object.freeze([
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/3gpp'
+]);
+
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+const SAFE_VIDEO_DATA_URL_RE = /^data:video\/(?:mp4|webm|quicktime|3gpp);base64,[A-Za-z0-9+/=]+$/i;
+
+export function normalizeVisualStatus(raw) {
+  const candidate = String(raw || '').trim().toLowerCase();
+  return VISUAL_STATUSES.includes(candidate) ? candidate : 'awaiting_capture';
+}
+
+export function getVisualStatusMeta(raw) {
+  const normalized = normalizeVisualStatus(raw);
+  return VISUAL_STATUS_META[normalized] || VISUAL_STATUS_META.awaiting_capture;
+}
+
+export function sanitizeInspectionMediaUrl(rawUrl, { allowVideoDataUrl = false } = {}) {
+  const value = String(rawUrl || '').trim();
+  if (!value || value.length > 300_000) return '';
+  if (SAFE_IMAGE_DATA_URL_RE.test(value)) {
+    return value.length <= MAX_INSPECTION_PHOTO_DATA_URL_LENGTH ? value : '';
+  }
+  if (allowVideoDataUrl && SAFE_VIDEO_DATA_URL_RE.test(value)) {
+    return value.length <= MAX_INSPECTION_TOTAL_PHOTOS_DATA_URL_LENGTH ? value : '';
+  }
+  if (value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') && !/[\r\n]/.test(value)) {
+    return value;
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+    if (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return parsed.href;
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+export function sanitizeInspectionPhotoList(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const cleaned = [];
+  for (const item of rawList) {
+    if (cleaned.length >= MAX_INSPECTION_PHOTOS) break;
+    const safeUrl = sanitizeInspectionMediaUrl(item);
+    if (safeUrl && !cleaned.includes(safeUrl)) {
+      cleaned.push(safeUrl);
+    }
+  }
+  return cleaned;
+}
+
+export function validateInspectionSubmissionPayload(payload = {}) {
+  const rawPhotos = Array.isArray(payload.photos ?? payload.inspectionPhotos)
+    ? (payload.photos ?? payload.inspectionPhotos)
+    : [];
+
+  if (rawPhotos.length > MAX_INSPECTION_PHOTOS) {
+    return {
+      valid: false,
+      error: `يمكنك رفع حتى ${MAX_INSPECTION_PHOTOS} صور كحد أقصى للقطعة.`
+    };
+  }
+
+  const photos = [];
+  let totalInlineBytes = 0;
+  for (const entry of rawPhotos) {
+    const safe = sanitizeInspectionMediaUrl(entry);
+    if (!safe) {
+      return { valid: false, error: 'يوجد رابط أو تنسيق صورة غير صالح.' };
+    }
+    if (safe.startsWith('data:')) {
+      totalInlineBytes += safe.length;
+    }
+    if (!photos.includes(safe)) {
+      photos.push(safe);
+    }
+  }
+
+  if (totalInlineBytes > MAX_INSPECTION_TOTAL_PHOTOS_DATA_URL_LENGTH) {
+    return {
+      valid: false,
+      error: 'إجمالي حجم الصور أكبر من المسموح. اختر صورًا أصغر أو قلّل العدد.'
+    };
+  }
+
+  const rawVideoUrl = String(payload.videoUrl ?? payload.inspectionVideoUrl ?? '').trim();
+  const videoUrl = rawVideoUrl ? sanitizeInspectionMediaUrl(rawVideoUrl, { allowVideoDataUrl: true }) : '';
+  if (rawVideoUrl && !videoUrl) {
+    return { valid: false, error: 'رابط فيديو المعاينة غير صالح.' };
+  }
+
+  if (!videoUrl && photos.length < MIN_INSPECTION_PHOTOS) {
+    return {
+      valid: false,
+      error: `صوّر على الأقل ${MIN_INSPECTION_PHOTOS} صور للقطعة، أو ارفع فيديو قصير (أو الاتنين مع بعض).`
+    };
+  }
+
+  const workerName = String(payload.workerName || '').trim().slice(0, 60);
+
+  return {
+    valid: true,
+    value: {
+      photos,
+      videoUrl,
+      workerName
+    }
+  };
+}
+
+export function validateBuyerProofDecisionPayload(payload = {}) {
+  const decision = String(payload.decision || '').trim().toLowerCase();
+  if (decision !== 'approve' && decision !== 'reshoot') {
+    return {
+      valid: false,
+      error: 'قرار غير صالح. اختر الموافقة على الشحن أو طلب تصوير أوضح.'
+    };
+  }
+  return {
+    valid: true,
+    value: {
+      decision,
+      visualStatus: decision === 'approve' ? 'buyer_approved' : 'reshoot_requested'
+    }
+  };
+}
+
+function formatCompactVehicleContext(order = {}, lang = 'ar') {
+  const parts = [
+    order.listingMake || order.make || '',
+    order.listingModel || order.model || '',
+    order.listingYear || order.year || ''
+  ].map(v => String(v || '').trim()).filter(Boolean);
+  const cc = normalizeEngineCC(order.listingEngineCC ?? order.engineCC ?? '');
+  if (cc && cc !== 'all') {
+    parts.push(formatEngineCCLabel(cc, lang, { compact: true }));
+  }
+  return parts.join(' ');
+}
+
+export function buildWorkerWhatsAppShareUrl({ order = {}, captureUrl = '', lang = 'ar' } = {}) {
+  const cleanCaptureUrl = String(captureUrl || '').trim();
+  if (!cleanCaptureUrl) return '';
+  const orderNumber = String(order.orderNumber || '').trim() || '—';
+  const partName = String(order.partName || 'قطعة غيار').trim();
+  const vehicle = formatCompactVehicleContext(order, lang);
+  const qty = Math.max(1, Number(order.quantity || 1));
+  const position = String(order.listingPosition || order.position || '').trim();
+
+  const lines = lang === 'en'
+    ? [
+        `Warehouse capture needed for order #${orderNumber}`,
+        `Part: ${partName}${vehicle ? ` (${vehicle})` : ''}`,
+        ...(position ? [`Side/Position: ${position}`] : []),
+        `Qty: ${qty}`,
+        '',
+        'Open this link from your phone camera (no login needed) to shoot the part before shipping:',
+        cleanCaptureUrl
+      ]
+    : [
+        `مطلوب تصوير قطعة للطلب رقم #${orderNumber}`,
+        `القطعة: ${partName}${vehicle ? ` (${vehicle})` : ''}`,
+        ...(position ? [`الجهة/الموضع: ${position}`] : []),
+        `الكمية: ${qty}`,
+        '',
+        'افتح الرابط ده من موبايلك (بدون تسجيل دخول) وصوّر القطعة قبل الشحن:',
+        cleanCaptureUrl
+      ];
+
+  return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export function buildBuyerProofWhatsAppShareUrl({ order = {}, proofUrl = '', buyerPhone = '', lang = 'ar' } = {}) {
+  const cleanProofUrl = String(proofUrl || '').trim();
+  if (!cleanProofUrl) return '';
+  const orderNumber = String(order.orderNumber || '').trim() || '—';
+  const partName = String(order.partName || 'قطعة غيار').trim();
+  const vehicle = formatCompactVehicleContext(order, lang);
+
+  const lines = lang === 'en'
+    ? [
+        `Your part photos/video are ready for order #${orderNumber}`,
+        `Part: ${partName}${vehicle ? ` (${vehicle})` : ''}`,
+        '',
+        'Inspect the actual part from our warehouse and confirm shipping here:',
+        cleanProofUrl
+      ]
+    : [
+        `تم تجهيز وتصوير القطعة لطلبك رقم #${orderNumber}`,
+        `القطعة: ${partName}${vehicle ? ` (${vehicle})` : ''}`,
+        '',
+        'عاين صور وفيديو القطعة الفعلية قبل الشحن واضغط موافق لتأكيد الشحن:',
+        cleanProofUrl
+      ];
+
+  const normPhone = normalizeEgyptianPhone(buyerPhone || order.buyerContact || order.buyerPhoneNormalized || '');
+  const waDigits = /^01[0125]\d{8}$/.test(normPhone) ? `2${normPhone}` : '';
+  const baseWa = waDigits ? `https://wa.me/${waDigits}` : 'https://wa.me/';
+  return `${baseWa}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export const MAX_LISTING_PHOTOS = 5;
+
+function normField(value) {
+  return String(value ?? '').trim().toLowerCase();
+}
+
+/**
+ * Matches whether `candidate` belongs to the same seller and represents the same
+ * part/vehicle/position as `source` so order inspection photos can safely be
+ * reused across identical/similar inventory items (e.g., identical spare doors).
+ */
+export function isSimilarSellerListing(source = {}, candidate = {}) {
+  if (!source?.id || !candidate?.id) return false;
+
+  const sourceSeller = String(source.seller_id || source.sellerId || '').trim();
+  const candidateSeller = String(candidate.seller_id || candidate.sellerId || '').trim();
+  if (!sourceSeller || sourceSeller !== candidateSeller) return false;
+
+  if (String(candidate.id) === String(source.id)) return true;
+
+  const srcMake = normField(source.make);
+  const candMake = normField(candidate.make);
+  if (srcMake && candMake && srcMake !== candMake) return false;
+  if ((srcMake && !candMake) || (!srcMake && candMake)) return false;
+
+  const srcModel = normField(source.model);
+  const candModel = normField(candidate.model);
+  if (srcModel && candModel && srcModel !== candModel) return false;
+  if ((srcModel && !candModel) || (!srcModel && candModel)) return false;
+
+  const srcPos = normField(source.position);
+  const candPos = normField(candidate.position);
+  if (srcPos && candPos && srcPos !== candPos) return false;
+
+  const srcSub = normField(source.subcategory);
+  const candSub = normField(candidate.subcategory);
+  if (srcSub && candSub) {
+    return srcSub === candSub;
+  }
+
+  const srcPartNum = normField(source.part_number || source.partNumber);
+  const candPartNum = normField(candidate.part_number || candidate.partNumber);
+  if (srcPartNum && candPartNum && srcPartNum === candPartNum) {
+    return true;
+  }
+
+  const srcName = normField(source.part_name || source.partName);
+  const candName = normField(candidate.part_name || candidate.partName);
+  return Boolean(srcName && candName && srcName === candName);
+}
+
+export function mergeListingPhotoUrls(existingUrls = [], incomingUrls = [], maxPhotos = MAX_LISTING_PHOTOS) {
+  const current = Array.isArray(existingUrls)
+    ? existingUrls.map(u => String(u || '').trim()).filter(Boolean)
+    : [];
+  const next = [...current];
+  let addedCount = 0;
+
+  for (const raw of Array.isArray(incomingUrls) ? incomingUrls : [incomingUrls]) {
+    if (next.length >= maxPhotos) break;
+    const url = String(raw || '').trim();
+    if (!url || next.includes(url)) continue;
+    next.push(url);
+    addedCount += 1;
+  }
+
+  return {
+    photoUrls: next,
+    added: addedCount > 0,
+    addedCount
+  };
+}

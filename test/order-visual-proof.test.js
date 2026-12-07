@@ -1,0 +1,654 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { createApp } from '../server.js';
+import {
+  MAX_INSPECTION_PHOTOS,
+  MAX_LISTING_PHOTOS,
+  buildBuyerProofWhatsAppShareUrl,
+  buildWorkerWhatsAppShareUrl,
+  getVisualStatusMeta,
+  isSimilarSellerListing,
+  mergeListingPhotoUrls,
+  normalizeVisualStatus,
+  sanitizeInspectionMediaUrl,
+  validateBuyerProofDecisionPayload,
+  validateInspectionSubmissionPayload
+} from '../src/lib/order-visual-proof.js';
+import {
+  PROOF_TOKEN_PURPOSES,
+  signOrderCapabilityToken,
+  verifyOrderCapabilityToken
+} from '../src/lib/order-proof-tokens.js';
+
+const ROOT_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+
+const LISTING_ID = '11111111-1111-4111-8111-111111111111';
+const SELLER_ID = '22222222-2222-4222-8222-222222222222';
+const OTHER_SELLER_ID = '33333333-3333-4333-8333-333333333333';
+const BUYER_A_ID = '44444444-4444-4444-8444-444444444444';
+const BUYER_B_ID = '55555555-5555-4555-8555-555555555555';
+
+const TINY_JPEG_DATA_URL = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+
+function createMockSupabaseAdmin({ listings = [], sellerProfiles = [], buyerProfiles = [], orders = [], sellerLeads = [] } = {}) {
+  const db = {
+    listings: [...listings],
+    seller_profiles: [...sellerProfiles],
+    buyer_profiles: [...buyerProfiles],
+    orders: [...orders],
+    seller_leads: [...sellerLeads],
+    admin_audit_logs: []
+  };
+
+  function makeQuery(tableName) {
+    const state = {
+      filters: [],
+      mode: 'select',
+      insertData: null,
+      updateData: null,
+      orderBy: null,
+      limitVal: null,
+      singleMode: null
+    };
+
+    const builder = {
+      select() { return builder; },
+      insert(payload) {
+        state.mode = 'insert';
+        state.insertData = Array.isArray(payload) ? payload : [payload];
+        return builder;
+      },
+      update(payload) {
+        state.mode = 'update';
+        state.updateData = payload;
+        return builder;
+      },
+      eq(col, val) {
+        state.filters.push(row => String(row?.[col] ?? '') === String(val ?? ''));
+        return builder;
+      },
+      is(col, val) {
+        state.filters.push(row => (val === null ? (row?.[col] === null || row?.[col] === undefined) : row?.[col] === val));
+        return builder;
+      },
+      in(col, vals) {
+        const set = new Set((vals || []).map(v => String(v)));
+        state.filters.push(row => set.has(String(row?.[col] ?? '')));
+        return builder;
+      },
+      order(col, { ascending = true } = {}) {
+        state.orderBy = { col, ascending };
+        return builder;
+      },
+      limit(n) {
+        state.limitVal = n;
+        return builder;
+      },
+      maybeSingle() {
+        state.singleMode = 'maybeSingle';
+        return execute();
+      },
+      single() {
+        state.singleMode = 'single';
+        return execute();
+      },
+      then(resolve, reject) {
+        return execute().then(resolve, reject);
+      }
+    };
+
+    async function execute() {
+      const table = db[tableName] || (db[tableName] = []);
+
+      if (state.mode === 'insert') {
+        const inserted = state.insertData.map(item => ({
+          id: item.id || `aaaaaaaa-aaaa-4aaa-8aaa-${String(Math.floor(Math.random() * 1e12)).padStart(12, '0')}`,
+          created_at: item.created_at || new Date().toISOString(),
+          updated_at: item.updated_at || new Date().toISOString(),
+          ...item
+        }));
+        table.push(...inserted);
+        if (state.singleMode === 'single' || state.singleMode === 'maybeSingle') {
+          return { data: inserted[0] || null, error: null };
+        }
+        return { data: inserted, error: null };
+      }
+
+      let rows = table.filter(row => state.filters.every(fn => fn(row)));
+
+      if (state.mode === 'update') {
+        const updated = [];
+        for (const row of rows) {
+          Object.assign(row, state.updateData);
+          updated.push({ ...row });
+        }
+        if (state.singleMode === 'single' || state.singleMode === 'maybeSingle') {
+          return { data: updated[0] || null, error: null };
+        }
+        return { data: updated, error: null };
+      }
+
+      if (state.orderBy) {
+        const { col, ascending } = state.orderBy;
+        rows = [...rows].sort((a, b) => {
+          const av = String(a?.[col] || '');
+          const bv = String(b?.[col] || '');
+          return ascending ? av.localeCompare(bv) : bv.localeCompare(av);
+        });
+      }
+      if (Number.isFinite(state.limitVal)) {
+        rows = rows.slice(0, state.limitVal);
+      }
+
+      if (state.singleMode === 'single') {
+        return { data: rows[0] || null, error: rows[0] ? null : { code: 'PGRST116', message: 'Not found' } };
+      }
+      if (state.singleMode === 'maybeSingle') {
+        return { data: rows[0] || null, error: null };
+      }
+      return { data: rows.map(r => ({ ...r })), error: null };
+    }
+
+    return builder;
+  }
+
+  return {
+    db,
+    from(tableName) {
+      return makeQuery(tableName);
+    }
+  };
+}
+
+async function startTestServer(app) {
+  const server = http.createServer(app);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  return {
+    baseUrl,
+    close: () => new Promise(resolve => server.close(resolve))
+  };
+}
+
+test('tokens: signs, verifies, and rejects tampered, expired, or wrong-purpose capability tokens', () => {
+  const env = { ORDER_TOKEN_SECRET: 'unit-test-order-proof-secret-32chars' };
+  const orderId = 'aaaaaaaa-aaaa-4aaa-8aaa-111111111111';
+
+  const workerToken = signOrderCapabilityToken({
+    orderId,
+    sellerId: SELLER_ID,
+    purpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+    ttlMs: 60_000,
+    env
+  });
+
+  const okWorker = verifyOrderCapabilityToken(workerToken, {
+    expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+    env
+  });
+  assert.equal(okWorker.valid, true);
+  assert.equal(okWorker.payload.orderId, orderId);
+
+  // Wrong purpose must fail
+  const wrongPurpose = verifyOrderCapabilityToken(workerToken, {
+    expectedPurpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+    env
+  });
+  assert.equal(wrongPurpose.valid, false);
+
+  // Tampered token must fail
+  const tampered = `${workerToken.slice(0, -4)}zzzz`;
+  assert.equal(verifyOrderCapabilityToken(tampered, { expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, env }).valid, false);
+
+  // Expired token must fail
+  const expiredToken = signOrderCapabilityToken({
+    orderId,
+    sellerId: SELLER_ID,
+    purpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+    ttlMs: 60_000,
+    now: Date.now() - 120_000,
+    env
+  });
+  assert.equal(verifyOrderCapabilityToken(expiredToken, { expectedPurpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF, env }).valid, false);
+});
+
+test('helpers: sanitizes media URLs, limits photo count, validates decisions, and builds WhatsApp share links', () => {
+  assert.equal(normalizeVisualStatus('unknown'), 'awaiting_capture');
+  assert.equal(getVisualStatusMeta('pending_buyer_approval').id, 'pending_buyer_approval');
+
+  assert.equal(sanitizeInspectionMediaUrl('https://cdn.example.com/part.jpg'), 'https://cdn.example.com/part.jpg');
+  assert.equal(sanitizeInspectionMediaUrl(TINY_JPEG_DATA_URL), TINY_JPEG_DATA_URL);
+  assert.equal(sanitizeInspectionMediaUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeInspectionMediaUrl('data:image/svg+xml;base64,PHN2Zz4='), '');
+
+  assert.equal(validateInspectionSubmissionPayload({ photos: [], videoUrl: '' }).valid, false);
+  assert.equal(validateInspectionSubmissionPayload({ photos: ['https://cdn.example.com/p1.jpg'], videoUrl: '' }).valid, false);
+  assert.equal(validateInspectionSubmissionPayload({ photos: [], videoUrl: 'https://cdn.example.com/v1.mp4' }).valid, true);
+  assert.equal(validateInspectionSubmissionPayload({ photos: ['https://cdn.example.com/p1.jpg'], videoUrl: 'https://cdn.example.com/v1.mp4' }).valid, true);
+  assert.equal(validateInspectionSubmissionPayload({
+    photos: new Array(MAX_INSPECTION_PHOTOS + 1).fill('https://cdn.example.com/p.jpg')
+  }).valid, false);
+
+  const validSub = validateInspectionSubmissionPayload({
+    photos: ['https://cdn.example.com/p1.jpg', 'https://cdn.example.com/p2.jpg'],
+    workerName: 'محمد المخزن'
+  });
+  assert.equal(validSub.valid, true);
+  assert.equal(validSub.value.photos.length, 2);
+  assert.equal(validSub.value.workerName, 'محمد المخزن');
+
+  assert.equal(validateBuyerProofDecisionPayload({ decision: 'approve' }).value.visualStatus, 'buyer_approved');
+  assert.equal(validateBuyerProofDecisionPayload({ decision: 'reshoot' }).value.visualStatus, 'reshoot_requested');
+  assert.equal(validateBuyerProofDecisionPayload({ decision: 'unknown' }).valid, false);
+
+  const workerWa = buildWorkerWhatsAppShareUrl({
+    order: { orderNumber: 'ORD-2026-1001', partName: 'باب أمامي يمين', listingMake: 'toyota', listingModel: 'corolla', listingPosition: 'أمامي يمين', quantity: 1 },
+    captureUrl: 'https://souqalasli.com/order_capture?token=abc'
+  });
+  assert.ok(workerWa.startsWith('https://wa.me/?text='));
+
+  const buyerWa = buildBuyerProofWhatsAppShareUrl({
+    order: { orderNumber: 'ORD-2026-1001', partName: 'باب أمامي يمين', buyerContact: '01012345678' },
+    proofUrl: 'https://souqalasli.com/order_proof?token=xyz'
+  });
+  assert.ok(buyerWa.startsWith('https://wa.me/201012345678?text='));
+});
+
+test('helpers: matches similar seller listings accurately and merges up to MAX_LISTING_PHOTOS without duplicates', () => {
+  const source = {
+    id: LISTING_ID,
+    seller_id: SELLER_ID,
+    make: 'Toyota',
+    model: 'Corolla',
+    subcategory: 'doors',
+    position: 'أمامي يمين',
+    part_name: 'باب أمامي يمين',
+    part_number: '67001-02440'
+  };
+
+  assert.equal(isSimilarSellerListing(source, { ...source }), true);
+  assert.equal(isSimilarSellerListing(source, {
+    id: '66666666-6666-4666-8666-666666666666',
+    seller_id: SELLER_ID,
+    make: 'toyota',
+    model: 'corolla',
+    subcategory: 'doors',
+    position: 'أمامي يمين',
+    part_name: 'باب أمامي يمين استيراد أبيض'
+  }), true);
+
+  // Different seller must never match
+  assert.equal(isSimilarSellerListing(source, {
+    id: '77777777-7777-4777-8777-777777777777',
+    seller_id: OTHER_SELLER_ID,
+    make: 'Toyota',
+    model: 'Corolla',
+    subcategory: 'doors',
+    position: 'أمامي يمين'
+  }), false);
+
+  // Different position (left vs right) must not match
+  assert.equal(isSimilarSellerListing(source, {
+    id: '88888888-8888-4888-8888-888888888888',
+    seller_id: SELLER_ID,
+    make: 'Toyota',
+    model: 'Corolla',
+    subcategory: 'doors',
+    position: 'أمامي شمال'
+  }), false);
+
+  // Different model or subcategory must not match
+  assert.equal(isSimilarSellerListing(source, {
+    id: '99999999-9999-4999-8999-999999999999',
+    seller_id: SELLER_ID,
+    make: 'Toyota',
+    model: 'Camry',
+    subcategory: 'doors',
+    position: 'أمامي يمين'
+  }), false);
+
+  const merged = mergeListingPhotoUrls(
+    ['https://cdn.example.com/1.jpg', 'https://cdn.example.com/2.jpg'],
+    [
+      'https://cdn.example.com/2.jpg',
+      'https://cdn.example.com/3.jpg',
+      'https://cdn.example.com/4.jpg',
+      'https://cdn.example.com/5.jpg',
+      'https://cdn.example.com/6.jpg'
+    ],
+    MAX_LISTING_PHOTOS
+  );
+  assert.equal(merged.added, true);
+  assert.equal(merged.addedCount, 3);
+  assert.equal(merged.photoUrls.length, MAX_LISTING_PHOTOS);
+});
+
+const SIMILAR_LISTING_ID = '11111111-1111-4111-8111-222222222222';
+const DIFFERENT_LISTING_ID = '11111111-1111-4111-8111-333333333333';
+const OTHER_SELLER_LISTING_ID = '11111111-1111-4111-8111-444444444444';
+
+test('API integration: Seller capture link -> PII-redacted worker upload -> Buyer proof inspection & approval -> Promote photo (similar default vs listing only)', async () => {
+  const mockAdmin = createMockSupabaseAdmin({
+    listings: [
+      {
+        id: LISTING_ID,
+        seller_id: SELLER_ID,
+        part_name: 'باب أمامي يمين استيراد',
+        part_number: '67001-02440',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: '2018',
+        subcategory: 'doors',
+        position: 'أمامي يمين',
+        price: 6500,
+        photo_urls: [],
+        seller_name: 'أولاد الحاج',
+        seller_contact: '01029988770',
+        status: 'approved',
+        is_available: true,
+        track_inventory: false,
+        quantity: 3,
+        reserved_quantity: 0
+      },
+      {
+        id: SIMILAR_LISTING_ID,
+        seller_id: SELLER_ID,
+        part_name: 'باب أمامي يمين كورولا فابريكة',
+        part_number: '67001-02440',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: '2019',
+        subcategory: 'doors',
+        position: 'أمامي يمين',
+        price: 6800,
+        photo_urls: [],
+        seller_name: 'أولاد الحاج',
+        seller_contact: '01029988770',
+        status: 'approved',
+        is_available: true,
+        track_inventory: false,
+        quantity: 2,
+        reserved_quantity: 0
+      },
+      {
+        id: DIFFERENT_LISTING_ID,
+        seller_id: SELLER_ID,
+        part_name: 'باب أمامي شمال كورولا',
+        part_number: '67002-02440',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: '2018',
+        subcategory: 'doors',
+        position: 'أمامي شمال',
+        price: 6500,
+        photo_urls: [],
+        seller_name: 'أولاد الحاج',
+        seller_contact: '01029988770',
+        status: 'approved',
+        is_available: true,
+        track_inventory: false,
+        quantity: 1,
+        reserved_quantity: 0
+      },
+      {
+        id: OTHER_SELLER_LISTING_ID,
+        seller_id: OTHER_SELLER_ID,
+        part_name: 'باب أمامي يمين استيراد',
+        part_number: '67001-02440',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: '2018',
+        subcategory: 'doors',
+        position: 'أمامي يمين',
+        price: 6400,
+        photo_urls: [],
+        seller_name: 'متجر آخر',
+        seller_contact: '01111111111',
+        status: 'approved',
+        is_available: true,
+        track_inventory: false,
+        quantity: 1,
+        reserved_quantity: 0
+      }
+    ],
+    sellerProfiles: [
+      { id: SELLER_ID, store_name: 'أولاد الحاج', phone: '01029988770', is_verified: true, is_suspended: false }
+    ],
+    buyerProfiles: [
+      { id: BUYER_A_ID, buyer_name: 'طارق نبيل', phone: '01012345678' },
+      { id: BUYER_B_ID, buyer_name: 'منى عادل', phone: '01199887766' }
+    ]
+  });
+
+  const tokenMap = {
+    'buyer-a-token': { uid: BUYER_A_ID, email: '1012345678@buyer-login.souqalasli.com', isAnonymous: false },
+    'buyer-b-token': { uid: BUYER_B_ID, email: '1199887766@buyer-login.souqalasli.com', isAnonymous: false },
+    'seller-token': { uid: SELLER_ID, email: 'seller@souqalasli.com', isAnonymous: false },
+    'other-seller-token': { uid: OTHER_SELLER_ID, email: 'other@souqalasli.com', isAnonymous: false }
+  };
+
+  const app = createApp({
+    getAdminClient: () => mockAdmin,
+    verifyIdToken: async (token) => {
+      if (!tokenMap[token]) throw new Error('Invalid token');
+      return tokenMap[token];
+    },
+    resolveAdmin: async () => ({ isAdmin: false, role: null }),
+    env: { ORDER_TOKEN_SECRET: 'integration-test-order-proof-secret-key' },
+    logger: { info() {}, warn() {}, error() {} }
+  });
+
+  const { baseUrl, close } = await startTestServer(app);
+  try {
+    // 1. Buyer A places order (zero upfront payment, Option 2 awaiting_capture)
+    const orderRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer buyer-a-token'
+      },
+      body: JSON.stringify({
+        listingId: LISTING_ID,
+        buyerName: 'طارق نبيل',
+        buyerPhone: '01012345678',
+        governorate: 'القاهرة',
+        addressNotes: 'الحرفيين',
+        quantity: 1
+      })
+    });
+    assert.equal(orderRes.status, 201);
+    const { order } = await orderRes.json();
+    assert.equal(order.visualStatus, 'awaiting_capture');
+    assert.equal(order.listingPosition, 'أمامي يمين');
+
+    // 2. Different seller cannot mint capture link for another seller's order
+    const forbiddenLinkRes = await fetch(`${baseUrl}/api/seller/orders/${order.id}/capture-link`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer other-seller-token'
+      },
+      body: JSON.stringify({})
+    });
+    assert.equal(forbiddenLinkRes.status, 403);
+
+    // 3. Owning seller creates capture link + buyer proof link
+    const linkRes = await fetch(`${baseUrl}/api/seller/orders/${order.id}/capture-link`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer seller-token'
+      },
+      body: JSON.stringify({})
+    });
+    assert.equal(linkRes.status, 200);
+    const linkData = await linkRes.json();
+    const workerToken = new URL(linkData.workerCaptureUrl).searchParams.get('token');
+    const buyerToken = new URL(linkData.buyerProofUrl).searchParams.get('token');
+    assert.ok(workerToken && buyerToken);
+    assert.ok(linkData.workerWhatsAppUrl.startsWith('https://wa.me/?text='));
+    assert.ok(linkData.buyerWhatsAppUrl.startsWith('https://wa.me/201012345678?text='));
+
+    // 4. Worker fetches PII-redacted order without logging in
+    const workerGetRes = await fetch(`${baseUrl}/api/order-capture?token=${encodeURIComponent(workerToken)}`);
+    assert.equal(workerGetRes.status, 200);
+    const workerGetData = await workerGetRes.json();
+    assert.equal(workerGetData.order.partName, 'باب أمامي يمين استيراد');
+    assert.equal(workerGetData.order.listingPosition, 'أمامي يمين');
+    assert.equal(workerGetData.order.buyerName, undefined);
+    assert.equal(workerGetData.order.buyerContact, undefined);
+    assert.equal(workerGetData.order.governorate, undefined);
+    assert.equal(workerGetData.order.addressNotes, undefined);
+    assert.equal(workerGetData.order.listingPrice, undefined);
+
+    // 5. Buyer proof token cannot access worker capture endpoint
+    const wrongWorkerRes = await fetch(`${baseUrl}/api/order-capture?token=${encodeURIComponent(buyerToken)}`);
+    assert.equal(wrongWorkerRes.status, 401);
+
+    // 6. Worker submits real inspection photos + workerName
+    const photoUrl1 = 'https://cdn.example.com/inspections/door-front.jpg';
+    const submitRes = await fetch(`${baseUrl}/api/order-capture/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: workerToken,
+        photos: [photoUrl1, TINY_JPEG_DATA_URL],
+        workerName: 'كريم المخزن'
+      })
+    });
+    assert.equal(submitRes.status, 200);
+    const submitData = await submitRes.json();
+    assert.equal(submitData.order.visualStatus, 'pending_buyer_approval');
+    assert.equal(submitData.order.inspectionPhotos.length, 2);
+
+    // 7. Seller ROI stats merges visualMetaByOrderId immediately (even if listing photo_urls stays clean!)
+    const roiRes = await fetch(`${baseUrl}/api/seller/roi-stats`, {
+      headers: { Authorization: 'Bearer seller-token' }
+    });
+    assert.equal(roiRes.status, 200);
+    const roiData = await roiRes.json();
+    assert.equal(roiData.visualMetaByOrderId[order.id].visualStatus, 'pending_buyer_approval');
+    assert.equal(mockAdmin.db.listings[0].photo_urls.length, 0, 'Inspection photos must not auto-pollute listing photos');
+
+    // 8. Buyer B cannot access Buyer A order proof via authenticated orderId
+    const buyerBRes = await fetch(`${baseUrl}/api/order-proof?orderId=${order.id}`, {
+      headers: { Authorization: 'Bearer buyer-b-token' }
+    });
+    assert.equal(buyerBRes.status, 403);
+
+    // 9. Buyer A views proof via token and requests reshoot first
+    const proofGetRes = await fetch(`${baseUrl}/api/order-proof?token=${encodeURIComponent(buyerToken)}`);
+    assert.equal(proofGetRes.status, 200);
+    const proofGetData = await proofGetRes.json();
+    assert.equal(proofGetData.order.inspectionPhotos.length, 2);
+
+    const reshootRes = await fetch(`${baseUrl}/api/order-proof/decision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: buyerToken, decision: 'reshoot' })
+    });
+    assert.equal(reshootRes.status, 200);
+    const reshootData = await reshootRes.json();
+    assert.equal(reshootData.order.visualStatus, 'reshoot_requested');
+
+    // 10. Buyer A approves via authenticated session on buyer_account -> advances shippingStatus to ready_for_pickup
+    const approveRes = await fetch(`${baseUrl}/api/order-proof/decision`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer buyer-a-token'
+      },
+      body: JSON.stringify({ orderId: order.id, decision: 'approve' })
+    });
+    assert.equal(approveRes.status, 200);
+    const approveData = await approveRes.json();
+    assert.equal(approveData.order.visualStatus, 'buyer_approved');
+    assert.equal(approveData.order.shippingStatus, 'ready_for_pickup');
+
+    // 11. Seller promotes inspection photos with default scope ('similar') -> updates matching seller listings only
+    const promoteRes = await fetch(`${baseUrl}/api/seller/orders/${order.id}/promote-photo`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer seller-token'
+      },
+      body: JSON.stringify({ photoUrls: [photoUrl1] })
+    });
+    assert.equal(promoteRes.status, 200);
+    const promoteData = await promoteRes.json();
+    assert.equal(promoteData.scope, 'similar');
+    assert.equal(promoteData.added, true);
+    assert.equal(promoteData.updatedListingsCount, 2);
+    assert.deepEqual(promoteData.photoUrls, [photoUrl1]);
+
+    const similarListing = mockAdmin.db.listings.find(l => l.id === SIMILAR_LISTING_ID);
+    const differentListing = mockAdmin.db.listings.find(l => l.id === DIFFERENT_LISTING_ID);
+    const otherSellerListing = mockAdmin.db.listings.find(l => l.id === OTHER_SELLER_LISTING_ID);
+    assert.deepEqual(similarListing.photo_urls, [photoUrl1], 'Similar listing owned by same seller must receive the photo');
+    assert.deepEqual(differentListing.photo_urls, [], 'Opposite position listing must not receive the photo');
+    assert.deepEqual(otherSellerListing.photo_urls, [], 'Other seller listing must never be modified');
+
+    // 12. Seller promotes second photo with scope='listing' -> updates ONLY the parent listing, not SIMILAR_LISTING_ID
+    const promoteListingOnlyRes = await fetch(`${baseUrl}/api/seller/orders/${order.id}/promote-photo`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer seller-token'
+      },
+      body: JSON.stringify({ photoUrls: [TINY_JPEG_DATA_URL], scope: 'listing' })
+    });
+    assert.equal(promoteListingOnlyRes.status, 200);
+    const promoteListingOnlyData = await promoteListingOnlyRes.json();
+    assert.equal(promoteListingOnlyData.scope, 'listing');
+    assert.equal(promoteListingOnlyData.updatedListingsCount, 1);
+    assert.deepEqual(promoteListingOnlyData.updatedListingIds, [LISTING_ID]);
+    assert.deepEqual(mockAdmin.db.listings.find(l => l.id === LISTING_ID).photo_urls, [photoUrl1, TINY_JPEG_DATA_URL]);
+    assert.deepEqual(mockAdmin.db.listings.find(l => l.id === SIMILAR_LISTING_ID).photo_urls, [photoUrl1]);
+  } finally {
+    await close();
+  }
+});
+
+test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders, and strict exclusion of buyer note prompt', () => {
+  const captureHtml = fs.readFileSync(path.join(ROOT_DIR, 'order_capture', 'code.html'), 'utf8');
+  const proofHtml = fs.readFileSync(path.join(ROOT_DIR, 'order_proof', 'code.html'), 'utf8');
+  const sellerHtml = fs.readFileSync(path.join(ROOT_DIR, 'seller_dashboard', 'code.html'), 'utf8');
+  const buyerHtml = fs.readFileSync(path.join(ROOT_DIR, 'buyer_account', 'code.html'), 'utf8');
+  const productHtml = fs.readFileSync(path.join(ROOT_DIR, 'product_info_page', 'code.html'), 'utf8');
+
+  assert.ok(captureHtml.includes('/app.css'), 'order_capture must use compiled app.css');
+  assert.ok(captureHtml.includes('id="btn-take-photo"'));
+  assert.ok(captureHtml.includes('id="btn-record-video"'));
+  assert.ok(captureHtml.includes('id="worker-name-input"'));
+  assert.equal(/window\.open|window\.alert/.test(captureHtml), false);
+
+  assert.ok(proofHtml.includes('/app.css'), 'order_proof must use compiled app.css');
+  assert.ok(proofHtml.includes('data-proof-decision="approve"'));
+  assert.ok(proofHtml.includes('data-proof-decision="reshoot"'));
+  assert.equal(/window\.open|window\.alert/.test(proofHtml), false);
+
+  assert.ok(sellerHtml.includes('id="seller-visual-links-modal"'));
+  assert.ok(sellerHtml.includes('id="seller-visual-take-photo"'));
+  assert.ok(sellerHtml.includes('id="seller-visual-record-video"'));
+  assert.ok(sellerHtml.includes('id="seller-visual-save-btn"'));
+  assert.ok(sellerHtml.includes('id="seller-visual-keep-photos-box"'));
+  assert.ok(sellerHtml.includes('id="seller-visual-keep-prompt-banner"'));
+  assert.ok(/name="seller-visual-keep-scope"\s+value="similar"\s+checked/.test(sellerHtml), 'Keep-photos default option must be checked and set to similar');
+  assert.ok(sellerHtml.includes('id="seller-visual-worker-wa"'));
+  assert.ok(sellerHtml.includes('data-open-visual-links'));
+  assert.ok(sellerHtml.includes('قبول الطلب وتصوير القطعة'));
+  assert.ok(sellerHtml.includes('صوّر القطعة للمشتري'));
+  assert.equal(sellerHtml.includes('تصوير للعامل (واتساب)'), false, 'Must not phrase capture CTA as تصوير للعامل (واتساب)');
+  assert.ok(buyerHtml.includes('/order_proof?orderId='));
+  assert.ok(productHtml.includes('بدون دفع مقدم'));
+
+  // Explicit user exclusion: NO buyer inspection note prompt about scratches/interior condition anywhere
+  for (const html of [captureHtml, proofHtml, sellerHtml, buyerHtml, productHtml]) {
+    assert.equal(html.includes('وريني مكان الخدوش'), false, 'Forbidden scratch note prompt must not appear');
+    assert.equal(html.includes('الحالة الداخلية'), false, 'Forbidden interior condition prompt must not appear');
+  }
+});

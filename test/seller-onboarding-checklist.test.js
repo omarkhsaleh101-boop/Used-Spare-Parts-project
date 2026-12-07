@@ -6,6 +6,7 @@ import { createApp, resolveCacheControl } from '../server.js';
 import { CATALOG_CATEGORIES, POSITION_TYPES, SHOW_CONSUMABLES } from '../product-categories.js';
 import {
   CATEGORY_SVG_ICONS,
+  CHECKLIST_CONDITIONS,
   CHECKLIST_EXTRA_ROWS_COUNT,
   CHECKLIST_THEMES,
   buildPrintableChecklistDocument,
@@ -28,11 +29,11 @@ function startTestServer(app) {
   });
 }
 
-test('default checklist config dynamically reflects all 10 categories and SHOW_CONSUMABLES', () => {
+test('default checklist config dynamically reflects all 10 categories with consumables unchecked by default', () => {
   const defaults = getDefaultChecklistConfig();
   assert.equal(defaults.selectedCategoryIds.length, CATALOG_CATEGORIES.length);
   assert.equal(defaults.selectedCategoryIds.length, 10);
-  assert.equal(defaults.includeConsumables, Boolean(SHOW_CONSUMABLES));
+  assert.equal(defaults.includeConsumables, false);
   assert.equal(defaults.includePriceColumn, false);
   assert.equal(defaults.theme, CHECKLIST_THEMES.BRANDED);
 
@@ -78,8 +79,11 @@ test('getFilteredCatalogForChecklist filters categories and consumables dynamica
 test('buildPrintableChecklistDocument packs full 10-category catalog into exactly 2 A4 pages with all required sections', () => {
   const doc = buildPrintableChecklistDocument();
   const docWithPrice = buildPrintableChecklistDocument({ includePriceColumn: true });
+  const docWithConsumables = buildPrintableChecklistDocument({ includeConsumables: true });
+  const docWithBoth = buildPrintableChecklistDocument({ includeConsumables: true, includePriceColumn: true });
 
   assert.equal(doc.stats.totalCategories, 10);
+  assert.equal(doc.config.includeConsumables, false);
   assert.equal(
     doc.stats.totalPages,
     2,
@@ -90,16 +94,47 @@ test('buildPrintableChecklistDocument packs full 10-category catalog into exactl
     2,
     `Expected full catalog with price column to fit on exactly 2 A4 pages, got ${docWithPrice.stats.totalPages}`
   );
+  assert.equal(
+    docWithConsumables.stats.totalPages,
+    2,
+    `Expected full catalog with consumables to fit on exactly 2 A4 pages, got ${docWithConsumables.stats.totalPages}`
+  );
+  assert.equal(
+    docWithBoth.stats.totalPages,
+    2,
+    `Expected full catalog with consumables and price column to fit on exactly 2 A4 pages, got ${docWithBoth.stats.totalPages}`
+  );
 
-  // Page 1 keeps Seller/Vehicle info box and omits the removed top banner and directional legend guide
+  // Page 1 keeps Seller/Vehicle info box with ONLY Imported and New conditions (no مستعمل)
   assert.match(doc.html, /اسم المحل \/ البائع:/);
   assert.match(doc.html, /رقم التليفون:/);
+  assert.deepEqual(CHECKLIST_CONDITIONS.map((c) => c.id), ['import', 'new']);
+  assert.match(doc.html, />استيراد</);
+  assert.match(doc.html, />جديد</);
+  assert.doesNotMatch(doc.html, />مستعمل</);
   assert.doesNotMatch(doc.html, /class="chk-doc-header"/);
   assert.doesNotMatch(doc.html, /نموذج جرد وتوريد قطع الغيار — تسجيل سريع للبائعين/);
   assert.doesNotMatch(doc.html, /class="chk-steps-strip"/);
   assert.doesNotMatch(doc.html, /class="chk-guide-box"/);
   assert.doesNotMatch(doc.html, /chk-blueprint-svg/);
   assert.doesNotMatch(doc.html, /دليل رموز الاتجاهات/);
+
+  // Dynamic Front & Rear Half Cut selectable component checkboxes
+  assert.match(doc.html, /data-part-id="front_half_cut"[^>]*data-dynamic-components="true"/);
+  assert.match(doc.html, /data-part-id="rear_half_cut"[^>]*data-dynamic-components="true"/);
+  for (const comp of ['إكصدام', 'كبوت', 'شبكة', 'فوانيس', 'تابلوه', '2 رفرف', 'شنطة خلفية / باب شنطة', 'رف سماعات خلفي']) {
+    assert.ok(doc.html.includes(`>${comp}<`), `Missing dynamic half-cut component checkbox: ${comp}`);
+  }
+
+  // Bumper Valance (ستارة) omits طقم option (أمامي / خلفي only)
+  const valanceMatch = doc.html.match(/data-part-id="bumper_valance"[\s\S]*?<\/div>\s*<\/div>/);
+  assert.ok(valanceMatch, 'Expected bumper_valance row in checklist');
+  assert.match(valanceMatch[0], />أمامي</);
+  assert.match(valanceMatch[0], />خلفي</);
+  assert.doesNotMatch(valanceMatch[0], />طقم</);
+
+  // Vertical column dividers inside category grids
+  assert.match(doc.html, /chk-cell--has-divider/);
 
   // Every category from CATALOG_CATEGORIES appears in the rendered HTML
   for (const category of CATALOG_CATEGORIES) {
@@ -122,19 +157,19 @@ test('buildPrintableChecklistDocument packs full 10-category catalog into exactl
   assert.match(doc.html, />شمال</);
   assert.match(doc.html, />طقم</);
 
-  // Extra Parts & Notes box on final page with 6 lined rows
+  // Extra Parts & Notes box on final page
   assert.match(doc.html, /قطع إضافية أو ملاحظات أخرى/);
   const extraRowsCount = (doc.html.match(/class="chk-extra-row"/g) || []).length;
   assert.equal(extraRowsCount, CHECKLIST_EXTRA_ROWS_COUNT);
 
-  // Running footer on every page with page X of Y and scan-ready hint
+  // Running footer on every page with page X of Y and NO photography hint
   for (let p = 1; p <= doc.stats.totalPages; p += 1) {
     assert.ok(
       doc.html.includes(`صفحة ${p} من ${doc.stats.totalPages}`),
       `Missing running footer for page ${p}`
     );
   }
-  assert.match(doc.html, /تأكد من التصوير في إضاءة واضحة بعد تحديد القطع/);
+  assert.doesNotMatch(doc.html, /تأكد من التصوير في إضاءة واضحة بعد تحديد القطع/);
 });
 
 test('pre-fill details, price column toggle, theme switcher, and HTML escaping work safely', () => {
@@ -186,17 +221,29 @@ test('Admin HTML & server route wire the Printable Onboarding Checklist tab and 
   assert.match(adminHtml, /id="checklist-default-condition"/);
   assert.match(adminHtml, /id="checklist-categories-list"/);
   assert.match(adminHtml, /id="checklist-include-consumables"/);
+  assert.doesNotMatch(adminHtml, /id="checklist-include-consumables"[^>]*\bchecked\b/, 'Consumables checkbox should not be checked by default');
   assert.match(adminHtml, /id="checklist-include-price"/);
   assert.match(adminHtml, /data-checklist-theme-btn="branded"/);
   assert.match(adminHtml, /data-checklist-theme-btn="bw"/);
   assert.match(adminHtml, /id="checklist-print-btn"/);
   assert.match(adminHtml, /id="admin-checklist-print-root"/);
 
-  // Dedicated @page A4 portrait & @media print rules
-  assert.match(adminHtml, /@page\s*\{[\s\S]*?size:\s*A4 portrait;[\s\S]*?margin:\s*10mm;/);
+  // Dedicated @page A4 portrait (margin: 0 suppresses browser header/timestamp & URL footer) & @media print rules
+  assert.match(adminHtml, /@page\s*\{[\s\S]*?size:\s*A4 portrait;[\s\S]*?margin:\s*0;/);
   assert.match(adminHtml, /@media print\s*\{/);
   assert.match(adminHtml, /print-color-adjust:\s*exact/);
   assert.match(adminHtml, /break-inside:\s*avoid/);
+  assert.doesNotMatch(adminHtml, /<option value="used">/, 'Used condition option should be removed from onboarding sheet');
+  assert.match(
+    adminHtml,
+    /\.chk-part-row--directional\s*\{[\s\S]*?justify-content:\s*flex-start;/,
+    'Directional checklist rows should keep side checkboxes flush next to the part name'
+  );
+  assert.match(
+    adminHtml,
+    /\.chk-part-dir-name\s*\{[\s\S]*?flex:\s*0\s+1\s+auto;/,
+    'Directional part name should not stretch across the row with flex: 1'
+  );
 
   // Window print trigger wired in admin-dashboard.js
   assert.match(adminJs, /from '\/src\/lib\/seller-onboarding-checklist\.js'/);

@@ -147,7 +147,10 @@ The marketplace uses a flat, strictly typed **2-level catalog** (no legacy 3-lev
   - Each sub-part carries Egyptian colloquial Arabic and English `search_aliases` (e.g., `مقص`, `كوبلن`, `اسكترا`, `دينامو`, `سلف`, `طلمبة ميه`) consumed by `parts-search.js` and `src/lib/nested-vehicle-search.js`.
   - `getCompatibleSetPositions()` enables **smart set-matching**: when a buyer searches for `front_left` shock absorber, listings for `front_pair` or `full_set` also match (ranked after exact side matches).
 - **Vehicle Catalog (`src/data/egypt-vehicles.json` + `src/lib/vehicle-catalog.js`):**
-  - Covers **61 makes**, **572 models**, and model years **1980–2027** with Arabic/English normalization and fuzzy search (`src/lib/vehicle-combobox.js`).
+  - Covers **61 makes**, **573 models**, and model years **1980–2027** with Arabic/English normalization and fuzzy search (`src/lib/vehicle-combobox.js`).
+- **Engine Displacement (`سعة المحرك / CC` — `src/data/engineDisplacements.js` & `listings.engine_cc` in migration `021`):**
+  - Centralizes 25 canonical Egyptian-market CC codes (`all`, `800`–`3000+`, Turbo variants `1000T`–`2000T`, `hybrid`, `ev`), maps 100% of the 573 models via `getEngineCCOptionsForModel()` (with a `"عرض كل سعات المحرك..."` escape hatch), and normalizes Arabic-Indic numerals, liter decimals (`1.6L`, `1.5T`, `1.4 TSI`), and Egyptian shorthand via `normalizeEngineCC()`.
+  - **Smart Fitment Filter Rule:** Filtering by a specific CC (e.g., `1600`) includes listings matching `'1600'`, `'all'`, or legacy `null`/empty `engine_cc` (100% backward-compatible), excludes conflicting specific CCs (`1300`, `1600T`, `2000`), and strictly ranks exact CC matches ahead of universal `'all'`/`null` listings. Integrated across Home/Listing search (including free-text CC auto-intent), Interactive Visual Car Explorer, Product Cards/PDP, Order Modal & WhatsApp leads, Seller Add/Edit forms, Bulk CSV/XLSX import, Gemini Handwritten Vision Scanner, Admin Shipping Monitor, and the 2-page Printable Onboarding Checklist.
 
 ### 2.2 Interactive Visual Car Explorer (`/explorer`)
 
@@ -271,6 +274,7 @@ erDiagram
         text make
         text model
         text year
+        text engine_cc "Canonical CC code or 'all'/NULL (021)"
         text category "2-level Main Category"
         text subcategory "2-level Sub-part"
         text position "Side/corner preset or NULL (019)"

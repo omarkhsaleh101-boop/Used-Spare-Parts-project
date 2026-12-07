@@ -102,6 +102,32 @@ export function buildSafeObjectKey({
   return `listings/${safeUid}/${yyyy}/${mm}/${safeUuid}.${ext}`;
 }
 
+const ORDER_PROOF_MIME_TO_EXT = Object.freeze({
+  ...MIME_TO_EXT,
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'video/3gpp': '3gp'
+});
+
+export function buildSafeOrderProofObjectKey({
+  orderId,
+  contentType = 'image/jpeg',
+  now = new Date(),
+  uuid = crypto.randomUUID()
+} = {}) {
+  const safeOrderId = String(orderId || 'order').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'order';
+  const normalizedType = String(contentType || '').trim().toLowerCase();
+  const ext = ORDER_PROOF_MIME_TO_EXT[normalizedType];
+  if (!ext) {
+    throw new Error('صيغة الصورة أو الفيديو غير مدعومة.');
+  }
+  const safeUuid = String(uuid).replace(/[^a-zA-Z0-9-]/g, '');
+  const yyyy = String(now.getUTCFullYear());
+  const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+  return `order-proofs/${safeOrderId}/${yyyy}/${mm}/${safeUuid}.${ext}`;
+}
+
 function hmacSha256(key, data, encoding) {
   const hmac = crypto.createHmac('sha256', key).update(data, 'utf8');
   return encoding ? hmac.digest(encoding) : hmac.digest();

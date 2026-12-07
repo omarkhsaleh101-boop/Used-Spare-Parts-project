@@ -122,7 +122,7 @@ test('exportListingsToCsv exports listing array with backend id column', () => {
     }
   ];
   const exported = exportListingsToCsv(listings);
-  assert.ok(exported.startsWith('id,partName,partNumber,make,model,year,category,subcategory,position,source,price,warrantyDays,quantity,photoUrl'));
+  assert.ok(exported.startsWith('id,partName,partNumber,make,model,year,engineCC,category,subcategory,position,source,price,warrantyDays,quantity,photoUrl'));
   assert.ok(exported.includes('item_123'));
   assert.ok(exported.includes('"كباس تكييف, أصلي"'));
   assert.ok(exported.includes('OEM-9988'));
@@ -418,9 +418,9 @@ test('Excel (.xlsx) template includes native Data Validation dropdowns and round
   assert.ok(guideSheet, 'has guide sheet');
   assert.equal(lookupSheet.state, 'hidden');
 
-  // Verify dropdown validations exist on make (B), model (C), year (D), category (E), subcategory (F),
-  // position (G), partType (H), conditionGrade (I), manufacturerCountry (J), warrantyDays (L), quantity (M)
-  for (const cellRef of ['B2', 'C2', 'D2', 'E2', 'F2', 'G2', 'H2', 'I2', 'J2', 'L2', 'M2', 'B501', 'C501']) {
+  // Verify dropdown validations exist on make (B), model (C), year (D), engineCC (E), category (F), subcategory (G),
+  // position (H), partType (I), conditionGrade (J), manufacturerCountry (K), warrantyDays (M), quantity (N)
+  for (const cellRef of ['B2', 'C2', 'D2', 'E2', 'F2', 'G2', 'H2', 'I2', 'J2', 'K2', 'M2', 'N2', 'B501', 'C501', 'E501']) {
     const dv = dataSheet.getCell(cellRef).dataValidation;
     assert.ok(dv && dv.type === 'list', `expected list dropdown validation on ${cellRef}`);
     assert.ok(Array.isArray(dv.formulae) && dv.formulae[0].includes("'القوائم'!"), `expected lookup range formula on ${cellRef}`);

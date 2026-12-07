@@ -11,9 +11,10 @@ import {
   sanitizeQueryInput,
   saveLastVehicle,
   saveRecentSearch
-} from '/parts-search.js?v=20261203-pos2';
+} from '/parts-search.js?v=20261207-cc2';
 import { escapeHtml, lockPageScroll, unlockPageScroll } from '/html-utils.js';
 import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/lib/vehicle-catalog.js';
+import { formatEngineCCLabel } from '/src/data/engineDisplacements.js';
 import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
 
 export { cleanVoiceTranscript };
@@ -52,6 +53,8 @@ function buildListingUrl(filters = {}) {
   if (filters.make) params.set('make', filters.make);
   if (filters.model) params.set('model', filters.model);
   if (filters.year) params.set('year', filters.year);
+  const ccVal = String(filters.engineCC || filters.engine_cc || '').trim();
+  if (ccVal && ccVal !== 'all') params.set('engine_cc', ccVal);
   if (filters.category) params.set('category', filters.category);
   if (filters.part) params.set('part', filters.part);
   const qs = params.toString();
@@ -62,11 +65,14 @@ function formatRecentEntryLabel(entry, en) {
   const lang = en ? 'en' : 'ar';
   const makeLabel = entry.make ? getMakeLabel(entry.make, lang) : '';
   const modelLabel = entry.model ? getModelLabel(entry.make, entry.model, lang) : '';
+  const ccLabel = entry.engineCC && entry.engineCC !== 'all'
+    ? formatEngineCCLabel(entry.engineCC, lang, { compact: true })
+    : '';
   if (entry.query) {
-    const context = [makeLabel, modelLabel, entry.year, entry.part || entry.category].filter(Boolean).join(' · ');
+    const context = [makeLabel, modelLabel, entry.year, ccLabel, entry.part || entry.category].filter(Boolean).join(' · ');
     return context ? `${entry.query} (${context})` : entry.query;
   }
-  const parts = [makeLabel, modelLabel, entry.year, entry.part || entry.category].filter(Boolean);
+  const parts = [makeLabel, modelLabel, entry.year, ccLabel, entry.part || entry.category].filter(Boolean);
   return parts.join(' · ') || (en ? 'All parts' : 'كل القطع');
 }
 
@@ -96,7 +102,11 @@ function renderDropdownContent(dropdownEl, {
     // 1. Last active vehicle shortcut
     if (lastVehicle && lastVehicle.make) {
       const idx = items.length;
-      const vehicleText = formatVehicleDisplay(lastVehicle, en ? 'en' : 'ar');
+      const baseVehicleText = formatVehicleDisplay(lastVehicle, en ? 'en' : 'ar');
+      const ccLabel = lastVehicle.engineCC && lastVehicle.engineCC !== 'all'
+        ? formatEngineCCLabel(lastVehicle.engineCC, en ? 'en' : 'ar', { compact: true })
+        : '';
+      const vehicleText = ccLabel ? `${baseVehicleText} • ${ccLabel}` : baseVehicleText;
       items.push({ type: 'vehicle', payload: lastVehicle });
       const activeCls = idx === activeIndex ? 'bg-surface-container' : 'hover:bg-surface-container-low';
       html += `
@@ -196,6 +206,7 @@ function renderDropdownContent(dropdownEl, {
       intent.make ? getMakeLabel(intent.make, lang) : '',
       intent.model ? getModelLabel(intent.make, intent.model, lang) : '',
       intent.year,
+      intent.engineCC && intent.engineCC !== 'all' ? formatEngineCCLabel(intent.engineCC, lang, { compact: true }) : '',
       intent.part || intent.category
     ].filter(Boolean).join(' · ');
     items.push({ type: 'intent', payload: intent });
@@ -736,7 +747,13 @@ export function attachEnhancedSearchBar({
     }
 
     if (item.type === 'vehicle' && item.payload) {
-      const next = { make: item.payload.make || '', model: item.payload.model || '', year: item.payload.year || '', queryText: '' };
+      const next = {
+        make: item.payload.make || '',
+        model: item.payload.model || '',
+        year: item.payload.year || '',
+        engineCC: item.payload.engineCC || item.payload.engine_cc || '',
+        queryText: ''
+      };
       saveLastVehicle(next);
       saveRecentSearch(next);
       if (typeof onSelectFilters === 'function') {
@@ -752,6 +769,7 @@ export function attachEnhancedSearchBar({
         make: item.payload.make || '',
         model: item.payload.model || '',
         year: item.payload.year || '',
+        engineCC: item.payload.engineCC || item.payload.engine_cc || '',
         category: item.payload.category || '',
         part: item.payload.part || '',
         queryText: ''
@@ -772,6 +790,7 @@ export function attachEnhancedSearchBar({
         make: item.payload.make || '',
         model: item.payload.model || '',
         year: item.payload.year || '',
+        engineCC: item.payload.engineCC || item.payload.engine_cc || '',
         category: item.payload.category || '',
         part: item.payload.part || ''
       };

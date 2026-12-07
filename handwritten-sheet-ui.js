@@ -22,6 +22,7 @@ import {
   computeSalesOrderFinancials,
   normalizeEgyptianNumericInput
 } from '/src/lib/handwritten-sheet-scanner.js';
+import { ENGINE_CC_OPTIONS, normalizeEngineCC } from '/src/data/engineDisplacements.js';
 
 function round2(n) {
   return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -171,6 +172,16 @@ function buildPaymentOptionsHtml(selectedMethod) {
   for (const method of PAYMENT_METHODS) {
     const sel = method === selectedMethod ? ' selected' : '';
     html += `<option value="${escapeHtml(method)}"${sel}>${escapeHtml(PAYMENT_METHOD_LABELS_AR[method] || method)}</option>`;
+  }
+  return html;
+}
+
+function buildEngineCCOptionsHtml(selectedCC) {
+  const norm = normalizeEngineCC(selectedCC) || '';
+  let html = `<option value="">— غير محدد —</option>`;
+  for (const opt of ENGINE_CC_OPTIONS) {
+    const sel = opt.code === norm ? ' selected' : '';
+    html += `<option value="${escapeHtml(opt.code)}"${sel}>${escapeHtml(opt.ar)}</option>`;
   }
   return html;
 }
@@ -682,7 +693,13 @@ export function openHandwrittenSheetScannerModal({
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
+              <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">سعة المحرك (CC)</label>
+                  <select data-hws-item-field="engine_cc" data-hws-item-idx="${idx}" class="w-full min-h-[36px] rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900">
+                    ${buildEngineCCOptionsHtml(it.engine_cc)}
+                  </select>
+                </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">الكمية</label>
                   <input type="text" inputmode="numeric" dir="ltr" data-hws-item-field="quantity" data-hws-item-idx="${idx}" value="${escapeHtml(it.quantity)}" class="w-full min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold tabular-nums text-left text-slate-900">
@@ -754,6 +771,12 @@ export function openHandwrittenSheetScannerModal({
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">السيارة (للفاتورة كلها)</label>
             <input type="text" data-hws-meta="vehicle_info" value="${escapeHtml(meta.vehicle_info || '')}" placeholder="مثال: كيا سيراتو 2016" class="w-full min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">سعة المحرك (CC)</label>
+            <select data-hws-meta="engine_cc" class="w-full min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900">
+              ${buildEngineCCOptionsHtml(meta.engine_cc)}
+            </select>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -937,6 +960,7 @@ export function openHandwrittenSheetScannerModal({
         part_id: null,
         part_name_ar: '',
         position: null,
+        engine_cc: null,
         quantity: 1,
         unit_price: null,
         line_total: null,
@@ -1014,6 +1038,8 @@ export function openHandwrittenSheetScannerModal({
           render();
         } else if (field === 'position') {
           it.position = el.value || null;
+        } else if (field === 'engine_cc') {
+          it.engine_cc = normalizeEngineCC(el.value) || null;
         } else if (field === 'part_name_ar') {
           it.part_name_ar = String(el.value || '').trim();
         } else if (field === 'notes') {
@@ -1097,10 +1123,16 @@ export function openHandwrittenSheetScannerModal({
     const items = Array.isArray(data.items) ? data.items : (data.items = []);
 
     bodyEl.innerHTML = `
-      <section class="rounded-2xl border border-slate-200 p-4 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <section class="rounded-2xl border border-slate-200 p-4 bg-slate-50 grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">بيانات السيارة المستخرجة</label>
           <input type="text" data-hws-inv-meta="vehicle_info" value="${escapeHtml(meta.vehicle_info || '')}" placeholder="مثال: تويوتا كورولا 2018" class="w-full min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">سعة المحرك (CC) للورقة</label>
+          <select data-hws-inv-meta="engine_cc" class="w-full min-h-[36px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900">
+            ${buildEngineCCOptionsHtml(meta.engine_cc)}
+          </select>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">ملاحظات الورقة</label>
@@ -1151,10 +1183,14 @@ export function openHandwrittenSheetScannerModal({
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
                 <div>
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">الجهة / الموضع</label>
                   <select data-hws-inv-field="position" data-hws-inv-idx="${idx}" ${posOpts.disabled ? 'disabled' : ''} class="w-full min-h-[36px] rounded-lg border border-slate-300 bg-white disabled:bg-slate-100 disabled:text-slate-400 px-2 text-xs text-slate-900">${posOpts.html}</select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">سعة المحرك (CC)</label>
+                  <select data-hws-inv-field="engine_cc" data-hws-inv-idx="${idx}" class="w-full min-h-[36px] rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900">${buildEngineCCOptionsHtml(it.engine_cc)}</select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">الكمية</label>
@@ -1199,8 +1235,11 @@ export function openHandwrittenSheetScannerModal({
     `;
 
     bodyEl.querySelectorAll('[data-hws-inv-meta]').forEach((el) => {
-      el.addEventListener('input', () => {
-        data.sheet_meta[el.getAttribute('data-hws-inv-meta')] = String(el.value || '').trim() || null;
+      const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+      el.addEventListener(evt, () => {
+        const key = el.getAttribute('data-hws-inv-meta');
+        const val = String(el.value || '').trim();
+        data.sheet_meta[key] = key === 'engine_cc' ? (normalizeEngineCC(val) || null) : (val || null);
       });
     });
 
@@ -1211,6 +1250,7 @@ export function openHandwrittenSheetScannerModal({
         part_id: null,
         part_name_ar: '',
         position: null,
+        engine_cc: null,
         quantity: 1,
         unit_price: null,
         notes: null,
@@ -1251,6 +1291,8 @@ export function openHandwrittenSheetScannerModal({
           render();
         } else if (field === 'position') {
           it.position = el.value || null;
+        } else if (field === 'engine_cc') {
+          it.engine_cc = normalizeEngineCC(el.value) || null;
         } else if (field === 'quantity') {
           const parsed = parseOptionalNumberInput(el.value);
           it.quantity = parsed !== null && parsed > 0 ? Math.max(1, Math.round(parsed)) : 1;

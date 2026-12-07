@@ -319,7 +319,7 @@
 <span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">1</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">بيانات السيارة (موديل وتوافق القطعة)</h3>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
 <div>
 <label class="block font-label-md text-label-md text-on-surface mb-1">الماركة (الشركة المصنعة)</label>
 <select id="create-make" required class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
@@ -362,7 +362,17 @@
   </div>
 </div>
 </div>
+<div>
+<label for="create-engine-cc" class="block font-label-md text-label-md text-on-surface mb-1">سعة المحرك (CC) <span class="text-[11px] font-normal text-on-surface-variant">(اختياري)</span></label>
+<select id="create-engine-cc" name="engine_cc" class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface">
+<option value="all">جميع المحركات</option>
+</select>
 </div>
+</div>
+<p id="create-engine-cc-hint" class="hidden text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-center gap-1.5">
+  <span class="material-symbols-outlined text-[16px] text-amber-700 shrink-0" aria-hidden="true">info</span>
+  <span id="create-engine-cc-hint-text">يُفضل تحديد سعة المحرك (CC) لضمان تطابق القطعة مع سيارة العميل</span>
+</p>
 </div>
 <!-- الخطوة 2: اسم ونوع وتصنيف القطعة -->
 <div class="space-y-3">
@@ -395,6 +405,13 @@
 <div id="create-position-pills" role="radiogroup" aria-label="الجهة / الموضع" class="flex flex-wrap gap-2"></div>
 <p id="create-position-error" role="alert" class="hidden text-xs font-bold text-error">يرجى اختيار الجهة / الموضع قبل حفظ القطعة.</p>
 </div>
+<div id="create-halfcut-components-wrap" class="hidden rounded-xl border border-outline-variant bg-surface-container-low p-3.5 sm:p-4 space-y-2.5">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<label class="block font-label-md text-label-md text-on-surface font-bold">القطع المشمولة داخل النص</label>
+<span class="text-[11px] font-semibold text-on-surface-variant">حدد القطع المتوفرة والمشمولة في هذا النص لتظهر تلقائياً في الإعلان</span>
+</div>
+<div id="create-halfcut-components-list" role="group" aria-label="القطع المشمولة داخل النص" class="flex flex-wrap gap-2"></div>
+</div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
 <div class="md:col-span-2">
 <label for="create-part-name" class="block font-label-md text-label-md text-on-surface mb-1">اسم وتفاصيل القطعة المكتوبة للإعلان (اختياري)</label>
@@ -422,15 +439,15 @@
 <label id="create-part-type-used-card" class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-primary bg-primary/5 cursor-pointer transition-colors">
 <input id="create-part-type-used" name="create-part-type" value="used" type="radio" checked class="mt-1 h-4 w-4 text-primary focus:ring-primary">
 <div>
-<span class="font-bold text-sm text-on-surface block">استيراد (مستعمل أصلي)</span>
+<span class="font-bold text-sm text-on-surface block">استيراد</span>
 <span class="text-xs text-on-surface-variant block mt-0.5">قطعة أصلية مستخرجة من سيارة مستوردة من بلد المنشأ</span>
 </div>
 </label>
 <label id="create-part-type-new-card" class="flex items-start gap-3 p-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-outline cursor-pointer transition-colors">
 <input id="create-part-type-new" name="create-part-type" value="new" type="radio" class="mt-1 h-4 w-4 text-primary focus:ring-primary">
 <div>
-<span class="font-bold text-sm text-on-surface block">جديد (غير مستعمل)</span>
-<span class="text-xs text-on-surface-variant block mt-0.5">قطعة جديدة تماماً غير مستخرجة من سيارة مستعملة (يتطلب تحديد بلد التصنيع)</span>
+<span class="font-bold text-sm text-on-surface block">جديد</span>
+<span class="text-xs text-on-surface-variant block mt-0.5">قطعة جديدة تماماً غير مستخرجة من سيارة مستعملة</span>
 </div>
 </label>
 </div>
@@ -456,7 +473,7 @@
 <label data-grade-card="fair" class="flex items-start gap-2.5 p-3 rounded-xl border border-outline-variant bg-surface-container-lowest hover:border-amber-400 cursor-pointer transition-colors">
 <input name="create-condition-grade" value="fair" type="radio" class="mt-1 h-4 w-4 text-amber-700 focus:ring-amber-600">
 <div>
-<span class="text-xs font-extrabold text-amber-900 block">مقبولة (بها آثار استخدام)</span>
+<span class="text-xs font-extrabold text-amber-900 block">جيدة (بها آثار استخدام)</span>
 <span class="text-[11px] text-on-surface-variant block mt-0.5">تعمل بكفاءة مع وجود آثار استخدام أو خدوش سطحية بسعر اقتصادي</span>
 </div>
 </label>
@@ -476,7 +493,7 @@
 </div>
 
 <div class="pt-1 max-w-xl">
-<label for="create-source" class="block font-label-md text-label-md text-on-surface mb-1">تفاصيل إضافية عن المصدر (اختياري)</label>
+<label for="create-source" class="block font-label-md text-label-md text-on-surface mb-1">تفاصيل إضافية (اختياري)</label>
 <input id="create-source" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" placeholder="مثال: وارد اليابان / أوروبا - خلع فابريكا" maxlength="120" type="text">
 </div>
 </div>
@@ -684,12 +701,15 @@
     formatPartWithPosition,
     getCategories,
     getCategoryRecord,
+    getPartIncludedComponents,
+    getPartPositionOptions,
     getPartPositionType,
     getPartRecord,
     getPositionOptions,
     getSubcategories,
+    isPartEngineCCSensitive,
     resolveLegacyCategoryAndPart
-  } from "/product-categories.js";
+  } from "/product-categories.js?v=20261207-cc1";
   import { parseYearField, formatCompactYearField } from "/csv-import.js?v=20261130-4";
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js?v=4";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
@@ -709,6 +729,14 @@
     formatPartConditionForStorage,
     validatePartCondition
   } from "/src/lib/part-condition.js";
+  import {
+    ENGINE_CC_SHOW_ALL_SENTINEL,
+    formatEngineCCLabel,
+    isEngineCCDefaultAllCategory,
+    isEngineCCRecommendedCategory,
+    normalizeEngineCC,
+    populateEngineCCSelect
+  } from "/src/data/engineDisplacements.js";
 
   const vehiclePair = createVehicleComboboxPair({
     makeEl: document.getElementById('create-make'),
@@ -720,6 +748,11 @@
   });
   const makeSelect = vehiclePair.make.hiddenInput;
   const modelSelect = vehiclePair.model.hiddenInput;
+  const engineCCSelect = document.getElementById('create-engine-cc');
+  const engineCCHintEl = document.getElementById('create-engine-cc-hint');
+  const engineCCHintTextEl = document.getElementById('create-engine-cc-hint-text');
+  let engineCCManuallySelected = false;
+  let engineCCForceShowAll = false;
   const yearSelect = document.getElementById('create-year');
   const createYearContainer = document.getElementById('create-year-container');
   const createYearMenu = document.getElementById('create-year-menu');
@@ -733,26 +766,86 @@
   const positionWrap = document.getElementById('create-position-wrap');
   const positionPillsEl = document.getElementById('create-position-pills');
   const positionErrorEl = document.getElementById('create-position-error');
+  const halfCutComponentsWrap = document.getElementById('create-halfcut-components-wrap');
+  const halfCutComponentsListEl = document.getElementById('create-halfcut-components-list');
   const partNameInput = document.getElementById('create-part-name');
   const partNamePreview = document.getElementById('create-part-name-preview');
 
   let activePositionType = POSITION_TYPES.NONE;
   let selectedPosition = '';
+  let activeHalfCutKey = '';
+  let selectedHalfCutComponents = [];
   let partNameManuallyEdited = false;
 
   function computeCleanDefaultTitle() {
     const sub = String(subcategorySelect?.value || '').trim();
     if (!sub) return '';
+    if (selectedHalfCutComponents.length > 0) {
+      return `${sub} (${selectedHalfCutComponents.join('، ')})`;
+    }
     if (activePositionType !== POSITION_TYPES.NONE && selectedPosition) {
       return formatPartWithPosition(sub, selectedPosition, 'ar');
     }
     return sub;
   }
 
+  function syncHalfCutComponentsUI({ resetSelection = false } = {}) {
+    const cat = String(categorySelect?.value || '').trim();
+    const sub = String(subcategorySelect?.value || '').trim();
+    const components = sub ? getPartIncludedComponents(sub, cat) : [];
+    const partKey = `${cat}::${sub}`;
+
+    if (components.length === 0) {
+      activeHalfCutKey = '';
+      selectedHalfCutComponents = [];
+      if (halfCutComponentsWrap) halfCutComponentsWrap.classList.add('hidden');
+      if (halfCutComponentsListEl) halfCutComponentsListEl.innerHTML = '';
+      return;
+    }
+
+    if (resetSelection || activeHalfCutKey !== partKey) {
+      activeHalfCutKey = partKey;
+      selectedHalfCutComponents = [...components];
+    } else {
+      selectedHalfCutComponents = selectedHalfCutComponents.filter((item) => components.includes(item));
+    }
+
+    if (halfCutComponentsWrap) halfCutComponentsWrap.classList.remove('hidden');
+    if (halfCutComponentsListEl) {
+      halfCutComponentsListEl.innerHTML = components.map((comp) => {
+        const checked = selectedHalfCutComponents.includes(comp);
+        return `<label data-preserve-language class="inline-flex items-center gap-2 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer select-none ${
+          checked
+            ? 'bg-primary text-white border-primary shadow-sm'
+            : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-secondary hover:bg-surface-container'
+        }">
+          <input type="checkbox" data-halfcut-component="${escapeHtml(comp)}" ${checked ? 'checked' : ''} class="h-3.5 w-3.5 rounded border-outline-variant text-primary focus:ring-0">
+          <span>${escapeHtml(comp)}</span>
+        </label>`;
+      }).join('');
+    }
+  }
+
+  halfCutComponentsListEl?.addEventListener('change', (e) => {
+    const input = e.target.closest('input[data-halfcut-component]');
+    if (!input) return;
+    const cat = String(categorySelect?.value || '').trim();
+    const sub = String(subcategorySelect?.value || '').trim();
+    const allComponents = sub ? getPartIncludedComponents(sub, cat) : [];
+    const checkedValues = new Set(
+      Array.from(halfCutComponentsListEl.querySelectorAll('input[data-halfcut-component]:checked'))
+        .map((el) => el.getAttribute('data-halfcut-component') || '')
+    );
+    selectedHalfCutComponents = allComponents.filter((comp) => checkedValues.has(comp));
+    syncHalfCutComponentsUI({ resetSelection: false });
+    updatePartNamePreview({ autoPopulate: true });
+  });
+
   function syncPositionSelectorUI() {
     const cat = String(categorySelect?.value || '').trim();
     const sub = String(subcategorySelect?.value || '').trim();
     activePositionType = sub ? getPartPositionType(sub, cat) : POSITION_TYPES.NONE;
+    syncHalfCutComponentsUI({ resetSelection: false });
 
     if (activePositionType === POSITION_TYPES.NONE) {
       selectedPosition = '';
@@ -762,7 +855,7 @@
       return;
     }
 
-    const options = getPositionOptions(activePositionType);
+    const options = getPartPositionOptions(sub, cat);
     if (!options.some(opt => opt.id === selectedPosition)) {
       selectedPosition = '';
     }
@@ -1006,8 +1099,57 @@
     closeCreateYearDropdown(!clickedOtherField);
   });
 
+  function syncCreateEngineCCHint({ autoDefault = false } = {}) {
+    const cat = String(categorySelect?.value || '').trim();
+    const sub = String(subcategorySelect?.value || '').trim();
+    const isSensitive = sub ? isPartEngineCCSensitive(sub, cat) : isEngineCCRecommendedCategory(cat);
+    const shouldDefaultAll = sub ? !isSensitive : isEngineCCDefaultAllCategory(cat);
+    if (autoDefault && !engineCCManuallySelected && shouldDefaultAll && engineCCSelect) {
+      engineCCSelect.value = 'all';
+    }
+    const currentCC = normalizeEngineCC(engineCCSelect?.value) || 'all';
+    const shouldRecommend = isSensitive && currentCC === 'all';
+    if (engineCCHintEl) {
+      engineCCHintEl.classList.toggle('hidden', !shouldRecommend);
+    }
+    if (engineCCHintTextEl && shouldRecommend) {
+      engineCCHintTextEl.textContent = isCreationEn()
+        ? 'Required for accurate fitment: this part varies by Engine CC — please select the engine displacement.'
+        : 'مهم للتطابق: هذه القطعة تختلف حسب سعة المحرك (CC) — يرجى تحديد سعة المحرك بدقة.';
+    }
+  }
+
+  function refreshCreateEngineCCOptions({ preserveValue = true } = {}) {
+    if (!engineCCSelect) return;
+    const prevVal = preserveValue ? (normalizeEngineCC(engineCCSelect.value) || 'all') : 'all';
+    populateEngineCCSelect(engineCCSelect, {
+      make: makeSelect.value,
+      model: modelSelect.value,
+      lang: isCreationEn() ? 'en' : 'ar',
+      includeAllOption: true,
+      allOptionValue: 'all',
+      includeShowAllEscapeHatch: true,
+      forceShowAll: engineCCForceShowAll,
+      currentValue: prevVal
+    });
+    syncCreateEngineCCHint({ autoDefault: false });
+  }
+
+  engineCCSelect?.addEventListener('change', () => {
+    if (engineCCSelect.value === ENGINE_CC_SHOW_ALL_SENTINEL) {
+      engineCCForceShowAll = true;
+      refreshCreateEngineCCOptions({ preserveValue: false });
+      openSelectDropdown(engineCCSelect);
+      return;
+    }
+    engineCCManuallySelected = true;
+    syncCreateEngineCCHint({ autoDefault: false });
+  });
+
   makeSelect.addEventListener('change', () => {
     closeCreateYearDropdown(false);
+    engineCCForceShowAll = false;
+    refreshCreateEngineCCOptions({ preserveValue: true });
     updatePartNamePreview();
     if (makeSelect.value && !modelSelect.value) {
       openSelectDropdown(modelSelect);
@@ -1015,6 +1157,8 @@
   });
 
   modelSelect.addEventListener('change', () => {
+    engineCCForceShowAll = false;
+    refreshCreateEngineCCOptions({ preserveValue: true });
     updatePartNamePreview();
     if (modelSelect.value) {
       openSelectDropdown(yearSelect);
@@ -1030,6 +1174,7 @@
 
   // Category -> Subcategories hierarchy
   const isCreationEn = () => String(document.documentElement.lang || 'ar').toLowerCase().startsWith('en');
+  refreshCreateEngineCCOptions({ preserveValue: false });
 
   function populateCategories() {
     const en = isCreationEn();
@@ -1110,6 +1255,7 @@
     populateSubcategories(categorySelect.value);
     syncPositionSelectorUI();
     populateManufacturerCountries();
+    refreshCreateEngineCCOptions({ preserveValue: true });
   });
 
   function getSelectedPartType() {
@@ -1227,6 +1373,7 @@
     selectedPosition = '';
     syncPositionSelectorUI();
     applyPolicyWarrantyToInput();
+    syncCreateEngineCCHint({ autoDefault: true });
     updatePartNamePreview({ autoPopulate: true });
     if (categorySelect.value) {
       openSelectDropdown(subcategorySelect);
@@ -1236,6 +1383,7 @@
   subcategorySelect.addEventListener('change', () => {
     selectedPosition = '';
     syncPositionSelectorUI();
+    syncCreateEngineCCHint({ autoDefault: true });
     updatePartNamePreview({ autoPopulate: true });
   });
 
@@ -1245,12 +1393,13 @@
     updatePartNamePreview({ autoPopulate: false });
   });
 
-  // Pre-fill from Visual Part Finder Seller Shortcut (?categoryId=&partId=&position=&make=&model=&year=)
+  // Pre-fill from Visual Part Finder Seller Shortcut (?categoryId=&partId=&position=&make=&model=&year=&engine_cc=)
   (function applyVisualFinderPrefill() {
     const params = new URLSearchParams(window.location.search);
     const rawMake = (params.get('make') || '').trim();
     const rawModel = (params.get('model') || '').trim();
     const rawYear = (params.get('year') || '').trim();
+    const rawEngineCC = normalizeEngineCC(params.get('engine_cc') || params.get('engineCC') || '') || '';
     const rawCat = (params.get('category') || params.get('categoryId') || '').trim();
     const rawPart = (params.get('part') || params.get('partId') || '').trim();
     const rawPos = (params.get('position') || '').trim();
@@ -1260,6 +1409,16 @@
     }
     if (rawYear) {
       yearSelect.value = rawYear;
+    }
+    refreshCreateEngineCCOptions({ preserveValue: false });
+    if (rawEngineCC && engineCCSelect) {
+      engineCCSelect.value = rawEngineCC;
+      if (engineCCSelect.value !== rawEngineCC) {
+        engineCCForceShowAll = true;
+        refreshCreateEngineCCOptions({ preserveValue: false });
+        engineCCSelect.value = rawEngineCC;
+      }
+      engineCCManuallySelected = true;
     }
     if (rawCat || rawPart) {
       const resolved = resolveLegacyCategoryAndPart(rawCat, rawPart, rawPos);
@@ -1275,6 +1434,7 @@
       }
       syncPositionSelectorUI();
     }
+    syncCreateEngineCCHint({ autoDefault: !rawEngineCC });
     updatePartNamePreview({ autoPopulate: Boolean(rawPart) });
   })();
 
@@ -1577,12 +1737,15 @@
 
       const trackInventory = Boolean(profile?.trackInventory ?? sellerTrackInventory);
       const localizedVehicleAr = formatVehicleDisplay({ make, model, year, lang: 'ar' });
+      const engineCC = normalizeEngineCC(engineCCSelect?.value) || 'all';
+      const ccFitmentSuffix = engineCC && engineCC !== 'all' ? ` (${formatEngineCCLabel(engineCC, 'ar')})` : '';
       const newListing = {
         partName,
         partNumber,
         make: make.toLowerCase(),
         model: model.toLowerCase(),
         year,
+        engineCC,
         price,
         quantity,
         trackInventory,
@@ -1592,7 +1755,7 @@
         manufacturerCountry: conditionCheck.manufacturerCountry,
         condition: formatPartConditionForStorage(conditionCheck),
         photoUrls,
-        fitmentEvidence: `متوافق مع ${localizedVehicleAr || `${make} ${model} (${year})`}`,
+        fitmentEvidence: `متوافق مع ${localizedVehicleAr || `${make} ${model} (${year})`}${ccFitmentSuffix}`,
         deliveryTerms: DEFAULT_INSURED_DELIVERY_TERMS,
         returnTerms: formatWarrantyLabel(warrantyDays, 'ar'),
         sellerName: profile?.sellerName || seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار',

@@ -232,7 +232,8 @@ test('global headers render balanced 3-zone layout, Account Dropdown Pill, mobil
   }
 
   const homeHtml = await readText('home_page/code.html');
-  assert.match(homeHtml, /data-home-header-search/, 'home_page header search must support scroll-reveal hiding at top of page');
+  assert.match(homeHtml, /data-home-header-search/, 'home_page header search container must exist');
+  assert.doesNotMatch(homeHtml, /data-home-header-search[^>]*opacity-0/, 'home_page header search must be immediately visible at top of page');
 
   const dashboard = await readText('seller_dashboard/code.html');
   assert.match(

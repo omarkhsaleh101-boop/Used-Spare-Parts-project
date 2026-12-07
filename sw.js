@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v104';
+const CACHE_NAME = 'seller-app-shell-v129';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -10,6 +10,7 @@ const STATIC_CACHE_PATHS = new Set([
   '/app.css',
   '/locales/en.json',
   '/src/data/egypt-vehicles.json',
+  '/src/data/engineDisplacements.js',
   '/src/data/visualDiagrams.js',
   '/diagrams/full-car.jpg',
   '/diagrams/engine.jpg',
@@ -37,6 +38,7 @@ const STATIC_CACHE_PATHS = new Set([
   '/src/lib/product-card.js',
   '/src/lib/handwritten-sheet-scanner.js',
   '/src/lib/order-leads-shipping.js',
+  '/src/lib/order-visual-proof.js',
   '/src/lib/quick-import-presets.js',
   '/handwritten-sheet-ui.js',
   '/visual-finder-ui.js',

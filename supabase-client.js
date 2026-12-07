@@ -47,6 +47,12 @@ import {
   getPartPositionType,
   normalizePositionValue
 } from './product-categories.js';
+import { normalizeEngineCC } from './src/data/engineDisplacements.js';
+import {
+  normalizeVisualStatus,
+  sanitizeInspectionMediaUrl,
+  sanitizeInspectionPhotoList
+} from './src/lib/order-visual-proof.js';
 
 export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
 
@@ -517,6 +523,8 @@ export function mapListingRowToClient(row) {
     make: row.make || '',
     model: row.model || '',
     year: row.year || '',
+    engineCC: normalizeEngineCC(row.engine_cc ?? row.engineCC) || null,
+    engine_cc: normalizeEngineCC(row.engine_cc ?? row.engineCC) || null,
     category: row.category || '',
     subcategory: row.subcategory || '',
     position: row.position || null,
@@ -583,6 +591,7 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
     : String(listingData.condition || '').trim();
 
   const compactYear = formatCompactYearField(listingData.year, { maxLength: 40 });
+  const normalizedEngineCC = normalizeEngineCC(listingData.engineCC ?? listingData.engine_cc ?? '') || null;
   const normalizedCategory = String(listingData.category || '').trim();
   const normalizedSubcategory = String(listingData.subcategory || '').trim();
   const partPosType = getPartPositionType(normalizedSubcategory, normalizedCategory);
@@ -606,6 +615,7 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
     make: normalizedMake,
     model: normalizedModel,
     year: compactYear,
+    engine_cc: normalizedEngineCC,
     category: normalizedCategory,
     subcategory: normalizedSubcategory,
     position: normalizedPosition,
@@ -653,6 +663,8 @@ export function mapOrderRowToClient(row) {
     listingMake: row.listing_make || joinedListing?.make || '',
     listingModel: row.listing_model || joinedListing?.model || '',
     listingYear: row.listing_year || joinedListing?.year || '',
+    listingEngineCC: normalizeEngineCC(row.listing_engine_cc ?? row.listingEngineCC ?? joinedListing?.engine_cc ?? '') || null,
+    listingPosition: row.listing_position || row.listingPosition || joinedListing?.position || '',
     listingPrice: Number(row.listing_price ?? joinedListing?.price ?? 0),
     sellerName: row.seller_name || joinedListing?.seller_name || '',
     sellerContact: joinedListing?.seller_contact || '',
@@ -664,6 +676,12 @@ export function mapOrderRowToClient(row) {
     shippingStatus: row.shipping_status || (isDelivered ? 'delivered' : (normalizedStatus === 'cancelled' || normalizedStatus === 'declined' ? 'cancelled' : 'pending_confirmation')),
     trackingCode: row.tracking_code || '',
     monitoringNotes: row.monitoring_notes || '',
+    visualStatus: normalizeVisualStatus(row.visual_status ?? row.visualStatus),
+    inspectionPhotos: sanitizeInspectionPhotoList(row.inspection_photos ?? row.inspectionPhotos ?? []),
+    inspectionVideoUrl: sanitizeInspectionMediaUrl(row.inspection_video_url ?? row.inspectionVideoUrl ?? '', { allowVideoDataUrl: true }),
+    workerName: String(row.worker_name ?? row.workerName ?? '').trim(),
+    visualUpdatedAt: row.visual_updated_at || row.visualUpdatedAt || null,
+    buyerDecisionAt: row.buyer_decision_at || row.buyerDecisionAt || null,
     isGuestOrder: !row.buyer_id,
     status: row.status || 'pending',
     stockReserved: Boolean(row.stock_reserved),
@@ -1296,6 +1314,7 @@ const LISTING_CARD_SELECT = `
   make,
   model,
   year,
+  engine_cc,
   category,
   subcategory,
   position,
@@ -1442,6 +1461,7 @@ export function isMissingVerifiedColumnError(error) {
     msg.includes('condition_grade') ||
     msg.includes('manufacturer_country') ||
     msg.includes('position') ||
+    msg.includes('engine_cc') ||
     msg.includes('assigned_seller_id') ||
     msg.includes('seller_response_status')
   );
@@ -1808,7 +1828,8 @@ function isMissingPartConditionColumnError(error) {
     || message.includes('part_type')
     || message.includes('condition_grade')
     || message.includes('manufacturer_country')
-    || message.includes('position');
+    || message.includes('position')
+    || message.includes('engine_cc');
 }
 
 function stripOptionalPartConditionColumns(payload) {
@@ -1817,6 +1838,7 @@ function stripOptionalPartConditionColumns(payload) {
   delete clean.condition_grade;
   delete clean.manufacturer_country;
   delete clean.position;
+  delete clean.engine_cc;
   return clean;
 }
 
@@ -2015,6 +2037,9 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
       : null;
   }
   if (updates.year !== undefined) safeUpdates.year = formatCompactYearField(updates.year, { maxLength: 40 });
+  if (updates.engineCC !== undefined || updates.engine_cc !== undefined) {
+    safeUpdates.engine_cc = normalizeEngineCC(updates.engineCC ?? updates.engine_cc ?? '') || null;
+  }
   if (updates.warrantyDays !== undefined) {
     const normalizedDays = normalizeWarrantyDays(updates.warrantyDays, DEFAULT_WARRANTY_DAYS);
     safeUpdates.warranty_days = normalizedDays;
@@ -2327,6 +2352,8 @@ const ORDER_WITH_LISTING_SELECT = `
     make,
     model,
     year,
+    engine_cc,
+    position,
     price,
     photo_urls,
     seller_name,
@@ -2524,6 +2551,7 @@ export async function createOrderRequest(listing, { buyerName, buyerContact, qua
     listing_make: String(listing.make || '').trim().slice(0, 100),
     listing_model: String(listing.model || '').trim().slice(0, 100),
     listing_year: formatCompactYearField(listing.year, { maxLength: 40 }),
+    listing_engine_cc: normalizeEngineCC(listing.engineCC ?? listing.engine_cc ?? '') || null,
     listing_price: Math.max(0, Number(listing.price || 0)),
     seller_name: String(listing.sellerName || '').trim().slice(0, 200),
     quantity: qty,
@@ -2533,10 +2561,18 @@ export async function createOrderRequest(listing, { buyerName, buyerContact, qua
     stock_reserved: false
   };
 
-  const { data, error } = await runDbOperation(
+  let { data, error } = await runDbOperation(
     () => supabase.from('orders').insert(orderRow).select(ORDER_WITH_LISTING_SELECT).single(),
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-order' }
   );
+
+  if (error && (String(error.code || '') === '42703' || String(error.code || '') === 'PGRST204') && String(error.message || '').toLowerCase().includes('listing_engine_cc')) {
+    const { listing_engine_cc: _omitCC, ...compatOrderRow } = orderRow;
+    ({ data, error } = await runDbOperation(
+      () => supabase.from('orders').insert(compatOrderRow).select(ORDER_WITH_LISTING_SELECT).single(),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-order-compat' }
+    ));
+  }
 
   if (error) {
     throw mapSupabaseError(error, 'تعذر إرسال طلب الشراء.');

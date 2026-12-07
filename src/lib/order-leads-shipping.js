@@ -1,6 +1,7 @@
 // Shared helpers for zero-login order requests, silent seller lead tracking,
 // Egyptian phone normalization/claiming, monthly Seller ROI stats, and
 // nationwide shipping monitoring.
+import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
 
 export const EGYPT_GOVERNORATES = Object.freeze([
   Object.freeze({ id: 'cairo', ar: 'القاهرة', en: 'Cairo' }),
@@ -114,6 +115,22 @@ export function normalizeEgyptianPhone(rawPhone) {
   return cleaned;
 }
 
+export const EGYPTIAN_MOBILE_REGEX = /^01[0125]\d{8}$/;
+
+/**
+ * Validates that a phone input is a genuine 11-digit Egyptian mobile number
+ * (010 / 011 / 012 / 015, accepting local, +20 / 0020 / 20 prefixes, spacing,
+ * hyphens, and Arabic/Persian digits, while rejecting letters, landlines, or
+ * non-Egyptian numbers).
+ */
+export function isValidEgyptianMobilePhone(rawPhone) {
+  const raw = convertLocalizedDigits(String(rawPhone ?? '')).trim();
+  if (!raw) return false;
+  if (!/^\+?[\d\s\-()]+$/.test(raw)) return false;
+  const normalized = normalizeEgyptianPhone(raw);
+  return EGYPTIAN_MOBILE_REGEX.test(normalized);
+}
+
 export function phonesMatch(phoneA, phoneB) {
   const normA = normalizeEgyptianPhone(phoneA);
   const normB = normalizeEgyptianPhone(phoneB);
@@ -157,18 +174,28 @@ export function getShippingStatusMeta(shippingStatus, fallbackOrderStatus = '') 
   return SHIPPING_STATUS_META[normalized] || SHIPPING_STATUS_META.pending_confirmation;
 }
 
-export function buildMarketplaceWhatsAppLeadMessage({ partTitle, carFitment = '', price = 0 } = {}) {
+export function buildMarketplaceWhatsAppLeadMessage({ partTitle, carFitment = '', engineCC = '', price = 0 } = {}) {
   const cleanTitle = String(partTitle || 'قطعة غيار أصلية').trim();
   const cleanFitment = String(carFitment || '').trim();
+  const normCC = normalizeEngineCC(engineCC);
+  const ccLabel = (normCC && normCC !== 'all')
+    ? formatEngineCCLabel(normCC, 'ar', { compact: true })
+    : '';
+  const hasCCInFitment = Boolean(ccLabel && cleanFitment.toLowerCase().includes(normCC.toLowerCase().replace(/\+$/, '')));
+  const combinedFitment = cleanFitment && ccLabel && !hasCCInFitment
+    ? `${cleanFitment} • ${ccLabel}`
+    : (cleanFitment || ccLabel);
   const numericPrice = Number(price);
   const hasPrice = Number.isFinite(numericPrice) && numericPrice > 0;
-  const fitmentPart = cleanFitment ? ` (${cleanFitment})` : '';
+  const fitmentPart = combinedFitment ? ` (${combinedFitment})` : '';
+
+  const websiteDealNote = 'ولو متاحة هثبّت الطلب على سوق الأصلي لتفعيل الفحص والضمان.';
 
   if (hasPrice) {
     const formattedPrice = numericPrice.toLocaleString('en-US');
-    return `السلام عليكم، شفت القطعة دي على سوق الأصلي : ${cleanTitle}${fitmentPart} بسعر ${formattedPrice} جنيه — هل ما زالت متوفرة؟`;
+    return `السلام عليكم، شفت القطعة دي على سوق الأصلي : ${cleanTitle}${fitmentPart} بسعر ${formattedPrice} جنيه — هل ما زالت متوفرة؟ ${websiteDealNote}`;
   }
-  return `السلام عليكم، شفت القطعة دي على سوق الأصلي : ${cleanTitle}${fitmentPart} — هل ما زالت متوفرة؟`;
+  return `السلام عليكم، شفت القطعة دي على سوق الأصلي : ${cleanTitle}${fitmentPart} — هل ما زالت متوفرة؟ ${websiteDealNote}`;
 }
 
 export function validateGuestOrderPayload(payload = {}) {
@@ -185,8 +212,8 @@ export function validateGuestOrderPayload(payload = {}) {
 
   const rawPhone = String(payload.buyerPhone || payload.buyer_phone || payload.buyerContact || payload.buyer_contact || '').trim();
   const normalizedPhone = normalizeEgyptianPhone(rawPhone);
-  if (normalizedPhone.length < 7 || normalizedPhone.length > 15) {
-    errors.push('يرجى إدخال رقم موبايل صحيح للتواصل ومتابعة الشحن.');
+  if (!isValidEgyptianMobilePhone(rawPhone)) {
+    errors.push('يرجى إدخال رقم موبايل مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015).');
   }
 
   const govEntry = resolveGovernorate(payload.governorate);
@@ -207,6 +234,13 @@ export function validateGuestOrderPayload(payload = {}) {
     errors.push('يرجى إدخال كمية صحيحة (1 على الأقل).');
   }
 
+  const rawEngineCC = String(payload.engineCC ?? payload.engine_cc ?? payload.buyerEngineCC ?? '').trim();
+  const normalizedEngineCC = rawEngineCC ? normalizeEngineCC(rawEngineCC) : null;
+  if (rawEngineCC && !normalizedEngineCC) {
+    errors.push('يرجى اختيار سعة محرك صحيحة (CC).');
+  }
+  const effectiveEngineCC = normalizedEngineCC && normalizedEngineCC !== 'all' ? normalizedEngineCC : null;
+
   if (errors.length > 0) {
     return { valid: false, error: errors[0], errors };
   }
@@ -222,7 +256,8 @@ export function validateGuestOrderPayload(payload = {}) {
       governorateId: govEntry.id,
       governorateEn: govEntry.en,
       addressNotes,
-      quantity
+      quantity,
+      engineCC: effectiveEngineCC
     }
   };
 }

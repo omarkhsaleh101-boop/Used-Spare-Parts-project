@@ -98,7 +98,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 2.5mm;
+      gap: 2.2mm;
       position: relative;
       overflow: hidden;
     }
@@ -106,7 +106,7 @@
     .chk-page-content {
       display: flex;
       flex-direction: column;
-      gap: 2.2mm;
+      gap: 2mm;
       flex: 1 1 auto;
     }
 
@@ -234,7 +234,7 @@
     .chk-info-grid-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: nowrap;
     }
 
@@ -246,16 +246,17 @@
       min-width: 0;
     }
 
-    .chk-info-field--wide { flex: 1.8 1 0; }
+    .chk-info-field--wide { flex: 1.85 1 0; }
     .chk-info-field--phone { flex: 1.15 1 0; }
     .chk-info-field--date { flex: 0.85 1 0; }
-    .chk-info-field--year { flex: 0.8 1 0; }
-    .chk-info-field--condition { flex: 1.65 1 0; align-items: center; }
+    .chk-info-field--year { flex: 0.78 1 0; }
+    .chk-info-field--cc { flex: 0.92 1 0; }
+    .chk-info-field--condition { flex: 1.25 1 0; align-items: center; }
 
     .chk-info-label {
-      font-size: 10px;
+      font-size: 9.8px;
       font-weight: 800;
-      color: #1e293b;
+      color: #0f172a;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -264,7 +265,7 @@
       flex: 1 1 auto;
       min-width: 24px;
       border-bottom: 1.2px dotted #475569;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
       color: #0f172a;
       padding: 0 3px 1px;
@@ -283,7 +284,7 @@
     .chk-condition-options {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: nowrap;
     }
 
@@ -392,15 +393,16 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 2.5px 7px;
+      padding: 3px 8px;
       background: var(--chk-cat-soft);
-      border-bottom: 1.1px solid var(--chk-cat-border);
+      border-bottom: 1.25px solid var(--chk-cat-border);
+      border-inline-start: 3.5px solid var(--chk-cat-accent);
     }
 
     .chk-category-title-wrap {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 5.5px;
       min-width: 0;
     }
 
@@ -421,102 +423,171 @@
     }
 
     .chk-category-title {
-      font-size: 10px;
+      font-size: 10.6px;
       font-weight: 800;
       color: var(--chk-cat-accent);
       margin: 0;
       line-height: 1.15;
+      letter-spacing: -0.01em;
     }
 
     .chk-category-count {
-      font-size: 8.5px;
+      font-size: 8.2px;
       font-weight: 700;
       color: #475569;
+      background: #ffffff;
+      border: 0.75px solid var(--chk-cat-border);
+      border-radius: 3px;
+      padding: 0.5px 5px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
     .chk-category-body {
-      padding: 2px 6px 2.5px;
+      padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 1.5px;
+      gap: 0;
     }
 
-    /* 3-Column Compact Grid for Simple Parts (position_type === "none") */
+    /* Full-Width Dynamic Bundle Rows (Complete Front / Rear Half Cut) */
+    .chk-bundle-list {
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .chk-part-row--bundle {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+      gap: 7px;
+      padding: 2.2px 6px;
+      min-height: 17.5px;
+      border-bottom: 0.75px solid #cbd5e1;
+    }
+
+    .chk-bundle-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .chk-part-name--bundle {
+      font-size: 9px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .chk-bundle-hint {
+      font-size: 7.5px;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+
+    .chk-bundle-components {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px 8px;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-inline-start: 6px;
+      border-inline-start: 1px solid #cbd5e1;
+    }
+
+    .chk-bundle-components .chk-option-label {
+      font-size: 8px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    /* 4-Column Structured Grid for Simple Parts (with vertical column separators) */
     .chk-simple-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      column-gap: 8px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 0;
       row-gap: 0;
     }
 
+    .chk-part-row--simple-span2 {
+      grid-column: span 2;
+    }
+
+    /* 2-Column Structured Grid for Directional Parts (with center vertical separator) */
     .chk-dir-list {
-      display: flex;
-      flex-direction: column;
-      margin-top: 1.5px;
-      border-top: 1px dashed #cbd5e1;
-      padding-top: 1.5px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 0;
+      row-gap: 0;
+      border-top: 1.15px solid #cbd5e1;
     }
 
-    .chk-simple-grid:empty + .chk-dir-list {
+    .chk-part-row--dir-span {
+      grid-column: 1 / -1;
+    }
+
+    .chk-category-body > .chk-dir-list:first-child {
       border-top: 0;
-      margin-top: 0;
-      padding-top: 0;
     }
 
-    /* Individual Part Rows */
+    /* Individual Part Rows & Crisp Vertical Column Dividers */
     .chk-part-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 4px;
-      padding: 1.6px 2px;
-      min-height: 17px;
+      gap: 3px;
+      padding: 1.7px 5.5px;
+      min-height: 15.8px;
       border-bottom: 0.75px solid #e2e8f0;
       break-inside: avoid;
       page-break-inside: avoid;
+      box-sizing: border-box;
     }
 
-    .chk-simple-grid .chk-part-row:nth-last-child(1),
-    .chk-simple-grid .chk-part-row:nth-last-child(2):nth-child(3n+1),
-    .chk-simple-grid .chk-part-row:nth-last-child(2):nth-child(3n+2),
-    .chk-simple-grid .chk-part-row:nth-last-child(3):nth-child(3n+1),
-    .chk-dir-list .chk-part-row:last-child {
+    .chk-cell--has-divider {
+      border-inline-start: 0.95px solid #cbd5e1;
+    }
+
+    .chk-cell--last-row {
       border-bottom: 0;
     }
 
     .chk-part-main {
       display: flex;
       align-items: center;
-      gap: 4.5px;
+      gap: 4px;
       min-width: 0;
       flex: 1 1 auto;
     }
 
     .chk-part-name {
-      font-size: 9px;
+      font-size: 8.85px;
       font-weight: 700;
       color: #0f172a;
       line-height: 1.18;
     }
 
     .chk-consumable-mark {
-      font-size: 7.5px;
+      font-size: 6.9px;
       font-weight: 600;
       color: #64748b;
-      margin-right: 3px;
+      margin-right: 2px;
       white-space: nowrap;
     }
 
     .chk-part-row--directional {
-      gap: 6px;
-      padding: 1.8px 2px;
+      justify-content: flex-start;
+      gap: 7px;
+      padding: 1.8px 6px;
     }
 
     .chk-part-dir-name {
-      min-width: 90px;
-      max-width: 140px;
+      min-width: 0;
       flex: 0 1 auto;
     }
 
@@ -524,17 +595,23 @@
       display: flex;
       align-items: center;
       flex-wrap: nowrap;
-      gap: 8px;
-      flex: 1 1 auto;
+      gap: 4.5px;
+      flex: 0 0 auto;
       justify-content: flex-start;
+      padding-inline-start: 6px;
+      border-inline-start: 0.75px solid #cbd5e1;
     }
 
-    /* Pen-friendly 13.5px x 13.5px Crisp Checkboxes */
+    .chk-part-row--directional .chk-price-blank {
+      margin-inline-start: auto;
+    }
+
+    /* Pen-friendly 11px x 11px Crisp Checkboxes */
     .chk-option {
       display: inline-flex;
       align-items: center;
-      gap: 3.5px;
-      padding: 0.5px 1.5px;
+      gap: 2.5px;
+      padding: 0.5px 0.5px;
       white-space: nowrap;
     }
 
@@ -542,11 +619,11 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 13.5px;
-      height: 13.5px;
-      min-width: 13.5px;
-      min-height: 13.5px;
-      border: 1.4px solid #0f172a;
+      width: 10.5px;
+      height: 10.5px;
+      min-width: 10.5px;
+      min-height: 10.5px;
+      border: 1.2px solid #0f172a;
       border-radius: 2px;
       background: #ffffff;
       box-sizing: border-box;
@@ -559,16 +636,22 @@
     }
 
     .chk-box-tick {
-      width: 10px;
-      height: 10px;
+      width: 8.5px;
+      height: 8.5px;
       display: block;
     }
 
     .chk-option-label {
-      font-size: 8.6px;
-      font-weight: 700;
-      color: #1e293b;
+      font-size: 7.75px;
+      font-weight: 600;
+      color: #334155;
       line-height: 1;
+    }
+
+    .chk-condition-options .chk-option-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: #0f172a;
     }
 
     /* Optional Dotted Price Blank */
@@ -577,7 +660,6 @@
       align-items: baseline;
       gap: 2px;
       flex-shrink: 0;
-      margin-right: auto;
     }
 
     .chk-price-dots {
@@ -593,19 +675,19 @@
       color: #475569;
     }
 
-    /* Extra Parts & Notes Box (Compact 2-Column × 3-Row Layout) */
+    /* Extra Parts & Notes Box (Generous 2-Column × 6-Row Layout) */
     .chk-extra-box {
       border: 1.2px solid #334155;
       border-radius: 5px;
       overflow: hidden;
       background: #ffffff;
-      margin-top: 0.5mm;
+      margin-top: 1mm;
       break-inside: avoid;
       page-break-inside: avoid;
     }
 
     .chk-extra-header {
-      padding: 3.5px 8px;
+      padding: 4.5px 9px;
       background: #f1f5f9;
       border-bottom: 1.1px solid #cbd5e1;
       display: flex;
@@ -615,45 +697,45 @@
     }
 
     .chk-extra-title {
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 800;
       color: #0f172a;
       margin: 0;
     }
 
     .chk-extra-sub {
-      font-size: 8.4px;
+      font-size: 8.6px;
       font-weight: 600;
       color: #475569;
     }
 
     .chk-extra-rows {
-      padding: 3.5px 8px 5px;
+      padding: 6px 10px 8px;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 12px;
-      row-gap: 4px;
+      column-gap: 14px;
+      row-gap: 7px;
     }
 
     .chk-extra-row {
       display: flex;
       align-items: baseline;
-      gap: 5px;
-      min-height: 16px;
+      gap: 6px;
+      min-height: 24px;
     }
 
     .chk-extra-num {
-      font-size: 9px;
+      font-size: 9.5px;
       font-weight: 800;
       color: #334155;
-      width: 13px;
+      width: 16px;
       flex-shrink: 0;
     }
 
     .chk-extra-line {
       flex: 1 1 auto;
-      border-bottom: 1px dotted #475569;
-      height: 12px;
+      border-bottom: 1.1px dotted #475569;
+      height: 17px;
     }
 
     .chk-extra-price {
@@ -764,6 +846,18 @@
       color: #ffffff;
     }
 
+    .checklist-document[data-checklist-theme="bw"] .chk-bundle-list {
+      background: #ffffff;
+      border-bottom-color: #111827;
+    }
+
+    .checklist-document[data-checklist-theme="bw"] .chk-cell--has-divider,
+    .checklist-document[data-checklist-theme="bw"] .chk-dir-list,
+    .checklist-document[data-checklist-theme="bw"] .chk-part-dir-boxes,
+    .checklist-document[data-checklist-theme="bw"] .chk-bundle-components {
+      border-color: #6b7280;
+    }
+
     .checklist-document[data-checklist-theme="bw"] .chk-page-footer {
       border-top-color: #000000;
       color: #000000;
@@ -771,10 +865,12 @@
 
     /* ======================================================================
        Dedicated A4 Print Media Rules
+       (margin: 0 on @page suppresses browser title/timestamp header & URL footer;
+        visual 10mm page margins are applied inside .checklist-a4-page.)
        ====================================================================== */
     @page {
       size: A4 portrait;
-      margin: 10mm;
+      margin: 0;
     }
 
     @media print {
@@ -828,15 +924,17 @@
       }
 
       .checklist-a4-page {
-        width: 100% !important;
+        width: 210mm !important;
         max-width: none !important;
-        min-height: 272mm !important;
+        min-height: 297mm !important;
+        height: 297mm !important;
         margin: 0 !important;
-        padding: 0 !important;
+        padding: 9.5mm 10mm !important;
+        box-sizing: border-box !important;
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
-        overflow: visible !important;
+        overflow: hidden !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
@@ -2016,7 +2114,7 @@
                   </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 gap-2">
                   <div class="space-y-1">
                     <label for="checklist-vehicle-make" class="block text-[11px] font-semibold text-neutral-700">Make</label>
                     <input id="checklist-vehicle-make" type="text" list="checklist-makes-datalist" maxlength="80" dir="auto" placeholder="Toyota..." class="w-full min-h-[38px] px-2.5 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
@@ -2033,6 +2131,12 @@
                     <label for="checklist-vehicle-year" class="block text-[11px] font-semibold text-neutral-700">Model Year</label>
                     <input id="checklist-vehicle-year" type="text" maxlength="40" placeholder="2019-2023" class="w-full min-h-[38px] px-2.5 py-1.5 text-xs font-mono rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
                   </div>
+
+                  <div class="space-y-1">
+                    <label for="checklist-vehicle-engine-cc" class="block text-[11px] font-semibold text-neutral-700">Engine CC</label>
+                    <input id="checklist-vehicle-engine-cc" type="text" list="checklist-engine-cc-datalist" maxlength="30" placeholder="1600 CC..." class="w-full min-h-[38px] px-2.5 py-1.5 text-xs font-mono rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+                    <datalist id="checklist-engine-cc-datalist"></datalist>
+                  </div>
                 </div>
 
                 <div class="space-y-1">
@@ -2041,9 +2145,8 @@
                   </label>
                   <select id="checklist-default-condition" class="w-full min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
                     <option value="">Leave unchecked (seller ticks by pen)</option>
-                    <option value="import">Import (Estirad)</option>
+                    <option value="import">Imported</option>
                     <option value="new">New</option>
-                    <option value="used">Used</option>
                   </select>
                 </div>
               </div>
@@ -2065,7 +2168,7 @@
                     <p class="text-xs font-semibold text-neutral-900">Include Consumables</p>
                     <p class="text-[11px] text-neutral-500">Show spark plugs, filters, brake pads, batteries</p>
                   </div>
-                  <input id="checklist-include-consumables" type="checkbox" checked class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-4 w-4 shrink-0 cursor-pointer">
+                  <input id="checklist-include-consumables" type="checkbox" class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 h-4 w-4 shrink-0 cursor-pointer">
                 </label>
               </div>
 
@@ -2101,6 +2204,10 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
                 <span>Export PDF / Print Sheet</span>
               </button>
+              <button id="checklist-download-docx-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-lg border border-neutral-300 bg-white text-neutral-900 text-xs font-semibold hover:bg-neutral-100 transition-colors cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                <span>Download Word List (.docx)</span>
+              </button>
               <p class="text-[11px] text-neutral-500 text-center leading-snug">
                 Choose &ldquo;Save as PDF&rdquo; &middot; A4 Portrait in the print dialog for crisp Arabic vector output.
               </p>
@@ -2117,10 +2224,16 @@
                   <p id="checklist-preview-meta" class="text-[11px] text-neutral-500 tabular-nums">A4 Portrait (210 &times; 297 mm) &middot; Branded Color</p>
                 </div>
               </div>
-              <button id="checklist-toolbar-print-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer whitespace-nowrap">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
-                <span>Print / Save PDF</span>
-              </button>
+              <div class="flex items-center gap-2">
+                <button id="checklist-toolbar-docx-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer whitespace-nowrap">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                  <span>Word (.docx)</span>
+                </button>
+                <button id="checklist-toolbar-print-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer whitespace-nowrap">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+                  <span>Print / Save PDF</span>
+                </button>
+              </div>
             </div>
 
             <div class="admin-checklist-preview-stage p-4 sm:p-6 overflow-x-auto">
@@ -2379,6 +2492,13 @@
           <input id="edit-model" type="text" required maxlength="100" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
         </div>
 
+        <div class="sm:col-span-2 space-y-1">
+          <label for="edit-engine-cc" class="block text-xs font-semibold text-neutral-700">Engine Displacement (CC)</label>
+          <select id="edit-engine-cc" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+            <option value="all">All Engines</option>
+          </select>
+        </div>
+
         <div class="space-y-1">
           <label for="edit-price" class="block text-xs font-semibold text-neutral-700">Price (EGP)</label>
           <input id="edit-price" type="number" min="0" max="100000000" step="1" required class="w-full min-h-[40px] px-3 py-1.5 text-sm tabular-nums rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
@@ -2489,6 +2609,13 @@
             <label for="admin-single-model" class="block text-xs font-semibold text-neutral-700">Vehicle Model *</label>
             <input id="admin-single-model" list="admin-upload-models-list" type="text" required maxlength="100" placeholder="Select or type model (e.g. Corolla)" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
             <datalist id="admin-upload-models-list"></datalist>
+          </div>
+
+          <div class="sm:col-span-2 space-y-1">
+            <label for="admin-single-engine-cc" class="block text-xs font-semibold text-neutral-700">Engine Displacement (CC) <span class="font-normal text-neutral-400">(optional)</span></label>
+            <select id="admin-single-engine-cc" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
+              <option value="all">All Engines</option>
+            </select>
           </div>
 
           <div class="space-y-1">
@@ -2709,6 +2836,6 @@
   <!-- Toast Notification Container -->
   <div id="admin-toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
-  <script type="module" src="/admin-dashboard.js?v=20261205-header1"></script>
+  <script type="module" src="/admin-dashboard.js?v=20261207-chk3"></script>
 </body>
 </html>

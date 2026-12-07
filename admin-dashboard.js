@@ -64,6 +64,13 @@ import {
   getDefaultChecklistConfig
 } from '/src/lib/seller-onboarding-checklist.js';
 import {
+  ENGINE_CC_OPTIONS,
+  ENGINE_CC_SHOW_ALL_SENTINEL,
+  formatEngineCCLabel,
+  normalizeEngineCC,
+  populateEngineCCSelect
+} from '/src/data/engineDisplacements.js';
+import {
   EGYPT_GOVERNORATES,
   SHIPPING_STATUSES,
   SHIPPING_STATUS_META,
@@ -2424,6 +2431,10 @@ function renderShippingMonitorTable() {
     }).join('');
     const total = (Number(order.listingPrice || 0) * Math.max(1, Number(order.quantity || 1)));
     const vehicle = [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ');
+    const orderCC = normalizeEngineCC(order.listingEngineCC);
+    const orderCCBadge = orderCC && orderCC !== 'all'
+      ? formatEngineCCLabel(orderCC, 'en', { compact: true })
+      : '';
 
     return `<tr data-shipping-order-row="${escapeHtml(order.id)}" class="hover:bg-neutral-50/60 align-top">
       <td class="px-4 py-3 whitespace-nowrap">
@@ -2433,7 +2444,7 @@ function renderShippingMonitorTable() {
       </td>
       <td class="px-4 py-3 min-w-[180px]">
         <div class="font-semibold text-xs text-neutral-900">${escapeHtml(order.partName || 'Spare Part')}</div>
-        ${vehicle ? `<div class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(vehicle)}</div>` : ''}
+        ${(vehicle || orderCCBadge) ? `<div class="flex items-center gap-1.5 flex-wrap text-[11px] text-neutral-500 mt-0.5">${vehicle ? `<span>${escapeHtml(vehicle)}</span>` : ''}${orderCCBadge ? `<span class="inline-flex items-center rounded bg-neutral-100 border border-neutral-200 px-1.5 py-0 text-[10px] font-mono font-bold text-neutral-700">${escapeHtml(orderCCBadge)}</span>` : ''}</div>` : ''}
         <div class="text-[11px] font-mono font-bold text-neutral-800 mt-1">Qty ${escapeHtml(order.quantity || 1)} · ${escapeHtml(formatEgpAmount(total))}</div>
       </td>
       <td class="px-4 py-3 min-w-[140px]">
@@ -2705,6 +2716,19 @@ async function submitRejectListings(reason) {
   );
 }
 
+function populateAdminEngineCCDropdown(selectEl, { make = '', model = '', value = 'all', showAllCatalog = false } = {}) {
+  if (!selectEl) return;
+  populateEngineCCSelect(selectEl, {
+    make,
+    model,
+    value: normalizeEngineCC(value) || 'all',
+    lang: 'en',
+    includeAllOption: true,
+    showAllCatalog,
+    includeShowAllOption: !showAllCatalog
+  });
+}
+
 function openEditListingModal(listingId) {
   const item = state.listings.find(l => l.id === listingId);
   if (!item) return;
@@ -2714,6 +2738,16 @@ function openEditListingModal(listingId) {
   document.getElementById('edit-make').value = item.make || '';
   document.getElementById('edit-model').value = item.model || '';
   document.getElementById('edit-year').value = item.year || '';
+  const editCCEl = document.getElementById('edit-engine-cc');
+  if (editCCEl) {
+    editCCEl.dataset.showAllCatalog = 'false';
+    populateAdminEngineCCDropdown(editCCEl, {
+      make: item.make || '',
+      model: item.model || '',
+      value: item.engine_cc || 'all',
+      showAllCatalog: false
+    });
+  }
   document.getElementById('edit-price').value = Number(item.price || 0);
   document.getElementById('edit-quantity').value = Number(item.quantity ?? 1);
   document.getElementById('edit-status').value = String(item.status || 'pending').toLowerCase();
@@ -2734,6 +2768,7 @@ async function submitEditListingForm() {
     make: document.getElementById('edit-make').value.trim(),
     model: document.getElementById('edit-model').value.trim(),
     year: document.getElementById('edit-year').value.trim(),
+    engine_cc: normalizeEngineCC(document.getElementById('edit-engine-cc')?.value) || 'all',
     price: Math.max(0, Number(document.getElementById('edit-price').value || 0)),
     quantity: Math.max(0, Math.floor(Number(document.getElementById('edit-quantity').value || 0))),
     status,
@@ -2742,7 +2777,12 @@ async function submitEditListingForm() {
     updated_at: new Date().toISOString()
   };
 
-  const { error } = await supabase.from('listings').update(patch).eq('id', id);
+  let { error } = await supabase.from('listings').update(patch).eq('id', id);
+  if (error && (error.code === '42703' || error.code === 'PGRST204') && /engine_cc/i.test(String(error.message || ''))) {
+    const { engine_cc: _ignoredCC, ...fallbackPatch } = patch;
+    const retry = await supabase.from('listings').update(fallbackPatch).eq('id', id);
+    error = retry.error;
+  }
   if (error) {
     showToast('Failed to update listing details.', 'error');
     return;
@@ -2760,6 +2800,7 @@ async function submitEditListingForm() {
   showToast('Listing updated.', 'success');
   await logAuditAction('listing.edit', 'listing', id, {
     partName: patch.part_name,
+    engineCC: patch.engine_cc,
     price: patch.price,
     status: patch.status
   });
@@ -3355,6 +3396,16 @@ function openAdminUploadModal({ sellerId = '', mode = 'single', make = '', model
     const yearInput = document.getElementById('admin-single-year');
     if (yearInput) yearInput.value = year;
   }
+  const singleCCEl = document.getElementById('admin-single-engine-cc');
+  if (singleCCEl) {
+    singleCCEl.dataset.showAllCatalog = 'false';
+    populateAdminEngineCCDropdown(singleCCEl, {
+      make: make || '',
+      model: model || '',
+      value: 'all',
+      showAllCatalog: false
+    });
+  }
 
   state.uploadPhotoUrls = [];
   renderUploadPhotoPreviews();
@@ -3525,6 +3576,7 @@ async function submitAdminSingleUpload() {
     make: document.getElementById('admin-single-make')?.value || '',
     model: document.getElementById('admin-single-model')?.value || '',
     year: document.getElementById('admin-single-year')?.value || '',
+    engineCC: normalizeEngineCC(document.getElementById('admin-single-engine-cc')?.value) || 'all',
     category: document.getElementById('admin-single-category')?.value || '',
     subcategory: document.getElementById('admin-single-subcategory')?.value || '',
     position: document.getElementById('admin-single-position')?.disabled
@@ -4446,8 +4498,54 @@ function wireEventListeners() {
     setAdminUploadMode('bulk');
     updateBulkCsvPreview();
   });
+  const refreshAdminSingleEngineCC = () => {
+    const ccEl = document.getElementById('admin-single-engine-cc');
+    if (!ccEl) return;
+    populateAdminEngineCCDropdown(ccEl, {
+      make: document.getElementById('admin-single-make')?.value || '',
+      model: document.getElementById('admin-single-model')?.value || '',
+      value: ccEl.value === ENGINE_CC_SHOW_ALL_SENTINEL ? 'all' : (ccEl.value || 'all'),
+      showAllCatalog: ccEl.dataset.showAllCatalog === 'true'
+    });
+  };
   document.getElementById('admin-single-make')?.addEventListener('input', e => {
     updateAdminUploadModelsList(e.target.value);
+    const ccEl = document.getElementById('admin-single-engine-cc');
+    if (ccEl) ccEl.dataset.showAllCatalog = 'false';
+    refreshAdminSingleEngineCC();
+  });
+  document.getElementById('admin-single-model')?.addEventListener('input', () => {
+    const ccEl = document.getElementById('admin-single-engine-cc');
+    if (ccEl) ccEl.dataset.showAllCatalog = 'false';
+    refreshAdminSingleEngineCC();
+  });
+  document.getElementById('admin-single-engine-cc')?.addEventListener('change', e => {
+    const ccEl = e.target;
+    if (ccEl.value === ENGINE_CC_SHOW_ALL_SENTINEL) {
+      ccEl.dataset.showAllCatalog = 'true';
+      refreshAdminSingleEngineCC();
+      ccEl.focus();
+    }
+  });
+  const refreshEditListingEngineCC = () => {
+    const ccEl = document.getElementById('edit-engine-cc');
+    if (!ccEl) return;
+    populateAdminEngineCCDropdown(ccEl, {
+      make: document.getElementById('edit-make')?.value || '',
+      model: document.getElementById('edit-model')?.value || '',
+      value: ccEl.value === ENGINE_CC_SHOW_ALL_SENTINEL ? 'all' : (ccEl.value || 'all'),
+      showAllCatalog: ccEl.dataset.showAllCatalog === 'true'
+    });
+  };
+  document.getElementById('edit-make')?.addEventListener('input', refreshEditListingEngineCC);
+  document.getElementById('edit-model')?.addEventListener('input', refreshEditListingEngineCC);
+  document.getElementById('edit-engine-cc')?.addEventListener('change', e => {
+    const ccEl = e.target;
+    if (ccEl.value === ENGINE_CC_SHOW_ALL_SENTINEL) {
+      ccEl.dataset.showAllCatalog = 'true';
+      refreshEditListingEngineCC();
+      ccEl.focus();
+    }
   });
   document.getElementById('admin-single-category')?.addEventListener('change', () => {
     updateAdminSingleSubcategoryOptions('', '');
@@ -4679,6 +4777,15 @@ function populateChecklistMakeDatalist() {
     .join('');
 }
 
+function populateChecklistEngineCCDatalist() {
+  const ccList = document.getElementById('checklist-engine-cc-datalist');
+  if (!ccList) return;
+  ccList.innerHTML = ENGINE_CC_OPTIONS
+    .filter((o) => o.code !== 'all')
+    .map((o) => `<option value="${escapeHtml(o.ar)}">${escapeHtml(o.en)}</option>`)
+    .join('');
+}
+
 function updateChecklistModelDatalist(makeInputValue) {
   const modelsList = document.getElementById('checklist-models-datalist');
   if (!modelsList) return;
@@ -4772,6 +4879,7 @@ function syncChecklistInputsFromState() {
   setVal('checklist-vehicle-make', cfg.vehicleMake);
   setVal('checklist-vehicle-model', cfg.vehicleModel);
   setVal('checklist-vehicle-year', cfg.vehicleYear);
+  setVal('checklist-vehicle-engine-cc', cfg.vehicleEngineCC || '');
   setVal('checklist-default-condition', cfg.defaultCondition);
 
   const consEl = document.getElementById('checklist-include-consumables');
@@ -4800,7 +4908,7 @@ function wireOnboardingChecklistConfigurator() {
   if (!printRoot) return;
 
   populateChecklistMakeDatalist();
-  state.checklistConfig.includeConsumables = Boolean(SHOW_CONSUMABLES);
+  populateChecklistEngineCCDatalist();
   syncChecklistInputsFromState();
 
   const bindText = (id, key, onChangeExtra = null) => {
@@ -4818,6 +4926,7 @@ function wireOnboardingChecklistConfigurator() {
   bindText('checklist-vehicle-make', 'vehicleMake', (val) => updateChecklistModelDatalist(val));
   bindText('checklist-vehicle-model', 'vehicleModel');
   bindText('checklist-vehicle-year', 'vehicleYear');
+  bindText('checklist-vehicle-engine-cc', 'vehicleEngineCC');
 
   document.getElementById('checklist-default-condition')?.addEventListener('change', (event) => {
     state.checklistConfig.defaultCondition = event.target.value;
@@ -4879,8 +4988,31 @@ function wireOnboardingChecklistConfigurator() {
     showToast('Onboarding sheet settings reset to defaults.', 'info');
   });
 
+  async function downloadOnboardingWordDocx() {
+    try {
+      const response = await fetch('/downloads/parts-onboarding-categories.docx', { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'parts-onboarding-categories.docx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Word document downloaded (parts-onboarding-categories.docx).', 'success');
+    } catch (error) {
+      showToast(`Failed to download Word document: ${error.message || 'Unknown error'}`, 'error');
+    }
+  }
+
   document.getElementById('checklist-print-btn')?.addEventListener('click', triggerOnboardingChecklistPrint);
   document.getElementById('checklist-toolbar-print-btn')?.addEventListener('click', triggerOnboardingChecklistPrint);
+  document.getElementById('checklist-download-docx-btn')?.addEventListener('click', downloadOnboardingWordDocx);
+  document.getElementById('checklist-toolbar-docx-btn')?.addEventListener('click', downloadOnboardingWordDocx);
 }
 
 // ---------------------------------------------------------------------------

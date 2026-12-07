@@ -29,3 +29,14 @@ test('product_info_page awaits auth session hydration before auto-opening order 
   assert.match(productInfo, /if \(params\.get\("order"\) === "1"\)[\s\S]{0,450}await openOrderModal\(\);/);
   assert.match(productInfo, /if \(orderModal && !orderModal\.open\)\s*\{\s*orderModal\.showModal\(\);\s*\}/);
 });
+
+test('buyer_account clarifies seller vs buyer account separation and offers one-tap switch to register on invalid credentials', () => {
+  const accountAccess = readFileSync(new URL('../account_access/code.html', import.meta.url), 'utf-8');
+  assert.ok(buyerAccount.includes('id="buyer-auth-subtitle"'));
+  assert.ok(buyerAccount.includes('id="buyer-auth-recovery-hint"'));
+  assert.ok(buyerAccount.includes('id="buyer-switch-to-register-btn"'));
+  assert.match(buyerAccount, /authMode === "login" && error\?\.code === "auth\/invalid-credentials"[\s\S]{0,120}authRecoveryHint\?\.classList\.remove\("hidden"\)/);
+  assert.ok(accountAccess.includes('href="/buyer_account?mode=register"'));
+  assert.ok(accountAccess.includes('href="/login?mode=register"'));
+});
+

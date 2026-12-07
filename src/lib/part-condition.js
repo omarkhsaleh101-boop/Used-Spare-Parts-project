@@ -28,8 +28,8 @@ export const CONDITION_GRADE_META = Object.freeze({
   }),
   fair: Object.freeze({
     value: 'fair',
-    arLabel: 'مقبولة (تعمل بكفاءة - بها آثار استخدام)',
-    arShort: 'مقبولة',
+    arLabel: 'جيدة (تعمل بكفاءة - بها آثار استخدام)',
+    arShort: 'جيدة',
     arDesc: 'تعمل بكفاءة كاملة مع وجود آثار استخدام أو خدوش سطحية بسعر اقتصادي.',
     enLabel: 'Fair (Functional / Cosmetic Wear)',
     enShort: 'Fair',
@@ -115,8 +115,12 @@ export function normalizeConditionGrade(raw) {
     value === 'good'
     || value === 'very_good'
     || value === 'clean'
-    || value.includes('جيدة')
-    || value.includes('جيد')
+    || value.includes('جيدة جداً')
+    || value.includes('جيدة جدا')
+    || value.includes('جيده جداً')
+    || value.includes('جيده جدا')
+    || value.includes('جيد جداً')
+    || value.includes('جيد جدا')
     || value.includes('نظيف')
   ) {
     return 'good';
@@ -126,9 +130,15 @@ export function normalizeConditionGrade(raw) {
     || value === 'acceptable'
     || value === 'average'
     || value === 'functional'
+    || value === 'جيد'
+    || value === 'جيدة'
+    || value === 'جيده'
     || value.includes('مقبول')
     || value.includes('آثار استخدام')
     || value.includes('خدوش')
+    || value.includes('جيدة')
+    || value.includes('جيده')
+    || value.includes('جيد')
   ) {
     return 'fair';
   }
@@ -182,7 +192,7 @@ export function validatePartCondition({
       partType: PART_TYPES.USED,
       conditionGrade: null,
       manufacturerCountry: '',
-      error: 'يرجى اختيار مستوى حالة القطعة المستوردة (ممتازة، جيدة جداً، أو مقبولة).'
+      error: 'يرجى اختيار مستوى حالة القطعة المستوردة (ممتازة، جيدة جداً، أو جيدة).'
     };
   }
 

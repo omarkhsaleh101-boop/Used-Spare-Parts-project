@@ -17,14 +17,14 @@ import {
   getPositionOptions,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../product-categories.js';
+} from '../../product-categories.js?v=20261207-cc1';
 import {
   clearLastVehicle,
   filterParts,
   loadLastVehicle,
   sanitizeQueryInput,
   saveLastVehicle
-} from '../../parts-search.js';
+} from '../../parts-search.js?v=20261207-cc2';
 import { prioritizeListingsWithUploadedPhotos } from './part-placeholders.js';
 import {
   getMakeBySlug,
@@ -41,6 +41,10 @@ import {
   hasBuiltInCategoryDiagram,
   validateBuiltInDiagramsAgainstCatalog
 } from '../data/visualDiagrams.js';
+import {
+  formatEngineCCLabel,
+  normalizeEngineCC
+} from '../data/engineDisplacements.js';
 
 export const CATEGORY_ICONS = Object.freeze({
   engine_transmission_drivetrain: 'settings',
@@ -81,10 +85,13 @@ export function normalizeVehicleFilter(vehicle = {}) {
   const rawMake = sanitizeQueryInput(vehicle?.make || '', 60);
   const rawModel = sanitizeQueryInput(vehicle?.model || '', 60);
   const rawYear = sanitizeQueryInput(vehicle?.year || '', 20);
+  const rawEngineCC = vehicle?.engineCC ?? vehicle?.engine_cc ?? '';
 
   const cleanMake = rawMake && rawMake.toLowerCase() !== 'all' ? rawMake : '';
   const cleanModel = rawModel && rawModel.toLowerCase() !== 'all' ? rawModel : '';
   const cleanYear = rawYear && rawYear.toLowerCase() !== 'all' ? rawYear : '';
+  const normCC = normalizeEngineCC(rawEngineCC);
+  const cleanEngineCC = normCC && normCC !== 'all' ? normCC : '';
 
   const makeRec = cleanMake ? (getMakeBySlug(cleanMake) || resolveCanonicalMake(cleanMake)) : null;
   const makeSlug = makeRec ? makeRec.slug : cleanMake;
@@ -103,17 +110,17 @@ export function normalizeVehicleFilter(vehicle = {}) {
     }
   }
 
-  return { make: makeSlug, model: modelSlug, year: cleanYear };
+  return { make: makeSlug, model: modelSlug, year: cleanYear, engineCC: cleanEngineCC };
 }
 
 export function hasActiveVehicleFilter(vehicle = {}) {
   const norm = normalizeVehicleFilter(vehicle);
-  return Boolean(norm.make || norm.model || norm.year);
+  return Boolean(norm.make || norm.model || norm.year || norm.engineCC);
 }
 
 export function formatVehicleFilterLabel(vehicle = {}, lang = 'ar') {
   const norm = normalizeVehicleFilter(vehicle);
-  if (!norm.make && !norm.model && !norm.year) return '';
+  if (!norm.make && !norm.model && !norm.year && !norm.engineCC) return '';
 
   const makeRec = norm.make ? (getMakeBySlug(norm.make) || resolveCanonicalMake(norm.make)) : null;
   const makeLabel = makeRec
@@ -131,12 +138,15 @@ export function formatVehicleFilterLabel(vehicle = {}, lang = 'ar') {
     }
   }
 
-  return [makeLabel, modelLabel, norm.year].filter(Boolean).join(' ').trim();
+  const base = [makeLabel, modelLabel, norm.year].filter(Boolean).join(' ').trim();
+  const ccLabel = norm.engineCC ? formatEngineCCLabel(norm.engineCC, lang) : '';
+  if (base && ccLabel) return `${base} • ${ccLabel}`;
+  return base || ccLabel;
 }
 
 /**
  * Computes real-time availability counts per category_id and per part_id
- * strictly from live approved listings, filtered by active vehicle when set.
+ * strictly from live approved listings, filtered by active vehicle & engine CC when set.
  */
 export function computeVisualFinderAvailability(
   listings = [],
@@ -150,7 +160,8 @@ export function computeVisualFinderAvailability(
     ? filterParts(baseListings, {
       make: normVehicle.make,
       model: normVehicle.model,
-      year: normVehicle.year
+      year: normVehicle.year,
+      engineCC: normVehicle.engineCC
     })
     : baseListings.filter((item) => item && item.isAvailable !== false && item.status !== 'rejected');
 
@@ -208,6 +219,8 @@ export function getMatchingListingsForPart(
     make = '',
     model = '',
     year = '',
+    engineCC = '',
+    engine_cc = '',
     limit = 6
   } = {}
 ) {
@@ -222,7 +235,7 @@ export function getMatchingListingsForPart(
     };
   }
 
-  const normVehicle = normalizeVehicleFilter({ make, model, year });
+  const normVehicle = normalizeVehicleFilter({ make, model, year, engineCC: engineCC || engine_cc });
   const normalizedPos = partRec.position_type !== POSITION_TYPES.NONE && position
     ? (normalizePositionValue(position, partRec.position_type) || '')
     : '';
@@ -231,6 +244,7 @@ export function getMatchingListingsForPart(
     make: normVehicle.make,
     model: normVehicle.model,
     year: normVehicle.year,
+    engineCC: normVehicle.engineCC,
     category: catRec.name_ar,
     part: partRec.name_ar,
     position: normalizedPos
@@ -258,16 +272,19 @@ export function buildMarketplaceBrowseUrl({
   position = '',
   make = '',
   model = '',
-  year = ''
+  year = '',
+  engineCC = '',
+  engine_cc = ''
 } = {}) {
   const params = new URLSearchParams();
   const partRec = partId ? getPartRecord(partId, categoryId) : null;
   const catRec = getCategoryRecord(categoryId || partRec?.category_id);
-  const normVehicle = normalizeVehicleFilter({ make, model, year });
+  const normVehicle = normalizeVehicleFilter({ make, model, year, engineCC: engineCC || engine_cc });
 
   if (normVehicle.make) params.set('make', normVehicle.make);
   if (normVehicle.model) params.set('model', normVehicle.model);
   if (normVehicle.year) params.set('year', normVehicle.year);
+  if (normVehicle.engineCC) params.set('engine_cc', normVehicle.engineCC);
 
   if (catRec) {
     params.set('category', catRec.name_ar);
@@ -292,12 +309,14 @@ export function buildSellerAddPartUrl({
   position = '',
   make = '',
   model = '',
-  year = ''
+  year = '',
+  engineCC = '',
+  engine_cc = ''
 } = {}) {
   const params = new URLSearchParams();
   const partRec = partId ? getPartRecord(partId, categoryId) : null;
   const catRec = getCategoryRecord(categoryId || partRec?.category_id);
-  const normVehicle = normalizeVehicleFilter({ make, model, year });
+  const normVehicle = normalizeVehicleFilter({ make, model, year, engineCC: engineCC || engine_cc });
 
   if (catRec) {
     params.set('categoryId', catRec.id);
@@ -314,6 +333,7 @@ export function buildSellerAddPartUrl({
   if (normVehicle.make) params.set('make', normVehicle.make);
   if (normVehicle.model) params.set('model', normVehicle.model);
   if (normVehicle.year) params.set('year', normVehicle.year);
+  if (normVehicle.engineCC) params.set('engine_cc', normVehicle.engineCC);
 
   const qs = params.toString();
   return qs ? `/seller_product_creation?${qs}` : '/seller_product_creation';
@@ -340,7 +360,8 @@ export function parseVisualFinderUrlState(search = '', { storage, includeConsuma
   const urlVehicle = normalizeVehicleFilter({
     make: params.get('make') || '',
     model: params.get('model') || '',
-    year: params.get('year') || ''
+    year: params.get('year') || '',
+    engineCC: params.get('engine_cc') || params.get('engineCC') || ''
   });
 
   const explicitlyCleared = params.get('vehicle') === 'all';
@@ -358,7 +379,8 @@ export function parseVisualFinderUrlState(search = '', { storage, includeConsuma
     position,
     make: vehicle.make,
     model: vehicle.model,
-    year: vehicle.year
+    year: vehicle.year,
+    engineCC: vehicle.engineCC
   };
 }
 
@@ -369,10 +391,12 @@ export function serializeVisualFinderUrlState({
   make = '',
   model = '',
   year = '',
+  engineCC = '',
+  engine_cc = '',
   vehicleExplicitlyCleared = false
 } = {}) {
   const params = new URLSearchParams();
-  const normVehicle = normalizeVehicleFilter({ make, model, year });
+  const normVehicle = normalizeVehicleFilter({ make, model, year, engineCC: engineCC || engine_cc });
 
   if (categoryId) params.set('categoryId', categoryId);
   if (partId) params.set('partId', partId);
@@ -382,6 +406,7 @@ export function serializeVisualFinderUrlState({
     if (normVehicle.make) params.set('make', normVehicle.make);
     if (normVehicle.model) params.set('model', normVehicle.model);
     if (normVehicle.year) params.set('year', normVehicle.year);
+    if (normVehicle.engineCC) params.set('engine_cc', normVehicle.engineCC);
   } else if (vehicleExplicitlyCleared) {
     params.set('vehicle', 'all');
   }

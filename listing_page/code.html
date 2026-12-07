@@ -423,6 +423,14 @@
 <label class="block text-sm lg:text-xs font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant"><option value="">كل التصنيفات</option></select></label>
 <label class="block text-sm lg:text-xs font-bold sm:col-span-2 lg:col-span-1">نوع القطعة<select name="part" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant" disabled><option value="">كل الأنواع</option></select></label>
 <label data-position-filter-wrap class="hidden block text-sm lg:text-xs font-bold sm:col-span-2 lg:col-span-1">الجهة / الموضع<select name="position" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant" disabled><option value="">كل الجهات</option></select></label>
+<label data-engine-cc-filter-wrap class="block text-sm lg:text-xs font-bold sm:col-span-2 lg:col-span-1">
+  <span class="flex items-center justify-between gap-1.5">
+    <span>سعة المحرك (CC)</span>
+    <span data-engine-cc-required-badge class="hidden inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">مطلوب لهذه القطعة *</span>
+  </span>
+  <select name="engine_cc" class="mt-1 w-full min-h-[48px] text-base lg:text-sm rounded-lg border border-outline-variant"><option value="">جميع المحركات (اختياري)</option></select>
+  <p data-engine-cc-error role="alert" class="hidden mt-1 text-[11px] font-semibold text-error">يرجى تحديد سعة المحرك (CC) لأن هذه القطعة تختلف حسب المحرك.</p>
+</label>
 </div>
 <input type="hidden" name="q" value="">
 <p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
@@ -452,6 +460,8 @@
 <div id="active-filters-bar" role="region" aria-label="الفلاتر النشطة" class="hidden flex flex-wrap items-center gap-2"></div>
 <!-- Smart Auto-Intent Extraction Suggestion -->
 <div id="search-intent-banner" class="hidden"></div>
+<!-- Conditional Required Engine CC Prompt (only for CC-sensitive parts) -->
+<div id="engine-cc-required-banner" class="hidden" role="region" aria-live="polite"></div>
 <div id="listings-results-bar" class="hidden flex flex-wrap items-center justify-between gap-2 pb-1 text-xs text-on-surface-variant">
   <p id="listings-results-summary" class="font-bold text-on-surface tabular-nums" aria-live="polite"></p>
   <span id="listings-page-indicator" class="font-medium text-on-surface-variant tabular-nums"></span>
@@ -597,27 +607,28 @@
     fetchApprovedListings,
     getAvailableListingQuantity
   } from "/supabase-client.js?v=20261203-cache2";
-  import { augmentListingsWithDummyCatalog } from "/src/lib/dummy-catalog.js?v=20261203-search9";
+  import { augmentListingsWithDummyCatalog } from "/src/lib/dummy-catalog.js?v=20261207-cc2";
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
   import {
     LEGACY_CATEGORY_MAP,
     LEGACY_PART_MAP,
     buildZeroResultFallback,
     computeCategoryCounts,
+    detectEngineCCSensitivePart,
     extractSearchIntent,
     filterParts,
     sanitizeQueryInput,
     saveLastVehicle,
     saveRecentSearch
-  } from "/parts-search.js?v=20261203-pos2";
+  } from "/parts-search.js?v=20261207-cc2";
   import {
     formatPartWithPosition,
     getCategoryRecord,
     getPartRecord,
     getPositionLabel,
     resolveLegacyCategoryAndPart
-  } from "/product-categories.js";
-  import { attachEnhancedSearchBar } from "/search-bar-enhanced.js?v=20261203-search8";
+  } from "/product-categories.js?v=20261207-cc1";
+  import { attachEnhancedSearchBar } from "/search-bar-enhanced.js?v=20261207-cc2";
   import {
     DEFAULT_PAGE_SIZE_OPTIONS,
     getOrderPage,
@@ -631,6 +642,12 @@
     getMakeLabel,
     getModelLabel
   } from "/src/lib/vehicle-catalog.js";
+  import {
+    ENGINE_CC_OPTIONS,
+    formatEngineCCLabel,
+    getEngineCCOptionsForModel,
+    normalizeEngineCC
+  } from "/src/data/engineDisplacements.js";
   import {
     getPartPlaceholderUrl,
     isPartPlaceholderUrl,
@@ -655,6 +672,8 @@
     const rawCat = params.get("category") || params.get("categoryId") || "";
     const rawPart = params.get("part") || params.get("partId") || "";
     const rawPos = params.get("position") || "";
+    const rawCC = params.get("engine_cc") || params.get("engineCC") || params.get("cc") || "";
+    const normCC = normalizeEngineCC(rawCC);
     const mappedCat = LEGACY_CATEGORY_MAP[rawCat] || rawCat;
     const mappedPart = LEGACY_PART_MAP[rawPart] || rawPart;
     const resolved = resolveLegacyCategoryAndPart(mappedCat, mappedPart, rawPos);
@@ -663,6 +682,7 @@
       make: params.get("make") || "",
       model: params.get("model") || "",
       year: params.get("year") || "",
+      engineCC: normCC === "all" ? "" : normCC,
       category: resolved.category || mappedCat,
       part: resolved.subcategory || mappedPart,
       position: resolved.position || ""
@@ -691,11 +711,13 @@
 
   function applyStructuredFilters(nextFilters, { pushHistory = true } = {}) {
     const currentUrl = new URL(window.location.href);
+    const normCC = normalizeEngineCC(nextFilters.engineCC ?? nextFilters.engine_cc ?? "");
     const map = {
       q: sanitizeQueryInput(nextFilters.queryText ?? ""),
       make: String(nextFilters.make ?? "").trim(),
       model: String(nextFilters.model ?? "").trim(),
       year: String(nextFilters.year ?? "").trim(),
+      engine_cc: normCC === "all" ? "" : normCC,
       category: String(nextFilters.category ?? "").trim(),
       part: String(nextFilters.part ?? "").trim(),
       position: String(nextFilters.position ?? "").trim()
@@ -707,6 +729,8 @@
       map.position = "";
     }
     currentUrl.searchParams.delete("query");
+    currentUrl.searchParams.delete("engineCC");
+    currentUrl.searchParams.delete("cc");
     for (const [k, v] of Object.entries(map)) {
       if (v) currentUrl.searchParams.set(k, v);
       else currentUrl.searchParams.delete(k);
@@ -719,10 +743,10 @@
     }
 
     syncSearchInputs(map.q);
-    syncSidebarFormToFilters(map);
+    syncSidebarFormToFilters({ ...map, engineCC: map.engine_cc });
     updateMobileFilterBadge();
     if (map.make) {
-      saveLastVehicle({ make: map.make, model: map.model, year: map.year });
+      saveLastVehicle({ make: map.make, model: map.model, year: map.year, engineCC: map.engine_cc });
     }
     currentPage = 1;
     if (hasLoadedListings) {
@@ -739,6 +763,11 @@
         model: filters.model || "",
         year: filters.year || ""
       }, { silent: true });
+    }
+    if (typeof form.__syncEngineCC === "function") {
+      form.__syncEngineCC(filters.engineCC ?? filters.engine_cc ?? "");
+    } else if (form.elements.engine_cc && form.elements.engine_cc.tagName === "SELECT") {
+      form.elements.engine_cc.value = filters.engineCC ?? filters.engine_cc ?? "";
     }
     if (typeof form.__syncCategoryPartPosition === "function") {
       form.__syncCategoryPartPosition({
@@ -779,7 +808,7 @@
     currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
     syncSearchInputs(filters.queryText || "");
     if (filters.make) {
-      saveLastVehicle({ make: filters.make, model: filters.model, year: filters.year });
+      saveLastVehicle({ make: filters.make, model: filters.model, year: filters.year, engineCC: filters.engineCC });
     }
     isFetchingListings = true;
 
@@ -879,6 +908,10 @@
       chips.push({ key: "model", label: en ? `Model: ${modelLabel}` : `الموديل: ${modelLabel}` });
     }
     if (activeFilters.year) chips.push({ key: "year", label: en ? `Year: ${activeFilters.year}` : `السنة: ${activeFilters.year}` });
+    if (activeFilters.engineCC && activeFilters.engineCC !== "all") {
+      const ccLabel = formatEngineCCLabel(activeFilters.engineCC, lang, { compact: true });
+      chips.push({ key: "engineCC", label: en ? `Engine: ${ccLabel}` : `المحرك: ${ccLabel}` });
+    }
     if (activeFilters.category) {
       const catRec = getCategoryRecord(activeFilters.category);
       const catLabel = en ? (catRec?.name_en || activeFilters.category) : (catRec?.name_ar || activeFilters.category);
@@ -926,6 +959,7 @@
       && (!intent.make || activeFilters.make)
       && (!intent.model || activeFilters.model)
       && (!intent.year || activeFilters.year)
+      && (!intent.engineCC || activeFilters.engineCC)
       && (!intent.category || activeFilters.category);
 
     if (!intent || alreadyApplied) {
@@ -947,6 +981,7 @@
       intent.make ? getMakeLabel(intent.make, lang) : "",
       intent.model ? getModelLabel(intent.make, intent.model, lang) : "",
       intent.year,
+      intent.engineCC && intent.engineCC !== "all" ? formatEngineCCLabel(intent.engineCC, lang, { compact: true }) : "",
       intentPartOrCat
     ].filter(Boolean).join(" · ");
     banner.dataset.intentJson = JSON.stringify(intent);
@@ -959,6 +994,71 @@
         <button type="button" data-apply-intent class="inline-flex items-center justify-center min-h-[36px] px-3 py-1 rounded-lg bg-primary text-white text-xs font-bold hover:bg-surface-dark transition-colors shrink-0 cursor-pointer">
           ${en ? "Apply structured filter" : "تطبيق التصفية الذكية"}
         </button>
+      </div>
+    `;
+    banner.classList.remove("hidden");
+  }
+
+  function renderEngineCCRequiredBanner(activeFilters) {
+    const banner = document.getElementById("engine-cc-required-banner");
+    if (!banner) return;
+    const normCC = normalizeEngineCC(activeFilters?.engineCC || "");
+    const hasSpecificCC = Boolean(normCC && normCC !== "all");
+    if (hasSpecificCC) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
+    }
+
+    const sensitivePart = detectEngineCCSensitivePart(activeFilters, loadedListings);
+    if (!sensitivePart) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
+    }
+
+    const lang = document.documentElement.lang || "ar";
+    const en = lang === "en";
+    const partLabel = en ? (sensitivePart.name_en || sensitivePart.name_ar) : (sensitivePart.name_ar || sensitivePart.name_en);
+    const modelCCs = getEngineCCOptionsForModel(activeFilters?.make || "", activeFilters?.model || "", {
+      includeAllOption: false,
+      showAll: false
+    });
+    const allSpecificCCs = ENGINE_CC_OPTIONS.filter(opt => opt.code !== "all");
+    const chipOptions = modelCCs.length > 0 && modelCCs.length <= 8
+      ? modelCCs
+      : allSpecificCCs.filter(opt => ["1300", "1400", "1500", "1500T", "1600", "1600T", "1800", "2000"].includes(opt.code));
+
+    banner.innerHTML = `
+      <div class="rounded-xl border border-amber-300 bg-amber-50/90 p-3.5 sm:p-4 space-y-3 shadow-xs">
+        <div class="flex items-start gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">speed</span>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs sm:text-sm font-extrabold text-amber-950">
+              ${en
+                ? `Select your Engine CC (Required for ${escapeHtml(partLabel)})`
+                : `حدد سعة محرك سيارتك (مطلوب لقطعة: ${escapeHtml(partLabel)})`}
+            </p>
+            <p class="text-[11px] sm:text-xs text-amber-900/80 mt-0.5">
+              ${en
+                ? "This part varies by engine displacement. Pick your CC below to see exact compatible parts."
+                : "تختلف هذه القطعة حسب سعة المحرك (CC). اختر سعة محرك سيارتك لعرض القطع المطابقة بدقة:"}
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${chipOptions.map(opt => `
+            <button type="button" data-pick-required-cc="${escapeHtml(opt.code)}" class="inline-flex items-center justify-center min-h-[36px] px-3 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-600 hover:text-white hover:border-amber-600 text-xs font-bold text-amber-950 transition-colors cursor-pointer">
+              ${escapeHtml(en ? opt.shortEn : opt.shortAr)}
+            </button>
+          `).join("")}
+          <select data-pick-required-cc-select aria-label="${en ? "All engine displacements" : "اختر من جميع سعات المحرك"}" class="min-h-[36px] px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-amber-950 cursor-pointer">
+            <option value="">${en ? "Other CC..." : "سعة أخرى..."}</option>
+            ${allSpecificCCs.map(opt => `<option value="${escapeHtml(opt.code)}">${escapeHtml(en ? opt.en : opt.ar)}</option>`).join("")}
+          </select>
+        </div>
       </div>
     `;
     banner.classList.remove("hidden");
@@ -1111,6 +1211,7 @@
     if (filters.make) reqParams.set("make", filters.make);
     if (filters.model) reqParams.set("model", filters.model);
     if (filters.year) reqParams.set("year", filters.year);
+    if (filters.engineCC && filters.engineCC !== "all") reqParams.set("engine_cc", filters.engineCC);
     const rawPart = (filters.part || filters.queryText || "").trim();
     const partValue = filters.part && filters.position
       ? formatPartWithPosition(filters.part, filters.position, lang)
@@ -1128,6 +1229,7 @@
     if (activeFilters?.make) expParams.set("make", activeFilters.make);
     if (activeFilters?.model) expParams.set("model", activeFilters.model);
     if (activeFilters?.year) expParams.set("year", activeFilters.year);
+    if (activeFilters?.engineCC && activeFilters.engineCC !== "all") expParams.set("engine_cc", activeFilters.engineCC);
     const explorerHref = expParams.toString() ? `/explorer?${expParams.toString()}` : "/explorer";
     document.querySelectorAll("a[data-explorer-link]").forEach(link => {
       link.setAttribute("href", explorerHref);
@@ -1149,6 +1251,7 @@
     renderQuickCategoryBar(effectiveFilters);
     renderActiveFilterChips(effectiveFilters);
     renderAutoIntentBanner(effectiveFilters);
+    renderEngineCCRequiredBanner(effectiveFilters);
 
     if (!listings || listings.length === 0) {
       if (paginationEl) {
@@ -1247,12 +1350,22 @@
       filterParts(loadedListings, activeFilters),
       activeFilters
     );
-    // Keep exact position matches strictly above compatible set matches while still prioritizing uploaded photos within each tier
+    // Keep exact position & exact engine CC matches strictly above compatible set / universal-CC matches while prioritizing uploaded photos within each tier
+    const hasSpecificCCFilter = Boolean(activeFilters.engineCC && activeFilters.engineCC !== "all");
+    const sortByCCAndPhotos = (items) => {
+      if (!hasSpecificCCFilter) return prioritizeListingsWithUploadedPhotos(items);
+      const exactCC = items.filter(item => normalizeEngineCC(item.engineCC ?? item.engine_cc ?? "") === activeFilters.engineCC);
+      const universalCC = items.filter(item => normalizeEngineCC(item.engineCC ?? item.engine_cc ?? "") !== activeFilters.engineCC);
+      return [
+        ...prioritizeListingsWithUploadedPhotos(exactCC),
+        ...prioritizeListingsWithUploadedPhotos(universalCC)
+      ];
+    };
     const exactMatches = combined.filter(item => !item._isCompatibleSetMatch);
     const compatibleSetMatches = combined.filter(item => item._isCompatibleSetMatch);
     const matched = [
-      ...prioritizeListingsWithUploadedPhotos(exactMatches),
-      ...prioritizeListingsWithUploadedPhotos(compatibleSetMatches)
+      ...sortByCCAndPhotos(exactMatches),
+      ...sortByCCAndPhotos(compatibleSetMatches)
     ];
     renderCards(matched, activeFilters);
     return matched;
@@ -1408,7 +1521,7 @@
 
   document.getElementById("active-filters-bar")?.addEventListener("click", e => {
     if (e.target?.closest?.("[data-clear-all-filters]")) {
-      applyStructuredFilters({ queryText: "", make: "", model: "", year: "", category: "", part: "", position: "" });
+      applyStructuredFilters({ queryText: "", make: "", model: "", year: "", engineCC: "", category: "", part: "", position: "" });
       return;
     }
     const btn = e.target?.closest?.("[data-remove-filter]");
@@ -1419,9 +1532,11 @@
       cur.make = "";
       cur.model = "";
       cur.year = "";
+      cur.engineCC = "";
     } else if (key === "model") {
       cur.model = "";
       cur.year = "";
+      cur.engineCC = "";
     } else if (key === "category") {
       cur.category = "";
       cur.part = "";
@@ -1445,6 +1560,7 @@
         make: intent.make || "",
         model: intent.model || "",
         year: intent.year || "",
+        engineCC: intent.engineCC || "",
         category: intent.category || "",
         part: intent.part || "",
         queryText: ""
@@ -1452,6 +1568,22 @@
     } catch {
       // Ignore malformed intent data
     }
+  });
+
+  document.getElementById("engine-cc-required-banner")?.addEventListener("click", e => {
+    const btn = e.target?.closest?.("[data-pick-required-cc]");
+    if (!btn) return;
+    const chosenCC = btn.getAttribute("data-pick-required-cc") || "";
+    if (!chosenCC) return;
+    const cur = { ...getUrlParams(), queryText: getActiveSearchValue() };
+    applyStructuredFilters({ ...cur, engineCC: chosenCC });
+  });
+
+  document.getElementById("engine-cc-required-banner")?.addEventListener("change", e => {
+    const sel = e.target?.closest?.("[data-pick-required-cc-select]");
+    if (!sel || !sel.value) return;
+    const cur = { ...getUrlParams(), queryText: getActiveSearchValue() };
+    applyStructuredFilters({ ...cur, engineCC: sel.value });
   });
 
   document.getElementById("listings-container")?.addEventListener("click", e => {
@@ -1526,7 +1658,7 @@
 
   function updateMobileFilterBadge() {
     const f = getUrlParams();
-    const count = [f.make, f.model, f.year, f.category, f.part, f.position].filter(Boolean).length;
+    const count = [f.make, f.model, f.year, f.engineCC, f.category, f.part, f.position].filter(Boolean).length;
     if (filterBadge) {
       filterBadge.textContent = String(count);
       filterBadge.classList.toggle("hidden", count === 0);
@@ -1562,7 +1694,9 @@
   filterCloseBtn?.addEventListener("click", () => setMobileFiltersOpen(false));
   filterBackdrop?.addEventListener("click", () => setMobileFiltersOpen(false));
   document.addEventListener("keydown", e => { if (e.key === "Escape") setMobileFiltersOpen(false); });
-  document.querySelector("form[data-parts-search]")?.addEventListener("submit", () => setMobileFiltersOpen(false));
+  document.querySelector("form[data-parts-search]")?.addEventListener("submit", e => {
+    if (!e.defaultPrevented) setMobileFiltersOpen(false);
+  });
   window.addEventListener("resize", () => {
     if (window.innerWidth >= 1024 && filterAside) {
       filterAside.classList.remove("hidden");
@@ -1610,6 +1744,6 @@
 </script>
 <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
-<script type="module" src="/parts-search-ui.js?v=5"></script>
+<script type="module" src="/parts-search-ui.js?v=20261207-cc7"></script>
 <script src="/seller-locale.js?v=20261205-header1"></script>
 </body></html>
