@@ -101,6 +101,26 @@ test('completed guest orders return to the product without creating a duplicate 
   assert.equal(returnPath, '/product_info_page?id=ordered');
 });
 
+test('product header login links preserve the currently selected product', () => {
+  const productSource = productInfo.match(/function buildProductReturnPath\([\s\S]*?\n  \}/)?.[0];
+  const syncSource = productInfo.match(/function syncProductLoginLinks\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(productSource && syncSource);
+  assert.equal((productInfo.match(/data-product-login(?:\s|>)/g) || []).length, 3);
+  const links = [{}, {}, {}];
+  const context = {
+    URLSearchParams,
+    currentListing: { id: 'selected' },
+    window: { location: { pathname: '/product_info_page', search: '?id=old', hash: '' } },
+    document: { querySelectorAll: () => links }
+  };
+  runInNewContext(`${productSource}\n${syncSource}\nsyncProductLoginLinks()`, context);
+  for (const link of links) {
+    const url = new URL(link.href, 'https://example.com');
+    assert.equal(url.pathname, '/buyer_account');
+    assert.equal(url.searchParams.get('returnTo'), '/product_info_page?id=selected');
+  }
+});
+
 test('buyer login and registration redirect after claiming guest orders without requiring a profile', async () => {
   const source = buyerAccount.match(/authForm\.addEventListener\("submit", async event => \{[\s\S]*?\n    \}\);/)?.[0];
   assert.ok(source);
