@@ -299,7 +299,7 @@ export function openHandwrittenSheetScannerModal({
       ${typeof onOpenBatchCapture === 'function' ? `
       <div data-hws-batch-section class="px-4 sm:px-6 py-3 border-b border-slate-200 bg-sky-50 shrink-0">
         <p class="mb-2 text-xs text-slate-700">صوّر القطع مباشرة أو اختر عدة صور، ثم راجع بيانات كل قطعة وأضف سعرها قبل النشر.</p>
-        <button type="button" data-hws-batch-capture class="min-h-[44px] px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold inline-flex items-center gap-2">
+        <button type="button" data-hws-batch-capture class="min-h-[44px] px-4 py-2 rounded-lg bg-neutral-800 hover:bg-zinc-900 text-white text-sm font-bold inline-flex items-center gap-2">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
           <span>تصوير سريع للمخزون</span>
         </button>
