@@ -336,10 +336,11 @@ test('POST /api/scan-handwritten-sheet enforces auth, validates image inputs, bl
 });
 
 test('handwritten scanner modal renders above seller sidebar, separates inventory and sales-order entry points, and seller_dashboard includes collapsible desktop side nav', async () => {
-  const [dashboardHtml, importHtml, modalJs] = await Promise.all([
+  const [dashboardHtml, importHtml, modalJs, css] = await Promise.all([
     readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../handwritten-sheet-ui.js', import.meta.url), 'utf8')
+    readFile(new URL('../handwritten-sheet-ui.js', import.meta.url), 'utf8'),
+    readFile(new URL('../app.css', import.meta.url), 'utf8')
   ]);
 
   assert.match(modalJs, /overlay\.style\.zIndex\s*=\s*'9999'/);
@@ -363,6 +364,8 @@ test('handwritten scanner modal renders above seller sidebar, separates inventor
   assert.match(dashboardHtml, /onOpenBatchCapture:\s*mode === 'inventory' \? \(\) => batchCapture\.open\(\) : null/);
   assert.match(importHtml, /onOpenBatchCapture:\s*\(\) => batchCapture\.open\(\)/);
   assert.match(modalJs, /data-hws-batch-capture[\s\S]*?تصوير سريع للمخزون/);
+  assert.match(modalJs, /data-hws-batch-capture[^>]*\bbg-neutral-800\b[^>]*\btext-white\b/);
+  assert.match(css, /\.bg-neutral-800\{[^}]*background-color:/);
   assert.match(modalJs, /batchSection\.hidden = state\.mode !== SCAN_MODES\.INVENTORY/);
   assert.match(modalJs, /window\.confirm\('سيتم فقد بيانات الورقة غير المحفوظة/);
 
