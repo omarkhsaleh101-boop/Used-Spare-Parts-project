@@ -189,11 +189,43 @@ export function resolveCacheControl(reqPath = '/') {
   return 'public, max-age=0, must-revalidate';
 }
 
+function isPrivateAiStudioDevOrigin(urlValue) {
+  try {
+    const host = new URL(String(urlValue || '').trim()).hostname.toLowerCase();
+    return host.startsWith('ais-dev-') && host.endsWith('.run.app');
+  } catch {
+    return false;
+  }
+}
+
 export function resolveSiteOrigin(req, env = process.env) {
+  for (const publicCandidate of [env?.PUBLIC_APP_URL, env?.SHARED_APP_URL]) {
+    const trimmed = typeof publicCandidate === 'string' ? publicCandidate.trim().replace(/\/+$/, '') : '';
+    if (/^https?:\/\/[^/\s]+$/i.test(trimmed)) {
+      return trimmed;
+    }
+  }
+
   const configured = typeof env?.APP_URL === 'string' ? env.APP_URL.trim().replace(/\/+$/, '') : '';
-  if (/^https?:\/\/[^/\s]+$/i.test(configured)) {
+  const hasValidConfigured = /^https?:\/\/[^/\s]+$/i.test(configured);
+
+  if (hasValidConfigured && !isPrivateAiStudioDevOrigin(configured)) {
     return configured;
   }
+
+  const originHeader = String(req?.headers?.origin || '').trim().replace(/\/+$/, '');
+  if (
+    /^https?:\/\/[^/\s]+$/i.test(originHeader) &&
+    !isPrivateAiStudioDevOrigin(originHeader) &&
+    isAllowedRequestOrigin(req, env)
+  ) {
+    return originHeader;
+  }
+
+  if (hasValidConfigured) {
+    return configured;
+  }
+
   const host = (req && typeof req.get === 'function' ? req.get('host') : '') || 'localhost:3000';
   const proto = (req && req.protocol) || 'https';
   return `${proto}://${host}`;
@@ -5083,8 +5115,12 @@ export function createApp({
       return;
     }
 
-    const optionalClaims = await tryAuthenticateOptionalUser(req);
-    const verifiedBuyerId = optionalClaims?.uid || null;
+    const claims = await tryAuthenticateOptionalUser(req);
+    const verifiedBuyerId = claims?.uid || null;
+    if (!verifiedBuyerId) {
+      res.status(401).json({ error: 'يجب تسجيل الدخول بحساب المشتري لإرسال طلب الشراء ومعاينة الصور.' });
+      return;
+    }
     const payload = validation.value;
 
     try {

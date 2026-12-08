@@ -305,7 +305,7 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('brakes', 'brake_caliper', 'كاليبر فرامل', 'Brake Caliper', '4_corners', {
         search_aliases: ['كاليبر', 'خزنة فرامل', 'brake caliper', 'caliper']
       }),
-      definePart('brakes', 'abs_wheel_speed_sensor', 'حساس ABS', 'ABS Wheel Speed Sensor', '4_corners', {
+      definePart('brakes', 'abs_wheel_speed_sensor', 'حساس ABS', 'ABS Wheel Speed Sensor', 'none', {
         search_aliases: ['حساس سرعة العجل', 'حساس فرامل ABS', 'سنسور ABS', 'abs sensor', 'abs wheel speed sensor', 'wheel speed sensor']
       }),
       definePart('brakes', 'brake_pads', 'تيل فرامل', 'Brake Pads', 'front_rear', {
@@ -373,7 +373,7 @@ const RAW_CATALOG_CATEGORIES = [
       definePart('air_conditioning', 'ac_blower_motor', 'مروحة تكييف داخلية (بلاور)', 'A/C Blower Motor', 'none', {
         search_aliases: ['بلاور', 'مروحة كويل', 'بلوور', 'موتور مروحة داخلية', 'blower', 'blower motor']
       }),
-      definePart('air_conditioning', 'ac_lines', 'مواسير تكييف', 'A/C Lines / Pipes', 'none', {
+      definePart('air_conditioning', 'ac_lines', 'خراطيم تكييف', 'A/C Lines / Pipes', 'none', {
         search_aliases: ['ماسورة تكييف', 'خراطيم تكييف', 'مواسير فريون', 'لي تكييف', 'ac lines', 'ac pipes', 'a/c lines', 'ac hose']
       })
     ]
@@ -875,7 +875,7 @@ const LEGACY_SUBCATEGORY_RULES = Object.freeze([
   { match: ['عداد'], category: 'صالون وداخلية', subcategory: 'عداد تابلوه', position: null },
   { match: ['دواسات'], category: 'صالون وداخلية', subcategory: 'طقم دواسات كاوتش', position: null },
   { match: ['سجاد'], category: 'صالون وداخلية', subcategory: 'دواسة موكيت', position: null },
-  { match: ['أرم رست', 'ارم رست'], category: 'صالون وداخلية', subcategory: 'مخدع وسط (أرم رست)', position: null },
+  { match: ['أرم رست', 'ارم رست', 'مخدع وسط'], category: 'صالون وداخلية', subcategory: 'كونسول وسطي كامل', position: null },
   { match: ['كونسول'], category: 'صالون وداخلية', subcategory: 'كونسول وسطي كامل', position: null }
 ]);
 

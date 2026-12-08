@@ -35,7 +35,7 @@ const REQUIRED_NEW_PARTS = [
   { category: 'دورة مياه وتبريد', partId: 'washer_reservoir', name_ar: 'قربة مساحات' },
   { category: 'دورة مياه وتبريد', partId: 'coolant_temp_sensor', name_ar: 'حساس حرارة' },
   // 5. Air Conditioning
-  { category: 'تكييف', partId: 'ac_lines', name_ar: 'مواسير تكييف' },
+  { category: 'تكييف', partId: 'ac_lines', name_ar: 'خراطيم تكييف' },
   // 6. Electrical & Controls
   { category: 'كهرباء وكنترولات', partId: 'engine_wiring_harness', name_ar: 'ضفيرة موتور' },
   { category: 'كهرباء وكنترولات', partId: 'immobilizer_key', name_ar: 'إيموبليزر / مفتاح' },
@@ -60,6 +60,7 @@ const REQUIRED_NEW_PARTS = [
   { category: 'صاج وأجزاء خارجية', partId: 'side_skirt', name_ar: 'عتب جانبي' },
   { category: 'صاج وأجزاء خارجية', partId: 'chassis_pillars', name_ar: 'قوايم وسط' },
   { category: 'صاج وأجزاء خارجية', partId: 'mud_flaps', name_ar: 'طقم دلايات رفارف' },
+  { category: 'صاج وأجزاء خارجية', partId: 'fender_moldings', name_ar: 'باكتات رفارف' },
   { category: 'صاج وأجزاء خارجية', partId: 'door_quarter_glass', name_ar: 'زجاج أبواب ومثلثات' },
   { category: 'صاج وأجزاء خارجية', partId: 'hood_latch', name_ar: 'كالون كبوت' },
   { category: 'صاج وأجزاء خارجية', partId: 'trunk_latch', name_ar: 'كالون شنطة' },
@@ -69,7 +70,6 @@ const REQUIRED_NEW_PARTS = [
   { category: 'فوانيس ومرايات', partId: 'third_brake_light', name_ar: 'فانوس ستوب علوي' },
   // 9. Interior & Cabin
   { category: 'صالون وداخلية', partId: 'rear_parcel_shelf', name_ar: 'رف سماعات خلفي' },
-  { category: 'صالون وداخلية', partId: 'armrest', name_ar: 'مخدع وسط (أرم رست)' },
   { category: 'صالون وداخلية', partId: 'gear_shifter', name_ar: 'عصاية فتيس' },
   { category: 'صالون وداخلية', partId: 'door_trim_panels', name_ar: 'طقم فرش أبواب' },
   { category: 'صالون وداخلية', partId: 'steering_wheel_airbag', name_ar: 'إيرباج طارة' },

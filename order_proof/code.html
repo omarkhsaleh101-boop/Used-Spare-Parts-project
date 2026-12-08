@@ -254,9 +254,16 @@
 
   <script type="module">
     import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
-    import { getSessionAccessToken, waitForInitialAuthSession } from '/supabase-client.js';
     import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
     import { getVisualStatusMeta, sanitizeInspectionMediaUrl } from '/src/lib/order-visual-proof.js';
+
+    let supabaseAuthPromise = null;
+    function loadBuyerSessionHelpers() {
+      if (!supabaseAuthPromise) {
+        supabaseAuthPromise = import('/supabase-client.js');
+      }
+      return supabaseAuthPromise;
+    }
 
     const params = new URLSearchParams(window.location.search);
     const token = String(params.get('token') || '').trim();
@@ -407,6 +414,7 @@
       if (token) {
         endpoint = `/api/order-proof?token=${encodeURIComponent(token)}`;
       } else {
+        const { getSessionAccessToken, waitForInitialAuthSession } = await loadBuyerSessionHelpers();
         await waitForInitialAuthSession();
         const accessToken = await getSessionAccessToken();
         if (!accessToken) {
@@ -444,6 +452,7 @@
         if (token) {
           body.token = token;
         } else {
+          const { getSessionAccessToken } = await loadBuyerSessionHelpers();
           const accessToken = await getSessionAccessToken();
           if (!accessToken) {
             throw new Error('سجّل الدخول بحساب المشتري لتأكيد قرارك.');

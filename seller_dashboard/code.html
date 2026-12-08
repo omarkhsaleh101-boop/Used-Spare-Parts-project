@@ -993,6 +993,10 @@
           <span class="material-symbols-outlined text-[18px]">chat</span>
           <span>ابعت الصور للمشتري (واتساب)</span>
         </a>
+        <a id="seller-visual-buyer-open" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-white hover:bg-surface-container px-3.5 py-2 text-xs font-bold text-on-surface">
+          <span class="material-symbols-outlined text-[17px]">open_in_new</span>
+          <span>فتح المعاينة</span>
+        </a>
         <button id="seller-visual-buyer-copy" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-white hover:bg-surface-container px-4 py-2 text-xs font-bold text-on-surface cursor-pointer">
           <span class="material-symbols-outlined text-[17px]">content_copy</span>
           <span>نسخ رابط المعاينة</span>
@@ -1014,11 +1018,19 @@
           <span class="material-symbols-outlined text-[17px]">chat</span>
           <span>مشاركة الرابط لعامل (واتساب)</span>
         </a>
+        <a id="seller-visual-worker-open" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-800">
+          <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+          <span>فتح الرابط</span>
+        </a>
         <button id="seller-visual-worker-copy" type="button" class="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-800 cursor-pointer">
           <span class="material-symbols-outlined text-[16px]">content_copy</span>
           <span>نسخ رابط التصوير</span>
         </button>
       </div>
+    </div>
+
+    <div id="seller-visual-preview-origin-notice" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[11px] sm:text-xs font-bold text-amber-950 leading-relaxed">
+      تنبيه بيئة التجربة: الروابط الحالية تعمل فقط على نفس المتصفح المفتوح عليه لوحة التحكم الآن. لفتحها على موبايل العامل أو المشتري عبر واتساب يلزم نشر التطبيق على الرابط العام أو الدومين الفعلي أولاً.
     </div>
 
     <p id="seller-visual-links-feedback" class="hidden text-xs font-bold" role="status" aria-live="polite"></p>
@@ -3447,8 +3459,18 @@
 
     const workerWaEl = document.getElementById('seller-visual-worker-wa');
     const buyerWaEl = document.getElementById('seller-visual-buyer-wa');
+    const workerOpenEl = document.getElementById('seller-visual-worker-open');
+    const buyerOpenEl = document.getElementById('seller-visual-buyer-open');
+    const previewOriginNoticeEl = document.getElementById('seller-visual-preview-origin-notice');
     if (workerWaEl && linkData?.workerWhatsAppUrl) workerWaEl.href = linkData.workerWhatsAppUrl;
     if (buyerWaEl && linkData?.buyerWhatsAppUrl) buyerWaEl.href = linkData.buyerWhatsAppUrl;
+    if (workerOpenEl) workerOpenEl.href = linkData?.workerCaptureUrl || '#';
+    if (buyerOpenEl) buyerOpenEl.href = linkData?.buyerProofUrl || '#';
+    if (previewOriginNoticeEl) {
+      const sampleUrl = String(linkData?.workerCaptureUrl || linkData?.buyerProofUrl || window.location.origin || '');
+      const isPrivatePreviewHost = /^https:\/\/ais-dev-/i.test(sampleUrl);
+      previewOriginNoticeEl.classList.toggle('hidden', !isPrivatePreviewHost);
+    }
 
     const savedPhotos = sanitizeInspectionPhotoList(order.inspectionPhotos || []);
     const savedVideo = sanitizeInspectionMediaUrl(order.inspectionVideoUrl, { allowVideoDataUrl: true });

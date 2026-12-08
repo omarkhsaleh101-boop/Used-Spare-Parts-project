@@ -164,7 +164,7 @@ test('Built-in visualDiagrams config passes 100% catalog integrity with zero dup
 
   // Interior Cabin highlights newly visible airbag, infotainment, console & sun visor pins
   const interiorDiag = getBuiltInDiagram('interior_cabin', { includeConsumables: true });
-  assert.equal(interiorDiag.pins.length, 16);
+  assert.equal(interiorDiag.pins.length, 15);
   for (const expectedPinId of [
     'int_steering_wheel_airbag',
     'int_infotainment_radio',

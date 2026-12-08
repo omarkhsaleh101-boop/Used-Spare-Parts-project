@@ -487,6 +487,9 @@
 <span class="material-symbols-outlined text-2xl">photo_library</span>
 <span class="text-xs font-bold">+6 صور</span>
 </div>
+<div id="detail-placeholder-note" class="hidden text-center text-xs text-zinc-500 bg-zinc-50 border border-zinc-200 rounded-lg py-2 px-3 mt-3">
+  صورة توضيحية للتصنيف — اضغط لطلب صور أو فيديو للقطعة الفعلية من التاجر
+</div>
 </div>
 </div>
 <!-- Technical Assurance Banner -->
@@ -533,9 +536,9 @@
 <div class="space-y-1.5">
 <button id="request-order-open" type="button" class="w-full min-h-[54px] bg-[#0F172A] hover:bg-slate-800 text-white py-3.5 px-5 rounded-xl font-bold text-base flex items-center justify-center gap-2.5 shadow-sm transition-all active:scale-[0.98] cursor-pointer">
 <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
-<span>طلب شراء</span>
+<span data-cta-label>اطلب صور/فيديو وتأكيد الطلب</span>
 </button>
-<p id="request-order-helper" class="text-center text-xs text-slate-600 leading-relaxed">سجّل طلبك لحجز القطعة ومتابعة الشحن حتى بابك — <span class="font-bold text-emerald-700">بدون دفع مقدم وبضمان الموقع + صور الفحص قبل الشحن</span></p>
+<p id="request-order-helper" class="text-center text-xs text-zinc-600 leading-relaxed">عاين صور وفيديو القطعة الفعلية من التاجر أولاً، ثم أكّد طلبك قبل الشحن</p>
 </div>
 <!-- Secondary Contact Row (50/50 matching outlined buttons; requires sign-in/registration to access seller contact) -->
 <div class="grid grid-cols-2 gap-2.5">
@@ -736,25 +739,15 @@
     <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-[#0F172A]">
       <span class="material-symbols-outlined text-3xl" aria-hidden="true">lock_open</span>
     </div>
-    <h3 id="seller-contact-auth-title" class="mb-2 font-headline-sm text-lg sm:text-xl font-bold text-[#0F172A]">سجّل حسابك للتواصل مع التاجر</h3>
-    <p class="mb-4 text-sm text-on-surface-variant leading-relaxed">للوصول إلى رقم التاجر أو محادثة واتساب والاتصال المباشر، يرجى إنشاء حساب أو تسجيل الدخول أولاً.</p>
-    <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-right">
-      <p class="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
-        <span class="material-symbols-outlined text-[16px] text-emerald-700 shrink-0" aria-hidden="true">verified_user</span>
-        <span>لا تريد تسجيل حساب الآن؟</span>
-      </p>
-      <p class="text-[11px] text-emerald-900 leading-relaxed mt-1">يمكنك إرسال طلب شراء في 15 ثانية بدون تسجيل دخول، وتصلك صور وفيديو القطعة قبل الشحن مع ضمان الاسترجاع (بدون دفع مقدم).</p>
-      <button id="seller-contact-auth-order-instead" type="button" class="mt-2.5 w-full min-h-[42px] rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer">
-        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shopping_bag</span>
-        <span>اطلب القطعة مباشرة بدون تسجيل</span>
-      </button>
-    </div>
+    <h3 id="seller-contact-auth-title" class="mb-2 font-headline-sm text-lg sm:text-xl font-bold text-[#0F172A]">خطوة واحدة لطلب صور القطعة وتأكيد طلبك</h3>
+    <p class="mb-4 text-sm text-on-surface-variant leading-relaxed">أنشئ حسابك مجاناً لطلب صور وفيديو للقطعة الفعلية، متابعة حالة طلبك، والتواصل مع التاجر.</p>
+
     <div class="flex flex-col gap-2.5">
       <a id="seller-contact-auth-register" href="/buyer_account?mode=register&amp;reason=seller_contact" class="w-full min-h-[46px] flex items-center justify-center rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white px-4 py-2.5 text-sm font-bold shadow-sm transition-all active:scale-95 text-center">
-        إنشاء حساب / تسجيل الدخول
+        إنشاء حساب جديد
       </a>
       <a id="seller-contact-auth-login" href="/buyer_account?reason=seller_contact" class="w-full min-h-[44px] flex items-center justify-center rounded-xl border border-outline-variant bg-surface hover:bg-surface-container text-on-surface px-4 py-2.5 text-sm font-bold transition-all active:scale-95 text-center">
-        تسجيل الدخول
+        لدي حساب — تسجيل الدخول
       </a>
     </div>
   </div>
@@ -1410,10 +1403,7 @@
   sellerContactAuthModal?.addEventListener("click", event => {
     if (event.target === sellerContactAuthModal) sellerContactAuthModal.close();
   });
-  sellerContactAuthOrderInstead?.addEventListener("click", () => {
-    sellerContactAuthModal?.close();
-    openOrderModal();
-  });
+
 
   contactProtectionClose?.addEventListener("click", () => contactProtectionModal?.close());
   contactProtectionModal?.addEventListener("click", event => {
@@ -1544,33 +1534,35 @@
   });
 
   async function openOrderModal() {
+    try {
+      await waitForInitialAuthSession();
+      const activeUser = auth.currentUser;
+      if (!activeUser || activeUser.isAnonymous) {
+        sellerContactAuthModal?.showModal();
+        return;
+      }
+      let profile = null;
+      try {
+        profile = await getBuyerProfile(activeUser.uid);
+      } catch {
+        profile = null;
+      }
+      const loginPhone = activeUser.email?.match(/^(\d{10,11})@buyer-login\.souqalasli\.com$/)?.[1] || "";
+      const autoName = String(profile?.buyerName || activeUser.displayName || "").trim();
+      const autoPhone = String(profile?.phone || activeUser.phoneNumber || (loginPhone ? normalizeEgyptianPhone(loginPhone) : "")).trim();
+      const nameInput = document.getElementById("buyer-order-name");
+      const phoneInput = document.getElementById("buyer-order-contact");
+      if (nameInput && !nameInput.value.trim() && autoName) nameInput.value = autoName;
+      if (phoneInput && !phoneInput.value.trim() && autoPhone) phoneInput.value = autoPhone;
+    } catch {
+      sellerContactAuthModal?.showModal();
+      return;
+    }
+
     orderMessage.classList.add("hidden");
     orderMessage.textContent = "";
     clearOrderPhoneError();
     populateOrderModalSummary(currentListing);
-
-    // Zero-login friction: open immediately for guests AND auto-fill if buyer is already logged in
-    try {
-      await waitForInitialAuthSession();
-      const activeUser = auth.currentUser;
-      if (activeUser && !activeUser.isAnonymous) {
-        let profile = null;
-        try {
-          profile = await getBuyerProfile(activeUser.uid);
-        } catch {
-          profile = null;
-        }
-        const loginPhone = activeUser.email?.match(/^(\d{10,11})@buyer-login\.souqalasli\.com$/)?.[1] || "";
-        const autoName = String(profile?.buyerName || activeUser.displayName || "").trim();
-        const autoPhone = String(profile?.phone || activeUser.phoneNumber || (loginPhone ? normalizeEgyptianPhone(loginPhone) : "")).trim();
-        const nameInput = document.getElementById("buyer-order-name");
-        const phoneInput = document.getElementById("buyer-order-contact");
-        if (nameInput && !nameInput.value.trim() && autoName) nameInput.value = autoName;
-        if (phoneInput && !phoneInput.value.trim() && autoPhone) phoneInput.value = autoPhone;
-      }
-    } catch {
-      // Guests proceed without any login wall
-    }
 
     if (orderModal && !orderModal.open) {
       orderModal.showModal();

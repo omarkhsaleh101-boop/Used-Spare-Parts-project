@@ -297,8 +297,8 @@ test('API integration: guest order -> later buyer signup claims by phone -> sile
 
   const { baseUrl, close } = await startTestServer(app);
   try {
-    // 1. Zero-login guest submits طلب شراء (no Authorization header!)
-    const guestOrderRes = await fetch(`${baseUrl}/api/orders/request`, {
+    // 1. Unauthenticated guest order is rejected with 401
+    const unauthOrderRes = await fetch(`${baseUrl}/api/orders/request`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -310,37 +310,53 @@ test('API integration: guest order -> later buyer signup claims by phone -> sile
         quantity: 1
       })
     });
-    assert.equal(guestOrderRes.status, 201);
-    const guestOrderData = await guestOrderRes.json();
-    assert.equal(guestOrderData.order.buyerId, null);
-    assert.equal(guestOrderData.order.isGuestOrder, true);
-    assert.equal(guestOrderData.order.governorate, 'الإسكندرية');
-    assert.equal(guestOrderData.order.shippingStatus, 'pending_confirmation');
-    assert.match(guestOrderData.order.orderNumber, /^ORD-/);
-    const createdOrderId = guestOrderData.order.id;
+    assert.equal(unauthOrderRes.status, 401);
 
-    // 2. Different buyer (Buyer B with different phone) CANNOT claim or see Buyer A's guest order
+    // 2. Authenticated buyer submits طلب شراء
+    const orderRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer buyer-a-token'
+      },
+      body: JSON.stringify({
+        listingId: LISTING_ID,
+        buyerName: 'كريم علي',
+        buyerPhone: '+20 101 234 5678',
+        governorate: 'الإسكندرية',
+        addressNotes: 'سموحة - شارع فوزي معاذ',
+        quantity: 1
+      })
+    });
+    assert.equal(orderRes.status, 201);
+    const orderData = await orderRes.json();
+    assert.equal(orderData.order.buyerId, BUYER_A_ID);
+    assert.equal(orderData.order.isGuestOrder, false);
+    assert.equal(orderData.order.governorate, 'الإسكندرية');
+    assert.equal(orderData.order.shippingStatus, 'pending_confirmation');
+    assert.match(orderData.order.orderNumber, /^ORD-/);
+    const createdOrderId = orderData.order.id;
+
+    // 3. Different buyer (Buyer B) cannot see Buyer A's order
     const buyerBOrdersRes = await fetch(`${baseUrl}/api/buyer/orders`, {
       headers: { Authorization: 'Bearer buyer-b-token' }
     });
     assert.equal(buyerBOrdersRes.status, 200);
     const buyerBOrdersData = await buyerBOrdersRes.json();
-    assert.equal(buyerBOrdersData.claimedCount, 0);
     assert.equal(buyerBOrdersData.orders.length, 0);
 
-    // 3. Guest later signs up with the same mobile number (Buyer A: 01012345678) -> auto-claims prior guest order!
+    // 4. Buyer A views their order
     const buyerAOrdersRes = await fetch(`${baseUrl}/api/buyer/orders`, {
       headers: { Authorization: 'Bearer buyer-a-token' }
     });
     assert.equal(buyerAOrdersRes.status, 200);
     const buyerAOrdersData = await buyerAOrdersRes.json();
-    assert.equal(buyerAOrdersData.claimedCount, 1);
     assert.equal(buyerAOrdersData.orders.length, 1);
     assert.equal(buyerAOrdersData.orders[0].id, createdOrderId);
     assert.equal(buyerAOrdersData.orders[0].buyerId, BUYER_A_ID);
     assert.equal(buyerAOrdersData.orders[0].governorate, 'الإسكندرية');
 
-    // 4. Silent lead tracking (zero-login WhatsApp & Direct Call)
+    // 5. Silent lead tracking (zero-login WhatsApp & Direct Call)
     const waLeadRes = await fetch(`${baseUrl}/api/leads`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -427,7 +443,7 @@ test('UI structure: Product CTA hierarchy, Seller ROI row, and English-only Admi
   const telBtnIndex = productHtml.indexOf('id="detail-tel-btn"');
   assert.ok(orderBtnIndex > 0 && waBtnIndex > orderBtnIndex && telBtnIndex > waBtnIndex, 'طلب شراء must appear above WhatsApp and Direct Call');
   assert.ok(productHtml.includes('shopping_bag'), 'Primary CTA should use shopping_bag icon');
-  assert.ok(productHtml.includes('سجّل طلبك لحجز القطعة ومتابعة الشحن حتى بابك'), 'Primary CTA helper line missing');
+  assert.ok(productHtml.includes('عاين صور وفيديو القطعة الفعلية من التاجر أولاً، ثم أكّد طلبك قبل الشحن'), 'Primary CTA helper line missing');
   assert.ok(productHtml.includes('متاح الشحن لكافة محافظات مصر تحت إشراف ومتابعة المنصة'), 'Monitored shipping footer missing');
   assert.ok(productHtml.includes('fill="#25D366"'), 'WhatsApp button should render green #25D366 icon inside outlined secondary button');
   assert.ok(productHtml.includes('id="buyer-order-governorate"'), 'Order modal must include governorate dropdown');
@@ -435,7 +451,7 @@ test('UI structure: Product CTA hierarchy, Seller ROI row, and English-only Admi
   assert.ok(productHtml.includes('id="detail-phone-toast-order-btn"'), 'Desktop phone copy toast website-order CTA missing');
   assert.ok(productHtml.includes('id="post-contact-order-reminder"'), 'Post-contact website-order reminder banner missing');
   assert.ok(productHtml.includes('id="seller-contact-protection-modal"'), 'Pre-contact website-deal protection modal missing');
-  assert.ok(productHtml.includes('id="seller-contact-auth-order-instead"'), 'Guest direct-order shortcut inside contact auth modal missing');
+  assert.ok(productHtml.includes('خطوة واحدة لطلب صور القطعة وتأكيد طلبك'), 'Auth modal title missing');
   assert.ok(!productHtml.includes('redirectToBuyerAccount()'), 'Login redirect wall must be removed from طلب شراء');
 
   const sellerHtml = fs.readFileSync(path.join(ROOT_DIR, 'seller_dashboard', 'code.html'), 'utf8');

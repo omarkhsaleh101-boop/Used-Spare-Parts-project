@@ -1698,20 +1698,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
           Object.freeze({ points: '77,42.5 83,45 84.5,64 82,86 73,96 64.5,88 65,77 72,62' })
         ])
       }),
-      Object.freeze({
-        id: 'int_armrest',
-        targetType: 'part',
-        categoryId: 'interior_cabin',
-        partId: 'armrest',
-        pinX: 68.5,
-        pinY: 64.5,
-        labelX: 49,
-        labelY: 48,
-        hitLayer: 4,
-        hitZones: Object.freeze([
-          Object.freeze({ points: '63.5,64.5 68.2,59.5 73.2,63.2 72.0,72.0 66.5,71.5' })
-        ])
-      }),
+
       Object.freeze({
         id: 'int_center_console',
         targetType: 'part',

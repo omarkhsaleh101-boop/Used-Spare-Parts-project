@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { createApp } from '../server.js';
+import { createApp, resolveSiteOrigin } from '../server.js';
 import {
   MAX_INSPECTION_PHOTOS,
   MAX_LISTING_PHOTOS,
@@ -629,6 +629,8 @@ test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders,
   assert.ok(proofHtml.includes('/app.css'), 'order_proof must use compiled app.css');
   assert.ok(proofHtml.includes('data-proof-decision="approve"'));
   assert.ok(proofHtml.includes('data-proof-decision="reshoot"'));
+  assert.equal(/import\s+[\s\S]*from\s+['"]\/supabase-client\.js['"]/.test(proofHtml), false, 'order_proof must lazy-load supabase-client.js only for logged-in fallback, never at top level');
+  assert.ok(proofHtml.includes("import('/supabase-client.js')"), 'order_proof should dynamically import /supabase-client.js when ?orderId= is used without ?token=');
   assert.equal(/window\.open|window\.alert/.test(proofHtml), false);
 
   assert.ok(sellerHtml.includes('id="seller-visual-links-modal"'));
@@ -639,6 +641,9 @@ test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders,
   assert.ok(sellerHtml.includes('id="seller-visual-keep-prompt-banner"'));
   assert.ok(/name="seller-visual-keep-scope"\s+value="similar"\s+checked/.test(sellerHtml), 'Keep-photos default option must be checked and set to similar');
   assert.ok(sellerHtml.includes('id="seller-visual-worker-wa"'));
+  assert.ok(sellerHtml.includes('id="seller-visual-worker-open"'));
+  assert.ok(sellerHtml.includes('id="seller-visual-buyer-open"'));
+  assert.ok(sellerHtml.includes('id="seller-visual-preview-origin-notice"'));
   assert.ok(sellerHtml.includes('data-open-visual-links'));
   assert.ok(sellerHtml.includes('قبول الطلب وتصوير القطعة'));
   assert.ok(sellerHtml.includes('صوّر القطعة للمشتري'));
@@ -651,4 +656,58 @@ test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders,
     assert.equal(html.includes('وريني مكان الخدوش'), false, 'Forbidden scratch note prompt must not appear');
     assert.equal(html.includes('الحالة الداخلية'), false, 'Forbidden interior condition prompt must not appear');
   }
+});
+
+test('resolveSiteOrigin: prioritizes public/shared origins and allows non-dev public request origin over ais-dev APP_URL', () => {
+  const makeReq = ({ origin, host = 'localhost:3000', protocol = 'https' } = {}) => ({
+    headers: {
+      ...(origin ? { origin } : {}),
+      host
+    },
+    protocol,
+    get(name) {
+      return this.headers[String(name || '').toLowerCase()] || '';
+    }
+  });
+
+  // Explicit PUBLIC_APP_URL or SHARED_APP_URL always wins
+  assert.equal(
+    resolveSiteOrigin(makeReq({ origin: 'https://evil.example.com' }), {
+      PUBLIC_APP_URL: 'https://souqalasli.com/',
+      APP_URL: 'https://ais-dev-abc.europe-west3.run.app'
+    }),
+    'https://souqalasli.com'
+  );
+  assert.equal(
+    resolveSiteOrigin(makeReq(), {
+      SHARED_APP_URL: 'https://ais-pre-abc.europe-west3.run.app/',
+      APP_URL: 'https://ais-dev-abc.europe-west3.run.app'
+    }),
+    'https://ais-pre-abc.europe-west3.run.app'
+  );
+
+  // Non-dev custom APP_URL still beats an arbitrary origin
+  assert.equal(
+    resolveSiteOrigin(makeReq({ origin: 'https://evil.example.com' }), {
+      APP_URL: 'https://market.souqalasli.com/'
+    }),
+    'https://market.souqalasli.com'
+  );
+
+  // When APP_URL is private ais-dev-*.run.app, an allowed non-dev origin (e.g., ais-pre-*) takes priority
+  assert.equal(
+    resolveSiteOrigin(makeReq({ origin: 'https://ais-pre-yci25.europe-west3.run.app', host: 'ais-pre-yci25.europe-west3.run.app' }), {
+      APP_URL: 'https://ais-dev-yci25.europe-west3.run.app',
+      ALLOWED_ORIGINS: 'https://ais-pre-yci25.europe-west3.run.app'
+    }),
+    'https://ais-pre-yci25.europe-west3.run.app'
+  );
+
+  // Spoofed disallowed origin is rejected even when APP_URL is ais-dev-*
+  assert.equal(
+    resolveSiteOrigin(makeReq({ origin: 'https://attacker.example.com' }), {
+      APP_URL: 'https://ais-dev-yci25.europe-west3.run.app'
+    }),
+    'https://ais-dev-yci25.europe-west3.run.app'
+  );
 });
