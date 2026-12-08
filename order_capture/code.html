@@ -266,6 +266,12 @@
       </section>
 
       <!-- Optional Worker Name Only -->
+      <section id="capture-demo-package" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-2">
+        <label for="capture-package-size" class="block text-sm font-bold">حجم الطرد للشحن التجريبي</label>
+        <select id="capture-package-size" class="w-full rounded-lg border border-slate-300 p-2">
+          <option value="">اختر حجم الطرد</option><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option>
+        </select>
+      </section>
       <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-2">
         <label for="worker-name-input" class="block text-sm font-extrabold text-slate-900">اسم العامل أو مسؤول المخزن <span class="text-xs font-normal text-slate-500">(اختياري)</span></label>
         <input id="worker-name-input" type="text" maxlength="60" placeholder="مثال: محمد / أحمد" class="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base md:text-sm text-slate-900 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"/>
@@ -707,7 +713,8 @@
             token,
             photos: capturedPhotos,
             videoUrl: capturedVideoUrl,
-            workerName: String(workerNameInput?.value || '').trim()
+            workerName: String(workerNameInput?.value || '').trim(),
+            packageSize: document.getElementById('capture-package-size').value
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -749,6 +756,7 @@
           headers: { Accept: 'application/json' }
         });
         const data = await res.json().catch(() => ({}));
+        document.getElementById('capture-demo-package').classList.toggle('hidden', !data?.demo?.enabled);
         if (!res.ok || !data?.order) {
           showFatalError(data?.error || 'رابط التصوير غير صالح أو منتهي الصلاحية.');
           return;

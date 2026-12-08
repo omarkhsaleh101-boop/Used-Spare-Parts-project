@@ -11,7 +11,7 @@
 | Layer | Technology & Key Files |
 | :--- | :--- |
 | **Runtime & Server** | Node.js 20+ (ESM), Express 4 (`server.js`), Gzip/Brotli compression (`compression`), tiered rate limiting (`express-rate-limit` + optional Upstash Redis via `rate-limit-store.js`), structured error reporting (`error-monitoring.js`) |
-| **Database, Auth & Storage** | Supabase PostgreSQL (`supabase/migrations/001`–`024`, application tables, strict RLS, atomic RPCs), Supabase Auth (phone-mapped synthetic email/password, Google OAuth, Admin Email OTP), Supabase Realtime (`public.orders`), Supabase Storage (`listing-photos` bucket) with optional S3/R2 or Cloudinary presigned uploads (`stateless-media.js`) |
+| **Database, Auth & Storage** | Supabase PostgreSQL (`supabase/migrations/001`–`025`, application tables, strict RLS, atomic RPCs), Supabase Auth (phone-mapped synthetic email/password, Google OAuth, Admin Email OTP), Supabase Realtime (`public.orders`), Supabase Storage (`listing-photos` bucket) with optional S3/R2 or Cloudinary presigned uploads (`stateless-media.js`) |
 | **Frontend** | Multi-page HTML (`*/code.html`) + modular vanilla ES modules (`supabase-client.js`, `visual-finder-ui.js`, `admin-dashboard.js`, `handwritten-sheet-ui.js`, `src/lib/*`) — zero client bundler required |
 | **Styling** | Pre-compiled Tailwind CSS v3 CLI (`src/styles/input.css` → `app.css`) with `@tailwindcss/forms` and `@tailwindcss/container-queries` |
 | **AI Vision Scanner** | `@google/genai` server-side proxy (`POST /api/scan-handwritten-sheet`, `src/lib/gemini-handwritten-server.js`) extracting structured Inventory & Sales Order sheets from handwritten Arabic/English photos |
@@ -79,7 +79,7 @@
 ├── public/
 │   └── diagrams/                  # 11 static 16:9 cutaway plates (full-car.jpg + all 10 category plates)
 ├── locales/en.json                # Arabic-to-English UI translation dictionary
-├── supabase/migrations/           # Sequential SQL migrations 001_... through 024_...
+├── supabase/migrations/           # Sequential SQL migrations 001_... through 025_...
 ├── docs/
 │   ├── ARCHITECTURE_AND_ONBOARDING.md  # Full system architecture & engineer handoff guide
 │   └── architecture.html          # Interactive Mermaid diagram & API explorer (served at /architecture)
@@ -92,7 +92,7 @@
 
 ### Prerequisites
 - **Node.js 20+** (tested on Node.js 22; ESM enabled via `"type": "module"`)
-- A **Supabase project** with SQL migrations `001` through `024` applied in order
+- A **Supabase project** with SQL migrations `001` through `025` applied in order
 
 ### Install & Configure
 ```bash
@@ -119,6 +119,7 @@ Fill in `.env` with your credentials (**never commit `.env` or real secrets**).
 | :--- | :---: | :--- | :--- |
 | `PORT` | Optional | Server | HTTP port (default `3000`; safely ignores `NGINX_PORT`) |
 | `NODE_ENV` | Optional | Server | `development`, `production`, or `test` |
+| `PROTOTYPE_CHECKOUT_ENABLED` | Optional | Server | Set to `true` to enable simulated checkout and Bosta tracking for all accounts, including production; defaults to disabled and never processes real payments or shipments |
 | `APP_URL` | Recommended | Server | Canonical public base URL for SEO tags, sitemap, and OAuth callbacks |
 | `ALLOWED_ORIGINS` | Recommended | Server | Comma-separated allowed origins for state-changing `/api/*` requests |
 | `CSP_HEADER_VALUE` | Optional | Server | Custom `Content-Security-Policy` override |
@@ -150,6 +151,7 @@ For deep technical specifications, database diagrams, API contracts, and onboard
 - **Interactive Visual Car Explorer (`/explorer`)** — 11 built-in `16:9` cutaway plates (`public/diagrams/`), clickable SVG `hitZones` polygons, pinpoint leader lines, mobile zoom counter-scaling, and live vehicle/stock synchronization (`src/data/visualDiagrams.js`, `visual-finder-ui.js`).
 - **AI Handwritten Sheet Scanner (`/api/scan-handwritten-sheet`)** — Compresses photos in-browser and uses Gemini Vision structured JSON extraction for both **Inventory** and **Sales Orders** with Arabic-Indic numeral normalization, bundle pricing reconciliation, and human review (`handwritten-sheet-ui.js`, `src/lib/handwritten-sheet-scanner.js`).
 - **Seller photo workflow** — The dashboard highlights pending proof requests and missing-photo listings, and offers batch capture with optional vehicle context, WebP compression, AI-assisted review and partial publishing. The queue and inventory currently use the dashboard's latest-500 order and listing limits. Proof submission requires two photos or a video. Photo-response timing begins when migration `023` is deployed; it covers requests in `orders`, not legacy guest fallback records. A verified shop's profile, product seller card and directory card show a light-blue median-response badge only after at least five responses in 90 days and only when the median is at most 60 minutes. Migration `024` adds the directory's single batched metric lookup. Historical requests are not backfilled.
+- **Prototype checkout** — Apply migration `025` and set `PROTOTYPE_CHECKOUT_ENABLED=true` on the deployed server. This explicitly enables the prototype for **all accounts**, including when `NODE_ENV=production`; checkout is simulated, not a way to collect real payments. In Admin Settings configure test shipping rates by destination and package size; the seller selects a size with inspection photos. The buyer approves and simulates paying the item total plus shipping, and the seller starts a simulated Bosta shipment. Tracking advances automatically for demonstration only. No gateway, Fawry code or courier API is connected, no real funds move, and simulated payment and tracking are stored separately from real shipping status. This prototype supports database-backed orders captured in demo mode, not legacy fallback orders. Keep the flag enabled throughout a test order's lifecycle; disabling it restores the existing non-prototype approval flow rather than converting simulated payments into real ones.
 - **CSV/XLSX Bulk Import & Printable A4 Onboarding Checklist** — Arabic ExcelJS dropdown workbooks (`GET /api/import-template.xlsx`, `POST /api/import/parse-xlsx`), CSV batch upserts (`csv-import.js`), and a `@media print` A4 RTL seller inventory checklist (`src/lib/seller-onboarding-checklist.js`).
 - **Zero-Login Guest Orders, Lead Tracking & Nationwide Shipping Monitor** — Direct `طلب شراء` checkout without mandatory sign-up, automatic phone-based order claiming upon later buyer registration, silent WhatsApp/Call ROI tracking (`public.seller_leads`), and Admin nationwide shipping monitoring across all 27 Egyptian governorates (`src/lib/order-leads-shipping.js`).
 - **Seller Verification, Dynamic Warranties & Moderated Reviews** — Per-seller warranty policies (`src/lib/warranty-policy.js`), automatic star ratings + admin-moderated written reviews (`src/lib/ratings.js`), and verified-seller listing auto-approval.

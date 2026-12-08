@@ -61,6 +61,11 @@ function createMockSupabaseAdmin({ listings = [], sellerProfiles = [], buyerProf
         state.insertData = Array.isArray(payload) ? payload : [payload];
         return builder;
       },
+      upsert(payload) {
+        state.mode = 'upsert';
+        state.insertData = [payload];
+        return builder;
+      },
       update(payload) {
         state.mode = 'update';
         state.updateData = payload;
@@ -102,6 +107,14 @@ function createMockSupabaseAdmin({ listings = [], sellerProfiles = [], buyerProf
 
     async function execute() {
       const table = db[tableName] || (db[tableName] = []);
+
+      if (state.mode === 'upsert') {
+        const row = state.insertData[0];
+        const existing = table.find(item => item.governorate === row.governorate && item.package_size === row.package_size);
+        if (existing) Object.assign(existing, row);
+        else table.push({ ...row });
+        return { data: null, error: null };
+      }
 
       if (state.mode === 'insert') {
         const inserted = state.insertData.map(item => ({
@@ -192,19 +205,13 @@ test('tokens: signs, verifies, and rejects tampered, expired, or wrong-purpose c
   });
   assert.equal(okWorker.valid, true);
   assert.equal(okWorker.payload.orderId, orderId);
-
-  // Wrong purpose must fail
   const wrongPurpose = verifyOrderCapabilityToken(workerToken, {
     expectedPurpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
     env
   });
   assert.equal(wrongPurpose.valid, false);
-
-  // Tampered token must fail
   const tampered = `${workerToken.slice(0, -4)}zzzz`;
   assert.equal(verifyOrderCapabilityToken(tampered, { expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, env }).valid, false);
-
-  // Expired token must fail
   const expiredToken = signOrderCapabilityToken({
     orderId,
     sellerId: SELLER_ID,
@@ -213,7 +220,101 @@ test('tokens: signs, verifies, and rejects tampered, expired, or wrong-purpose c
     now: Date.now() - 120_000,
     env
   });
-  assert.equal(verifyOrderCapabilityToken(expiredToken, { expectedPurpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF, env }).valid, false);
+  assert.equal(verifyOrderCapabilityToken(expiredToken, { expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, env }).valid, false);
+});
+
+test('production prototype checkout requires explicit enablement, a rate and authorization, and keeps simulated shipping separate', async () => {
+    const orderId = 'aaaaaaaa-aaaa-4aaa-8aaa-111111111111';
+    const env = { NODE_ENV: 'production', PROTOTYPE_CHECKOUT_ENABLED: 'true', ORDER_TOKEN_SECRET: 'unit-test-order-proof-secret-32chars' };
+    const mock = createMockSupabaseAdmin({ orders: [{
+      id: orderId, seller_id: SELLER_ID, buyer_id: BUYER_A_ID, status: 'pending', visual_status: 'awaiting_capture',
+      shipping_status: 'pending_confirmation', governorate: 'الجيزة', listing_price: 125.5, quantity: 2,
+      inspection_photos: [], inspection_video_url: ''
+    }] });
+    mock.db.demo_checkout_orders = [];
+    mock.db.demo_shipping_rates = [];
+    mock.rpc = async (name, args) => {
+      const order = mock.db.orders[0];
+      let demo = mock.db.demo_checkout_orders[0];
+      const denied = () => ({ error: { code: 'P0001', message: 'invalid transition' } });
+      if (name === 'demo_submit_proof') {
+        if (order.visual_status === 'buyer_approved') return denied();
+        order.visual_status = 'pending_buyer_approval';
+        order.inspection_photos = args.p_photos;
+        order.inspection_video_url = args.p_video;
+        demo = { order_id: orderId, package_size: args.p_package_size, paid_at: null };
+        mock.db.demo_checkout_orders.splice(0, 1, demo);
+      } else if (name === 'demo_decide_proof') {
+        if (order.visual_status !== 'pending_buyer_approval') return denied();
+        order.visual_status = args.p_decision === 'approve' ? 'buyer_approved' : 'reshoot_requested';
+      } else if (name === 'demo_pay_order') {
+        const rate = mock.db.demo_shipping_rates.find(r => r.governorate === args.p_governorate && r.package_size === demo?.package_size);
+        if (!rate || order.visual_status !== 'buyer_approved' || args.p_expected_product !== 25100 || args.p_expected_shipping !== rate.amount_piasters) return denied();
+        Object.assign(demo, { paid_at: demo.paid_at || new Date().toISOString(), product_piasters: 25100, shipping_piasters: rate.amount_piasters, payment_method: args.p_method });
+      } else if (name === 'demo_create_shipment') {
+        if (args.p_seller_id !== SELLER_ID || !demo?.paid_at) return denied();
+        demo.shipment_started_at = demo.shipment_started_at || new Date().toISOString();
+      } else throw new Error(`Unexpected RPC ${name}`);
+      return { error: null };
+    };
+    const app = createApp({
+      env, getAdminClient: () => mock, verifyIdToken: async token => ({ uid: token }),
+      resolveAdmin: async claims => ({ isAdmin: claims.uid === 'admin', role: claims.uid === 'admin' ? 'admin' : null }), logger: { error() {}, warn() {}, info() {} }
+    });
+    const { baseUrl, close } = await startTestServer(app);
+    const worker = signOrderCapabilityToken({ orderId, sellerId: SELLER_ID, purpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, env });
+    const buyer = signOrderCapabilityToken({ orderId, sellerId: SELLER_ID, purpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF, env });
+    const post = (url, body, bearer) => fetch(`${baseUrl}${url}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
+      body: JSON.stringify(body)
+    });
+    try {
+      assert.equal((await (await fetch(`${baseUrl}/api/demo-checkout/config`)).json()).enabled, true);
+      let res = await post('/api/order-capture/submit', { token: worker, photos: ['https://example.test/1.jpg', 'https://example.test/2.jpg'] });
+      assert.equal(res.status, 400);
+      res = await post('/api/order-capture/submit', { token: worker, photos: ['https://example.test/1.jpg', 'https://example.test/2.jpg'], packageSize: 'small' });
+      assert.equal(res.status, 200);
+      res = await post('/api/order-proof/decision', { token: buyer, decision: 'approve' });
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).demo.shippingPiasters, null);
+      assert.equal(mock.db.orders[0].shipping_status, 'pending_confirmation');
+      res = await post('/api/demo-checkout/pay', { token: buyer, method: 'visa', productPiasters: 25100, shippingPiasters: 5000 });
+      assert.equal(res.status, 409);
+      let rateRes = await fetch(`${baseUrl}/api/admin/demo-shipping-rates`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SELLER_ID}` },
+        body: JSON.stringify({ governorate: 'giza', packageSize: 'small', amountPiasters: 5000 })
+      });
+      assert.equal(rateRes.status, 403);
+      rateRes = await fetch(`${baseUrl}/api/admin/demo-shipping-rates`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin' },
+        body: JSON.stringify({ governorate: 'giza', packageSize: 'small', amountPiasters: 5000 })
+      });
+      assert.equal(rateRes.status, 200);
+      res = await fetch(`${baseUrl}/api/order-proof?token=${encodeURIComponent(buyer)}`);
+      const quote = (await res.json()).demo;
+      assert.equal(quote.productPiasters, 25100);
+      assert.equal(quote.shippingPiasters, 5000);
+      res = await post('/api/demo-checkout/pay', { token: worker, method: 'visa', productPiasters: 25100, shippingPiasters: 5000 });
+      assert.equal(res.status, 401);
+      res = await post('/api/demo-checkout/pay', { token: buyer, method: 'visa', productPiasters: 25100, shippingPiasters: 4900 });
+      assert.equal(res.status, 409);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', {}, SELLER_ID);
+      assert.equal(res.status, 409);
+      res = await post('/api/demo-checkout/pay', { token: buyer, method: 'visa', productPiasters: 25100, shippingPiasters: 5000 });
+      assert.equal(res.status, 200);
+      assert.ok((await res.json()).demo.paidAt);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', {}, OTHER_SELLER_ID);
+      assert.equal(res.status, 409);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', {}, SELLER_ID);
+      assert.equal(res.status, 200);
+      assert.match((await res.json()).demo.trackingNumber, /^DEMO-/);
+      assert.equal(mock.db.orders[0].shipping_status, 'pending_confirmation');
+    } finally { await close(); }
+    const prod = await startTestServer(createApp({ env: { ...env, PROTOTYPE_CHECKOUT_ENABLED: 'false' } }));
+    try {
+      assert.equal((await (await fetch(`${prod.baseUrl}/api/demo-checkout/config`)).json()).enabled, false);
+      assert.equal((await fetch(`${prod.baseUrl}/api/demo-checkout/pay`, { method: 'POST' })).status, 404);
+    } finally { await prod.close(); }
 });
 
 test('helpers: sanitizes media URLs, limits photo count, validates decisions, and builds WhatsApp share links', () => {

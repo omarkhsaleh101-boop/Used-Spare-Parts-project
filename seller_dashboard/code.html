@@ -999,6 +999,15 @@
       </div>
 
       <p id="seller-visual-requirement-hint" class="text-xs font-bold text-amber-800 bg-amber-50/70 border border-amber-200/80 rounded-lg px-3 py-2">صوّر صورتين على الأقل أو ارفع فيديو قصير عشان تحفظ وتبعت للمشتري.</p>
+      <div id="seller-demo-package" class="hidden rounded-lg border border-sky-200 bg-sky-50 p-3 space-y-2">
+        <label for="seller-demo-package-size" class="block text-xs font-bold">حجم الطرد للشحن التجريبي</label>
+        <select id="seller-demo-package-size" class="w-full rounded-lg border border-slate-300 p-2">
+          <option value="">اختر حجم الطرد</option><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option>
+        </select>
+        <p id="seller-demo-status" class="text-xs font-bold"></p>
+        <button id="seller-demo-refresh" type="button" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-bold">تحديث حالة الدفع التجريبي</button>
+        <button id="seller-demo-ship" type="button" class="hidden rounded-lg bg-sky-700 px-3 py-2 text-sm font-bold text-white">إنشاء شحنة Bosta تجريبية</button>
+      </div>
 
       <button id="seller-visual-save-btn" type="button" disabled class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed text-white px-4 py-3 text-sm font-extrabold shadow-sm transition-all cursor-pointer">
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cloud_done</span>
@@ -3662,6 +3671,13 @@
     document.getElementById('seller-visual-links-subtitle').textContent = `#${orderNum} — ${order.partName || 'قطعة غيار'}`;
 
     const visualMeta = getVisualStatusMeta(linkData?.visualStatus || order.visualStatus);
+    const demo = linkData?.demo;
+    document.getElementById('seller-demo-package').classList.toggle('hidden', !demo?.enabled);
+    document.getElementById('seller-demo-package-size').value = demo?.packageSize || '';
+    document.getElementById('seller-demo-status').textContent = demo?.paidAt
+      ? (demo.shipmentStartedAt ? `شحنة تجريبية ${demo.trackingNumber} — لا يوجد شحن فعلي` : 'تم الدفع التجريبي — لا توجد معاملة حقيقية.')
+      : 'تجربة فقط: لم يتم الدفع أو الشحن الحقيقي.';
+    document.getElementById('seller-demo-ship').classList.toggle('hidden', !demo?.paidAt || Boolean(demo?.shipmentStartedAt));
     const statusBanner = document.getElementById('seller-visual-links-status-banner');
     const statusText = document.getElementById('seller-visual-links-status-text');
     const workerNameEl = document.getElementById('seller-visual-links-worker-name');
@@ -4066,7 +4082,8 @@
         body: JSON.stringify({
           token: linkData.workerToken,
           photos: modalDraftPhotos,
-          videoUrl: modalDraftVideoUrl
+          videoUrl: modalDraftVideoUrl,
+          packageSize: document.getElementById('seller-demo-package-size').value
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -4176,6 +4193,28 @@
 
   document.getElementById('seller-visual-worker-copy')?.addEventListener('click', () => {
     copyVisualUrl(activeVisualLinksData?.workerCaptureUrl, 'رابط التصوير للعامل');
+  });
+  document.getElementById('seller-demo-ship')?.addEventListener('click', async () => {
+    const btn = document.getElementById('seller-demo-ship');
+    btn.disabled = true;
+    try {
+      const sessionRes = await supabase.auth.getSession();
+      const token = sessionRes?.data?.session?.access_token;
+      if (!token) throw new Error('سجّل الدخول بحساب التاجر.');
+      const res = await fetch(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/demo-shipment`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` }
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'تعذر إنشاء الشحنة التجريبية.');
+      activeVisualLinksData.demo = result.demo;
+      document.getElementById('seller-demo-status').textContent = `شحنة تجريبية ${result.demo.trackingNumber} — لا يوجد شحن فعلي`;
+      btn.classList.add('hidden');
+    } catch (err) {
+      setVisualLinksFeedback(err.message || 'تعذر إنشاء الشحنة التجريبية.', true);
+    } finally { btn.disabled = false; }
+  });
+  document.getElementById('seller-demo-refresh')?.addEventListener('click', () => {
+    void openVisualLinksDialog(activeVisualLinksOrderId, { preserveDraft: true });
   });
   document.getElementById('seller-visual-buyer-copy')?.addEventListener('click', () => {
     copyVisualUrl(activeVisualLinksData?.buyerProofUrl, 'رابط معاينة المشتري');
