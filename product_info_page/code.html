@@ -789,6 +789,7 @@
 <div class="min-w-0">
 <div class="flex flex-wrap items-center gap-1.5"><h3 id="detail-seller-name" class="font-headline-sm text-headline-sm font-bold text-on-surface">الأسطى محمد نجم</h3><span id="detail-seller-verified-badge" data-verified-seller-badge class="hidden items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-xs font-bold"><span class="material-symbols-outlined text-xs" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span><span>تاجر موثق</span></span></div>
 <p id="detail-seller-verified-note" class="text-xs text-outline mt-0.5">تاجر قطع غيار مسجل على سوق الأصلي</p>
+<div id="detail-seller-photo-response" class="hidden mt-2"></div>
 </div>
 </div>
 <!-- Rating Chip (Live Automatic Score) -->
@@ -958,6 +959,7 @@
   } from "/src/data/engineDisplacements.js";
   import { getSiblingDummyListings } from "/src/lib/dummy-catalog.js?v=20261207-cc2";
   import { renderStarsHtml } from "/src/lib/ratings.js";
+  import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
   import {
     getPartPlaceholderUrl,
     getRealProductPhotos,
@@ -2105,6 +2107,15 @@
         const reviewsBadge = document.getElementById("detail-seller-reviews-badge");
         if (!scoreEl || !countEl) return;
         const data = await fetchSellerPublicReviews(sellerId);
+        const photoResponseEl = document.getElementById("detail-seller-photo-response");
+        const renderPhotoResponse = () => {
+          if (!photoResponseEl) return;
+          const lang = String(document.documentElement.lang || "ar").toLowerCase().startsWith("en") ? "en" : "ar";
+          photoResponseEl.innerHTML = renderPhotoResponseBadge(data?.photoResponseMinutes, lang);
+          photoResponseEl.classList.toggle("hidden", !photoResponseEl.innerHTML);
+        };
+        renderPhotoResponse();
+        window.addEventListener("seller-language-changed", renderPhotoResponse);
         const count = Number(data?.summary?.count || 0);
         const average = Number(data?.summary?.average || 0);
         const isEn = String(document.documentElement.lang || "ar").toLowerCase().startsWith("en");

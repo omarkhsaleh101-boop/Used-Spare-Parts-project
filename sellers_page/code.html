@@ -670,6 +670,7 @@
 <script src="/buyer-navigation.js?v=20261205-header2" type="module"></script>
 <script type="module">
   import { fetchPublicSellers } from "/supabase-client.js?v=20261201-dynveh1";
+  import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
   import { escapeHtml, lockPageScroll, unlockPageScroll } from "/html-utils.js";
   import {
     DEFAULT_PAGE_SIZE_OPTIONS,
@@ -1101,6 +1102,7 @@
                       <span>${en ? "Verified Seller" : "تاجر موثق"}</span>
                     </span>
                   ` : ""}
+                  ${renderPhotoResponseBadge(seller.photoResponseMinutes, en ? "en" : "ar")}
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-surface-variant">
                   ${seller.sellerName ? `<span class="whitespace-nowrap">${en ? "Owner:" : "المسؤول:"} <strong class="text-on-surface" data-preserve-language>${escapeHtml(seller.sellerName)}</strong></span><span class="text-outline">·</span>` : ""}

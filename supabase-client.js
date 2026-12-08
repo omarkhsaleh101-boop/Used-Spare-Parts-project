@@ -3295,7 +3295,8 @@ export async function fetchSellerPublicReviews(sellerId) {
   const empty = {
     sellerId: String(sellerId || ''),
     summary: { average: 0, count: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
-    reviews: []
+    reviews: [],
+    photoResponseMinutes: null
   };
   if (!sellerId || !isUuid(sellerId)) return empty;
   try {
@@ -3310,7 +3311,8 @@ export async function fetchSellerPublicReviews(sellerId) {
     return {
       sellerId: String(payload.sellerId || sellerId),
       summary: payload.summary || empty.summary,
-      reviews: Array.isArray(payload.reviews) ? payload.reviews : []
+      reviews: Array.isArray(payload.reviews) ? payload.reviews : [],
+      photoResponseMinutes: payload.photoResponseMinutes ?? null
     };
   } catch {
     return empty;
