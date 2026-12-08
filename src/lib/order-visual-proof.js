@@ -32,10 +32,10 @@ export const VISUAL_STATUS_META = Object.freeze({
   }),
   buyer_approved: Object.freeze({
     id: 'buyer_approved',
-    ar: 'تمت موافقة المشتري — جاهز للشحن',
-    shortAr: 'موافق للشحن',
-    en: 'Buyer Approved — Ready to Ship',
-    shortEn: 'Approved to Ship',
+    ar: 'تمت موافقة المشتري على المعاينة',
+    shortAr: 'تمت موافقة المشتري',
+    en: 'Buyer Approved the Inspection',
+    shortEn: 'Buyer Approved',
     icon: 'verified',
     badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200'
   }),

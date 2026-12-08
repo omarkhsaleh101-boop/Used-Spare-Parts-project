@@ -93,6 +93,7 @@ import {
   normalizeEgyptianPhone,
   normalizeShippingStatus,
   phonesMatch,
+  resolveGovernorate,
   validateGuestOrderPayload,
   validateLeadPayload,
   validateShippingUpdatePayload
@@ -5899,6 +5900,115 @@ export function createApp({
     };
   }
 
+  const demoCheckoutEnabled = String(env.PROTOTYPE_CHECKOUT_ENABLED || '').toLowerCase() === 'true'
+    && String(env.NODE_ENV || '').toLowerCase() !== 'production';
+  const demoPackageSizes = new Set(['small', 'medium', 'large']);
+  const demoPaymentMethods = new Set(['instapay', 'vodafone_cash', 'etisalat_cash', 'orange_cash', 'we_pay', 'meeza', 'visa', 'mastercard', 'apple_pay', 'fawry', 'valu', 'sympl', 'bank_installments']);
+
+  function demoRpcError(res, error, message) {
+    logger?.warn?.(`Prototype checkout operation failed: ${error?.message || error}`);
+    return res.status(error?.code === 'P0001' ? 409 : 503).json({ error: message });
+  }
+
+  instance.get('/api/demo-checkout/config', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ enabled: demoCheckoutEnabled });
+  });
+
+  async function demoCheckoutState(adminClient, order) {
+    if (!demoCheckoutEnabled) return null;
+    const { data: demo, error } = await adminClient.from('demo_checkout_orders').select('*').eq('order_id', order.id).maybeSingle();
+    if (error) throw error;
+    if (!demo) return { enabled: true, packageSize: null };
+    const destination = resolveGovernorate(order.governorate);
+    let shipping = demo.shipping_piasters;
+    if (demo.paid_at == null && destination) {
+      const { data: rate, error: rateError } = await adminClient.from('demo_shipping_rates')
+        .select('amount_piasters').eq('governorate', destination.id).eq('package_size', demo.package_size).maybeSingle();
+      if (rateError) throw rateError;
+      shipping = rate?.amount_piasters ?? null;
+    }
+    const product = demo.paid_at ? Number(demo.product_piasters) : Math.round(Number(order.listingPrice) * Number(order.quantity) * 100);
+    const elapsed = demo.shipment_started_at ? Date.now() - new Date(demo.shipment_started_at).getTime() : -1;
+    return {
+      enabled: true, packageSize: demo.package_size, productPiasters: Number.isSafeInteger(product) && product > 0 ? product : null,
+      shippingPiasters: shipping, paymentMethod: demo.payment_method, paidAt: demo.paid_at,
+      shipmentStartedAt: demo.shipment_started_at,
+      trackingNumber: demo.shipment_started_at ? `DEMO-${order.id.slice(0, 8).toUpperCase()}` : null,
+      trackingStatus: elapsed < 0 ? null : elapsed < 60000 ? 'ready_for_pickup' : elapsed < 120000 ? 'in_transit' : 'delivered'
+    };
+  }
+
+  instance.get('/api/admin/demo-shipping-rates', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res);
+    if (!ctx) return;
+    if (!demoCheckoutEnabled) return res.status(404).json({ error: 'الوضع التجريبي غير مفعّل.' });
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+    const { data, error } = await adminClient.from('demo_shipping_rates').select('*').order('governorate');
+    if (error) throw error;
+    res.json({ rates: data });
+  }));
+  instance.put('/api/admin/demo-shipping-rates', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res);
+    if (!ctx) return;
+    if (!demoCheckoutEnabled) return res.status(404).json({ error: 'الوضع التجريبي غير مفعّل.' });
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+    const destination = resolveGovernorate(req.body?.governorate);
+    const size = req.body?.packageSize;
+    const amount = req.body?.amountPiasters;
+    if (!destination || !demoPackageSizes.has(size) || !Number.isInteger(amount) || amount < 0 || amount > 100000000) {
+      return res.status(400).json({ error: 'بيانات سعر الشحن غير صالحة.' });
+    }
+    const { error } = await adminClient.from('demo_shipping_rates').upsert({
+      governorate: destination.id, package_size: size, amount_piasters: amount
+    }, { onConflict: 'governorate,package_size' });
+    if (error) throw error;
+    res.json({ success: true });
+  }));
+
+  instance.post('/api/demo-checkout/pay', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!demoCheckoutEnabled) return res.status(404).json({ error: 'الوضع التجريبي غير مفعّل.' });
+    if (!isAllowedRequestOrigin(req, env)) return res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+    const authRes = await resolveBuyerProofAuth(req, { tokenParam: req.body?.token, orderIdParam: req.body?.orderId });
+    if (!authRes.ok) return res.status(authRes.status).json({ error: authRes.error });
+    if (!demoPaymentMethods.has(req.body?.method) || !Number.isSafeInteger(req.body?.productPiasters) || !Number.isSafeInteger(req.body?.shippingPiasters)) {
+      return res.status(400).json({ error: 'بيانات الدفع التجريبي غير صالحة.' });
+    }
+    const adminClient = getAdminClient(env);
+    if (!adminClient) return res.status(503).json({ error: 'قاعدة البيانات غير متاحة.' });
+    const found = await findOrderWithVisualContext(adminClient, authRes.orderId);
+    if (!found?.dbOrder) return res.status(404).json({ error: 'الطلب غير متاح للدفع التجريبي.' });
+    if (authRes.mode === 'buyer_auth' && String(found.claimedBuyerId || found.rawOrder.buyer_id || '') !== String(authRes.buyerUid)) {
+      return res.status(403).json({ error: 'غير مصرح لك بهذا الطلب.' });
+    }
+    const order = normalizeOrderForApi(found.rawOrder);
+    const destination = resolveGovernorate(order.governorate);
+    if (!destination) return res.status(400).json({ error: 'محافظة الشحن غير صالحة.' });
+    const { error } = await adminClient.rpc('demo_pay_order', {
+      p_order_id: order.id, p_method: req.body.method, p_governorate: destination.id,
+      p_expected_product: req.body.productPiasters, p_expected_shipping: req.body.shippingPiasters
+    });
+    if (error) return demoRpcError(res, error, 'تعذر الدفع التجريبي. تحقق من حالة الطلب والأسعار ثم حدّث الصفحة.');
+    res.json({ demo: await demoCheckoutState(adminClient, order) });
+  }));
+
+  instance.post('/api/seller/orders/:orderId/demo-shipment', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    if (!demoCheckoutEnabled) return res.status(404).json({ error: 'الوضع التجريبي غير مفعّل.' });
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+    const id = String(req.params.orderId || '');
+    if (!isValidUuid(id)) return res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+    const { error } = await adminClient.rpc('demo_create_shipment', { p_order_id: id, p_seller_id: ctx.claims.uid });
+    if (error) return demoRpcError(res, error, 'الشحن التجريبي متاح للتاجر بعد الدفع التجريبي فقط.');
+    const found = await findOrderWithVisualContext(adminClient, id);
+    res.json({ demo: await demoCheckoutState(adminClient, normalizeOrderForApi(found.rawOrder)) });
+  }));
+
   // POST /api/seller/orders/:orderId/capture-link — Authenticated seller generates worker capture & buyer proof links
   instance.post('/api/seller/orders/:orderId/capture-link', asyncHandler(async (req, res) => {
     const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
@@ -5952,6 +6062,7 @@ export function createApp({
         orderId,
         orderNumber: normalizedOrder.orderNumber,
         visualStatus: normalizedOrder.visualStatus,
+        demo: demoCheckoutEnabled ? await demoCheckoutState(adminClient, normalizedOrder) : null,
         workerToken,
         workerCaptureUrl,
         buyerProofUrl,
@@ -6034,6 +6145,7 @@ export function createApp({
 
       res.status(200).json({
         order: safeOrder,
+        demo: demoCheckoutEnabled ? { enabled: true } : null,
         mediaConfig: {
           provider: mediaStorageConfig.provider,
           presignEndpoint: '/api/order-capture/presign',
@@ -6206,6 +6318,21 @@ export function createApp({
         return;
       }
 
+      if (demoCheckoutEnabled) {
+        if (!found.dbOrder || !adminClient) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
+        if (!demoPackageSizes.has(req.body?.packageSize)) return res.status(400).json({ error: 'اختر حجم الطرد للشحن التجريبي.' });
+        const { error } = await adminClient.rpc('demo_submit_proof', {
+          p_order_id: orderId, p_package_size: req.body.packageSize, p_photos: validation.value.photos,
+          p_video: validation.value.videoUrl, p_worker: validation.value.workerName
+        });
+        if (error) return demoRpcError(res, error, 'تعذر حفظ المعاينة التجريبية. تحقق من حالة الطلب.');
+        const refreshed = await findOrderWithVisualContext(adminClient, orderId);
+        const safeOrder = buildOrderProofSafePayload(normalizeOrderForApi(refreshed.rawOrder, { listingPosition: found.listingPosition }));
+        delete safeOrder.governorate;
+        delete safeOrder.listingPrice;
+        return res.json({ order: safeOrder, message: 'تم إرسال الصور وتحديد حجم الطرد للتجربة.' });
+      }
+
       const nowIso = new Date().toISOString();
       const updatedOrder = await persistOrderVisualProofUpdate(
         adminClient,
@@ -6309,7 +6436,8 @@ export function createApp({
         listingPosition: found.listingPosition
       });
 
-      res.status(200).json({ order: buildOrderProofSafePayload(order) });
+      if (demoCheckoutEnabled && !found.dbOrder) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
+      res.status(200).json({ order: buildOrderProofSafePayload(order), demo: demoCheckoutEnabled ? await demoCheckoutState(adminClient, order) : null });
     } catch (err) {
       logger?.error?.(JSON.stringify({
         level: 'error',
@@ -6381,6 +6509,16 @@ export function createApp({
       if (currentOrder.inspectionPhotos.length === 0 && !currentOrder.inspectionVideoUrl) {
         res.status(400).json({ error: 'لم يرفع التاجر صور المعاينة لهذا الطلب بعد.' });
         return;
+      }
+
+      if (demoCheckoutEnabled) {
+        if (!found.dbOrder || !adminClient) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
+        const { error } = await adminClient.rpc('demo_decide_proof', { p_order_id: authRes.orderId, p_decision: validation.value.decision });
+        if (error) return demoRpcError(res, error, 'تعذر تسجيل القرار. تحقق من حالة الطلب وحدّث الصفحة.');
+        const refreshed = await findOrderWithVisualContext(adminClient, authRes.orderId);
+        const order = normalizeOrderForApi(refreshed.rawOrder, { claimedBuyerId: found.claimedBuyerId, listingPosition: found.listingPosition });
+        return res.json({ order: buildOrderProofSafePayload(order), demo: await demoCheckoutState(adminClient, order),
+          message: validation.value.decision === 'approve' ? 'تم تأكيد المعاينة. أكمل الدفع التجريبي.' : 'تم طلب إعادة التصوير.' });
       }
 
       const nowIso = new Date().toISOString();

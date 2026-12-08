@@ -902,6 +902,25 @@ async function loadPlatformSettings() {
   }
 }
 
+async function loadDemoShippingRates() {
+  const configRes = await fetch('/api/demo-checkout/config');
+  if (!configRes.ok) throw new Error('Unable to load prototype configuration.');
+  const config = await configRes.json();
+  const panel = document.getElementById('demo-shipping-rates');
+  if (!panel) return;
+  panel.classList.toggle('hidden', !config.enabled);
+  if (!config.enabled) return;
+  const select = document.getElementById('demo-rate-governorate');
+  if (select.options.length === 1) {
+    for (const gov of EGYPT_GOVERNORATES) select.add(new Option(`${gov.en} / ${gov.ar}`, gov.id));
+  }
+  const { rates } = await adminApiFetch('/api/admin/demo-shipping-rates');
+  const list = document.getElementById('demo-rates-list');
+  list.textContent = rates.length
+    ? rates.map(rate => `${rate.governorate} · ${rate.package_size}: ${(rate.amount_piasters / 100).toFixed(2)} EGP`).join(' | ')
+    : 'No rates configured.';
+}
+
 async function loadShippingMonitorOrders() {
   try {
     const data = await adminApiFetch('/api/admin/shipping-orders');
@@ -932,6 +951,7 @@ async function loadAllAdminData() {
       loadShippingMonitorOrders(),
       loadAuditLogs(),
       loadPlatformSettings(),
+      loadDemoShippingRates(),
       loadAdminReviews()
     ]);
     await loadUsersDirectory();
@@ -4702,6 +4722,24 @@ function wireEventListeners() {
   document.getElementById('platform-settings-form')?.addEventListener('submit', e => {
     e.preventDefault();
     savePlatformSettings();
+  });
+  document.getElementById('demo-shipping-rate-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const button = form.querySelector('button');
+    const amount = Number(document.getElementById('demo-rate-amount').value);
+    button.disabled = true;
+    try {
+      await adminApiFetch('/api/admin/demo-shipping-rates', { method: 'PUT', body: {
+        governorate: document.getElementById('demo-rate-governorate').value,
+        packageSize: document.getElementById('demo-rate-size').value,
+        amountPiasters: Math.round(amount * 100)
+      } });
+      await loadDemoShippingRates();
+      showToast('Test shipping rate saved.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Unable to save test rate.', 'error');
+    } finally { button.disabled = false; }
   });
 
   // Dialog buttons & forms
