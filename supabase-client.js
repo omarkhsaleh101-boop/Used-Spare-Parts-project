@@ -41,7 +41,7 @@ import {
   parsePartCondition,
   validatePartCondition
 } from './src/lib/part-condition.js';
-import { prioritizeListingsWithUploadedPhotos } from './src/lib/part-placeholders.js';
+import { getRealProductPhotos, prioritizeListingsWithUploadedPhotos } from './src/lib/part-placeholders.js';
 import {
   POSITION_TYPES,
   getPartPositionType,
@@ -2101,6 +2101,34 @@ export async function updateListing(id, updates = {}) {
     void syncSellerProfileVehiclesFromListings(seller.uid);
   }
   return true;
+}
+
+export async function addListingPhotoIfUnchanged(id, photoUrl) {
+  const seller = await ensureSellerAuth();
+  const { data: current, error: readError } = await runDbOperation(
+    () => supabase.from('listings').select('photo_urls,updated_at').eq('id', id).eq('seller_id', seller.uid).maybeSingle(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:read-listing-photos' }
+  );
+  if (readError) throw mapSupabaseError(readError, 'تعذر تحميل صور القطعة.');
+  if (!current?.updated_at) throw new Error('القطعة غير موجودة أو لم تعد متاحة.');
+  const photos = getRealProductPhotos({ photoUrls: current.photo_urls });
+  if (photos.length >= 5) throw new Error('الحد الأقصى 5 صور للقطعة.');
+  const nextPhotoUrls = getRealProductPhotos({ photoUrls: [...photos, photoUrl] });
+  if (nextPhotoUrls.length !== photos.length + 1) throw new Error('رابط الصورة غير صالح أو مكرر.');
+  const { data, error } = await runDbOperation(
+    () => supabase.from('listings')
+      .update({ photo_urls: nextPhotoUrls })
+      .eq('id', id)
+      .eq('seller_id', seller.uid)
+      .eq('updated_at', current.updated_at)
+      .select('photo_urls,updated_at')
+      .maybeSingle(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:add-listing-photo' }
+  );
+  if (error) throw mapSupabaseError(error, 'تعذر حفظ صورة القطعة.');
+  if (!data) throw new Error('تغيرت صور القطعة أو لم تعد متاحة. حدّث الصفحة ثم حاول مجدداً.');
+  invalidateApprovedListingsCache();
+  return { photoUrls: data.photo_urls, updatedAt: data.updated_at };
 }
 
 export async function bulkUpdateListings(ids = [], updates = {}) {

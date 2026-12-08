@@ -590,6 +590,22 @@
     <button type="button" data-status-filter="unavailable" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
       غير متوفر / محجوز (<span id="tab-count-unavailable">0</span>)
     </button>
+    <button type="button" data-status-filter="missing-photo" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
+      <span>بدون صور</span> (<span id="tab-count-missing-photo">0</span>)
+    </button>
+  </div>
+
+  <div class="rounded-lg border border-dashed border-outline-variant p-3 space-y-2" id="inventory-photo-dropzone">
+    <label for="inventory-photo-bulk-input" class="inline-flex min-h-[44px] items-center gap-2 font-bold text-sm cursor-pointer">
+      <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+      اختر صوراً متعددة أو اسحبها هنا لإضافتها للقطع
+    </label>
+    <input id="inventory-photo-bulk-input" type="file" accept="image/*" multiple class="sr-only">
+    <input id="inventory-photo-camera" type="file" accept="image/*" capture="environment" class="sr-only">
+    <p class="text-xs text-on-surface-variant">اختر القطعة المناسبة لكل صورة قبل الحفظ.</p>
+    <div id="inventory-photo-assignments" class="space-y-2"></div>
+    <button id="inventory-photo-save" type="button" class="hidden min-h-[44px] rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white">حفظ الصور المحددة</button>
+    <p id="inventory-photo-feedback" role="status" class="text-xs font-bold"></p>
   </div>
 
   <div class="flex flex-wrap items-center gap-3">
@@ -1085,7 +1101,7 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js?v=20261201-verifygate1';
+  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js?v=20261208-inventory-photos';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
   import { formatOrderDate, formatOrderDeliveredDate } from '/order-date.js?v=20261202-1';
   import { getOrderNumber } from '/order-number.js';
@@ -1095,7 +1111,7 @@
   import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js?v=20261124-bulk';
   import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/lib/vehicle-catalog.js';
   import { mountVehicleCombobox } from '/src/lib/vehicle-combobox.js';
-  import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
+  import { getPartPlaceholderUrl, resolveProductThumbnail, hasUploadedProductPhoto, getRealProductPhotos } from '/src/lib/part-placeholders.js';
   import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml } from '/src/lib/ratings.js';
   import { formatWarrantyLabel, formatCompactWarrantyLabel } from '/src/lib/warranty-policy.js';
   import {
@@ -1341,6 +1357,7 @@
     const tabPending = document.getElementById('tab-count-pending');
     const tabApproved = document.getElementById('tab-count-approved');
     const tabUnavail = document.getElementById('tab-count-unavailable');
+    const tabMissingPhoto = document.getElementById('tab-count-missing-photo');
     const inventoryCount = document.getElementById('inventory-summary-count');
     const inventoryUnits = document.getElementById('inventory-summary-units');
     const sidebarInventoryCount = document.getElementById('sidebar-inventory-count');
@@ -1348,6 +1365,7 @@
     if (tabPending) tabPending.textContent = pendingCount;
     if (tabApproved) tabApproved.textContent = approvedCount;
     if (tabUnavail) tabUnavail.textContent = unavailableCount;
+    if (tabMissingPhoto) tabMissingPhoto.textContent = allListings.filter(item => !hasUploadedProductPhoto(item)).length;
     if (inventoryCount) inventoryCount.textContent = totalCount;
     if (inventoryUnits) inventoryUnits.textContent = totalUnits;
     if (sidebarInventoryCount) sidebarInventoryCount.textContent = totalCount;
@@ -2192,6 +2210,7 @@
       if (currentStatusFilter === 'pending' && itemStatus !== 'pending') return false;
       if (currentStatusFilter === 'approved' && (itemStatus !== 'approved' || !isAvailable)) return false;
       if (currentStatusFilter === 'unavailable' && isAvailable) return false;
+      if (currentStatusFilter === 'missing-photo' && hasUploadedProductPhoto(item)) return false;
 
       // Make filter (matches slug, English, Arabic, and legacy aliases)
       if (makeVal && !matchesVehicleMake(item.make, makeVal)) return false;
@@ -2362,6 +2381,9 @@
           <td class="px-3 py-2 align-middle">
             <div class="flex items-center gap-2.5 min-w-0">
               <img class="w-10 h-10 rounded-lg object-cover border border-outline-variant shrink-0 bg-surface-container-low" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';">
+              <button type="button" data-action="capture-photo" data-id="${escapeHtml(item.id)}" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high" aria-label="تصوير ${escapeHtml(item.partName || 'القطعة')}" title="تصوير القطعة">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+              </button>
               <div class="min-w-0">
                 <span data-preserve-language class="block font-bold text-on-surface text-sm leading-tight truncate max-w-[230px]" title="${escapeHtml(item.partName || 'قطع غيار مستوردة')}">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-1.5 mt-0.5 text-[11px] text-on-surface-variant whitespace-nowrap">
@@ -2687,6 +2709,126 @@
     }
   });
 
+  const inventoryPhotoCamera = document.getElementById('inventory-photo-camera');
+  const inventoryPhotoBulkInput = document.getElementById('inventory-photo-bulk-input');
+  const inventoryPhotoDropzone = document.getElementById('inventory-photo-dropzone');
+  const inventoryPhotoAssignments = document.getElementById('inventory-photo-assignments');
+  const inventoryPhotoSave = document.getElementById('inventory-photo-save');
+  const inventoryPhotoFeedback = document.getElementById('inventory-photo-feedback');
+  let inventoryPhotoTargetId = '';
+  let inventoryPhotoBusy = false;
+  let inventoryPhotoDrafts = [];
+
+  function renderInventoryPhotoDrafts() {
+    inventoryPhotoAssignments.innerHTML = inventoryPhotoDrafts.map((draft, index) => `
+      <div class="flex flex-wrap items-center gap-2 rounded-lg bg-surface-container-low p-2">
+        <img src="${escapeHtml(draft.preview)}" alt="" class="w-12 h-12 rounded-lg object-cover">
+        <select data-photo-assignment="${index}" aria-label="اختر القطعة للصورة ${index + 1}" ${inventoryPhotoBusy ? 'disabled' : ''} class="min-h-[44px] flex-1 min-w-[180px] rounded-lg border border-outline-variant text-sm">
+          <option value="">اختر القطعة</option>
+          ${allListings.map(item => `<option value="${escapeHtml(item.id)}" ${draft.listingId === item.id ? 'selected' : ''}>${escapeHtml(item.partName || 'قطعة غيار')} — ${escapeHtml(formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }) || item.partNumber || item.id)}</option>`).join('')}
+        </select>
+        <button type="button" data-remove-photo-draft="${index}" class="min-h-[44px] min-w-[44px] rounded-lg text-error" aria-label="حذف الصورة">✕</button>
+        ${draft.error ? `<p class="w-full text-xs font-bold text-error">${escapeHtml(draft.error)}</p>` : ''}
+      </div>`).join('');
+    inventoryPhotoSave.classList.toggle('hidden', inventoryPhotoDrafts.length === 0);
+    inventoryPhotoSave.disabled = inventoryPhotoBusy;
+  }
+
+  function addInventoryPhotoDrafts(files) {
+    const incoming = Array.from(files || []);
+    const available = 20 - inventoryPhotoDrafts.length;
+    if (incoming.length > available) {
+      inventoryPhotoFeedback.textContent = 'يمكن اختيار 20 صورة كحد أقصى في المرة الواحدة.';
+      return;
+    }
+    for (const file of incoming) {
+      inventoryPhotoDrafts.push({ file, preview: URL.createObjectURL(file), listingId: '' });
+    }
+    inventoryPhotoFeedback.textContent = '';
+    renderInventoryPhotoDrafts();
+  }
+
+  async function saveInventoryPhoto(listingId, file) {
+    const item = allListings.find(listing => listing.id === listingId);
+    if (!item) throw new Error('القطعة غير موجودة في المخزن.');
+    const photos = getRealProductPhotos(item);
+    if (photos.length >= 5) throw new Error('الحد الأقصى 5 صور للقطعة.');
+    const url = await uploadListingPhoto(file);
+    const updated = await addListingPhotoIfUnchanged(listingId, url);
+    item.photoUrls = updated.photoUrls;
+    item.updatedAt = updated.updatedAt;
+    updateKPIs();
+    renderTable();
+  }
+
+  inventoryPhotoCamera.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    const id = inventoryPhotoTargetId;
+    inventoryPhotoTargetId = '';
+    event.target.value = '';
+    if (!file || !id) return;
+    inventoryPhotoBusy = true;
+    try {
+      showToast('جارٍ رفع صورة القطعة...', 'success');
+      await saveInventoryPhoto(id, file);
+      showToast('تم حفظ صورة القطعة.', 'success');
+    } catch (err) {
+      console.error('Could not save inventory photo:', err);
+      showToast(err?.message || 'تعذر حفظ صورة القطعة.', 'error');
+    } finally {
+      inventoryPhotoBusy = false;
+    }
+  });
+  inventoryPhotoBulkInput.addEventListener('change', event => {
+    addInventoryPhotoDrafts(event.target.files);
+    event.target.value = '';
+  });
+  inventoryPhotoDropzone.addEventListener('dragover', event => event.preventDefault());
+  inventoryPhotoDropzone.addEventListener('drop', event => {
+    event.preventDefault();
+    if (!inventoryPhotoBusy) addInventoryPhotoDrafts(event.dataTransfer.files);
+  });
+  inventoryPhotoAssignments.addEventListener('change', event => {
+    const index = Number(event.target.dataset.photoAssignment);
+    if (Number.isInteger(index) && inventoryPhotoDrafts[index]) inventoryPhotoDrafts[index].listingId = event.target.value;
+  });
+  inventoryPhotoAssignments.addEventListener('click', event => {
+    const button = event.target.closest('button[data-remove-photo-draft]');
+    if (!button || inventoryPhotoBusy) return;
+    const index = Number(button.dataset.removePhotoDraft);
+    const [removed] = inventoryPhotoDrafts.splice(index, 1);
+    if (removed) URL.revokeObjectURL(removed.preview);
+    renderInventoryPhotoDrafts();
+  });
+  inventoryPhotoSave.addEventListener('click', async () => {
+    if (inventoryPhotoBusy) return;
+    if (inventoryPhotoDrafts.some(draft => !draft.listingId)) {
+      inventoryPhotoFeedback.textContent = 'اختر قطعة لكل صورة قبل الحفظ.';
+      return;
+    }
+    inventoryPhotoBusy = true;
+    inventoryPhotoSave.disabled = true;
+    inventoryPhotoBulkInput.disabled = true;
+    inventoryPhotoFeedback.textContent = 'جارٍ حفظ الصور...';
+    renderInventoryPhotoDrafts();
+    const failed = [];
+    for (const draft of inventoryPhotoDrafts) {
+      try {
+        await saveInventoryPhoto(draft.listingId, draft.file);
+        URL.revokeObjectURL(draft.preview);
+      } catch (err) {
+        console.error('Could not save inventory photo:', err);
+        draft.error = err?.message || 'تعذر حفظ الصورة.';
+        failed.push(draft);
+      }
+    }
+    inventoryPhotoDrafts = failed;
+    inventoryPhotoBusy = false;
+    inventoryPhotoBulkInput.disabled = false;
+    inventoryPhotoFeedback.textContent = failed.length ? `تعذر حفظ ${failed.length} صورة. راجع الأخطاء ثم أعد المحاولة.` : 'تم حفظ كل الصور.';
+    renderInventoryPhotoDrafts();
+  });
+
   // Event Delegation on Table
   const tbody = document.getElementById('inventory-table-body');
   if (tbody) {
@@ -2696,6 +2838,18 @@
       const action = btn.dataset.action;
       const id = btn.dataset.id;
       if (!id) return;
+
+      if (action === 'capture-photo') {
+        if (inventoryPhotoBusy) return;
+        const item = allListings.find(listing => listing.id === id);
+        if (!item || getRealProductPhotos(item).length >= 5) {
+          showToast('الحد الأقصى 5 صور للقطعة.', 'error');
+          return;
+        }
+        inventoryPhotoTargetId = id;
+        inventoryPhotoCamera.click();
+        return;
+      }
 
       // 1. Confirm Pending Listing (Seller or Admin)
       if (action === 'approve') {
