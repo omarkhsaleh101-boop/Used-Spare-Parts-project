@@ -8,7 +8,7 @@ import { getOrderNumber } from '../order-number.js';
 import { escapeHtml } from '../html-utils.js';
 import { formatVehicleDisplay } from '../src/lib/vehicle-catalog.js';
 import { formatEngineCCLabel } from '../src/data/engineDisplacements.js';
-import { normalizeVisualStatus } from '../src/lib/order-visual-proof.js';
+import { getManualCheckoutStatusMeta, getVisualStatusMeta, normalizeVisualStatus, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from '../src/lib/order-visual-proof.js';
 import { getRealProductPhotos, hasUploadedProductPhoto } from '../src/lib/part-placeholders.js';
 import {
   generateProductUuid,
@@ -28,6 +28,86 @@ import {
 const html = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
 const identityFunction = html.match(/  async function loadSellerIdentity\(seller\) \{[\s\S]*?\n  \}/)?.[0];
 assert.ok(identityFunction, 'seller identity loader exists');
+
+test('seller proof save preserves package drafts, restores saved size, and reports failures visibly', async () => {
+  const render = html.match(/  function renderVisualLinksDialogContent\(order, linkData,[\s\S]*?\n  \}/)?.[0];
+  const sync = html.match(/  function syncSellerVisualSaveState\(\) \{[\s\S]*?\n  \}/)?.[0];
+  const feedback = html.match(/  function setVisualLinksFeedback\(msg,[\s\S]*?\n  \}/)?.[0];
+  const save = html.match(/  visualSaveBtn\?\.addEventListener\('click', async \(\) => \{[\s\S]*?\n  \}\);/)?.[0];
+  const change = html.match(/  document\.getElementById\('seller-demo-package-size'\)\?\.addEventListener\('change', event => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert.ok(render && sync && feedback && save && change);
+  const elements = new Map();
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {
+      value: '', textContent: '', disabled: false, handlers: {}, scrolls: 0,
+      classList: { toggle() {}, add() {}, remove() {} },
+      addEventListener(event, handler) { this.handlers[event] = handler; },
+      scrollIntoView() { this.scrolls++; },
+      focus() { this.focused = true; }
+    });
+    return elements.get(id);
+  };
+  const photos = ['https://example.test/one.jpg', 'https://example.test/two.jpg'];
+  const order = { id: 'one', inspectionPhotos: [] };
+  const requests = [];
+  let fail = false;
+  const ctx = {
+    document: { getElementById: element },
+    window: { location: { origin: 'https://example.test' } },
+    getOrderNumber: () => 'ORDER-1', getVisualStatusMeta, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList,
+    modalDraftPhotos: photos, modalDraftVideoUrl: '', modalDraftPackageSize: '',
+    modalSavedPhotosSet: new Set(), modalHasUnsavedChanges: true, modalIsSaving: false, modalIsUploading: false,
+    activeVisualLinksOrderId: 'one', activeVisualLinksData: { orderId: 'one', demo: { enabled: true, packageSize: null } },
+    sellerOrders: [order], visualMetaByOrderId: {}, dismissedKeepPromptOrderIds: new Set(),
+    MIN_INSPECTION_PHOTOS: 2, MAX_INSPECTION_PHOTOS: 4,
+    visualSaveBtn: element('save'), visualSaveBtnLabel: element('save-label'),
+    visualPhotoCountEl: element('count'), visualRequirementHintEl: element('hint'), visualBuyerSection: element('buyer'),
+    getSelectedKeepPhotosScope: () => 'none', syncKeepPhotosPromptVisibility() {}, renderOrders() {}, showToast() {},
+    ensureSellerVisualCaptureSession: async () => ({ workerToken: 'worker' }),
+    fetch: async (_url, options) => {
+      const body = JSON.parse(options.body);
+      requests.push(body);
+      if (fail) return { ok: false, json: async () => ({ error: 'تعذر حفظ المعاينة' }) };
+      return { ok: true, json: async () => ({
+        order: { inspectionPhotos: body.photos, visualStatus: 'pending_buyer_approval' },
+        demo: { enabled: true, packageSize: body.packageSize }
+      }) };
+    }
+  };
+  runInNewContext(`${render}\n${sync}\n${feedback}\n${save}\n${change}
+    function renderVisualLinksMediaOnly() { syncSellerVisualSaveState(); }`, ctx);
+  await element('save').handlers.click();
+  assert.equal(requests.length, 0);
+  assert.equal(element('seller-demo-package-size').focused, true);
+  assert.match(element('seller-visual-links-feedback').textContent, /اختر حجم الطرد/);
+  assert.ok(element('seller-visual-links-feedback').scrolls > 0);
+
+  element('seller-demo-package-size').handlers.change({ target: { value: 'medium' } });
+  runInNewContext('renderVisualLinksDialogContent(sellerOrders[0], activeVisualLinksData, { preserveDraft: true });', ctx);
+  assert.equal(element('seller-demo-package-size').value, 'medium', 'refresh must not discard the selected size');
+  await element('save').handlers.click();
+  assert.equal(requests[0].packageSize, 'medium');
+  assert.equal(ctx.activeVisualLinksData.demo.packageSize, 'medium');
+  assert.equal(element('seller-demo-package-size').value, 'medium', 'successful save must not restore stale size');
+  assert.equal(element('seller-demo-package-size').disabled, false);
+  assert.equal(ctx.modalHasUnsavedChanges, false);
+  assert.deepEqual(Array.from(ctx.modalSavedPhotosSet), photos);
+  ctx.modalDraftPackageSize = '';
+  runInNewContext('renderVisualLinksDialogContent(sellerOrders[0], activeVisualLinksData);', ctx);
+  assert.equal(element('seller-demo-package-size').value, 'medium', 'reopen restores saved size');
+
+  element('seller-demo-package-size').handlers.change({ target: { value: 'large' } });
+  assert.equal(element('save').disabled, false, 'package-only changes enable save');
+  fail = true;
+  await element('save').handlers.click();
+  assert.equal(ctx.modalHasUnsavedChanges, true, 'failed saves retain drafts for retry');
+  assert.equal(ctx.modalDraftPackageSize, 'large');
+  assert.match(element('seller-visual-links-feedback').textContent, /تعذر حفظ المعاينة/);
+  fail = false;
+  await element('save').handlers.click();
+  assert.equal(ctx.activeVisualLinksData.demo.packageSize, 'large');
+  assert.equal(ctx.modalHasUnsavedChanges, false);
+});
 
 test('media queue shows actionable requests newest first and escapes order details', () => {
   const render = html.match(/  function renderMediaQueue\(\) \{[\s\S]*?\n  \}/)?.[0];
@@ -300,6 +380,7 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
     getOrderPage,
     formatOrderDate,
     getOrderNumber,
+    getManualCheckoutStatusMeta,
     escapeHtml
   };
 
@@ -330,6 +411,12 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
   // Verify accepted order action buttons (delivered & cancel)
   assert.ok(htmlOutput.includes('data-order-action="delivered" data-id="ord-accepted"'), 'confirm delivery button on accepted order exists');
   assert.ok(htmlOutput.includes('data-order-action="cancelled" data-id="ord-accepted"'), 'cancel button on accepted order exists');
+  orders[1].manualCheckout = { enabled: true, paidAt: '2026-12-08T12:00:00Z' };
+  runInNewContext('renderOrders();', ctx);
+  assert.match(elements['seller-orders-list'].innerHTML, /مدفوع/);
+  orders[1].manualCheckout.shipmentStartedAt = '2026-12-08T12:01:00Z';
+  runInNewContext('renderOrders();', ctx);
+  assert.match(elements['seller-orders-list'].innerHTML, /تم الشحن/);
 });
 
 test('per-seller inventory tracking can be disabled (default) or enabled per seller', async () => {

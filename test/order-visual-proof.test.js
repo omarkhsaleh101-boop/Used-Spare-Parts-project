@@ -223,7 +223,7 @@ test('tokens: signs, verifies, and rejects tampered, expired, or wrong-purpose c
   assert.equal(verifyOrderCapabilityToken(expiredToken, { expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, env }).valid, false);
 });
 
-test('production prototype checkout requires explicit enablement, a rate and authorization, and keeps simulated shipping separate', async () => {
+test('manual test checkout saves packages, records payment and shipment, and stays isolated and opt-in', async () => {
     const orderId = 'aaaaaaaa-aaaa-4aaa-8aaa-111111111111';
     const env = { NODE_ENV: 'production', PROTOTYPE_CHECKOUT_ENABLED: 'true', ORDER_TOKEN_SECRET: 'unit-test-order-proof-secret-32chars' };
     const mock = createMockSupabaseAdmin({ orders: [{
@@ -238,13 +238,18 @@ test('production prototype checkout requires explicit enablement, a rate and aut
       let demo = mock.db.demo_checkout_orders[0];
       const denied = () => ({ error: { code: 'P0001', message: 'invalid transition' } });
       if (name === 'demo_submit_proof') {
-        if (order.visual_status === 'buyer_approved') return denied();
-        order.visual_status = 'pending_buyer_approval';
+        if (demo?.paid_at) return denied();
+        const keepApproval = order.visual_status === 'buyer_approved'
+          && JSON.stringify(order.inspection_photos) === JSON.stringify(args.p_photos)
+          && order.inspection_video_url === args.p_video;
+        order.visual_status = keepApproval ? 'buyer_approved' : 'pending_buyer_approval';
         order.inspection_photos = args.p_photos;
         order.inspection_video_url = args.p_video;
         demo = { order_id: orderId, package_size: args.p_package_size, paid_at: null };
         mock.db.demo_checkout_orders.splice(0, 1, demo);
       } else if (name === 'demo_decide_proof') {
+        if (!demo) return { error: { code: 'P0001', details: 'CHECKOUT_PACKAGE_REQUIRED' } };
+        if (order.visual_status === (args.p_decision === 'approve' ? 'buyer_approved' : 'reshoot_requested')) return { error: null };
         if (order.visual_status !== 'pending_buyer_approval') return denied();
         order.visual_status = args.p_decision === 'approve' ? 'buyer_approved' : 'reshoot_requested';
       } else if (name === 'demo_pay_order') {
@@ -276,9 +281,35 @@ test('production prototype checkout requires explicit enablement, a rate and aut
       assert.equal(res.status, 400);
       res = await post('/api/order-capture/submit', { token: worker, photos: ['https://example.test/1.jpg', 'https://example.test/2.jpg'], packageSize: 'small' });
       assert.equal(res.status, 200);
+      const saved = await res.json();
+      assert.equal(saved.demo.packageSize, 'small');
+      assert.equal(saved.order.inspectionPhotos.length, 2);
+      assert.equal(saved.order.listingPrice, undefined, 'worker response must not expose price');
+      res = await post('/api/seller/orders/' + orderId + '/capture-link', {}, SELLER_ID);
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).demo.packageSize, 'small', 'seller reopening sees stored package size');
+      res = await fetch(`${baseUrl}/api/order-capture?token=${encodeURIComponent(worker)}`);
+      const workerCapture = await res.json();
+      assert.equal(workerCapture.demo.packageSize, 'small', 'worker reopening sees stored package size');
+      assert.equal(workerCapture.demo.productPiasters, undefined, 'worker must not receive payment details');
+      res = await post('/api/order-capture/submit', { token: worker, photos: saved.order.inspectionPhotos, packageSize: 'large' });
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).demo.packageSize, 'large', 'size can change without new photos');
+      res = await post('/api/order-capture/submit', { token: worker, photos: saved.order.inspectionPhotos, packageSize: 'small' });
+      assert.equal(res.status, 200);
+      const savedCheckout = mock.db.demo_checkout_orders.pop();
+      res = await post('/api/order-proof/decision', { token: buyer, decision: 'approve' });
+      assert.equal(res.status, 409);
+      assert.match((await res.json()).error, /اختيار حجم الطرد وحفظ صور/);
+      mock.db.demo_checkout_orders.push(savedCheckout);
       res = await post('/api/order-proof/decision', { token: buyer, decision: 'approve' });
       assert.equal(res.status, 200);
       assert.equal((await res.json()).demo.shippingPiasters, null);
+      res = await post('/api/order-proof/decision', { token: buyer, decision: 'approve' });
+      assert.equal(res.status, 200, 'repeated approval is safe');
+      res = await post('/api/order-capture/submit', { token: worker, photos: saved.order.inspectionPhotos, packageSize: 'small' });
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).order.visualStatus, 'buyer_approved', 'package-only save preserves approval');
       assert.equal(mock.db.orders[0].shipping_status, 'pending_confirmation');
       res = await post('/api/demo-checkout/pay', { token: buyer, method: 'visa', productPiasters: 25100, shippingPiasters: 5000 });
       assert.equal(res.status, 409);
@@ -305,19 +336,42 @@ test('production prototype checkout requires explicit enablement, a rate and aut
       res = await post('/api/demo-checkout/pay', { token: buyer, method: 'visa', productPiasters: 25100, shippingPiasters: 5000 });
       assert.equal(res.status, 200);
       assert.ok((await res.json()).demo.paidAt);
+      res = await fetch(`${baseUrl}/api/buyer/orders`, { headers: { Authorization: `Bearer ${BUYER_A_ID}` } });
+      assert.equal(res.status, 200);
+      assert.ok((await res.json()).orders[0].manualCheckout.paidAt, 'buyer order list shows paid state');
       res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'DEMO-TEST-123' }, OTHER_SELLER_ID);
       assert.equal(res.status, 409);
-      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'REAL-123' }, SELLER_ID);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: '<invalid>' }, SELLER_ID);
       assert.equal(res.status, 400);
-      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: ' demo-test-123 ' }, SELLER_ID);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: ' ship-1234567 ' }, SELLER_ID);
       assert.equal(res.status, 200);
-      assert.equal((await res.json()).demo.trackingNumber, 'DEMO-TEST-123');
-      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'DEMO-TEST-123' }, SELLER_ID);
+      const shipped = (await res.json()).demo;
+      assert.equal(shipped.trackingNumber, 'SHIP-1234567');
+      assert.equal(shipped.trackingStatus, 'in_transit', 'clicking shipped takes effect immediately');
+      res = await fetch(`${baseUrl}/api/seller/roi-stats`, { headers: { Authorization: `Bearer ${SELLER_ID}` } });
+      assert.equal(res.status, 200);
+      assert.ok((await res.json()).visualMetaByOrderId[orderId].manualCheckout.shipmentStartedAt, 'seller order list shows shipped state');
+      res = await fetch(`${baseUrl}/api/buyer/orders`, { headers: { Authorization: `Bearer ${BUYER_A_ID}` } });
+      assert.equal(res.status, 200);
+      assert.ok((await res.json()).orders[0].manualCheckout.shipmentStartedAt, 'buyer order list shows shipped state');
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'SHIP-1234567' }, SELLER_ID);
       assert.equal(res.status, 200);
       res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'DEMO-OTHER' }, SELLER_ID);
       assert.equal(res.status, 409);
+      mock.db.demo_checkout_orders[0].shipment_started_at = '2020-01-01T00:00:00Z';
       res = await fetch(`${baseUrl}/api/order-proof?token=${encodeURIComponent(buyer)}`);
-      assert.equal((await res.json()).demo.trackingNumber, 'DEMO-TEST-123');
+      const tracking = (await res.json()).demo;
+      assert.equal(tracking.trackingNumber, 'SHIP-1234567');
+      assert.equal(tracking.trackingStatus, 'in_transit', 'elapsed time must never invent a delivery');
+      Object.assign(mock.db.demo_checkout_orders[0], { shipment_started_at: null, tracking_number: null });
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', {}, SELLER_ID);
+      assert.equal(res.status, 200, 'seller can confirm shipment without a tracking number');
+      const withoutTracking = (await res.json()).demo;
+      assert.ok(withoutTracking.shipmentStartedAt);
+      assert.equal(withoutTracking.trackingNumber, null, 'no fabricated tracking number');
+      assert.equal(withoutTracking.trackingStatus, 'in_transit');
+      res = await post('/api/order-capture/submit', { token: worker, photos: saved.order.inspectionPhotos, packageSize: 'large' });
+      assert.equal(res.status, 409, 'paid totals cannot be changed through package saving');
       assert.equal(mock.db.orders[0].shipping_status, 'pending_confirmation');
     } finally { await close(); }
     const prod = await startTestServer(createApp({ env: { ...env, PROTOTYPE_CHECKOUT_ENABLED: 'false' } }));

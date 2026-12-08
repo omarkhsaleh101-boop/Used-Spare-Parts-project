@@ -75,6 +75,20 @@ export function getVisualStatusMeta(raw) {
   return VISUAL_STATUS_META[normalized] || VISUAL_STATUS_META.awaiting_capture;
 }
 
+export function getManualCheckoutStatusMeta(order) {
+  const checkout = order?.manualCheckout;
+  if (!checkout?.enabled || !checkout.paidAt || ['cancelled', 'declined', 'delivered', 'completed'].includes(order.status)) return null;
+  const shipped = Boolean(checkout.shipmentStartedAt);
+  return {
+    ar: shipped ? 'تم الشحن' : 'مدفوع',
+    en: shipped ? 'Shipped' : 'Paid',
+    shortAr: shipped ? 'تم الشحن' : 'مدفوع',
+    shortEn: shipped ? 'Shipped' : 'Paid',
+    icon: shipped ? 'local_shipping' : 'payments',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200'
+  };
+}
+
 export function sanitizeInspectionMediaUrl(rawUrl, { allowVideoDataUrl = false } = {}) {
   const value = String(rawUrl || '').trim();
   if (!value || value.length > 300_000) return '';

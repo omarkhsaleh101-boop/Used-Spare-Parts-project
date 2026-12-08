@@ -1000,17 +1000,18 @@
 
       <p id="seller-visual-requirement-hint" class="text-xs font-bold text-amber-800 bg-amber-50/70 border border-amber-200/80 rounded-lg px-3 py-2">صوّر صورتين على الأقل أو ارفع فيديو قصير عشان تحفظ وتبعت للمشتري.</p>
       <div id="seller-demo-package" class="hidden rounded-lg border border-sky-200 bg-sky-50 p-3 space-y-2">
-        <label for="seller-demo-package-size" class="block text-xs font-bold">حجم الطرد للشحن التجريبي</label>
+        <label for="seller-demo-package-size" class="block text-xs font-bold">حجم الطرد للشحن</label>
         <select id="seller-demo-package-size" class="w-full rounded-lg border border-slate-300 p-2">
           <option value="">اختر حجم الطرد</option><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option>
         </select>
+        <p class="text-xs">اختر الحجم ثم اضغط حفظ الصور لحفظه مع الطلب.</p>
+        <p class="text-xs">بيئة اختبار قبل الإطلاق: تسجيل الدفع والشحن يدوي دون اتصال بمزوّدي الخدمة.</p>
         <p id="seller-demo-status" class="text-xs font-bold"></p>
-        <button id="seller-demo-refresh" type="button" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-bold">تحديث حالة الدفع التجريبي</button>
+        <button id="seller-demo-refresh" type="button" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-bold">تحديث حالة الدفع</button>
         <div id="seller-demo-tracking-form" class="hidden space-y-2">
-          <label for="seller-demo-tracking-number" class="block text-xs font-bold">رقم التتبع التجريبي (يبدأ بـ DEMO-)</label>
-          <input id="seller-demo-tracking-number" type="text" maxlength="65" placeholder="DEMO-12345" dir="ltr" class="w-full rounded-lg border border-slate-300 p-2" autocomplete="off">
-          <p class="text-xs">رقم اختباري فقط؛ لا ترسل رقم شحنة حقيقية. لا يتم الربط مع Bosta.</p>
-          <button id="seller-demo-ship" type="button" class="rounded-lg bg-sky-700 px-3 py-2 text-sm font-bold text-white">ربط التتبع التجريبي</button>
+          <label for="seller-demo-tracking-number" class="block text-xs font-bold">رقم الشحنة (اختياري)</label>
+          <input id="seller-demo-tracking-number" type="text" maxlength="65" placeholder="123456789" dir="ltr" class="w-full rounded-lg border border-slate-300 p-2" autocomplete="off">
+          <button id="seller-demo-ship" type="button" class="rounded-lg bg-sky-700 px-3 py-2 text-sm font-bold text-white">تأكيد الشحن</button>
         </div>
       </div>
 
@@ -1018,6 +1019,7 @@
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cloud_done</span>
         <span id="seller-visual-save-btn-label">حفظ الصور وتجهيزها للمشتري</span>
       </button>
+      <p id="seller-visual-links-feedback" class="hidden text-xs font-bold" role="status" aria-live="polite"></p>
     </div>
 
     <!-- Step 2: Send Proof to Buyer on WhatsApp (Highlighted once media is saved) -->
@@ -1071,7 +1073,6 @@
       تنبيه بيئة التجربة: الروابط الحالية تعمل فقط على نفس المتصفح المفتوح عليه لوحة التحكم الآن. لفتحها على موبايل العامل أو المشتري عبر واتساب يلزم نشر التطبيق على الرابط العام أو الدومين الفعلي أولاً.
     </div>
 
-    <p id="seller-visual-links-feedback" class="hidden text-xs font-bold" role="status" aria-live="polite"></p>
   </div>
 </dialog>
 </main>
@@ -1154,6 +1155,7 @@
     MAX_INSPECTION_PHOTO_DATA_URL_LENGTH,
     MAX_INSPECTION_VIDEO_BYTES,
     getVisualStatusMeta,
+    getManualCheckoutStatusMeta,
     normalizeVisualStatus,
     sanitizeInspectionMediaUrl,
     sanitizeInspectionPhotoList
@@ -1703,7 +1705,8 @@
       visualUpdatedAt: meta.visualUpdatedAt ?? order.visualUpdatedAt ?? null,
       buyerDecisionAt: meta.buyerDecisionAt ?? order.buyerDecisionAt ?? null,
       listingPosition: meta.listingPosition || order.listingPosition || '',
-      shippingStatus: meta.shippingStatus || order.shippingStatus || ''
+      shippingStatus: meta.shippingStatus || order.shippingStatus || '',
+      manualCheckout: meta.manualCheckout !== undefined ? meta.manualCheckout : (order.manualCheckout || null)
     };
   }
 
@@ -1995,7 +1998,7 @@
         ? sanitizeInspectionMediaUrl(url, { allowVideoDataUrl: true })
         : '');
 
-      const visualMeta = safeVisualMeta(order.visualStatus);
+      const visualMeta = getManualCheckoutStatusMeta(order) || safeVisualMeta(order.visualStatus);
       const inspectionPhotos = safeInspectionPhotos(order.inspectionPhotos || []);
       const hasInspectionVideo = Boolean(safeInspectionVideo(order.inspectionVideoUrl));
       const hasAnyProofMedia = inspectionPhotos.length > 0 || hasInspectionVideo;
@@ -2140,7 +2143,7 @@
       const safeInspectionVideo = (url) => (typeof sanitizeInspectionMediaUrl === 'function'
         ? sanitizeInspectionMediaUrl(url, { allowVideoDataUrl: true })
         : '');
-      const visualMeta = safeVisualMeta(order.visualStatus);
+      const visualMeta = getManualCheckoutStatusMeta(order) || safeVisualMeta(order.visualStatus);
       const inspectionPhotos = safeInspectionPhotos(order.inspectionPhotos || []);
       const hasInspectionVideo = Boolean(safeInspectionVideo(order.inspectionVideoUrl));
       const hasAnyProofMedia = inspectionPhotos.length > 0 || hasInspectionVideo;
@@ -3508,6 +3511,7 @@
   let activeVisualLinksData = null;
   let modalDraftPhotos = [];
   let modalDraftVideoUrl = '';
+  let modalDraftPackageSize = '';
   let modalSavedPhotosSet = new Set();
   let modalHasUnsavedChanges = false;
   let modalIsUploading = false;
@@ -3579,6 +3583,7 @@
     el.textContent = msg;
     el.className = isError ? 'text-xs font-bold text-error' : 'text-xs font-bold text-emerald-700';
     el.classList.remove('hidden');
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   function getSelectedKeepPhotosScope() {
@@ -3626,6 +3631,7 @@
     if (visualSaveBtn) {
       visualSaveBtn.disabled = modalIsUploading || modalIsSaving || !meetsRule || !modalHasUnsavedChanges;
     }
+    document.getElementById('seller-demo-package-size').disabled = modalIsSaving || Boolean(activeVisualLinksData?.demo?.paidAt);
     if (visualBuyerSection) {
       const hasSavedProof = modalSavedPhotosSet.size >= MIN_INSPECTION_PHOTOS || Boolean(modalDraftVideoUrl && !modalHasUnsavedChanges) || activeVisualLinksData?.visualStatus === 'pending_buyer_approval' || activeVisualLinksData?.visualStatus === 'buyer_approved';
       visualBuyerSection.classList.toggle('border-emerald-300', Boolean(hasSavedProof));
@@ -3679,10 +3685,11 @@
     const visualMeta = getVisualStatusMeta(linkData?.visualStatus || order.visualStatus);
     const demo = linkData?.demo;
     document.getElementById('seller-demo-package').classList.toggle('hidden', !demo?.enabled);
-    document.getElementById('seller-demo-package-size').value = demo?.packageSize || '';
+    if (!preserveDraft) modalDraftPackageSize = demo?.packageSize || '';
+    document.getElementById('seller-demo-package-size').value = modalDraftPackageSize;
     document.getElementById('seller-demo-status').textContent = demo?.paidAt
-      ? (demo.shipmentStartedAt ? `شحنة تجريبية ${demo.trackingNumber} — لا يوجد شحن فعلي` : 'تم الدفع التجريبي — لا توجد معاملة حقيقية.')
-      : 'تجربة فقط: لم يتم الدفع أو الشحن الحقيقي.';
+      ? (demo.shipmentStartedAt ? `تم الشحن${demo.trackingNumber ? ` — رقم الشحنة: ${demo.trackingNumber}` : ''}` : 'مدفوع — بانتظار تأكيد الشحن.')
+      : 'بانتظار موافقة المشتري والدفع.';
     document.getElementById('seller-demo-tracking-form').classList.toggle('hidden', !demo?.paidAt || Boolean(demo?.shipmentStartedAt));
     if (!preserveDraft) document.getElementById('seller-demo-tracking-number').value = '';
     const statusBanner = document.getElementById('seller-visual-links-status-banner');
@@ -3981,6 +3988,9 @@
       if (!res.ok) throw new Error(data?.error || 'تعذر تجهيز روابط التصوير.');
       activeVisualLinksData = data;
       const latestOrder = sellerOrders.find(item => item.id === orderId) || order;
+      latestOrder.manualCheckout = data.demo;
+      visualMetaByOrderId[orderId] = { ...visualMetaByOrderId[orderId], manualCheckout: data.demo };
+      renderOrders();
       renderVisualLinksDialogContent(latestOrder, data, { preserveDraft: preserveDraft || modalHasUnsavedChanges });
     } catch (err) {
       setVisualLinksFeedback(err?.message || 'تعذر إنشاء الروابط حاليًا.', true);
@@ -4077,6 +4087,11 @@
       setVisualLinksFeedback(`صوّر على الأقل ${MIN_INSPECTION_PHOTOS} صور أو ارفع فيديو قصير.`, true);
       return;
     }
+    if (activeVisualLinksData?.demo?.enabled && !['small', 'medium', 'large'].includes(modalDraftPackageSize)) {
+      setVisualLinksFeedback('اختر حجم الطرد للشحن أولاً، ثم احفظ الصور.', true);
+      document.getElementById('seller-demo-package-size').focus();
+      return;
+    }
     const keepScope = getSelectedKeepPhotosScope();
     modalIsSaving = true;
     syncSellerVisualSaveState();
@@ -4090,7 +4105,7 @@
           token: linkData.workerToken,
           photos: modalDraftPhotos,
           videoUrl: modalDraftVideoUrl,
-          packageSize: document.getElementById('seller-demo-package-size').value
+          packageSize: modalDraftPackageSize
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -4107,11 +4122,20 @@
       }
       if (activeVisualLinksData) {
         activeVisualLinksData.visualStatus = updated.visualStatus || 'pending_buyer_approval';
+        if (data.demo) activeVisualLinksData.demo = { ...activeVisualLinksData.demo, ...data.demo };
+      }
+      if (order) {
+        order.manualCheckout = activeVisualLinksData?.demo;
+        visualMetaByOrderId[order.id] = { ...visualMetaByOrderId[order.id], manualCheckout: order.manualCheckout };
       }
       modalSavedPhotosSet = new Set(savedPhotos);
       modalHasUnsavedChanges = false;
+      renderOrders();
+      if (order) renderVisualLinksDialogContent(order, activeVisualLinksData, { preserveDraft: false });
+      setVisualLinksFeedback('تم حفظ صور الطلب وحجم الطرد.', false);
 
-      let promoteSummaryText = 'تم حفظ الصور للطلب!';
+      let promoteSummaryText = 'تم حفظ الصور وحجم الطرد للطلب!';
+      let promotionFailed = false;
       if (savedPhotos.length > 0 && keepScope !== 'none') {
         try {
           const promoteRes = await promoteOrderPhotosToListings(activeVisualLinksOrderId, savedPhotos, keepScope);
@@ -4122,17 +4146,16 @@
             promoteSummaryText = 'تم حفظ الصور في إعلان القطعة بنجاح!';
           }
           dismissedKeepPromptOrderIds.add(activeVisualLinksOrderId);
-        } catch {
-          // Order proof is already saved; keep modal flow smooth
+        } catch (err) {
+          promotionFailed = true;
+          promoteSummaryText = `تم حفظ صور الطلب وحجم الطرد، لكن تعذر نسخ الصور للإعلان: ${err?.message || 'حاول مرة أخرى.'}`;
         }
       } else if (keepScope === 'none') {
         dismissedKeepPromptOrderIds.add(activeVisualLinksOrderId);
       }
 
-      renderOrders();
-      if (order) renderVisualLinksDialogContent(order, activeVisualLinksData, { preserveDraft: false });
-      setVisualLinksFeedback(`${promoteSummaryText} اضغط «ابعت الصور للمشتري (واتساب)» عشان يوافق عليها.`, false);
-      showToast(promoteSummaryText, 'success');
+      setVisualLinksFeedback(`${promoteSummaryText} اضغط «ابعت الصور للمشتري (واتساب)» عشان يوافق عليها.`, promotionFailed);
+      showToast(promoteSummaryText, promotionFailed ? 'error' : 'success');
     } catch (err) {
       setVisualLinksFeedback(err?.message || 'تعذر حفظ الصور حاليًا.', true);
     } finally {
@@ -4140,6 +4163,12 @@
       if (visualSaveBtnLabel) visualSaveBtnLabel.textContent = 'حفظ الصور وتجهيزها للمشتري';
       syncSellerVisualSaveState();
     }
+  });
+
+  document.getElementById('seller-demo-package-size')?.addEventListener('change', event => {
+    modalDraftPackageSize = event.target.value;
+    modalHasUnsavedChanges = true;
+    syncSellerVisualSaveState();
   });
 
   async function handlePostCaptureKeepAction(scope) {
@@ -4209,18 +4238,25 @@
       const token = sessionRes?.data?.session?.access_token;
       if (!token) throw new Error('سجّل الدخول بحساب التاجر.');
       const trackingNumber = document.getElementById('seller-demo-tracking-number').value.trim().toUpperCase();
-      if (!/^DEMO-[A-Z0-9-]{1,60}$/.test(trackingNumber)) throw new Error('أدخل رقم تتبع تجريبياً يبدأ بـ DEMO-.');
+      if (trackingNumber && !/^[A-Z0-9][A-Z0-9-]{0,64}$/.test(trackingNumber)) throw new Error('رقم الشحنة يجب أن يحتوي على حروف إنجليزية وأرقام وشرطات فقط.');
       const res = await fetch(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/demo-shipment`, {
         method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ trackingNumber })
       });
       const result = await res.json();
-      if (!res.ok) throw new Error(result.error || 'تعذر إنشاء الشحنة التجريبية.');
+      if (!res.ok) throw new Error(result.error || 'تعذر تأكيد الشحن.');
       activeVisualLinksData.demo = result.demo;
-      document.getElementById('seller-demo-status').textContent = `شحنة تجريبية ${result.demo.trackingNumber} — لا يوجد شحن فعلي`;
+      const order = sellerOrders.find(item => item.id === activeVisualLinksOrderId);
+      if (order) {
+        order.manualCheckout = result.demo;
+        visualMetaByOrderId[order.id] = { ...visualMetaByOrderId[order.id], manualCheckout: result.demo };
+        renderOrders();
+      }
+      document.getElementById('seller-demo-status').textContent = `تم الشحن${result.demo.trackingNumber ? ` — رقم الشحنة: ${result.demo.trackingNumber}` : ''}`;
       document.getElementById('seller-demo-tracking-form').classList.add('hidden');
+      setVisualLinksFeedback('تم تأكيد الشحن.', false);
     } catch (err) {
-      setVisualLinksFeedback(err.message || 'تعذر إنشاء الشحنة التجريبية.', true);
+      setVisualLinksFeedback(err.message || 'تعذر تأكيد الشحن.', true);
     } finally { btn.disabled = false; }
   });
   document.getElementById('seller-demo-refresh')?.addEventListener('click', () => {
