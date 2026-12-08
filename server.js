@@ -6844,9 +6844,13 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'docs', 'architecture.html'), next);
   });
 
-  instance.get(['/login', '/login/'], (req, res, next) => {
+  instance.get(['/login', '/login/', '/login/code.html', '/login/index.html'], (req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
-    sendStaticFile(res, path.join(__dirname, 'login', 'code.html'), next);
+    const returnTo = typeof req.query.returnTo === 'string' ? req.query.returnTo : '';
+    const sellerEntry = req.query.role === 'seller' ||
+      (req.query.role !== 'buyer' && (req.query.mode === 'register' && !req.query.productId && req.query.intent !== 'order_with_media' ||
+        /^\/(?:seller(?:_dashboard|_account|_orders|_products|_product_creation|_product_import)?)(?:[/?#]|$)/.test(returnTo)));
+    sendStaticFile(res, path.join(__dirname, sellerEntry ? 'login' : 'buyer_account', 'code.html'), next);
   });
 
   instance.get(['/auth/callback', '/auth/callback/'], (req, res) => {
@@ -6855,9 +6859,9 @@ export function createApp({
     res.status(200).type('html; charset=utf-8').send(renderOAuthCallbackHtml());
   });
 
-  instance.get(['/account_access', '/account_access/'], (req, res, next) => {
+  instance.get(['/account_access', '/account_access/', '/account_access/code.html', '/account_access/index.html'], (req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
-    sendStaticFile(res, path.join(__dirname, 'account_access', 'code.html'), next);
+    sendStaticFile(res, path.join(__dirname, req.query.role === 'seller' ? 'login' : 'buyer_account', 'code.html'), next);
   });
 
   instance.get(['/buyer_account', '/buyer_account/'], (req, res, next) => {
