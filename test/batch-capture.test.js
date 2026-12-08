@@ -1,11 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { validateBatchRow } from '../batch-capture.js';
+import { applyBatchVehicleDefaults, validateBatchRow } from '../batch-capture.js';
 import { BATCH_PHOTO_FALLBACK_MODEL, BATCH_PHOTO_MODEL, classifyBatchPhotos, normalizeBatchPhotoResults, validateBatchPhotoImages } from '../src/lib/gemini-batch-photos-server.js';
 import { createApp } from '../server.js';
 
 const image = () => ({ mimeType: 'image/webp', data: Buffer.from('RIFF0000WEBP').toString('base64') });
+
+test('batch vehicle defaults update unedited fields without overwriting per-part changes', () => {
+  const row = { make: '', model: '', year: '', engineCC: '', dirty: new Set() };
+  applyBatchVehicleDefaults(row, { make: 'nissan', model: 'sunny_n17', year: '2015', engineCC: '1600' });
+  assert.deepEqual([row.make, row.model, row.year, row.engineCC], ['nissan', 'sunny_n17', '2015', '1600']);
+  row.model = 'custom-model';
+  row.year = '2018';
+  row.dirty.add('model');
+  row.dirty.add('year');
+  applyBatchVehicleDefaults(row, { make: 'toyota', model: 'corolla', year: '2020', engineCC: '2000' });
+  assert.deepEqual([row.make, row.model, row.year, row.engineCC], ['nissan', 'custom-model', '2018', '2000']);
+});
 
 test('batch review validates vehicle, price, CC, position and uncertain suggestions', () => {
   const row = {
@@ -37,6 +49,7 @@ test('AI results retain image indexes, reject bad matches and never invent catal
   assert.equal(items[0].partType, '');
   assert.equal(items[1].subcategory, 'موتور كامل');
   assert.equal(request.contents.parts.filter(part => part.inlineData).length, 2);
+  assert.equal(request.config.thinkingConfig.thinkingLevel, 'LOW');
   assert.throws(() => normalizeBatchPhotoResults({ items: [{ index: 1 }, { index: 1 }] }, 2), /مطابقة/);
   const maximum = Buffer.alloc(250 * 1024);
   maximum.write('RIFF', 0);

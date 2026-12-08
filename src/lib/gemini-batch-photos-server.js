@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PRODUCT_CATEGORIES, getPartPositionType, normalizePositionValue, POSITION_TYPES } from '../../product-categories.js';
 
@@ -80,7 +80,7 @@ export async function classifyBatchPhotos({ images, vehicleContext = '', env = p
   const request = {
     model: BATCH_PHOTO_MODEL,
     contents: { parts: [{ text: prompt }, ...cleanImages.flatMap((image, index) => [{ text: `Image ${index + 1}:` }, { inlineData: image }])] },
-    config: { responseMimeType: 'application/json', abortSignal }
+    config: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }, abortSignal }
   };
   let response;
   for (let attempt = 0; attempt < 3; attempt++) {
