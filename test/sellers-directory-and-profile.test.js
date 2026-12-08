@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { createApp } from '../server.js';
+import { renderPhotoResponseBadge } from '../src/lib/photo-response-badge.js';
 
 function createMockAdminClient({ seed = {} } = {}) {
   const db = {
@@ -482,6 +483,79 @@ test('public profile exposes only a qualifying response-time aggregate', async (
     assert.equal(response.status, 200);
     assert.equal((await response.json()).seller.photoResponseMinutes, null);
   });
+});
+
+test('directory batches photo metrics and product reviews expose the same eligible response time', async () => {
+  const sellerId = crypto.randomUUID();
+  const otherId = crypto.randomUUID();
+  const hiddenId = crypto.randomUUID();
+  const admin = createMockAdminClient({ seed: { seller_profiles: [
+    { id: sellerId, store_name: 'Responsive', is_verified: true },
+    { id: otherId, store_name: 'New', is_verified: true },
+    { id: hiddenId, store_name: 'Suspended', is_verified: true, is_suspended: true }
+  ] } });
+  let batchCalls = 0;
+  let metric = 15;
+  admin.rpc = async (name, args) => {
+    if (name === 'seller_photo_response_minutes_batch') {
+      batchCalls += 1;
+      assert.deepEqual(args.p_seller_ids.sort(), [sellerId, otherId].sort());
+      return { data: [{ seller_id: sellerId, minutes: metric }, { seller_id: otherId, minutes: null }], error: null };
+    }
+    assert.equal(name, 'seller_photo_response_minutes');
+    assert.equal(args.p_seller_id, sellerId);
+    return { data: metric, error: null };
+  };
+  const app = createApp({ getAdminClient: () => admin, logger: { error() {}, warn() {}, info() {} } });
+  await withServer(app, async baseUrl => {
+    const script = await fetch(`${baseUrl}/src/lib/photo-response-badge.js`);
+    assert.equal(script.status, 200);
+    assert.match(script.headers.get('content-type'), /javascript/);
+    let response = await fetch(`${baseUrl}/api/sellers`);
+    const directory = await response.json();
+    assert.equal(batchCalls, 1);
+    assert.equal(directory.sellers.find(seller => seller.id === sellerId).photoResponseMinutes, 15);
+    assert.equal(directory.sellers.find(seller => seller.id === otherId).photoResponseMinutes, null);
+    assert.equal(directory.sellers.some(seller => seller.id === hiddenId), false);
+    response = await fetch(`${baseUrl}/api/sellers/${sellerId}/reviews`);
+    assert.equal((await response.json()).photoResponseMinutes, 15);
+    response = await fetch(`${baseUrl}/api/sellers/${hiddenId}/reviews`);
+    assert.equal((await response.json()).photoResponseMinutes, null);
+    metric = 61;
+    response = await fetch(`${baseUrl}/api/sellers`);
+    assert.ok((await response.json()).sellers.every(seller => seller.photoResponseMinutes === null));
+    response = await fetch(`${baseUrl}/api/sellers/${sellerId}/reviews`);
+    assert.equal((await response.json()).photoResponseMinutes, null);
+    admin.rpc = async () => ({ data: null, error: new Error('RPC unavailable') });
+    response = await fetch(`${baseUrl}/api/sellers`);
+    assert.equal(response.status, 200);
+    assert.ok((await response.json()).sellers.every(seller => seller.photoResponseMinutes === null));
+  });
+});
+
+test('photo response badge renders localized measured times and hides nonqualifying values', () => {
+  assert.match(renderPhotoResponseBadge(15), /عادةً يرد بالصور خلال 15 دقيقة/);
+  assert.match(renderPhotoResponseBadge(60, 'en'), /Typically replies with photos in 60 min/);
+  for (const value of [null, undefined, 0, -1, 61, 1.5, '15', '<img src=x onerror=alert(1)>']) {
+    assert.equal(renderPhotoResponseBadge(value), '');
+  }
+});
+
+test('product review client preserves the photo response aggregate', async () => {
+  const { fetchSellerPublicReviews } = await import('../supabase-client.js');
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({
+    sellerId: '11111111-1111-4111-8111-111111111111',
+    summary: { average: 5, count: 1 },
+    reviews: [],
+    photoResponseMinutes: 15
+  });
+  try {
+    const data = await fetchSellerPublicReviews('11111111-1111-4111-8111-111111111111');
+    assert.equal(data.photoResponseMinutes, 15);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('deriveSellerVehiclesFromListings pulls make, model, and year strictly from verified active listings and seller_account removes manual picker', async () => {

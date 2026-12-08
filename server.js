@@ -77,6 +77,7 @@ import {
 } from './src/lib/handwritten-sheet-scanner.js';
 import { scanHandwrittenSheetWithGemini } from './src/lib/gemini-handwritten-server.js';
 import { classifyBatchPhotos, validateBatchPhotoImages } from './src/lib/gemini-batch-photos-server.js';
+import { normalizePhotoResponseMinutes } from './src/lib/photo-response-badge.js';
 import {
   buildSellerGeocodeQueries,
   GMP_ATTRIBUTION_ID,
@@ -4100,12 +4101,17 @@ export function createApp({
     }
 
     try {
-      const { rows } = await loadSellerRatings(adminClient, { sellerId });
+      const [{ rows }, profiles] = await Promise.all([
+        loadSellerRatings(adminClient, { sellerId }),
+        loadActiveSellerProfiles(adminClient, { sellerId })
+      ]);
+      const photoResponseMinutes = profiles.length ? await loadPhotoResponseMinutes(adminClient, sellerId) : null;
       if (req.timedOut || res.headersSent) return;
       res.status(200).json({
         sellerId,
         summary: computeRatingSummary(rows),
-        reviews: filterPublicSellerReviews(rows)
+        reviews: filterPublicSellerReviews(rows),
+        photoResponseMinutes
       });
     } catch (err) {
       logger?.error?.(JSON.stringify({
@@ -4129,6 +4135,31 @@ export function createApp({
     'id, store_name, seller_name, phone, address, governorate, area, is_verified, is_suspended, created_at',
     'id, store_name, seller_name, phone, address, governorate, area, created_at'
   ];
+
+  async function loadPhotoResponseMinutes(adminClient, sellerId) {
+    try {
+      const { data, error } = await adminClient.rpc('seller_photo_response_minutes', { p_seller_id: sellerId });
+      if (error) throw error;
+      return normalizePhotoResponseMinutes(data);
+    } catch (err) {
+      logger?.warn?.(`Photo response metric unavailable: ${err?.message || err}`);
+      return null;
+    }
+  }
+
+  async function loadDirectoryPhotoResponseMinutes(adminClient, profiles) {
+    if (!profiles.length) return new Map();
+    try {
+      const { data, error } = await adminClient.rpc('seller_photo_response_minutes_batch', {
+        p_seller_ids: profiles.map(profile => profile.id)
+      });
+      if (error) throw error;
+      return new Map((data || []).map(row => [row.seller_id, normalizePhotoResponseMinutes(row.minutes)]));
+    } catch (err) {
+      logger?.warn?.(`Directory photo response metrics unavailable: ${err?.message || err}`);
+      return new Map();
+    }
+  }
 
   async function loadActiveSellerProfiles(adminClient, { sellerId = '' } = {}) {
     let lastError = null;
@@ -4305,14 +4336,17 @@ export function createApp({
         completedOrdersBySeller.set(sId, (completedOrdersBySeller.get(sId) || 0) + 1);
       }
 
+      const photoResponses = await loadDirectoryPhotoResponseMinutes(adminClient, profiles);
       const sellers = profiles
         .map(profile => {
           const sId = String(profile.id || '');
-          return mapPublicSellerProfile(profile, {
+          const seller = mapPublicSellerProfile(profile, {
             sellerListings: listingsBySeller.get(sId) || [],
             sellerRatings: ratingsBySeller.get(sId) || [],
             completedOrdersCount: completedOrdersBySeller.get(sId) || 0
           });
+          seller.photoResponseMinutes = photoResponses.get(sId) ?? null;
+          return seller;
         })
         .sort((a, b) => {
           if (Number(b.isVerified) !== Number(a.isVerified)) {
@@ -4591,15 +4625,7 @@ export function createApp({
             .eq('seller_id', sellerId)
             .in('status', ['delivered', 'completed'])
         ).catch(() => ({ count: 0 })),
-        Promise.resolve().then(() => adminClient.rpc('seller_photo_response_minutes', { p_seller_id: sellerId }))
-          .then(result => {
-            if (result.error) throw result.error;
-            return result.data;
-          })
-          .catch(err => {
-            logger?.warn?.(`Photo response metric unavailable: ${err?.message || err}`);
-            return null;
-          })
+        loadPhotoResponseMinutes(adminClient, sellerId)
       ]);
 
       const rawListings = Array.isArray(listingsRes?.data) ? listingsRes.data : [];
@@ -4611,10 +4637,7 @@ export function createApp({
         sellerRatings,
         completedOrdersCount
       });
-      const photoMinutes = Number(photoResponseRes);
-      seller.photoResponseMinutes = photoResponseRes !== null && Number.isInteger(photoMinutes) && photoMinutes >= 1 && photoMinutes <= 60
-        ? photoMinutes
-        : null;
+      seller.photoResponseMinutes = photoResponseRes;
       const reviews = filterPublicSellerReviews(sellerRatings);
       const listings = rawListings.map(mapPublicSellerListing);
 
@@ -6989,6 +7012,10 @@ export function createApp({
 
   instance.get('/src/lib/ratings.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'ratings.js'), next);
+  });
+
+  instance.get('/src/lib/photo-response-badge.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'photo-response-badge.js'), next);
   });
 
   instance.get('/src/lib/warranty-policy.js', (req, res, next) => {
