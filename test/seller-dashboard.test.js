@@ -6,6 +6,9 @@ import { getOrderPage } from '../order-pagination.js';
 import { formatOrderDate } from '../order-date.js';
 import { getOrderNumber } from '../order-number.js';
 import { escapeHtml } from '../html-utils.js';
+import { formatVehicleDisplay } from '../src/lib/vehicle-catalog.js';
+import { formatEngineCCLabel } from '../src/data/engineDisplacements.js';
+import { normalizeVisualStatus } from '../src/lib/order-visual-proof.js';
 import {
   generateProductUuid,
   isInventoryTrackingEnabled,
@@ -24,6 +27,79 @@ import {
 const html = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
 const identityFunction = html.match(/  async function loadSellerIdentity\(seller\) \{[\s\S]*?\n  \}/)?.[0];
 assert.ok(identityFunction, 'seller identity loader exists');
+
+test('media queue shows actionable requests newest first and escapes order details', () => {
+  const render = html.match(/  function renderMediaQueue\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(render);
+  const elements = Object.fromEntries(['seller-media-queue', 'seller-media-queue-title', 'seller-media-queue-hint', 'seller-media-queue-list'].map(id => [id, {
+    textContent: '', innerHTML: '', hidden: false,
+    classList: { toggle(_name, hidden) { elements[id].hidden = hidden; } }
+  }]));
+  const orders = [
+    { id: 'old', status: 'pending', visualStatus: 'awaiting_capture', partName: '<فلتر>', listingMake: 'Toyota', listingModel: 'Corolla', listingYear: '2020', listingEngineCC: '1600', createdAt: '2026-01-01' },
+    { id: 'new', status: 'accepted', visualStatus: 'reshoot_requested', partName: 'باب', createdAt: '2025-01-01', buyerDecisionAt: '2026-02-01' },
+    { id: 'done', status: 'accepted', visualStatus: 'pending_buyer_approval' },
+    { id: 'cancelled', status: 'cancelled', visualStatus: 'awaiting_capture' },
+    { id: 'delivered', status: 'delivered', visualStatus: 'reshoot_requested' }
+  ];
+  const ctx = { document: { getElementById: id => elements[id], documentElement: { lang: 'ar' } },
+    sellerOrders: orders, formatVehicleDisplay, formatEngineCCLabel, normalizeVisualStatus, escapeHtml };
+  runInNewContext(render + '; renderMediaQueue();', ctx);
+  assert.equal(elements['seller-media-queue'].hidden, false);
+  assert.equal(elements['seller-media-queue-title'].textContent, 'طلبات صور بانتظار الرد (2)');
+  const output = elements['seller-media-queue-list'].innerHTML;
+  assert.ok(output.indexOf('data-queue-capture="new"') < output.indexOf('data-queue-capture="old"'));
+  assert.match(output, /&lt;فلتر&gt;/);
+  assert.match(output, /تويوتا/);
+  assert.match(output, /كورولا/);
+  assert.match(output, /1600 CC/);
+  assert.doesNotMatch(output, /data-queue-capture="(?:done|cancelled|delivered)"/);
+  assert.deepEqual(orders.map(order => order.id), ['old', 'new', 'done', 'cancelled', 'delivered']);
+  ctx.sellerOrders = [];
+  runInNewContext(render + '; renderMediaQueue();', ctx);
+  assert.equal(elements['seller-media-queue'].hidden, true);
+});
+
+test('media queue capture opens the existing rear camera synchronously', () => {
+  const handler = html.match(/  document\.getElementById\('seller-media-queue'\)\?\.addEventListener\('click', event => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert.ok(handler);
+  assert.match(html, /id="seller-visual-photo-camera"[^>]*accept="image\/\*"[^>]*capture="environment"/);
+  const calls = [];
+  let click;
+  const ctx = {
+    document: { getElementById: () => ({ addEventListener: (_event, fn) => { click = fn; } }) },
+    modalIsUploading: false, modalIsSaving: false, queueCaptureOrderId: '',
+    sellerOrders: [{ id: 'one' }], visualLinksDialog: {},
+    openVisualLinksDialog: id => { calls.push(`dialog:${id}`); return new Promise(() => {}); },
+    visualPhotoCameraInput: { click: () => calls.push('camera') }
+  };
+  runInNewContext(handler, ctx);
+  click({ target: { closest: () => ({ getAttribute: () => 'one' }) } });
+  assert.deepEqual(calls, ['dialog:one', 'camera']);
+  assert.equal(ctx.queueCaptureOrderId, 'one');
+});
+
+test('a full reshoot replaces the draft only after a new camera photo is selected', () => {
+  const handler = html.match(/  visualPhotoCameraInput\?\.addEventListener\('change', \(e\) => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert.ok(handler);
+  let change;
+  const ctx = {
+    visualPhotoCameraInput: { addEventListener: (_event, fn) => { change = fn; } },
+    sellerOrders: [{ id: 'one', visualStatus: 'reshoot_requested' }],
+    queueCaptureOrderId: 'one', activeVisualLinksOrderId: 'one',
+    modalDraftPhotos: ['1', '2', '3', '4'], modalDraftVideoUrl: 'video',
+    modalHasUnsavedChanges: false, MAX_INSPECTION_PHOTOS: 4,
+    renderVisualLinksMediaOnly() {}, handleSellerSelectedPhotos() {}
+  };
+  runInNewContext(handler, ctx);
+  change({ target: { files: [], value: '' } });
+  assert.equal(ctx.modalDraftPhotos.length, 4);
+  ctx.queueCaptureOrderId = 'one';
+  change({ target: { files: [{}], value: 'photo' } });
+  assert.equal(ctx.modalDraftPhotos.length, 0);
+  assert.equal(ctx.modalDraftVideoUrl, '');
+  assert.equal(ctx.modalHasUnsavedChanges, true);
+});
 
 async function loadIdentity(user, getProfile) {
   const elements = Object.fromEntries(
