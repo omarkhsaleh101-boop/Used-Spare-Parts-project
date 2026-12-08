@@ -1329,12 +1329,20 @@
     return Boolean(auth.currentUser && !auth.currentUser.isAnonymous);
   }
 
-  function buildSellerContactAuthUrl(mode = "register", prefill = null) {
-    const returnPath = `${window.location.pathname}${window.location.search}`;
+  function buildProductReturnPath(resumeOrder = false, listing = currentListing) {
+    const productParams = new URLSearchParams(window.location.search);
+    if (listing?.id) productParams.set("id", listing.id);
+    if (resumeOrder) productParams.set("order", "1");
+    else productParams.delete("order");
+    const productQuery = productParams.toString();
+    return `${window.location.pathname}${productQuery ? `?${productQuery}` : ""}${window.location.hash}`;
+  }
+
+  function buildSellerContactAuthUrl(mode = "register", prefill = null, resumeOrder = false) {
     const params = new URLSearchParams();
     if (mode === "register") params.set("mode", "register");
     params.set("reason", "seller_contact");
-    params.set("returnTo", returnPath);
+    params.set("returnTo", buildProductReturnPath(resumeOrder));
     const phone = String(prefill?.phone || "").trim();
     const name = String(prefill?.name || "").trim();
     if (phone) params.set("phone", phone);
@@ -1342,9 +1350,9 @@
     return `/buyer_account?${params.toString()}`;
   }
 
-  function openSellerContactAuthModal(prefill = null) {
-    const regUrl = buildSellerContactAuthUrl("register", prefill);
-    const loginUrl = buildSellerContactAuthUrl("login", prefill);
+  function openSellerContactAuthModal(prefill = null, resumeOrder = false) {
+    const regUrl = buildSellerContactAuthUrl("register", prefill, resumeOrder);
+    const loginUrl = buildSellerContactAuthUrl("login", prefill, resumeOrder);
     if (sellerContactAuthRegister) sellerContactAuthRegister.href = regUrl;
     if (sellerContactAuthLogin) sellerContactAuthLogin.href = loginUrl;
     if (sellerContactAuthModal && typeof sellerContactAuthModal.showModal === "function") {
@@ -1538,7 +1546,7 @@
       await waitForInitialAuthSession();
       const activeUser = auth.currentUser;
       if (!activeUser || activeUser.isAnonymous) {
-        sellerContactAuthModal?.showModal();
+        openSellerContactAuthModal(null, true);
         return;
       }
       let profile = null;
@@ -1555,7 +1563,7 @@
       if (nameInput && !nameInput.value.trim() && autoName) nameInput.value = autoName;
       if (phoneInput && !phoneInput.value.trim() && autoPhone) phoneInput.value = autoPhone;
     } catch {
-      sellerContactAuthModal?.showModal();
+      openSellerContactAuthModal(null, true);
       return;
     }
 
@@ -1754,6 +1762,7 @@
 
       if (!isSignedInOrder) {
         const signupParams = new URLSearchParams({ mode: "register" });
+        signupParams.set("returnTo", buildProductReturnPath(false, loadedListing));
         if (normalizedPhone) signupParams.set("phone", normalizedPhone);
         if (buyerName) signupParams.set("name", buyerName);
         if (successSignupLink) {
