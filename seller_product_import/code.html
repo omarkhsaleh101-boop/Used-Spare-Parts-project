@@ -154,7 +154,7 @@
             </div>
             <div class="flex flex-col min-w-0">
               <span class="font-bold text-zinc-900 text-sm">جرد وإضافة مخزون</span>
-              <span class="text-xs text-zinc-500 mt-0.5">تصوير ورقة جرد القطع والأسعار لإضافتها تلقائياً للمخزون بالذكاء الاصطناعي</span>
+              <span class="text-xs text-zinc-500 mt-0.5">صوّر القطع مباشرة أو استخرج بياناتها من ورقة جرد</span>
             </div>
           </button>
         </div>
@@ -311,7 +311,7 @@
       </a>
       <button id="scan-handwritten-sheet-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-surface-container-low border border-outline-variant hover:border-primary/40 hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer">
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant">document_scanner</span>
-        <span>مسح ورقة / فاتورة بخط اليد</span>
+        <span>إضافة المخزون بالتصوير أو ورقة جرد</span>
       </button>
       <button id="load-sample-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-surface-container-low border border-outline-variant hover:border-primary/40 hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer">
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant">science</span>
@@ -617,7 +617,8 @@
     getSubcategories
   } from '/product-categories.js';
   import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261206-cc1';
-  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261206-cc1';
+  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261208-batch';
+  import { mountBatchCapture } from '/batch-capture.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
   import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js?v=20261125-cam3';
@@ -656,6 +657,13 @@
   let sellerStockLoaded = false;
   let sellerStockPromise = null;
   let sellerWarrantyPolicy = normalizeSellerWarrantyPolicy({});
+
+  const batchCapture = mountBatchCapture({
+    onPublished: async () => {
+      if (sellerStockPromise) await sellerStockPromise;
+      sellerStockLoaded = false;
+    }
+  });
 
   async function loadSellerStock(verifiedSeller = null) {
     if (sellerStockLoaded) return sellerStockListings;
@@ -1510,6 +1518,7 @@
     openHandwrittenSheetScannerModal({
       defaultMode: 'inventory',
       lockedMode: true,
+      onOpenBatchCapture: () => batchCapture.open(),
       getAccessToken: async () => {
         const sessionRes = await supabase?.auth?.getSession?.();
         return sessionRes?.data?.session?.access_token || null;
