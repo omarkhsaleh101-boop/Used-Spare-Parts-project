@@ -334,7 +334,7 @@
 </div>
 <div class="flex flex-col min-w-0">
 <span class="font-bold text-zinc-900 text-sm">جرد وإضافة مخزون</span>
-<span class="text-xs text-zinc-500 mt-0.5">تصوير ورقة جرد القطع والأسعار لإضافتها تلقائياً للمخزون بالذكاء الاصطناعي</span>
+<span class="text-xs text-zinc-500 mt-0.5">صوّر القطع مباشرة أو استخرج بياناتها من ورقة جرد</span>
 </div>
 </button>
 </div>
@@ -1134,7 +1134,7 @@
     parsePartCondition,
     validatePartCondition
   } from '/src/lib/part-condition.js';
-  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261206-cc1';
+  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261208-batch';
   import { mountBatchCapture } from '/batch-capture.js';
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
@@ -1165,6 +1165,7 @@
       defaultMode: mode,
       lockedMode: true,
       applyButtonLabel: mode === 'inventory' ? 'متابعة لإضافة القطع للمخزون' : '',
+      onOpenBatchCapture: mode === 'inventory' ? () => batchCapture.open() : null,
       getAccessToken: async () => {
         const sessionRes = await supabase?.auth?.getSession?.();
         return sessionRes?.data?.session?.access_token || null;
@@ -2309,12 +2310,12 @@
                         <span class="material-symbols-outlined text-[22px]" aria-hidden="true">document_scanner</span>
                       </span>
                       <div class="min-w-0">
-                        <span class="block text-sm font-extrabold">${isEn ? 'Scan Paper Stock List' : 'تصوير ورقة جرد المخزون'}</span>
-                        <span class="mt-0.5 block text-[11px] leading-relaxed text-emerald-900/80">${isEn ? 'Snap a photo of your price sheet to extract parts with AI' : 'صوّر ورقة الأسعار وسنسحب القطع تلقائياً بالذكاء الاصطناعي'}</span>
+                        <span class="block text-sm font-extrabold">${isEn ? 'Add inventory with photos' : 'إضافة المخزون بالتصوير'}</span>
+                        <span class="mt-0.5 block text-[11px] leading-relaxed text-emerald-900/80">${isEn ? 'Photograph parts or scan a paper stock list' : 'صوّر القطع مباشرة أو امسح ورقة جرد لاستخراج بياناتها'}</span>
                       </div>
                     </div>
                     <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 group-hover:underline">
-                      <span>${isEn ? 'Scan sheet now' : 'تصوير الورقة الآن'}</span>
+                      <span>${isEn ? 'Choose a method' : 'اختر طريقة التصوير'}</span>
                       <span class="material-symbols-outlined text-[16px] rtl-mirror" aria-hidden="true">arrow_forward</span>
                     </span>
                   </button>
@@ -4407,7 +4408,7 @@
     });
   });
 
-  mountBatchCapture({
+  const batchCapture = mountBatchCapture({
     button: document.getElementById('open-batch-capture'),
     onPublished: async () => {
       const seller = await ensureSellerAuth();

@@ -1,7 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { PRODUCT_CATEGORIES, getPartPositionType, normalizePositionValue, POSITION_TYPES } from '../../product-categories.js';
 
-const MODEL = 'gemini-3.1-flash-lite';
+export const BATCH_PHOTO_MODEL = 'gemini-3.1-flash-lite';
+export const BATCH_PHOTO_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 const MAX_PHOTOS = 5;
 const MAX_PHOTO_BYTES = 250 * 1024;
 
@@ -64,6 +66,7 @@ export async function classifyBatchPhotos({ images, vehicleContext = '', env = p
   if (!aiClient && !apiKey) {
     const err = new Error('خدمة تحليل الصور غير مفعّلة: مفتاح Gemini غير مضبوط.');
     err.status = 503;
+    err.code = 'GEMINI_NOT_CONFIGURED';
     throw err;
   }
   const ai = aiClient || new GoogleGenAI({ apiKey });
@@ -74,11 +77,22 @@ export async function classifyBatchPhotos({ images, vehicleContext = '', env = p
     `Vehicle context supplied by seller: ${JSON.stringify(String(vehicleContext).slice(0, 200))}`,
     `Catalog: ${JSON.stringify(PRODUCT_CATEGORIES)}`
   ].join('\n');
-  const response = await ai.models.generateContent({
-    model: MODEL,
+  const request = {
+    model: BATCH_PHOTO_MODEL,
     contents: { parts: [{ text: prompt }, ...cleanImages.flatMap((image, index) => [{ text: `Image ${index + 1}:` }, { inlineData: image }])] },
     config: { responseMimeType: 'application/json', abortSignal }
-  });
+  };
+  let response;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      response = await ai.models.generateContent(request);
+      break;
+    } catch (err) {
+      if (Number(err?.status || err?.statusCode) !== 503 || attempt === 2 || abortSignal?.aborted) throw err;
+      request.model = BATCH_PHOTO_FALLBACK_MODEL;
+      await sleep(attempt === 0 ? 450 : 1200, undefined, { signal: abortSignal });
+    }
+  }
   const text = String(response?.text || '').trim();
   let parsed;
   try {

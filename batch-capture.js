@@ -90,7 +90,6 @@ function readDataUrl(file) {
 }
 
 export function mountBatchCapture({ button, onPublished } = {}) {
-  if (!button) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'w-full max-w-6xl max-h-[95dvh] rounded-2xl p-0 border border-outline-variant shadow-xl';
   dialog.innerHTML = `
@@ -280,7 +279,10 @@ export function mountBatchCapture({ button, onPublished } = {}) {
     if (!failed) show(`جاهز للمراجعة: ${rows.length} صورة.`);
     scheduleAnalysis();
   }
-  button.addEventListener('click', () => { if (!dialog.open) dialog.showModal(); });
+  function open() {
+    if (!dialog.open) dialog.showModal();
+  }
+  button?.addEventListener('click', open);
   $('[data-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
   dialog.addEventListener('close', stopCamera);
@@ -452,4 +454,5 @@ export function mountBatchCapture({ button, onPublished } = {}) {
     }
   });
   window.addEventListener('pagehide', stopCamera);
+  return { open };
 }

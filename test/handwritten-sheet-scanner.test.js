@@ -360,6 +360,11 @@ test('handwritten scanner modal renders above seller sidebar, separates inventor
   // Import page menu also includes inventory scan and ingests dashboard handoff
   assert.match(importHtml, /data-open-inventory-scanner[\s\S]*?جرد وإضافة مخزون/);
   assert.match(importHtml, /souq_pending_handwritten_inventory_v1/);
+  assert.match(dashboardHtml, /onOpenBatchCapture:\s*mode === 'inventory' \? \(\) => batchCapture\.open\(\) : null/);
+  assert.match(importHtml, /onOpenBatchCapture:\s*\(\) => batchCapture\.open\(\)/);
+  assert.match(modalJs, /data-hws-batch-capture[\s\S]*?تصوير سريع للمخزون/);
+  assert.match(modalJs, /batchSection\.hidden = state\.mode !== SCAN_MODES\.INVENTORY/);
+  assert.match(modalJs, /window\.confirm\('سيتم فقد بيانات الورقة غير المحفوظة/);
 
   // Client image compression & timeout safeguards for fast mobile scanning
   assert.match(modalJs, /DIRECT_UPLOAD_MAX_BYTES\s*=\s*300\s*\*\s*1024/);

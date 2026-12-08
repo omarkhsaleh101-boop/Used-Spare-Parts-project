@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { validateBatchRow } from '../batch-capture.js';
-import { classifyBatchPhotos, normalizeBatchPhotoResults, validateBatchPhotoImages } from '../src/lib/gemini-batch-photos-server.js';
+import { BATCH_PHOTO_FALLBACK_MODEL, BATCH_PHOTO_MODEL, classifyBatchPhotos, normalizeBatchPhotoResults, validateBatchPhotoImages } from '../src/lib/gemini-batch-photos-server.js';
 import { createApp } from '../server.js';
 
 const image = () => ({ mimeType: 'image/webp', data: Buffer.from('RIFF0000WEBP').toString('base64') });
@@ -47,6 +47,25 @@ test('AI results retain image indexes, reject bad matches and never invent catal
   assert.throws(() => validateBatchPhotoImages([{ mimeType: 'image/webp', data: Buffer.alloc(250 * 1024 + 1).toString('base64') }]));
 });
 
+test('batch analysis retries temporary model unavailability but not other errors', async () => {
+  let calls = 0;
+  const models = [];
+  const aiClient = { models: { generateContent: async ({ model }) => {
+    calls += 1;
+    models.push(model);
+    if (calls < 3) throw Object.assign(new Error('busy'), { statusCode: 503 });
+    return { text: JSON.stringify({ items: [{ index: 1 }] }) };
+  } } };
+  assert.equal((await classifyBatchPhotos({ images: [image()], aiClient })).length, 1);
+  assert.equal(calls, 3);
+  assert.deepEqual(models, [BATCH_PHOTO_MODEL, BATCH_PHOTO_FALLBACK_MODEL, BATCH_PHOTO_FALLBACK_MODEL]);
+
+  calls = 0;
+  aiClient.models.generateContent = async () => { calls += 1; throw Object.assign(new Error('bad request'), { status: 400 }); };
+  await assert.rejects(classifyBatchPhotos({ images: [image()], aiClient }), /bad request/);
+  assert.equal(calls, 1);
+});
+
 test('photo classification API requires an active seller and rejects malformed images', async () => {
   let active = true;
   let calls = 0;
@@ -76,8 +95,14 @@ test('photo classification API requires an active seller and rejects malformed i
     assert.equal(success.status, 200);
     assert.equal((await success.json()).items.length, 2);
     assert.equal(calls, 1);
-    failure = Object.assign(new Error('not configured'), { status: 503 });
-    assert.equal((await send({ images: [image()] })).status, 503);
+    failure = Object.assign(new Error('provider internal details'), { status: 503 });
+    const unavailable = await send({ images: [image()] });
+    assert.equal(unavailable.status, 503);
+    assert.match((await unavailable.json()).error, /مشغولة/);
+    failure = Object.assign(new Error('not configured'), { status: 503, code: 'GEMINI_NOT_CONFIGURED' });
+    const unconfigured = await send({ images: [image()] });
+    assert.equal(unconfigured.status, 503);
+    assert.match((await unconfigured.json()).error, /مفتاح Gemini/);
     failure = new Error('upstream failure');
     const failed = await send({ images: [image()] });
     assert.equal(failed.status, 502);

@@ -204,6 +204,7 @@ let activeModalCleanup = null;
  * @param {() => Promise<string | null>} options.getAccessToken
  * @param {(payload: { items: Array, sheet_meta: object }) => void} [options.onApplyInventoryRows]
  * @param {(message: string, isError?: boolean) => void} [options.onToast]
+ * @param {() => void} [options.onOpenBatchCapture]
  */
 export function openHandwrittenSheetScannerModal({
   defaultMode = SCAN_MODES.SALES_ORDER,
@@ -211,7 +212,8 @@ export function openHandwrittenSheetScannerModal({
   applyButtonLabel = '',
   getAccessToken,
   onApplyInventoryRows = null,
-  onToast = null
+  onToast = null,
+  onOpenBatchCapture = null
 } = {}) {
   if (typeof document === 'undefined') return;
   if (typeof activeModalCleanup === 'function') {
@@ -236,8 +238,10 @@ export function openHandwrittenSheetScannerModal({
     state.mode === SCAN_MODES.INVENTORY
       ? {
           icon: 'inventory_2',
-          title: 'جرد وإضافة مخزون من ورقة بخط اليد',
-          subtitle: 'استخراج القطع والكميات والأسعار والملاحظات تلقائياً لإضافتها إلى مخزون المتجر'
+          title: typeof onOpenBatchCapture === 'function' ? 'جرد وإضافة مخزون بالتصوير' : 'جرد وإضافة مخزون من ورقة بخط اليد',
+          subtitle: typeof onOpenBatchCapture === 'function'
+            ? 'اختر تصوير القطع مباشرة أو استخراج بياناتها من ورقة جرد'
+            : 'استخراج القطع والكميات والأسعار والملاحظات تلقائياً لإضافتها إلى مخزون المتجر'
         }
       : {
           icon: 'receipt_long',
@@ -292,6 +296,16 @@ export function openHandwrittenSheetScannerModal({
       </div>
       `}
 
+      ${typeof onOpenBatchCapture === 'function' ? `
+      <div data-hws-batch-section class="px-4 sm:px-6 py-3 border-b border-slate-200 bg-sky-50 shrink-0">
+        <p class="mb-2 text-xs text-slate-700">صوّر القطع مباشرة أو اختر عدة صور، ثم راجع بيانات كل قطعة وأضف سعرها قبل النشر.</p>
+        <button type="button" data-hws-batch-capture class="min-h-[44px] px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+          <span>تصوير سريع للمخزون</span>
+        </button>
+      </div>
+      ` : ''}
+
       <!-- Body -->
       <div data-hws-body class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-white"></div>
 
@@ -341,7 +355,11 @@ export function openHandwrittenSheetScannerModal({
   document.addEventListener('keydown', handleKeyDown);
 
   overlay.addEventListener('click', (e) => {
-    if (e.target === overlay || e.target.closest('[data-hws-close]')) {
+    if (e.target.closest('[data-hws-batch-capture]')) {
+      if ((state.file || state.scanData || state.vehicleContext) && !window.confirm('سيتم فقد بيانات الورقة غير المحفوظة. هل تريد المتابعة؟')) return;
+      closeModal();
+      onOpenBatchCapture();
+    } else if (e.target === overlay || e.target.closest('[data-hws-close]')) {
       closeModal();
     }
   });
@@ -352,6 +370,8 @@ export function openHandwrittenSheetScannerModal({
     if (headerIconEl) headerIconEl.textContent = meta.icon;
     if (headerTitleEl) headerTitleEl.textContent = meta.title;
     if (headerSubtitleEl) headerSubtitleEl.textContent = meta.subtitle;
+    const batchSection = overlay.querySelector('[data-hws-batch-section]');
+    if (batchSection) batchSection.hidden = state.mode !== SCAN_MODES.INVENTORY;
 
     overlay.querySelectorAll('[data-hws-mode]').forEach((btn) => {
       const m = btn.getAttribute('data-hws-mode');
@@ -475,7 +495,9 @@ export function openHandwrittenSheetScannerModal({
 
   function renderUploadView() {
     const isInventory = state.mode === SCAN_MODES.INVENTORY;
-    const uploadTitle = isInventory ? 'صوّر ورقة الجرد أو قائمة القطع بوضوح' : 'صوّر فاتورة المبيعات أو ورقة الطلب بوضوح';
+    const uploadTitle = isInventory
+      ? `${typeof onOpenBatchCapture === 'function' ? 'أو ' : ''}صوّر ورقة الجرد أو قائمة القطع بوضوح`
+      : 'صوّر فاتورة المبيعات أو ورقة الطلب بوضوح';
     const uploadDescription = isInventory
       ? 'يدعم الأرقام العربية (٠١٢٣)، اختصارات الأسعار (مثل 1.5 ألف / ٣٥٠٠ج)، أسماء القطع الدارجة، وملاحظات الحالة وموديل السيارة.'
       : 'يدعم الأرقام العربية (٠١٢٣)، اختصارات الأسعار (مثل 1.5 ألف / ٣٥٠٠ج)، الأقواس المجمعة لأكثر من قطعة، الخصومات والعربون والملاحظات.';

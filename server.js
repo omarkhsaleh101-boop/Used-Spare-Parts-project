@@ -1502,9 +1502,15 @@ export function createApp({
       });
       if (!req.timedOut && !res.headersSent) res.status(200).json({ items });
     } catch (err) {
-      logger?.error?.(JSON.stringify({ event: 'batch_photo_classification_failed', requestId: req.requestId || null }));
+      logger?.error?.(JSON.stringify({ event: 'batch_photo_classification_failed', requestId: req.requestId || null, status: Number(err?.status || err?.statusCode) || null }));
       if (!req.timedOut && !res.headersSent) {
-        res.status(Number(err?.status) === 503 ? 503 : 502).json({ error: Number(err?.status) === 503 ? err.message : 'تعذر تحليل الصور حالياً. حاول مجدداً.' });
+        const unavailable = Number(err?.status || err?.statusCode) === 503;
+        const message = err?.code === 'GEMINI_NOT_CONFIGURED'
+          ? 'خدمة تحليل الصور غير مفعّلة: مفتاح Gemini غير مضبوط.'
+          : unavailable
+            ? 'خدمة تحليل الصور مشغولة حالياً. حاول مجدداً بعد قليل.'
+            : 'تعذر تحليل الصور حالياً. حاول مجدداً.';
+        res.status(unavailable ? 503 : 502).json({ error: message });
       }
     }
   }));
