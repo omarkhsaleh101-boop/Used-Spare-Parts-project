@@ -223,9 +223,9 @@ test('tokens: signs, verifies, and rejects tampered, expired, or wrong-purpose c
   assert.equal(verifyOrderCapabilityToken(expiredToken, { expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, env }).valid, false);
 });
 
-test('prototype checkout requires a rate and authorization, and keeps simulated shipping separate', async () => {
+test('production prototype checkout requires explicit enablement, a rate and authorization, and keeps simulated shipping separate', async () => {
     const orderId = 'aaaaaaaa-aaaa-4aaa-8aaa-111111111111';
-    const env = { NODE_ENV: 'test', PROTOTYPE_CHECKOUT_ENABLED: 'true', ORDER_TOKEN_SECRET: 'unit-test-order-proof-secret-32chars' };
+    const env = { NODE_ENV: 'production', PROTOTYPE_CHECKOUT_ENABLED: 'true', ORDER_TOKEN_SECRET: 'unit-test-order-proof-secret-32chars' };
     const mock = createMockSupabaseAdmin({ orders: [{
       id: orderId, seller_id: SELLER_ID, buyer_id: BUYER_A_ID, status: 'pending', visual_status: 'awaiting_capture',
       shipping_status: 'pending_confirmation', governorate: 'الجيزة', listing_price: 125.5, quantity: 2,
@@ -269,6 +269,7 @@ test('prototype checkout requires a rate and authorization, and keeps simulated 
       body: JSON.stringify(body)
     });
     try {
+      assert.equal((await (await fetch(`${baseUrl}/api/demo-checkout/config`)).json()).enabled, true);
       let res = await post('/api/order-capture/submit', { token: worker, photos: ['https://example.test/1.jpg', 'https://example.test/2.jpg'] });
       assert.equal(res.status, 400);
       res = await post('/api/order-capture/submit', { token: worker, photos: ['https://example.test/1.jpg', 'https://example.test/2.jpg'], packageSize: 'small' });
@@ -309,7 +310,7 @@ test('prototype checkout requires a rate and authorization, and keeps simulated 
       assert.match((await res.json()).demo.trackingNumber, /^DEMO-/);
       assert.equal(mock.db.orders[0].shipping_status, 'pending_confirmation');
     } finally { await close(); }
-    const prod = await startTestServer(createApp({ env: { ...env, NODE_ENV: 'production' } }));
+    const prod = await startTestServer(createApp({ env: { ...env, PROTOTYPE_CHECKOUT_ENABLED: 'false' } }));
     try {
       assert.equal((await (await fetch(`${prod.baseUrl}/api/demo-checkout/config`)).json()).enabled, false);
       assert.equal((await fetch(`${prod.baseUrl}/api/demo-checkout/pay`, { method: 'POST' })).status, 404);

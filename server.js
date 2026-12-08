@@ -5900,8 +5900,7 @@ export function createApp({
     };
   }
 
-  const demoCheckoutEnabled = String(env.PROTOTYPE_CHECKOUT_ENABLED || '').toLowerCase() === 'true'
-    && String(env.NODE_ENV || '').toLowerCase() !== 'production';
+  const demoCheckoutEnabled = String(env.PROTOTYPE_CHECKOUT_ENABLED || '').toLowerCase() === 'true';
   const demoPackageSizes = new Set(['small', 'medium', 'large']);
   const demoPaymentMethods = new Set(['instapay', 'vodafone_cash', 'etisalat_cash', 'orange_cash', 'we_pay', 'meeza', 'visa', 'mastercard', 'apple_pay', 'fawry', 'valu', 'sympl', 'bank_installments']);
 

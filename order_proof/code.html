@@ -112,6 +112,7 @@
 
     <!-- Loaded Proof Workspace -->
     <div id="proof-workspace" class="hidden space-y-5">
+      <p id="proof-demo-notice" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-900" role="status">وضع التجربة مفعّل للجميع: الدفع والشحن محاكاة فقط. لن تُخصم أموال ولن تُشحن قطع فعلياً.</p>
       <!-- Status & Order Summary Card -->
       <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -323,6 +324,7 @@
     function renderProofOrder(order, demo = null) {
       currentOrder = order;
       currentDemo = demo;
+      document.getElementById('proof-demo-notice').classList.toggle('hidden', !demo?.enabled);
       const demoPanel = document.getElementById('proof-demo-checkout');
       const approved = order.visualStatus === 'buyer_approved';
       const eligible = demo?.enabled && approved && !['cancelled', 'declined'].includes(order.status);
