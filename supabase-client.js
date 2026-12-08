@@ -2635,6 +2635,26 @@ export async function updateOrderStatus(orderId, status) {
   };
 }
 
+export async function updateOrderShippingStatus(orderId, shippingStatus) {
+  await ensureSellerAuth();
+  const token = await getAccessToken();
+  if (!token) throw new Error('سجّل الدخول أولاً لتحديث حالة الشحن.');
+  const res = await fetch(`/api/seller/orders/${encodeURIComponent(orderId)}/shipping`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ shippingStatus: String(shippingStatus || '').trim().toLowerCase() })
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(payload?.error || 'تعذر تحديث حالة الشحن.');
+  }
+  // Server returns the already-normalized (camelCase) order payload.
+  return { order: payload?.order || null };
+}
+
 // ---------------------------------------------------------------------------
 // Image Compression & Stateless Cloud Storage (S3/R2 -> Cloudinary -> Supabase Storage)
 // ---------------------------------------------------------------------------

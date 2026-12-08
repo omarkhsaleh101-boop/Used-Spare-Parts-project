@@ -1119,7 +1119,7 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js?v=20261208-inventory-photos';
+  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js?v=20261208-inventory-photos';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
   import { formatOrderDate, formatOrderDeliveredDate } from '/order-date.js?v=20261202-1';
   import { getOrderNumber } from '/order-number.js';
@@ -1911,23 +1911,41 @@
       return;
     }
 
-    const statusLabels = { pending: 'بانتظار ردك', accepted: 'مقبول', declined: 'مرفوض', cancelled: 'ملغي', delivered: 'تم التسليم', completed: 'تم التسليم' };
-    const statusStyles = {
-      pending: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
-      accepted: 'bg-blue-100 text-blue-800 ring-1 ring-blue-300',
-      declined: 'bg-red-50 text-red-700 ring-1 ring-red-200',
-      cancelled: 'bg-red-100 text-red-800 ring-1 ring-red-300',
-      delivered: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300',
-      completed: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
+    const SELLER_STATUS_META = {
+      pending: { label: 'بانتظار ردك', style: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200', icon: 'hourglass_top' },
+      accepted: { label: 'مقبول', style: 'bg-blue-100 text-blue-800 ring-1 ring-blue-300', icon: 'check_circle' },
+      capture: { label: 'بانتظار تصوير القطعة', style: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200', icon: 'photo_camera' },
+      waiting_buyer: { label: 'بانتظار موافقة المشتري', style: 'bg-sky-50 text-sky-800 ring-1 ring-blue-200', icon: 'visibility' },
+      reshoot: { label: 'مطلوب إعادة تصوير', style: 'bg-rose-50 text-rose-800 ring-1 ring-red-200', icon: 'replay' },
+      ready: { label: 'جاهز للشحن', style: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300', icon: 'local_shipping' },
+      shipped: { label: 'قيد الشحن', style: 'bg-indigo-50 text-indigo-800 ring-1 ring-blue-200', icon: 'local_shipping' },
+      delivered: { label: 'تم التسليم', style: 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300', icon: 'task_alt' },
+      cancelled: { label: 'ملغي', style: 'bg-red-100 text-red-800 ring-1 ring-red-300', icon: 'cancel' },
+      declined: { label: 'مرفوض', style: 'bg-red-50 text-red-700 ring-1 ring-red-200', icon: 'cancel' }
     };
-    const statusIcons = {
-      pending: 'hourglass_top',
-      accepted: 'check_circle',
-      declined: 'cancel',
-      cancelled: 'cancel',
-      delivered: 'task_alt',
-      completed: 'task_alt'
-    };
+
+    // One seller-facing status per order: order, inspection, and shipping
+    // statuses collapse into the single next step the seller must handle.
+    function resolveSellerOrderStatus(order) {
+      const raw = String(order?.status || 'pending').trim().toLowerCase();
+      if (raw === 'cancelled') return SELLER_STATUS_META.cancelled;
+      if (raw === 'declined') return SELLER_STATUS_META.declined;
+      if (raw === 'delivered' || raw === 'completed') return SELLER_STATUS_META.delivered;
+      const shippingStatus = String(order?.shippingStatus || '').trim().toLowerCase();
+      if (shippingStatus === 'delivered') return SELLER_STATUS_META.delivered;
+      const manual = typeof getManualCheckoutStatusMeta === 'function' ? getManualCheckoutStatusMeta(order) : null;
+      if (manual) {
+        return { label: manual.ar, style: manual.badgeClass, icon: manual.icon || 'payments' };
+      }
+      const visual = String(order?.visualStatus || '').trim().toLowerCase();
+      if (visual === 'reshoot_requested') return SELLER_STATUS_META.reshoot;
+      if (visual === 'pending_buyer_approval') return SELLER_STATUS_META.waiting_buyer;
+      if (shippingStatus === 'in_transit') return SELLER_STATUS_META.shipped;
+      if (visual === 'buyer_approved' || shippingStatus === 'ready_for_pickup') return SELLER_STATUS_META.ready;
+      if (visual === 'awaiting_capture' && raw === 'accepted') return SELLER_STATUS_META.capture;
+      if (raw === 'accepted') return SELLER_STATUS_META.accepted;
+      return SELLER_STATUS_META.pending;
+    }
 
     const safeBuyerRatingsMap = typeof buyerRatingsByOrderId !== 'undefined' && buyerRatingsByOrderId ? buyerRatingsByOrderId : {};
     const safeBuyerSummariesMap = typeof buyerSummariesById !== 'undefined' && buyerSummariesById ? buyerSummariesById : {};
@@ -1953,9 +1971,10 @@
 
     const mobileCards = currentOrders.map(order => {
       const orderNumber = getOrderNumber(order);
-      const status = statusLabels[order.status] || escapeHtml(order.status);
-      const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
-      const statusIcon = statusIcons[order.status] || 'info';
+      const statusMeta = resolveSellerOrderStatus(order);
+      const status = escapeHtml(statusMeta.label);
+      const statusStyle = statusMeta.style;
+      const statusIcon = statusMeta.icon;
       const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || '')}`;
       const buyerPhone = String(order.buyerContact || '').trim();
       const buyerTel = buyerPhone.replace(/[^\d+]/g, '');
@@ -1987,10 +2006,6 @@
             : ''
         : '';
 
-      const safeImg = (url) => (typeof sanitizeImageUrl === 'function' ? sanitizeImageUrl(url) : String(url || ''));
-      const safeVisualMeta = (st) => (typeof getVisualStatusMeta === 'function'
-        ? getVisualStatusMeta(st)
-        : { shortAr: 'بانتظار التصوير', icon: 'photo_camera', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' });
       const safeInspectionPhotos = (list) => (typeof sanitizeInspectionPhotoList === 'function'
         ? sanitizeInspectionPhotoList(list)
         : (Array.isArray(list) ? list : []));
@@ -1998,7 +2013,6 @@
         ? sanitizeInspectionMediaUrl(url, { allowVideoDataUrl: true })
         : '');
 
-      const visualMeta = getManualCheckoutStatusMeta(order) || safeVisualMeta(order.visualStatus);
       const inspectionPhotos = safeInspectionPhotos(order.inspectionPhotos || []);
       const hasInspectionVideo = Boolean(safeInspectionVideo(order.inspectionVideoUrl));
       const hasAnyProofMedia = inspectionPhotos.length > 0 || hasInspectionVideo;
@@ -2008,51 +2022,46 @@
         : isReshootNeeded
           ? 'إعادة تصوير القطعة'
           : 'عرض وإرسال الصور للمشتري';
+      const isShipped = String(order.shippingStatus || '').trim().toLowerCase() === 'in_transit';
+      const canMarkShipped = !isShipped && !(order.manualCheckout && order.manualCheckout.enabled);
+
+      const cancelIconButton = label => `<button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-white text-red-700 hover:bg-red-50 active:scale-95 transition-all cursor-pointer" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>`;
 
       const mobileActions = order.status === 'pending'
-        ? `<div class="space-y-2 pt-3 border-t border-outline-variant/60">
-             <p class="text-[11px] font-medium text-on-surface-variant">عند قبول الطلب، صوّر القطعة للمشتري (صورتين أو فيديو) لتأكيد الشحن.</p>
-             <div class="flex flex-col sm:flex-row gap-2.5">
-               <button data-order-action="accepted" data-id="${escapeHtml(order.id)}" type="button" class="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all cursor-pointer">
-                 <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                 <span>قبول الطلب وتصوير القطعة</span>
-               </button>
-               <button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 active:scale-[0.98] transition-all cursor-pointer">
-                 <span class="material-symbols-outlined text-[18px]">close</span>
-                 <span>إلغاء الطلب</span>
-               </button>
-             </div>
+        ? `<div class="flex items-start gap-2 pt-3 border-t border-outline-variant/60">
+             <button data-order-action="accepted" data-id="${escapeHtml(order.id)}" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all cursor-pointer" aria-label="قبول الطلب وتصوير القطعة" title="قبول الطلب وتصوير القطعة">
+               <span class="material-symbols-outlined text-[16px]">photo_camera</span>
+               <span>قبول وتصوير</span>
+             </button>
+             ${cancelIconButton('إلغاء الطلب')}
            </div>`
         : order.status === 'accepted'
-          ? `<div class="space-y-2.5 pt-3 border-t border-outline-variant/60">
-               <div class="rounded-xl border border-outline-variant/80 bg-surface-container-low/60 p-3 space-y-2">
-                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                   <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${visualMeta.badgeClass}">
-                     <span class="material-symbols-outlined text-[14px]" aria-hidden="true">${visualMeta.icon}</span>
-                     <span>${escapeHtml(visualMeta.shortAr)}</span>
-                   </span>
-                   ${hasAnyProofMedia ? `<span class="text-[11px] font-bold text-on-surface-variant tabular-nums">${inspectionPhotos.length} صور${hasInspectionVideo ? ' + فيديو' : ''}</span>` : ''}
-                 </div>
-                 ${inspectionPhotos.length > 0 ? `<div class="flex items-center gap-1.5 overflow-x-auto">${inspectionPhotos.map((src, idx) => `<img src="${escapeHtml(safeImg(src))}" alt="معاينة ${idx + 1}" class="w-11 h-11 rounded-lg object-cover border border-outline-variant shrink-0"/>`).join('')}</div>` : ''}
-                 <button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl ${hasAnyProofMedia && !isReshootNeeded ? 'border border-zinc-900 bg-white hover:bg-zinc-50 text-zinc-900' : 'bg-zinc-900 hover:bg-zinc-800 text-white'} px-3 py-2 text-xs font-extrabold transition-colors cursor-pointer">
-                   <span class="material-symbols-outlined text-[17px]" aria-hidden="true">${hasAnyProofMedia && !isReshootNeeded ? 'visibility' : 'photo_camera'}</span>
-                   <span>${captureButtonLabel}</span>
-                 </button>
-               </div>
-               <div class="flex flex-col sm:flex-row gap-2.5">
-                 <button data-order-action="delivered" data-id="${escapeHtml(order.id)}" type="button" class="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all cursor-pointer">
-                   <span class="material-symbols-outlined text-[18px]">done_all</span>
-                   <span>تأكيد التسليم</span>
-                 </button>
-                 <button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 active:scale-[0.98] transition-all cursor-pointer">
-                   <span class="material-symbols-outlined text-[18px]">restart_alt</span>
-                   <span>إلغاء الطلب وإرجاع المخزون</span>
-                 </button>
-               </div>
+          ? `<div class="flex items-center gap-2 pt-3 border-t border-outline-variant/60">
+               ${hasAnyProofMedia && !isReshootNeeded
+                 ? `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-outline-variant bg-white px-2.5 text-xs font-bold text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer" aria-label="عرض صور المعاينة" title="عرض صور المعاينة">
+                      <span class="material-symbols-outlined text-[17px]" aria-hidden="true">visibility</span>
+                      <span>الصور</span>
+                    </button>`
+                 : `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg bg-zinc-900 px-2.5 text-xs font-bold text-white hover:bg-zinc-800 transition-colors cursor-pointer" title="${escapeHtml(captureButtonLabel)}">
+                      <span class="material-symbols-outlined text-[17px]" aria-hidden="true">photo_camera</span>
+                      <span>${isReshootNeeded ? 'إعادة تصوير' : 'صوّر القطعة'}</span>
+                    </button>`}
+               ${canMarkShipped
+                 ? `<button data-order-action="shipped" data-id="${escapeHtml(order.id)}" type="button" class="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-sky-700 px-3 text-xs font-bold text-white shadow-sm hover:bg-sky-800 active:scale-[0.98] transition-all cursor-pointer" aria-label="تأكيد شحن الطلب" title="تأكيد شحن الطلب">
+                      <span class="material-symbols-outlined text-[17px]" aria-hidden="true">local_shipping</span>
+                      <span>تم الشحن</span>
+                    </button>`
+                 : `<button data-order-action="delivered" data-id="${escapeHtml(order.id)}" type="button" class="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all cursor-pointer">
+                      <span class="material-symbols-outlined text-[17px]" aria-hidden="true">done_all</span>
+                      <span>تأكيد التسليم</span>
+                    </button>`}
+               ${cancelIconButton('إلغاء الطلب وإرجاع المخزون')}
              </div>`
           : completedBuyerRatingMobile;
 
-      return `<article class="p-4 sm:p-5 space-y-3.5 bg-surface-container-lowest">
+      return `<article class="p-4 space-y-3 bg-surface-container-lowest">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${statusStyle}">
@@ -2073,12 +2082,12 @@
             ${escapeHtml(order.partName)}
           </a>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-2.5 py-1 text-xs font-bold text-on-surface">
-              <span class="material-symbols-outlined text-[15px] text-on-surface-variant">inventory_2</span>
+            <span class="inline-flex items-center gap-1 rounded-md bg-surface-container px-2 py-0.5 text-[11px] font-bold text-on-surface">
+              <span class="material-symbols-outlined text-[14px] text-on-surface-variant">inventory_2</span>
               <span>${escapeHtml(order.quantity)} قطعة</span>
             </span>
-            ${vehicle ? `<span data-preserve-language class="inline-flex items-center gap-1.5 rounded-lg bg-surface-container-low border border-outline-variant/60 px-2.5 py-1 text-xs text-on-surface-variant">
-              <span class="material-symbols-outlined text-[15px]">directions_car</span>
+            ${vehicle ? `<span data-preserve-language class="inline-flex items-center gap-1 rounded-md bg-surface-container-low border border-outline-variant/60 px-2 py-0.5 text-[11px] text-on-surface-variant">
+              <span class="material-symbols-outlined text-[14px]">directions_car</span>
               <span>${escapeHtml(vehicle)}</span>
             </span>` : ''}
           </div>
@@ -2112,8 +2121,9 @@
 
     const desktopRows = currentOrders.map(order => {
       const orderNumber = getOrderNumber(order);
-      const status = statusLabels[order.status] || escapeHtml(order.status);
-      const statusStyle = statusStyles[order.status] || 'bg-surface-container text-on-surface-variant';
+      const statusMeta = resolveSellerOrderStatus(order);
+      const status = escapeHtml(statusMeta.label);
+      const statusStyle = statusMeta.style;
       const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || '')}`;
       const buyerPhone = String(order.buyerContact || '').trim();
       const buyerTel = buyerPhone.replace(/[^\d+]/g, '');
@@ -2133,17 +2143,12 @@
             ? `<button data-open-rate-buyer="${escapeHtml(order.id)}" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-white hover:bg-amber-600 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[15px]" style="font-variation-settings:'FILL' 1;">star</span><span>قيّم المشتري</span></button>`
             : ''
         : '';
-      const safeImg = (url) => (typeof sanitizeImageUrl === 'function' ? sanitizeImageUrl(url) : String(url || ''));
-      const safeVisualMeta = (st) => (typeof getVisualStatusMeta === 'function'
-        ? getVisualStatusMeta(st)
-        : { shortAr: 'بانتظار التصوير', icon: 'photo_camera', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' });
       const safeInspectionPhotos = (list) => (typeof sanitizeInspectionPhotoList === 'function'
         ? sanitizeInspectionPhotoList(list)
         : (Array.isArray(list) ? list : []));
       const safeInspectionVideo = (url) => (typeof sanitizeInspectionMediaUrl === 'function'
         ? sanitizeInspectionMediaUrl(url, { allowVideoDataUrl: true })
         : '');
-      const visualMeta = getManualCheckoutStatusMeta(order) || safeVisualMeta(order.visualStatus);
       const inspectionPhotos = safeInspectionPhotos(order.inspectionPhotos || []);
       const hasInspectionVideo = Boolean(safeInspectionVideo(order.inspectionVideoUrl));
       const hasAnyProofMedia = inspectionPhotos.length > 0 || hasInspectionVideo;
@@ -2153,50 +2158,63 @@
         : isReshootNeeded
           ? 'إعادة تصوير القطعة'
           : 'عرض وإرسال الصور للمشتري';
+      const isShipped = String(order.shippingStatus || '').trim().toLowerCase() === 'in_transit';
+      const canMarkShipped = !isShipped && !(order.manualCheckout && order.manualCheckout.enabled);
+
+      const cancelIconAction = label => `<button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>`;
 
       const actions = order.status === 'pending'
-        ? `<div class="flex flex-col items-start gap-1.5">
-             <div class="flex flex-wrap gap-2">
-               <button data-order-action="accepted" data-id="${escapeHtml(order.id)}" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer">
-                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
-                 <span>قبول الطلب وتصوير القطعة</span>
-               </button>
-               <button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 cursor-pointer">إلغاء الطلب</button>
-             </div>
+        ? `<div class="flex flex-wrap items-center gap-1.5">
+             <button data-order-action="accepted" data-id="${escapeHtml(order.id)}" class="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer" aria-label="قبول الطلب وتصوير القطعة" title="قبول الطلب وتصوير القطعة">
+               <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
+               <span>قبول وتصوير</span>
+             </button>
+             ${cancelIconAction('إلغاء الطلب')}
            </div>`
         : order.status === 'accepted'
-          ? `<div class="flex flex-col items-start gap-2">
-               <div class="flex flex-wrap items-center gap-1.5">
-                 <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${visualMeta.badgeClass}">
-                   <span class="material-symbols-outlined text-[13px]" aria-hidden="true">${visualMeta.icon}</span>
-                   <span>${escapeHtml(visualMeta.shortAr)}</span>
-                 </span>
-                 ${inspectionPhotos.slice(0, 3).map((src, idx) => `<img src="${escapeHtml(safeImg(src))}" alt="معاينة ${idx + 1}" class="w-7 h-7 rounded object-cover border border-outline-variant"/>`).join('')}
-               </div>
-               <div class="flex flex-wrap gap-2">
-                 <button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex items-center gap-1.5 rounded-lg ${hasAnyProofMedia && !isReshootNeeded ? 'border border-zinc-900 bg-white hover:bg-zinc-50 text-zinc-900' : 'bg-zinc-900 hover:bg-zinc-800 text-white'} px-3 py-2 text-xs font-bold cursor-pointer">
-                   <span class="material-symbols-outlined text-[15px]" aria-hidden="true">${hasAnyProofMedia && !isReshootNeeded ? 'visibility' : 'photo_camera'}</span>
-                   <span>${captureButtonLabel}</span>
-                 </button>
-                 <button data-order-action="delivered" data-id="${escapeHtml(order.id)}" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer">تأكيد التسليم</button>
-                 <button data-order-action="cancelled" data-id="${escapeHtml(order.id)}" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 cursor-pointer">إلغاء الطلب وإرجاع المخزون</button>
-               </div>
+          ? `<div class="flex flex-wrap items-center gap-1.5">
+               ${hasAnyProofMedia && !isReshootNeeded
+                 ? `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-zinc-800 hover:bg-zinc-50 cursor-pointer" aria-label="عرض صور المعاينة" title="عرض صور المعاينة">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+                      <span>الصور</span>
+                    </button>`
+                 : `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-zinc-900 px-2 text-xs font-bold text-white hover:bg-zinc-800 cursor-pointer" title="${escapeHtml(captureButtonLabel)}">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+                      <span>${isReshootNeeded ? 'إعادة تصوير' : 'صوّر القطعة'}</span>
+                    </button>`}
+               ${canMarkShipped
+                 ? `<button data-order-action="shipped" data-id="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-sky-700 px-2.5 text-xs font-bold text-white hover:bg-sky-800 cursor-pointer" aria-label="تأكيد شحن الطلب" title="تأكيد شحن الطلب">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">local_shipping</span>
+                      <span>تم الشحن</span>
+                    </button>`
+                 : `<button data-order-action="delivered" data-id="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-emerald-700 px-2.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">done_all</span>
+                      <span>تأكيد التسليم</span>
+                    </button>`}
+               ${cancelIconAction('إلغاء الطلب وإرجاع المخزون')}
              </div>`
           : completedBuyerRatingDesktop;
       const deliveredDate = resolveDeliveredDate(order);
       return `<tr class="align-middle">
-        <td class="whitespace-nowrap px-4 py-4 font-mono font-bold text-xs" dir="ltr"><span class="inline-block rounded-md bg-surface-container px-2.5 py-1 text-on-surface">${escapeHtml(orderNumber)}</span></td>
-        <td class="min-w-64 px-4 py-4"><a data-preserve-language class="font-bold text-blue-700 hover:underline" href="${listingHref}">${escapeHtml(order.partName)}</a>${vehicle ? `<span data-preserve-language class="mt-1 block text-xs text-on-surface-variant">${escapeHtml(vehicle)}</span>` : ''}</td>
-        <td class="whitespace-nowrap px-4 py-4"><strong>${escapeHtml(order.quantity)} قطعة</strong></td>
-        <td class="min-w-44 px-4 py-4"><div class="flex flex-col items-center text-center"><strong data-preserve-language>${escapeHtml(order.buyerName)}</strong>${buyerRatingBadge}${buyerPhone ? `<div class="mt-1 flex items-center justify-center gap-1" dir="rtl">${canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span></a>` : ''}<span class="font-normal" dir="ltr">${escapeHtml(buyerPhone)}</span></div>` : ''}</div></td>
-        <td class="whitespace-nowrap px-4 py-4"><span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span></td>
-        <td class="whitespace-nowrap px-4 py-4 text-center">
+        <td class="min-w-64 px-4 py-3">
+          <a data-preserve-language class="font-bold text-blue-700 hover:underline leading-snug block" href="${listingHref}">${escapeHtml(order.partName)}</a>
+          ${vehicle ? `<span data-preserve-language class="mt-0.5 block text-xs text-on-surface-variant">${escapeHtml(vehicle)}</span>` : ''}
+          <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-on-surface-variant">
+            <span class="inline-flex items-center gap-1 rounded-md bg-surface-container px-1.5 py-0.5 font-mono font-bold text-on-surface" dir="ltr" title="رقم الطلب"><span class="text-[10px] font-sans font-medium text-on-surface-variant">#</span>${escapeHtml(orderNumber)}</span>
+            <span class="inline-flex items-center gap-1" dir="auto"><span class="material-symbols-outlined text-[12px] text-outline">schedule</span><span>${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span></span>
+          </div>
+        </td>
+        <td class="whitespace-nowrap px-4 py-3 text-center"><strong>${escapeHtml(order.quantity)} قطعة</strong></td>
+        <td class="min-w-44 px-4 py-3"><div class="flex flex-col items-center text-center"><strong data-preserve-language>${escapeHtml(order.buyerName)}</strong>${buyerRatingBadge}${buyerPhone ? `<div class="mt-1 flex items-center justify-center gap-1" dir="rtl">${canCallBuyer ? `<a href="tel:${encodeURIComponent(buyerTel)}" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="اتصل بالمشتري ${escapeHtml(order.buyerName || '')}" title="اتصل بالمشتري"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span></a>` : ''}<span class="font-normal" dir="ltr">${escapeHtml(buyerPhone)}</span></div>` : ''}</div></td>
+        <td class="whitespace-nowrap px-4 py-3 text-center">
           <div class="flex flex-col items-center gap-1">
             <span class="inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusStyle}">${status}</span>
             ${deliveredDate ? `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 tabular-nums" dir="auto" data-order-delivered-at title="تاريخ ووقت التسليم"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">task_alt</span><span>${escapeHtml(deliveredDate)}</span></span>` : ''}
           </div>
         </td>
-        <td class="min-w-64 px-4 py-4"><div class="flex flex-wrap items-center gap-2">${actions || '<span class="text-xs text-on-surface-variant">—</span>'}</div></td>
+        <td class="px-4 py-3"><div class="flex flex-wrap items-center gap-1.5">${actions || '<span class="text-xs text-on-surface-variant">—</span>'}</div></td>
       </tr>`;
     }).join('');
     container.innerHTML = `
@@ -2206,13 +2224,11 @@
       </div>
       <!-- Desktop View: Full Data Table -->
       <div class="hidden lg:block overflow-x-auto">
-        <table class="w-full min-w-[900px] text-sm">
+        <table class="w-full min-w-[760px] text-sm">
           <thead class="bg-surface-container-low text-on-surface-variant"><tr class="text-right text-xs font-bold">
-            <th scope="col" class="px-4 py-3 text-start">رقم الطلب</th>
-            <th scope="col" class="px-4 py-3">الطلب</th>
-            <th scope="col" class="px-4 py-3">الكمية</th>
+            <th scope="col" class="px-4 py-3 text-start">الطلب</th>
+            <th scope="col" class="px-4 py-3 text-center">الكمية</th>
             <th scope="col" class="px-4 py-3 text-center">المشتري</th>
-            <th scope="col" class="px-4 py-3">تاريخ ووقت الطلب</th>
             <th scope="col" class="px-4 py-3 text-center">حالة الطلب</th>
             <th scope="col" class="px-4 py-3">تأكيد</th>
           </tr></thead>
@@ -4367,6 +4383,26 @@
     }
   }
 
+  async function applyOrderShipping(orderId, button) {
+    if (button) button.disabled = true;
+    try {
+      const result = await updateOrderShippingStatus(orderId, 'in_transit');
+      const order = sellerOrders.find(item => item.id === orderId);
+      if (order) {
+        order.shippingStatus = 'in_transit';
+        order.updatedAt = result.order?.updatedAt || new Date().toISOString();
+      }
+      renderOrders();
+      showToast('تم تأكيد شحن الطلب — بانتظار تأكيد التسليم.');
+      return true;
+    } catch (err) {
+      console.error('Failed to mark order shipped:', err);
+      showToast('تعذر تحديث حالة الشحن: ' + err.message, 'error');
+      if (button) button.disabled = false;
+      return false;
+    }
+  }
+
   ordersList?.addEventListener('click', async event => {
     const button = event.target.closest('button[data-order-action]');
     if (!button) return;
@@ -4374,6 +4410,10 @@
     const nextStatus = button.dataset.orderAction;
     if (!orderId || !nextStatus) return;
 
+    if (nextStatus === 'shipped') {
+      await applyOrderShipping(orderId, button);
+      return;
+    }
     if (nextStatus === 'cancelled') {
       openOrderConfirmation(orderId, nextStatus);
       return;

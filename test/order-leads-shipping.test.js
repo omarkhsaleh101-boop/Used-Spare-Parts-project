@@ -400,7 +400,42 @@ test('API integration: guest order -> later buyer signup claims by phone -> sile
     assert.equal(otherSellerRoi.whatsappClicks, 0);
     assert.equal(otherSellerRoi.phoneCallClicks, 0);
 
-    // 6. Admin Shipping Monitor rejects non-admin & lets admin inspect + update shipping status/tracking/notes
+    // 6. Seller can only mark their own accepted order as shipped
+    const sellerShipUrl = `${baseUrl}/api/seller/orders/${createdOrderId}/shipping`;
+    const pendingShipRes = await fetch(sellerShipUrl, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token' },
+      body: JSON.stringify({ shippingStatus: 'in_transit' })
+    });
+    assert.equal(pendingShipRes.status, 409, 'pending orders cannot be shipped');
+
+    const orderRow = mockAdmin.db.orders.find(row => row.id === createdOrderId);
+    orderRow.status = 'accepted';
+
+    const otherSellerShipRes = await fetch(sellerShipUrl, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer other-seller-token' },
+      body: JSON.stringify({ shippingStatus: 'in_transit' })
+    });
+    assert.equal(otherSellerShipRes.status, 403, 'other sellers cannot ship this order');
+
+    const unsupportedShipRes = await fetch(sellerShipUrl, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token' },
+      body: JSON.stringify({ shippingStatus: 'delivered' })
+    });
+    assert.equal(unsupportedShipRes.status, 400, 'only in_transit is accepted by the seller shipping action');
+
+    const sellerShipRes = await fetch(sellerShipUrl, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token' },
+      body: JSON.stringify({ shippingStatus: 'in_transit' })
+    });
+    assert.equal(sellerShipRes.status, 200);
+    const sellerShipData = await sellerShipRes.json();
+    assert.equal(sellerShipData.order.shippingStatus, 'in_transit');
+
+    // 7. Admin Shipping Monitor rejects non-admin & lets admin inspect + update shipping status/tracking/notes
     const forbiddenShipping = await fetch(`${baseUrl}/api/admin/shipping-orders`, {
       headers: { Authorization: 'Bearer seller-token' }
     });

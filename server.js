@@ -6050,6 +6050,132 @@ export function createApp({
     res.json({ demo: await demoCheckoutState(adminClient, normalizeOrderForApi(found.rawOrder)) });
   }));
 
+  // PATCH /api/seller/orders/:orderId/shipping — Seller marks an accepted order as shipped
+  instance.patch('/api/seller/orders/:orderId/shipping', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const orderId = String(req.params.orderId || '').trim();
+    if (!isValidUuid(orderId)) {
+      res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+      return;
+    }
+
+    const requestedStatus = String(req.body?.shippingStatus || '').trim().toLowerCase();
+    if (requestedStatus !== 'in_transit') {
+      res.status(400).json({ error: 'حالة الشحن المطلوبة غير مدعومة.' });
+      return;
+    }
+
+    try {
+      const found = await findOrderWithVisualContext(adminClient, orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+      if (String(found.rawOrder.seller_id || '') !== String(ctx.claims.uid)) {
+        res.status(403).json({ error: 'غير مصرح لك بتحديث شحن هذا الطلب.' });
+        return;
+      }
+      const orderStatus = String(found.rawOrder.status || '').trim().toLowerCase();
+      if (orderStatus !== 'accepted') {
+        res.status(409).json({ error: 'لا يمكن تأكيد الشحن إلا لطلب مقبول.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      let updatedRow = found.rawOrder;
+      let persistedInTable = false;
+
+      if (found.dbOrder) {
+        const { data: updatedDb, error: updateErr } = await adminClient
+          .from('orders')
+          .update({ shipping_status: 'in_transit', updated_at: nowIso })
+          .eq('id', orderId)
+          .select('*')
+          .single();
+
+        if (!updateErr && updatedDb) {
+          updatedRow = updatedDb;
+          persistedInTable = true;
+        } else if (updateErr && !isMissingOrderShippingSchemaError(updateErr)) {
+          throw updateErr;
+        }
+      }
+
+      if (!persistedInTable) {
+        const prevOverride = found.shippingOverride || {};
+        const override = {
+          ...prevOverride,
+          shippingStatus: 'in_transit',
+          updatedAt: nowIso
+        };
+        fallbackShippingOverridesMemory.set(orderId, override);
+        if (fallbackGuestOrdersMemory.has(orderId)) {
+          fallbackGuestOrdersMemory.set(orderId, {
+            ...fallbackGuestOrdersMemory.get(orderId),
+            shipping_status: 'in_transit',
+            updated_at: nowIso
+          });
+        }
+        await writeAdminAuditLog(
+          adminClient,
+          {
+            adminId: String(ctx.claims.uid),
+            adminEmail: String(ctx.access.email || ''),
+            action: 'order.seller_shipped',
+            targetType: FALLBACK_ORDER_SHIPPING_TARGET,
+            targetId: orderId,
+            details: override
+          },
+          { logger }
+        );
+      } else {
+        await writeAdminAuditLog(
+          adminClient,
+          {
+            adminId: String(ctx.claims.uid),
+            adminEmail: String(ctx.access.email || ''),
+            action: 'order.seller_shipped',
+            targetType: 'order',
+            targetId: orderId,
+            details: {
+              orderNumber: updatedRow.order_number || null,
+              shippingStatus: 'in_transit'
+            }
+          },
+          { logger }
+        );
+      }
+
+      const normalized = normalizeOrderForApi(updatedRow, {
+        shippingOverride: persistedInTable ? null : {
+          shippingStatus: 'in_transit',
+          updatedAt: nowIso
+        },
+        visualOverride: found.visualOverride,
+        claimedBuyerId: found.claimedBuyerId,
+        listingPosition: found.listingPosition
+      });
+
+      if (req.timedOut || res.headersSent) return;
+      res.status(200).json({ order: normalized });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_order_shipping_update_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        orderId,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر تحديث حالة الشحن الآن. حاول مرة أخرى.' });
+    }
+  }));
+
   // POST /api/seller/orders/:orderId/capture-link — Authenticated seller generates worker capture & buyer proof links
   instance.post('/api/seller/orders/:orderId/capture-link', asyncHandler(async (req, res) => {
     const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });

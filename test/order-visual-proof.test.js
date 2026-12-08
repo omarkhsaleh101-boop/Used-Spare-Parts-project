@@ -810,6 +810,7 @@ test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders,
   assert.ok(sellerHtml.includes('id="seller-visual-buyer-open"'));
   assert.ok(sellerHtml.includes('id="seller-visual-preview-origin-notice"'));
   assert.ok(sellerHtml.includes('data-open-visual-links'));
+  assert.ok(sellerHtml.includes('data-order-action="shipped"'));
   assert.ok(sellerHtml.includes('قبول الطلب وتصوير القطعة'));
   assert.ok(sellerHtml.includes('صوّر القطعة للمشتري'));
   assert.equal(sellerHtml.includes('تصوير للعامل (واتساب)'), false, 'Must not phrase capture CTA as تصوير للعامل (واتساب)');

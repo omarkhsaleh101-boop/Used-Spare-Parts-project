@@ -408,9 +408,14 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
   assert.ok(htmlOutput.includes('ORD-TEST-261107-12345'), 'explicit order number renders in view');
   assert.ok(htmlOutput.includes('ORD-EPTED'), 'fallback order number for legacy order renders');
 
-  // Verify accepted order action buttons (delivered & cancel)
-  assert.ok(htmlOutput.includes('data-order-action="delivered" data-id="ord-accepted"'), 'confirm delivery button on accepted order exists');
+  // Verify accepted order action buttons (mark shipped & cancel)
+  assert.ok(htmlOutput.includes('data-order-action="shipped" data-id="ord-accepted"'), 'mark shipped button on accepted order exists');
+  assert.ok(!htmlOutput.includes('data-order-action="delivered" data-id="ord-accepted"'), 'delivery confirmation waits until the order is shipped');
   assert.ok(htmlOutput.includes('data-order-action="cancelled" data-id="ord-accepted"'), 'cancel button on accepted order exists');
+  orders[1].shippingStatus = 'in_transit';
+  runInNewContext('renderOrders();', ctx);
+  assert.ok(elements['seller-orders-list'].innerHTML.includes('data-order-action="delivered" data-id="ord-accepted"'), 'confirm delivery button appears after shipping');
+  orders[1].shippingStatus = '';
   orders[1].manualCheckout = { enabled: true, paidAt: '2026-12-08T12:00:00Z' };
   runInNewContext('renderOrders();', ctx);
   assert.match(elements['seller-orders-list'].innerHTML, /مدفوع/);
