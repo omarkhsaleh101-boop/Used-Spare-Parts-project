@@ -251,9 +251,11 @@ test('production prototype checkout requires explicit enablement, a rate and aut
         const rate = mock.db.demo_shipping_rates.find(r => r.governorate === args.p_governorate && r.package_size === demo?.package_size);
         if (!rate || order.visual_status !== 'buyer_approved' || args.p_expected_product !== 25100 || args.p_expected_shipping !== rate.amount_piasters) return denied();
         Object.assign(demo, { paid_at: demo.paid_at || new Date().toISOString(), product_piasters: 25100, shipping_piasters: rate.amount_piasters, payment_method: args.p_method });
-      } else if (name === 'demo_create_shipment') {
+      } else if (name === 'demo_link_shipment') {
         if (args.p_seller_id !== SELLER_ID || !demo?.paid_at) return denied();
+        if (demo.shipment_started_at && demo.tracking_number !== args.p_tracking_number) return denied();
         demo.shipment_started_at = demo.shipment_started_at || new Date().toISOString();
+        demo.tracking_number = args.p_tracking_number;
       } else throw new Error(`Unexpected RPC ${name}`);
       return { error: null };
     };
@@ -298,16 +300,24 @@ test('production prototype checkout requires explicit enablement, a rate and aut
       assert.equal(res.status, 401);
       res = await post('/api/demo-checkout/pay', { token: buyer, method: 'visa', productPiasters: 25100, shippingPiasters: 4900 });
       assert.equal(res.status, 409);
-      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', {}, SELLER_ID);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'DEMO-TEST-123' }, SELLER_ID);
       assert.equal(res.status, 409);
       res = await post('/api/demo-checkout/pay', { token: buyer, method: 'visa', productPiasters: 25100, shippingPiasters: 5000 });
       assert.equal(res.status, 200);
       assert.ok((await res.json()).demo.paidAt);
-      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', {}, OTHER_SELLER_ID);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'DEMO-TEST-123' }, OTHER_SELLER_ID);
       assert.equal(res.status, 409);
-      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', {}, SELLER_ID);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'REAL-123' }, SELLER_ID);
+      assert.equal(res.status, 400);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: ' demo-test-123 ' }, SELLER_ID);
       assert.equal(res.status, 200);
-      assert.match((await res.json()).demo.trackingNumber, /^DEMO-/);
+      assert.equal((await res.json()).demo.trackingNumber, 'DEMO-TEST-123');
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'DEMO-TEST-123' }, SELLER_ID);
+      assert.equal(res.status, 200);
+      res = await post('/api/seller/orders/' + orderId + '/demo-shipment', { trackingNumber: 'DEMO-OTHER' }, SELLER_ID);
+      assert.equal(res.status, 409);
+      res = await fetch(`${baseUrl}/api/order-proof?token=${encodeURIComponent(buyer)}`);
+      assert.equal((await res.json()).demo.trackingNumber, 'DEMO-TEST-123');
       assert.equal(mock.db.orders[0].shipping_status, 'pending_confirmation');
     } finally { await close(); }
     const prod = await startTestServer(createApp({ env: { ...env, PROTOTYPE_CHECKOUT_ENABLED: 'false' } }));

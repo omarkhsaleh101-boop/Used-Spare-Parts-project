@@ -181,6 +181,8 @@
             <option value="fawry">Fawry (فوري)</option>
             <optgroup label="التقسيط"><option value="valu">valU</option><option value="sympl">Sympl</option><option value="bank_installments">التقسيط البنكي</option></optgroup>
           </select>
+          <label for="proof-demo-amount" class="block text-sm font-bold">المبلغ الإجمالي التجريبي (ج.م)</label>
+          <input id="proof-demo-amount" type="text" readonly class="w-full rounded-lg border border-slate-300 bg-white p-2" aria-describedby="proof-demo-quote">
           <button type="submit" class="min-h-[44px] rounded-lg bg-sky-700 px-5 py-2 font-bold text-white disabled:opacity-50">تأكيد الدفع التجريبي</button>
         </form>
       </section>
@@ -331,6 +333,7 @@
       demoPanel.classList.toggle('hidden', !eligible);
       const money = value => `${(value / 100).toLocaleString('ar-EG', { minimumFractionDigits: 2 })} ج.م`;
       const hasQuote = Number.isSafeInteger(demo?.productPiasters) && Number.isSafeInteger(demo?.shippingPiasters);
+      document.getElementById('proof-demo-amount').value = hasQuote ? ((demo.productPiasters + demo.shippingPiasters) / 100).toFixed(2) : '';
       document.getElementById('proof-demo-quote').textContent = hasQuote
         ? `القطعة: ${money(demo.productPiasters)} + الشحن: ${money(demo.shippingPiasters)} = الإجمالي: ${money(demo.productPiasters + demo.shippingPiasters)}`
         : 'سعر القطعة أو الشحن غير متاح؛ يرجى التواصل مع إدارة المتجر.';

@@ -1006,7 +1006,12 @@
         </select>
         <p id="seller-demo-status" class="text-xs font-bold"></p>
         <button id="seller-demo-refresh" type="button" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-bold">تحديث حالة الدفع التجريبي</button>
-        <button id="seller-demo-ship" type="button" class="hidden rounded-lg bg-sky-700 px-3 py-2 text-sm font-bold text-white">إنشاء شحنة Bosta تجريبية</button>
+        <div id="seller-demo-tracking-form" class="hidden space-y-2">
+          <label for="seller-demo-tracking-number" class="block text-xs font-bold">رقم التتبع التجريبي (يبدأ بـ DEMO-)</label>
+          <input id="seller-demo-tracking-number" type="text" maxlength="65" placeholder="DEMO-12345" dir="ltr" class="w-full rounded-lg border border-slate-300 p-2" autocomplete="off">
+          <p class="text-xs">رقم اختباري فقط؛ لا ترسل رقم شحنة حقيقية. لا يتم الربط مع Bosta.</p>
+          <button id="seller-demo-ship" type="button" class="rounded-lg bg-sky-700 px-3 py-2 text-sm font-bold text-white">ربط التتبع التجريبي</button>
+        </div>
       </div>
 
       <button id="seller-visual-save-btn" type="button" disabled class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed text-white px-4 py-3 text-sm font-extrabold shadow-sm transition-all cursor-pointer">
@@ -3678,7 +3683,8 @@
     document.getElementById('seller-demo-status').textContent = demo?.paidAt
       ? (demo.shipmentStartedAt ? `شحنة تجريبية ${demo.trackingNumber} — لا يوجد شحن فعلي` : 'تم الدفع التجريبي — لا توجد معاملة حقيقية.')
       : 'تجربة فقط: لم يتم الدفع أو الشحن الحقيقي.';
-    document.getElementById('seller-demo-ship').classList.toggle('hidden', !demo?.paidAt || Boolean(demo?.shipmentStartedAt));
+    document.getElementById('seller-demo-tracking-form').classList.toggle('hidden', !demo?.paidAt || Boolean(demo?.shipmentStartedAt));
+    if (!preserveDraft) document.getElementById('seller-demo-tracking-number').value = '';
     const statusBanner = document.getElementById('seller-visual-links-status-banner');
     const statusText = document.getElementById('seller-visual-links-status-text');
     const workerNameEl = document.getElementById('seller-visual-links-worker-name');
@@ -4202,14 +4208,17 @@
       const sessionRes = await supabase.auth.getSession();
       const token = sessionRes?.data?.session?.access_token;
       if (!token) throw new Error('سجّل الدخول بحساب التاجر.');
+      const trackingNumber = document.getElementById('seller-demo-tracking-number').value.trim().toUpperCase();
+      if (!/^DEMO-[A-Z0-9-]{1,60}$/.test(trackingNumber)) throw new Error('أدخل رقم تتبع تجريبياً يبدأ بـ DEMO-.');
       const res = await fetch(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/demo-shipment`, {
-        method: 'POST', headers: { Authorization: `Bearer ${token}` }
+        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackingNumber })
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || 'تعذر إنشاء الشحنة التجريبية.');
       activeVisualLinksData.demo = result.demo;
       document.getElementById('seller-demo-status').textContent = `شحنة تجريبية ${result.demo.trackingNumber} — لا يوجد شحن فعلي`;
-      btn.classList.add('hidden');
+      document.getElementById('seller-demo-tracking-form').classList.add('hidden');
     } catch (err) {
       setVisualLinksFeedback(err.message || 'تعذر إنشاء الشحنة التجريبية.', true);
     } finally { btn.disabled = false; }

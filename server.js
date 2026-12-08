@@ -5939,7 +5939,7 @@ export function createApp({
       enabled: true, packageSize: demo.package_size, productPiasters: Number.isSafeInteger(product) && product > 0 ? product : null,
       shippingPiasters: shipping, paymentMethod: demo.payment_method, paidAt: demo.paid_at,
       shipmentStartedAt: demo.shipment_started_at,
-      trackingNumber: demo.shipment_started_at ? `DEMO-${order.id.slice(0, 8).toUpperCase()}` : null,
+      trackingNumber: demo.shipment_started_at ? (demo.tracking_number || `DEMO-${order.id.slice(0, 8).toUpperCase()}`) : null,
       trackingStatus: elapsed < 0 ? null : elapsed < 60000 ? 'ready_for_pickup' : elapsed < 120000 ? 'in_transit' : 'delivered'
     };
   }
@@ -6008,7 +6008,11 @@ export function createApp({
     if (!adminClient) return;
     const id = String(req.params.orderId || '');
     if (!isValidUuid(id)) return res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
-    const { error } = await adminClient.rpc('demo_create_shipment', { p_order_id: id, p_seller_id: ctx.claims.uid });
+    const trackingNumber = typeof req.body?.trackingNumber === 'string' ? req.body.trackingNumber.trim().toUpperCase() : '';
+    if (!/^DEMO-[A-Z0-9-]{1,60}$/.test(trackingNumber)) {
+      return res.status(400).json({ error: 'أدخل رقم تتبع تجريبياً يبدأ بـ DEMO- ويحتوي على حروف إنجليزية وأرقام وشرطات فقط.' });
+    }
+    const { error } = await adminClient.rpc('demo_link_shipment', { p_order_id: id, p_seller_id: ctx.claims.uid, p_tracking_number: trackingNumber });
     if (error) return demoRpcError(res, error, 'الشحن التجريبي متاح للتاجر بعد الدفع التجريبي فقط.');
     const found = await findOrderWithVisualContext(adminClient, id);
     res.json({ demo: await demoCheckoutState(adminClient, normalizeOrderForApi(found.rawOrder)) });
