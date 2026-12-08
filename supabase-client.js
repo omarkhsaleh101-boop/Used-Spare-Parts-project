@@ -2703,10 +2703,15 @@ function compressImageFile(file) {
   });
 }
 
-export async function uploadListingPhoto(file) {
+export async function uploadListingPhoto(file, { compressedWebp = false } = {}) {
   validateImageFile(file);
   const seller = await ensureSellerAuth();
-  const { blob, dataUrl, contentType } = await compressImageFile(file);
+  if (compressedWebp && (file.type !== 'image/webp' || file.size > 250 * 1024)) {
+    throw new Error('صورة WebP المضغوطة يجب ألا تتجاوز 250 كيلوبايت.');
+  }
+  const { blob, dataUrl, contentType } = compressedWebp
+    ? { blob: file, dataUrl: null, contentType: 'image/webp' }
+    : await compressImageFile(file);
 
   const result = await uploadCompressedPhoto({
     blob,
@@ -2716,7 +2721,7 @@ export async function uploadListingPhoto(file) {
     getAccessToken,
     uploadToSupabaseStorage: async (uploadBlob, mime) => {
       const safeUid = String(seller.uid || 'seller').replace(/[^a-zA-Z0-9_-]/g, '');
-      const objectPath = `listings/${safeUid}/${generateProductUuid()}.jpg`;
+      const objectPath = `listings/${safeUid}/${generateProductUuid()}.${contentType === 'image/webp' ? 'webp' : 'jpg'}`;
       const { error: uploadError } = await supabase.storage
         .from(LISTING_PHOTOS_BUCKET)
         .upload(objectPath, uploadBlob, {

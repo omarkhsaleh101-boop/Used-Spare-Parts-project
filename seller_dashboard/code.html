@@ -567,6 +567,9 @@
               </h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">قم بتحديث الأسعار فورياً، تبديل حالة التوفر، أو نشر القطع على سوق الأصلي</p>
 </div>
+<button id="open-batch-capture" type="button" class="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white">
+  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span><span>تصوير سريع للمخزون</span>
+</button>
 <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container cursor-pointer select-none transition-colors" for="seller-track-inventory-toggle" title="تفعيل أو إيقاف تتبع الكميات لكل قطعة">
   <input id="seller-track-inventory-toggle" type="checkbox" class="rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer">
   <span class="text-xs font-bold text-on-surface">تفعيل إدارة الكميات والمخزون</span>
@@ -1123,6 +1126,7 @@
     validatePartCondition
   } from '/src/lib/part-condition.js';
   import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261206-cc1';
+  import { mountBatchCapture } from '/batch-capture.js';
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
     formatEngineCCLabel,
@@ -4362,6 +4366,16 @@
       inventoryPage = 1;
       renderTable();
     });
+  });
+
+  mountBatchCapture({
+    button: document.getElementById('open-batch-capture'),
+    onPublished: async () => {
+      const seller = await ensureSellerAuth();
+      allListings = await fetchSellerListings(seller.uid, false);
+      updateKPIs();
+      renderTable();
+    }
   });
 
   // Enforce seller-only access before revealing UI or loading inventory/orders

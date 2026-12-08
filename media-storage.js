@@ -102,7 +102,7 @@ export async function uploadCompressedPhoto({
   // 2. Direct-to-Cloudinary upload using unsigned preset (never hits Node server disk)
   if (config?.provider === 'cloudinary' && config.cloudinary?.cloudName && config.cloudinary?.uploadPreset && blob) {
     const formData = new FormData();
-    formData.append('file', blob, 'spare-part.jpg');
+    formData.append('file', blob, contentType === 'image/webp' ? 'spare-part.webp' : 'spare-part.jpg');
     formData.append('upload_preset', config.cloudinary.uploadPreset);
     if (config.cloudinary.folder) {
       formData.append('folder', config.cloudinary.folder);

@@ -11,7 +11,7 @@
 | Layer | Technology & Key Files |
 | :--- | :--- |
 | **Runtime & Server** | Node.js 20+ (ESM), Express 4 (`server.js`), Gzip/Brotli compression (`compression`), tiered rate limiting (`express-rate-limit` + optional Upstash Redis via `rate-limit-store.js`), structured error reporting (`error-monitoring.js`) |
-| **Database, Auth & Storage** | Supabase PostgreSQL (`supabase/migrations/001`–`020`, 11 application tables, strict RLS, atomic RPCs), Supabase Auth (phone-mapped synthetic email/password, Google OAuth, Admin Email OTP), Supabase Realtime (`public.orders`), Supabase Storage (`listing-photos` bucket) with optional S3/R2 or Cloudinary presigned uploads (`stateless-media.js`) |
+| **Database, Auth & Storage** | Supabase PostgreSQL (`supabase/migrations/001`–`023`, application tables, strict RLS, atomic RPCs), Supabase Auth (phone-mapped synthetic email/password, Google OAuth, Admin Email OTP), Supabase Realtime (`public.orders`), Supabase Storage (`listing-photos` bucket) with optional S3/R2 or Cloudinary presigned uploads (`stateless-media.js`) |
 | **Frontend** | Multi-page HTML (`*/code.html`) + modular vanilla ES modules (`supabase-client.js`, `visual-finder-ui.js`, `admin-dashboard.js`, `handwritten-sheet-ui.js`, `src/lib/*`) — zero client bundler required |
 | **Styling** | Pre-compiled Tailwind CSS v3 CLI (`src/styles/input.css` → `app.css`) with `@tailwindcss/forms` and `@tailwindcss/container-queries` |
 | **AI Vision Scanner** | `@google/genai` server-side proxy (`POST /api/scan-handwritten-sheet`, `src/lib/gemini-handwritten-server.js`) extracting structured Inventory & Sales Order sheets from handwritten Arabic/English photos |
@@ -79,7 +79,7 @@
 ├── public/
 │   └── diagrams/                  # 11 static 16:9 cutaway plates (full-car.jpg + all 10 category plates)
 ├── locales/en.json                # Arabic-to-English UI translation dictionary
-├── supabase/migrations/           # Sequential SQL migrations 001_... through 020_...
+├── supabase/migrations/           # Sequential SQL migrations 001_... through 023_...
 ├── docs/
 │   ├── ARCHITECTURE_AND_ONBOARDING.md  # Full system architecture & engineer handoff guide
 │   └── architecture.html          # Interactive Mermaid diagram & API explorer (served at /architecture)
@@ -92,7 +92,7 @@
 
 ### Prerequisites
 - **Node.js 20+** (tested on Node.js 22; ESM enabled via `"type": "module"`)
-- A **Supabase project** with SQL migrations `001` through `020` applied in order
+- A **Supabase project** with SQL migrations `001` through `023` applied in order
 
 ### Install & Configure
 ```bash
@@ -125,7 +125,7 @@ Fill in `.env` with your credentials (**never commit `.env` or real secrets**).
 | `SUPABASE_URL` | Required (Prod) | Public | Supabase project URL (also accepts `VITE_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL`) |
 | `SUPABASE_PUBLISHABLE_KEY` | Required (Prod) | Public | Browser-safe `sb_publishable_...` key served via `/api/config/public` |
 | `SUPABASE_SECRET_KEY` | Required (Prod) | **Server-only** | `sb_secret_...` key for `/api/admin/*`, guest orders, leads, and server RPCs |
-| `GEMINI_API_KEY` | Optional* | **Server-only** | Required to enable the AI Handwritten Sheet Scanner (`POST /api/scan-handwritten-sheet`) |
+| `GEMINI_API_KEY` | Optional* | **Server-only** | Required for the handwritten sheet scanner and batch-photo classification (`POST /api/seller/classify-photos`) |
 | `VITE_GOOGLE_MAPS_API_KEY` | Optional* | Public / Server | Enables Google Maps on `/sellers` & seller pin geocoding (`GOOGLE_MAPS_API_KEY` also read on server) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | **Server-only** | Distributed rate-limit store for multi-instance deployments (falls back to in-memory) |
 | `MEDIA_STORAGE_PROVIDER` | Optional | Server | Override upload target: `s3`, `cloudinary`, or `supabase-storage` (auto-detects by default) |
@@ -149,6 +149,7 @@ For deep technical specifications, database diagrams, API contracts, and onboard
 - **2-Level Spare Parts Taxonomy & Position System** — 10 main categories, 107 sub-parts, 4 position presets (`none`, `4_corners`, `front_rear`, `left_right`), consumable toggling (`SHOW_CONSUMABLES`), bilingual `search_aliases`, and smart set-matching (`product-categories.js`).
 - **Interactive Visual Car Explorer (`/explorer`)** — 11 built-in `16:9` cutaway plates (`public/diagrams/`), clickable SVG `hitZones` polygons, pinpoint leader lines, mobile zoom counter-scaling, and live vehicle/stock synchronization (`src/data/visualDiagrams.js`, `visual-finder-ui.js`).
 - **AI Handwritten Sheet Scanner (`/api/scan-handwritten-sheet`)** — Compresses photos in-browser and uses Gemini Vision structured JSON extraction for both **Inventory** and **Sales Orders** with Arabic-Indic numeral normalization, bundle pricing reconciliation, and human review (`handwritten-sheet-ui.js`, `src/lib/handwritten-sheet-scanner.js`).
+- **Seller photo workflow** — The dashboard highlights pending proof requests and missing-photo listings, and offers batch capture with optional vehicle context, WebP compression, AI-assisted review and partial publishing. The queue and inventory currently use the dashboard's latest-500 order and listing limits. Proof submission requires two photos or a video. Photo-response timing begins when migration `023` is deployed; it covers requests in `orders`, not legacy guest fallback records. A verified shop's profile shows the median only after at least five responses in 90 days and only when the median is at most 60 minutes. Historical requests are not backfilled.
 - **CSV/XLSX Bulk Import & Printable A4 Onboarding Checklist** — Arabic ExcelJS dropdown workbooks (`GET /api/import-template.xlsx`, `POST /api/import/parse-xlsx`), CSV batch upserts (`csv-import.js`), and a `@media print` A4 RTL seller inventory checklist (`src/lib/seller-onboarding-checklist.js`).
 - **Zero-Login Guest Orders, Lead Tracking & Nationwide Shipping Monitor** — Direct `طلب شراء` checkout without mandatory sign-up, automatic phone-based order claiming upon later buyer registration, silent WhatsApp/Call ROI tracking (`public.seller_leads`), and Admin nationwide shipping monitoring across all 27 Egyptian governorates (`src/lib/order-leads-shipping.js`).
 - **Seller Verification, Dynamic Warranties & Moderated Reviews** — Per-seller warranty policies (`src/lib/warranty-policy.js`), automatic star ratings + admin-moderated written reviews (`src/lib/ratings.js`), and verified-seller listing auto-approval.
