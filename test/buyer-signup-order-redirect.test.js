@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 const supabaseClient = readFileSync(new URL('../supabase-client.js', import.meta.url), 'utf-8');
 const buyerAccount = readFileSync(new URL('../buyer_account/code.html', import.meta.url), 'utf-8');
@@ -38,5 +39,62 @@ test('buyer_account clarifies seller vs buyer account separation and offers one-
   assert.match(buyerAccount, /authMode === "login" && error\?\.code === "auth\/invalid-credentials"[\s\S]{0,120}authRecoveryHint\?\.classList\.remove\("hidden"\)/);
   assert.ok(accountAccess.includes('href="/buyer_account?mode=register"'));
   assert.ok(accountAccess.includes('href="/login?mode=register"'));
+});
+
+test('buyer return destinations accept safe aliases and restore product orders', () => {
+  const source = buyerAccount.match(/function safeReturnUrl\(\) \{[\s\S]*?\n    \}/)?.[0];
+  assert.ok(source);
+  const safeReturnUrl = search => runInNewContext(`(${source})()`, {
+    URL, URLSearchParams, window: { location: { search, origin: 'https://example.com' } }
+  });
+  assert.equal(safeReturnUrl('?returnTo=%2Flisting_page'), 'https://example.com/listing_page');
+  assert.equal(safeReturnUrl('?returnUrl=%2Flisting_page'), 'https://example.com/listing_page');
+  assert.equal(safeReturnUrl('?productId=part%2F123'), 'https://example.com/product_info_page?id=part%2F123&order=1');
+  assert.equal(safeReturnUrl('?returnUrl=%2F%2Fevil.example'), '');
+  assert.equal(safeReturnUrl('?returnTo=%2F%5Cevil.example'), '');
+});
+
+test('buyer mode tabs switch required fields and selected state', () => {
+  const source = buyerAccount.match(/function setAuthMode\(mode\) \{[\s\S]*?\n    \}/)?.[0];
+  assert.ok(source);
+  const element = () => ({
+    classList: { toggle() {}, add() {} },
+    setAttribute(name, value) { this[name] = value; }
+  });
+
+  test('product entries default to registration while ordinary entry defaults to login', () => {
+    const initialization = buyerAccount.match(/const initialPageParams = new URLSearchParams\(window\.location\.search\);[\s\S]*?\n    \}/)?.[0];
+    assert.ok(initialization);
+    for (const [search, expected] of [
+      ['', 'login'],
+      ['?mode=register', 'register'],
+      ['?productId=123', 'register'],
+      ['?intent=order_with_media', 'register'],
+      ['?intent=other', 'login']
+    ]) {
+      let mode = 'login';
+      runInNewContext(initialization, {
+        URLSearchParams, window: { location: { search } }, setAuthMode: next => { mode = next; }
+      });
+      assert.equal(mode, expected, search);
+    }
+  });
+  const elements = Object.fromEntries([
+    'buyer-register-name', 'buyer-auth-confirm', 'buyer-auth-password',
+    'buyer-auth-submit', 'buyer-login-mode', 'buyer-register-mode'
+  ].map(id => [id, element()]));
+  const context = {
+    document: { getElementById: id => elements[id] },
+    nameWrap: element(), confirmWrap: element(), authMessage: element(), authRecoveryHint: element()
+  };
+  const setMode = runInNewContext(`(${source})`, context);
+  setMode('register');
+  assert.equal(elements['buyer-register-name'].required, true);
+  assert.equal(elements['buyer-auth-confirm'].required, true);
+  assert.equal(elements['buyer-register-mode']['aria-pressed'], 'true');
+  setMode('login');
+  assert.equal(elements['buyer-register-name'].required, false);
+  assert.equal(elements['buyer-auth-confirm'].required, false);
+  assert.equal(elements['buyer-login-mode']['aria-pressed'], 'true');
 });
 

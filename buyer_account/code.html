@@ -273,12 +273,13 @@
   </header>
 
   <main class="mx-auto max-w-5xl space-y-6 px-4 py-8">
-    <section id="buyer-auth-panel" class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h1 class="text-2xl font-extrabold">حساب المشتري</h1>
-      <p id="buyer-auth-subtitle" class="mt-2 text-sm text-slate-600">سجّل الدخول بحساب المشتري لمتابعة طلباتك. إذا لم تنشئ حساب مشتري بعد (حتى لو لديك حساب تاجر)، اختر «إنشاء حساب».</p>
+    <div id="buyer-auth-entry">
+    <section id="buyer-auth-panel" class="max-w-md mx-auto bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+      <h1 class="text-2xl font-extrabold">مرحباً بك في سوق الأصلي</h1>
+      <p id="buyer-auth-subtitle" class="mt-2 text-sm text-slate-600">اطلب صور وفيديو للقطعة الفعلية من التاجر، احفظ سياراتك، وتابع طلباتك.</p>
       <div class="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5">
-        <button id="buyer-login-mode" class="min-h-[48px] rounded-lg bg-zinc-900 text-white px-3 py-2 text-sm font-bold shadow-sm transition-colors cursor-pointer" type="button">تسجيل الدخول</button>
-        <button id="buyer-register-mode" class="min-h-[48px] rounded-lg px-3 py-2 text-sm font-bold text-slate-700 hover:text-slate-900 transition-colors cursor-pointer" type="button">إنشاء حساب</button>
+        <button id="buyer-login-mode" data-preserve-language class="min-h-[48px] rounded-lg bg-zinc-900 text-white px-3 py-2 text-sm font-bold shadow-sm transition-colors cursor-pointer" type="button" aria-pressed="true">تسجيل الدخول</button>
+        <button id="buyer-register-mode" class="min-h-[48px] rounded-lg px-3 py-2 text-sm font-bold text-slate-700 hover:text-slate-900 transition-colors cursor-pointer" type="button" aria-pressed="false">إنشاء حساب جديد</button>
       </div>
       <div id="buyer-auth-reason-banner" class="hidden mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs font-semibold text-slate-700 leading-relaxed" role="status">
         <span class="material-symbols-outlined text-[18px] text-[#0F172A] shrink-0 mt-0.5" aria-hidden="true">lock_open</span>
@@ -313,7 +314,7 @@
             </button>
           </div>
         </div>
-        <button id="buyer-auth-submit" class="w-full min-h-[48px] rounded-lg bg-black px-4 py-3 font-bold text-white hover:bg-slate-800 cursor-pointer" type="submit">تسجيل الدخول</button>
+        <button id="buyer-auth-submit" class="w-full min-h-[48px] bg-zinc-900 text-white rounded-xl py-3 font-semibold hover:bg-zinc-800 cursor-pointer" type="submit">تسجيل الدخول</button>
         <p id="buyer-auth-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
         <div id="buyer-auth-recovery-hint" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2.5">
           <p class="font-semibold leading-relaxed">
@@ -323,7 +324,7 @@
             <button id="buyer-switch-to-register-btn" type="button" class="flex-1 min-h-[42px] inline-flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white px-3 py-2 text-xs font-extrabold cursor-pointer">
               إنشاء حساب مشتري بهذا الرقم
             </button>
-            <a href="/login" class="flex-1 min-h-[42px] inline-flex items-center justify-center rounded-lg border border-amber-300 bg-white hover:bg-amber-100/60 text-amber-950 px-3 py-2 text-xs font-bold">
+            <a href="/login?role=seller" class="flex-1 min-h-[42px] inline-flex items-center justify-center rounded-lg border border-amber-300 bg-white hover:bg-amber-100/60 text-amber-950 px-3 py-2 text-xs font-bold">
               الدخول لحساب التاجر
             </a>
           </div>
@@ -331,6 +332,20 @@
       </form>
       <p class="mt-5 text-xs leading-5 text-slate-500">رقم الهاتف يُستخدم لتسجيل الدخول، لكن لا يتم إرسال رمز تحقق عبر الرسائل النصية.</p>
     </section>
+    <aside class="max-w-md mx-auto mt-4 bg-zinc-50 border border-zinc-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-zinc-700" aria-hidden="true">storefront</span>
+        <div>
+          <h2 class="text-sm font-bold text-zinc-900">حساب تاجر / معرض قطع غيار</h2>
+          <p class="text-xs text-zinc-600">اعرض مخزونك واستقبل طلبات الشراء</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <a href="/login?role=seller" class="text-sm font-medium text-zinc-700 hover:text-zinc-900">دخول التاجر</a>
+        <a href="/login?role=seller&amp;mode=register" class="border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-900 rounded-full px-3.5 py-1.5 text-sm font-semibold">سجّل متجرك</a>
+      </div>
+    </aside>
+    </div>
 
     <section id="buyer-account-panel" class="hidden space-y-6">
       <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
@@ -465,11 +480,10 @@
     import { getVisualStatusMeta, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from "/src/lib/order-visual-proof.js";
 
     const BUYER_ORDERS_PAGE_SIZE = 10;
-    const authPanel = document.getElementById("buyer-auth-panel");
     const accountPanel = document.getElementById("buyer-account-panel");
     const authForm = document.getElementById("buyer-auth-form");
     const authMessage = document.getElementById("buyer-auth-message");
-    const authSubtitle = document.getElementById("buyer-auth-subtitle");
+    const authEntry = document.getElementById("buyer-auth-entry");
     const authRecoveryHint = document.getElementById("buyer-auth-recovery-hint");
     const nameWrap = document.getElementById("buyer-register-name-wrap");
     const confirmWrap = document.getElementById("buyer-register-confirm-wrap");
@@ -630,7 +644,10 @@
     }
 
     function safeReturnUrl() {
-      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      const params = new URLSearchParams(window.location.search);
+      const productId = params.get("productId");
+      const returnTo = params.get("returnTo") || params.get("returnUrl") ||
+        (productId ? `/product_info_page?${new URLSearchParams({ id: productId, order: "1" })}` : "");
       if (!returnTo || !returnTo.startsWith("/") || returnTo.startsWith("//") || returnTo.startsWith("/\\")) return "";
       const target = new URL(returnTo, window.location.origin);
       return target.origin === window.location.origin ? target.href : "";
@@ -676,13 +693,10 @@
       document.getElementById("buyer-auth-confirm").required = registering;
       document.getElementById("buyer-auth-password").autocomplete = registering ? "new-password" : "current-password";
       document.getElementById("buyer-auth-submit").textContent = registering ? "إنشاء حساب المشتري" : "تسجيل الدخول";
-      if (authSubtitle) {
-        authSubtitle.textContent = registering
-          ? "أنشئ حساب مشتري جديد برقم هاتفك لمتابعة طلباتك وبيانات التواصل الخاصة بك (يمكنك التسجيل كمشتري حتى لو لديك حساب تاجر بنفس الرقم)."
-          : "سجّل الدخول بحساب المشتري لمتابعة طلباتك. إذا لم تنشئ حساب مشتري بعد (حتى لو لديك حساب تاجر)، اختر «إنشاء حساب».";
-      }
       document.getElementById("buyer-login-mode").className = `min-h-[48px] rounded-lg px-3 py-2 text-sm font-bold transition-colors cursor-pointer ${registering ? "text-slate-700 hover:text-slate-900" : "bg-zinc-900 text-white shadow-sm"}`;
       document.getElementById("buyer-register-mode").className = `min-h-[48px] rounded-lg px-3 py-2 text-sm font-bold transition-colors cursor-pointer ${registering ? "bg-zinc-900 text-white shadow-sm" : "text-slate-700 hover:text-slate-900"}`;
+      document.getElementById("buyer-login-mode").setAttribute("aria-pressed", String(!registering));
+      document.getElementById("buyer-register-mode").setAttribute("aria-pressed", String(registering));
       authMessage.classList.add("hidden");
       authRecoveryHint?.classList.add("hidden");
     }
@@ -1055,11 +1069,13 @@
     }
 
     window.addEventListener("seller-language-changed", () => {
+      document.getElementById("buyer-login-mode").textContent = document.documentElement.lang === "en" ? "Log In" : "تسجيل الدخول";
       if (currentOrders) renderOrders(currentOrders);
     });
+    document.getElementById("buyer-login-mode").textContent = document.documentElement.lang === "en" ? "Log In" : "تسجيل الدخول";
 
     async function showAccount(user, { forceRefresh = false } = {}) {
-      authPanel.classList.add("hidden");
+      authEntry.classList.add("hidden");
       accountPanel.classList.remove("hidden");
       const userChanged = forceRefresh || renderingUserId !== user.uid;
       renderingUserId = user.uid;
@@ -1112,7 +1128,7 @@
     }
 
     const initialPageParams = new URLSearchParams(window.location.search);
-    if (initialPageParams.get("mode") === "register") {
+    if (initialPageParams.get("mode") === "register" || initialPageParams.get("productId") || initialPageParams.get("intent") === "order_with_media") {
       setAuthMode("register");
     }
     if (initialPageParams.get("reason") === "seller_contact") {
@@ -1140,7 +1156,7 @@
         currentOrders = null;
         renderingUserId = null;
         accountPanel.classList.add("hidden");
-        authPanel.classList.remove("hidden");
+        authEntry.classList.remove("hidden");
         if (user && !user.isAnonymous) {
           showAuthMessage("هذه جلسة ليست لحساب مشتري. سجّل الدخول بحساب المشتري أو أنشئ حسابًا جديدًا.");
         }
@@ -1156,6 +1172,6 @@
     });
   </script>
   <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
-  <script src="/seller-locale.js?v=20261205-header1"></script>
+  <script src="/seller-locale.js?v=20261208-auth-entry"></script>
   </body>
 </html>

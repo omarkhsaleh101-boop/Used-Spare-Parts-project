@@ -665,6 +665,7 @@
         const mode = document.getElementById("seller-auth-mode")?.value || "login";
         const returnTo = new URLSearchParams(window.location.search).get("returnTo");
         const callbackUrl = new URL("/login", window.location.origin);
+        callbackUrl.searchParams.set("role", "seller");
         if (mode === "register") callbackUrl.searchParams.set("mode", "register");
         if (returnTo) callbackUrl.searchParams.set("returnTo", returnTo);
         const result = await signInWithGoogle({ redirectTo: callbackUrl.toString() });
