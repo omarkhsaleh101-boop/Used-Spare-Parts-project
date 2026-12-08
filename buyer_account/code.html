@@ -476,7 +476,7 @@
     import { formatVehicleDisplay } from "/src/lib/vehicle-catalog.js";
     import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml, MAX_REVIEW_TEXT_LENGTH } from "/src/lib/ratings.js";
     import { getShippingStatusMeta, resolveGovernorate } from "/src/lib/order-leads-shipping.js";
-    import { getVisualStatusMeta, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from "/src/lib/order-visual-proof.js";
+    import { getManualCheckoutStatusMeta, getVisualStatusMeta, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from "/src/lib/order-visual-proof.js";
 
     const BUYER_ORDERS_PAGE_SIZE = 10;
     const accountPanel = document.getElementById("buyer-account-panel");
@@ -888,7 +888,7 @@
         const status = escapeHtml(labels[order.status] || order.status || "قيد المراجعة");
         const statusStyle = statusStyles[order.status] || "bg-slate-100 text-slate-700";
         const deliveredDate = formatOrderDeliveredDate(order, document.documentElement.lang);
-        const shippingMeta = getShippingStatusMeta(order.shippingStatus, order.status);
+        const shippingMeta = getManualCheckoutStatusMeta(order) || getShippingStatusMeta(order.shippingStatus, order.status);
         const shippingLabel = document.documentElement.lang === "en" ? shippingMeta.en : shippingMeta.ar;
         const isOrderClosed = order.status === "cancelled" || order.status === "declined";
         const visualMeta = getVisualStatusMeta(order.visualStatus);
@@ -981,7 +981,7 @@
         const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
         const price = Number(order.listingPrice);
         const deliveredDate = formatOrderDeliveredDate(order, document.documentElement.lang);
-        const shippingMeta = getShippingStatusMeta(order.shippingStatus, order.status);
+        const shippingMeta = getManualCheckoutStatusMeta(order) || getShippingStatusMeta(order.shippingStatus, order.status);
         const shippingLabel = document.documentElement.lang === "en" ? shippingMeta.en : shippingMeta.ar;
         const isOrderClosed = order.status === "cancelled" || order.status === "declined";
         const visualMeta = getVisualStatusMeta(order.visualStatus);

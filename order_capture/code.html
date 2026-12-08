@@ -267,7 +267,7 @@
 
       <!-- Optional Worker Name Only -->
       <section id="capture-demo-package" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-2">
-        <label for="capture-package-size" class="block text-sm font-bold">حجم الطرد للشحن التجريبي</label>
+        <label for="capture-package-size" class="block text-sm font-bold">حجم الطرد للشحن</label>
         <select id="capture-package-size" class="w-full rounded-lg border border-slate-300 p-2">
           <option value="">اختر حجم الطرد</option><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option>
         </select>
@@ -757,6 +757,7 @@
         });
         const data = await res.json().catch(() => ({}));
         document.getElementById('capture-demo-package').classList.toggle('hidden', !data?.demo?.enabled);
+        document.getElementById('capture-package-size').value = data?.demo?.packageSize || '';
         if (!res.ok || !data?.order) {
           showFatalError(data?.error || 'رابط التصوير غير صالح أو منتهي الصلاحية.');
           return;

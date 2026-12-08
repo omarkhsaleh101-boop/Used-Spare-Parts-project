@@ -112,7 +112,7 @@
 
     <!-- Loaded Proof Workspace -->
     <div id="proof-workspace" class="hidden space-y-5">
-      <p id="proof-demo-notice" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-900" role="status">وضع التجربة مفعّل للجميع: الدفع والشحن محاكاة فقط. لن تُخصم أموال ولن تُشحن قطع فعلياً.</p>
+      <p id="proof-demo-notice" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-900" role="status">بيئة اختبار قبل الإطلاق: يتم تسجيل الدفع والشحن يدوياً دون اتصال بمزوّدي الخدمة. لن تُخصم أموال أو تُرسل شحنة فعلية. لا تدخل بيانات دفع حقيقية.</p>
       <!-- Status & Order Summary Card -->
       <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -166,13 +166,12 @@
       </section>
 
       <section id="proof-demo-checkout" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-5 space-y-3">
-        <h2 class="text-lg font-extrabold">الدفع والشحن — تجربة فقط</h2>
-        <p class="text-sm font-bold text-sky-900">محاكاة: لن تُخصم أموال ولن تُنشأ شحنة حقيقية أو رقم فوري فعلي. لا تدخل أي بيانات دفع حقيقية.</p>
+        <h2 class="text-lg font-extrabold">الدفع والشحن</h2>
         <p id="proof-demo-quote" class="text-sm font-bold"></p>
         <p id="proof-demo-state" class="text-sm font-bold" role="status"></p>
-        <button id="proof-demo-refresh" type="button" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-bold">تحديث السعر والتتبع التجريبي</button>
+        <button id="proof-demo-refresh" type="button" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-bold">تحديث السعر وحالة الشحن</button>
         <form id="proof-demo-pay-form" class="space-y-3">
-          <label for="proof-demo-method" class="block text-sm font-bold">طريقة الدفع التجريبية</label>
+          <label for="proof-demo-method" class="block text-sm font-bold">طريقة الدفع</label>
           <select id="proof-demo-method" required class="w-full rounded-lg border border-slate-300 p-2">
             <option value="">اختر طريقة الدفع</option>
             <option value="instapay">InstaPay (إنستاباي)</option>
@@ -181,9 +180,9 @@
             <option value="fawry">Fawry (فوري)</option>
             <optgroup label="التقسيط"><option value="valu">valU</option><option value="sympl">Sympl</option><option value="bank_installments">التقسيط البنكي</option></optgroup>
           </select>
-          <label for="proof-demo-amount" class="block text-sm font-bold">المبلغ الإجمالي التجريبي (ج.م)</label>
+          <label for="proof-demo-amount" class="block text-sm font-bold">المبلغ الإجمالي (ج.م)</label>
           <input id="proof-demo-amount" type="text" readonly class="w-full rounded-lg border border-slate-300 bg-white p-2" aria-describedby="proof-demo-quote">
-          <button type="submit" class="min-h-[44px] rounded-lg bg-sky-700 px-5 py-2 font-bold text-white disabled:opacity-50">تأكيد الدفع التجريبي</button>
+          <button type="submit" class="min-h-[44px] rounded-lg bg-sky-700 px-5 py-2 font-bold text-white disabled:opacity-50">ادفع الآن</button>
         </form>
       </section>
 
@@ -337,16 +336,15 @@
       document.getElementById('proof-demo-quote').textContent = hasQuote
         ? `القطعة: ${money(demo.productPiasters)} + الشحن: ${money(demo.shippingPiasters)} = الإجمالي: ${money(demo.productPiasters + demo.shippingPiasters)}`
         : 'سعر القطعة أو الشحن غير متاح؛ يرجى التواصل مع إدارة المتجر.';
-      const trackingLabels = { ready_for_pickup: 'بانتظار الاستلام', in_transit: 'في الطريق', delivered: 'تم التوصيل' };
       document.getElementById('proof-demo-state').textContent = demo?.paidAt
-        ? (demo.trackingNumber ? `تتبع Bosta تجريبي ${demo.trackingNumber}: ${trackingLabels[demo.trackingStatus] || 'جارٍ التحديث'}` : 'تم الدفع التجريبي؛ بانتظار إنشاء التاجر للشحنة التجريبية.')
+        ? (demo.shipmentStartedAt ? `تم الشحن${demo.trackingNumber ? ` — رقم الشحنة: ${demo.trackingNumber}` : ''}` : 'مدفوع — بانتظار شحن التاجر.')
         : '';
       const payForm = document.getElementById('proof-demo-pay-form');
       payForm.classList.toggle('hidden', !eligible || Boolean(demo?.paidAt));
       payForm.querySelector('button').disabled = !hasQuote;
       document.querySelectorAll('[data-proof-decision="approve"] span:last-child').forEach(el => { el.textContent = demo?.enabled ? 'موافق — متابعة للدفع' : 'موافق — ابدأ الشحن'; });
       clearTimeout(trackingTimer);
-      if (eligible && demo?.paidAt && demo.trackingStatus !== 'delivered') trackingTimer = setTimeout(loadProofOrder, 15000);
+      if (eligible && demo?.paidAt && !demo.shipmentStartedAt) trackingTimer = setTimeout(loadProofOrder, 15000);
       document.getElementById('proof-order-number').textContent = order.orderNumber || '—';
       document.getElementById('proof-part-name').textContent = order.partName || 'قطعة غيار';
       document.getElementById('proof-store-name').textContent = order.sellerName ? `البائع: ${order.sellerName}` : '';
@@ -555,11 +553,11 @@
         }
         const res = await fetch('/api/demo-checkout/pay', { method: 'POST', headers, body: JSON.stringify(body) });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'تعذر الدفع التجريبي.');
+        if (!res.ok) throw new Error(data.error || 'تعذر تسجيل الدفع.');
         renderProofOrder(currentOrder, data.demo);
-        showFeedback('تم الدفع التجريبي فقط؛ لم تُخصم أي أموال.', false);
+        showFeedback('تم تسجيل الدفع — بانتظار شحن التاجر.', false);
       } catch (err) {
-        showFeedback(err.message || 'تعذر الدفع التجريبي.');
+        showFeedback(err.message || 'تعذر تسجيل الدفع.');
       } finally { button.disabled = false; }
     });
 

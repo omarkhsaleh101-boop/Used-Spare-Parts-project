@@ -5604,6 +5604,10 @@ export function createApp({
         const tb = new Date(b.createdAt || 0).getTime();
         return tb - ta;
       });
+      if (demoCheckoutEnabled) {
+        const manualCheckout = await loadManualCheckoutSummaries(adminClient, merged.map(order => order.id));
+        merged.forEach(order => { order.manualCheckout = manualCheckout.get(order.id) || null; });
+      }
 
       if (req.timedOut || res.headersSent) return;
       res.status(200).json({
@@ -5704,11 +5708,13 @@ export function createApp({
       }
 
       const visualMetaByOrderId = {};
+      const manualCheckout = await loadManualCheckoutSummaries(adminClient, (dbOrders || []).map(order => order.id));
       for (const row of Array.isArray(dbOrders) ? dbOrders : []) {
         const normalized = normalizeOrderForApi(row, {
           visualOverride: visualOverrides.get(row.id) || null
         });
         visualMetaByOrderId[row.id] = {
+          manualCheckout: manualCheckout.get(row.id) || null,
           visualStatus: normalized.visualStatus,
           inspectionPhotos: normalized.inspectionPhotos,
           inspectionVideoUrl: normalized.inspectionVideoUrl,
@@ -5912,6 +5918,14 @@ export function createApp({
 
   function demoRpcError(res, error, message) {
     logger?.warn?.(`Prototype checkout operation failed: ${error?.message || error}`);
+    const checkoutErrors = {
+      CHECKOUT_PACKAGE_REQUIRED: 'على التاجر اختيار حجم الطرد وحفظ صور المعاينة أولاً.',
+      CHECKOUT_PROOF_REQUIRED: 'على التاجر حفظ صورتين على الأقل أو فيديو للقطعة أولاً.'
+    };
+    if (error?.code === 'P0001' && checkoutErrors[error?.details]) message = checkoutErrors[error.details];
+    if (error?.code === 'PGRST202' || error?.code === '42883') {
+      message = 'إعدادات الطلبات غير مكتملة في قاعدة البيانات. يرجى إبلاغ الإدارة لتطبيق ترحيلات الدفع والشحن.';
+    }
     return res.status(error?.code === 'P0001' ? 409 : 503).json({ error: message });
   }
 
@@ -5934,14 +5948,29 @@ export function createApp({
       shipping = rate?.amount_piasters ?? null;
     }
     const product = demo.paid_at ? Number(demo.product_piasters) : Math.round(Number(order.listingPrice) * Number(order.quantity) * 100);
-    const elapsed = demo.shipment_started_at ? Date.now() - new Date(demo.shipment_started_at).getTime() : -1;
     return {
       enabled: true, packageSize: demo.package_size, productPiasters: Number.isSafeInteger(product) && product > 0 ? product : null,
       shippingPiasters: shipping, paymentMethod: demo.payment_method, paidAt: demo.paid_at,
       shipmentStartedAt: demo.shipment_started_at,
-      trackingNumber: demo.shipment_started_at ? (demo.tracking_number || `DEMO-${order.id.slice(0, 8).toUpperCase()}`) : null,
-      trackingStatus: elapsed < 0 ? null : elapsed < 60000 ? 'ready_for_pickup' : elapsed < 120000 ? 'in_transit' : 'delivered'
+      trackingNumber: demo.shipment_started_at ? (demo.tracking_number || null) : null,
+      trackingStatus: demo.shipment_started_at ? 'in_transit' : null
     };
+  }
+
+  async function loadManualCheckoutSummaries(adminClient, orderIds) {
+    if (!demoCheckoutEnabled || !orderIds.length) return new Map();
+    const queries = [];
+    for (let offset = 0; offset < orderIds.length; offset += 100) {
+      queries.push(adminClient.from('demo_checkout_orders')
+        .select('order_id, paid_at, shipment_started_at').in('order_id', orderIds.slice(offset, offset + 100)));
+    }
+    const results = await Promise.all(queries);
+    for (const { error } of results) {
+      if (error) throw error;
+    }
+    return new Map(results.flatMap(({ data }) => data || []).map(row => [row.order_id, {
+      enabled: true, paidAt: row.paid_at, shipmentStartedAt: row.shipment_started_at
+    }]));
   }
 
   instance.get('/api/admin/demo-shipping-rates', asyncHandler(async (req, res) => {
@@ -5980,12 +6009,12 @@ export function createApp({
     const authRes = await resolveBuyerProofAuth(req, { tokenParam: req.body?.token, orderIdParam: req.body?.orderId });
     if (!authRes.ok) return res.status(authRes.status).json({ error: authRes.error });
     if (!demoPaymentMethods.has(req.body?.method) || !Number.isSafeInteger(req.body?.productPiasters) || !Number.isSafeInteger(req.body?.shippingPiasters)) {
-      return res.status(400).json({ error: 'بيانات الدفع التجريبي غير صالحة.' });
+      return res.status(400).json({ error: 'بيانات الدفع غير صالحة.' });
     }
     const adminClient = getAdminClient(env);
     if (!adminClient) return res.status(503).json({ error: 'قاعدة البيانات غير متاحة.' });
     const found = await findOrderWithVisualContext(adminClient, authRes.orderId);
-    if (!found?.dbOrder) return res.status(404).json({ error: 'الطلب غير متاح للدفع التجريبي.' });
+    if (!found?.dbOrder) return res.status(404).json({ error: 'الطلب غير متاح للدفع.' });
     if (authRes.mode === 'buyer_auth' && String(found.claimedBuyerId || found.rawOrder.buyer_id || '') !== String(authRes.buyerUid)) {
       return res.status(403).json({ error: 'غير مصرح لك بهذا الطلب.' });
     }
@@ -5996,7 +6025,7 @@ export function createApp({
       p_order_id: order.id, p_method: req.body.method, p_governorate: destination.id,
       p_expected_product: req.body.productPiasters, p_expected_shipping: req.body.shippingPiasters
     });
-    if (error) return demoRpcError(res, error, 'تعذر الدفع التجريبي. تحقق من حالة الطلب والأسعار ثم حدّث الصفحة.');
+    if (error) return demoRpcError(res, error, 'تعذر تسجيل الدفع. تحقق من حالة الطلب والأسعار ثم حدّث الصفحة.');
     res.json({ demo: await demoCheckoutState(adminClient, order) });
   }));
 
@@ -6008,12 +6037,15 @@ export function createApp({
     if (!adminClient) return;
     const id = String(req.params.orderId || '');
     if (!isValidUuid(id)) return res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
-    const trackingNumber = typeof req.body?.trackingNumber === 'string' ? req.body.trackingNumber.trim().toUpperCase() : '';
-    if (!/^DEMO-[A-Z0-9-]{1,60}$/.test(trackingNumber)) {
-      return res.status(400).json({ error: 'أدخل رقم تتبع تجريبياً يبدأ بـ DEMO- ويحتوي على حروف إنجليزية وأرقام وشرطات فقط.' });
+    if (req.body?.trackingNumber != null && typeof req.body.trackingNumber !== 'string') {
+      return res.status(400).json({ error: 'رقم الشحنة غير صالح.' });
+    }
+    const trackingNumber = (req.body?.trackingNumber || '').trim().toUpperCase() || null;
+    if (trackingNumber && !/^[A-Z0-9][A-Z0-9-]{0,64}$/.test(trackingNumber)) {
+      return res.status(400).json({ error: 'رقم الشحنة يجب أن يحتوي على حروف إنجليزية وأرقام وشرطات، بحد أقصى 65 حرفاً.' });
     }
     const { error } = await adminClient.rpc('demo_link_shipment', { p_order_id: id, p_seller_id: ctx.claims.uid, p_tracking_number: trackingNumber });
-    if (error) return demoRpcError(res, error, 'الشحن التجريبي متاح للتاجر بعد الدفع التجريبي فقط.');
+    if (error) return demoRpcError(res, error, 'تأكيد الشحن متاح للتاجر بعد الدفع فقط.');
     const found = await findOrderWithVisualContext(adminClient, id);
     res.json({ demo: await demoCheckoutState(adminClient, normalizeOrderForApi(found.rawOrder)) });
   }));
@@ -6154,7 +6186,7 @@ export function createApp({
 
       res.status(200).json({
         order: safeOrder,
-        demo: demoCheckoutEnabled ? { enabled: true } : null,
+        demo: demoCheckoutEnabled ? { enabled: true, packageSize: (await demoCheckoutState(adminClient, order)).packageSize } : null,
         mediaConfig: {
           provider: mediaStorageConfig.provider,
           presignEndpoint: '/api/order-capture/presign',
@@ -6329,17 +6361,18 @@ export function createApp({
 
       if (demoCheckoutEnabled) {
         if (!found.dbOrder || !adminClient) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
-        if (!demoPackageSizes.has(req.body?.packageSize)) return res.status(400).json({ error: 'اختر حجم الطرد للشحن التجريبي.' });
+        if (!demoPackageSizes.has(req.body?.packageSize)) return res.status(400).json({ error: 'اختر حجم الطرد للشحن.' });
         const { error } = await adminClient.rpc('demo_submit_proof', {
           p_order_id: orderId, p_package_size: req.body.packageSize, p_photos: validation.value.photos,
           p_video: validation.value.videoUrl, p_worker: validation.value.workerName
         });
-        if (error) return demoRpcError(res, error, 'تعذر حفظ المعاينة التجريبية. تحقق من حالة الطلب.');
+        if (error) return demoRpcError(res, error, 'تعذر حفظ الصور وحجم الطرد. تحقق من حالة الطلب.');
         const refreshed = await findOrderWithVisualContext(adminClient, orderId);
         const safeOrder = buildOrderProofSafePayload(normalizeOrderForApi(refreshed.rawOrder, { listingPosition: found.listingPosition }));
         delete safeOrder.governorate;
         delete safeOrder.listingPrice;
-        return res.json({ order: safeOrder, message: 'تم إرسال الصور وتحديد حجم الطرد للتجربة.' });
+        return res.json({ order: safeOrder, demo: { enabled: true, packageSize: req.body.packageSize },
+          message: 'تم حفظ الصور وحجم الطرد.' });
       }
 
       const nowIso = new Date().toISOString();
@@ -6527,7 +6560,7 @@ export function createApp({
         const refreshed = await findOrderWithVisualContext(adminClient, authRes.orderId);
         const order = normalizeOrderForApi(refreshed.rawOrder, { claimedBuyerId: found.claimedBuyerId, listingPosition: found.listingPosition });
         return res.json({ order: buildOrderProofSafePayload(order), demo: await demoCheckoutState(adminClient, order),
-          message: validation.value.decision === 'approve' ? 'تم تأكيد المعاينة. أكمل الدفع التجريبي.' : 'تم طلب إعادة التصوير.' });
+          message: validation.value.decision === 'approve' ? 'تم تأكيد المعاينة. أكمل الدفع.' : 'تم طلب إعادة التصوير.' });
       }
 
       const nowIso = new Date().toISOString();
