@@ -76,6 +76,7 @@ import {
   postProcessSalesOrderScanResult
 } from './src/lib/handwritten-sheet-scanner.js';
 import { scanHandwrittenSheetWithGemini } from './src/lib/gemini-handwritten-server.js';
+import { classifyBatchPhotos, validateBatchPhotoImages } from './src/lib/gemini-batch-photos-server.js';
 import {
   buildSellerGeocodeQueries,
   GMP_ATTRIBUTION_ID,
@@ -610,7 +611,8 @@ export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serv
       return;
     }
 
-    const routeTimeoutMs = req.path === '/api/scan-handwritten-sheet' && effectiveMs >= DEFAULT_TIMEOUTS.serverRequestMs
+    const isVisionRoute = req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/classify-photos';
+    const routeTimeoutMs = isVisionRoute && effectiveMs >= DEFAULT_TIMEOUTS.serverRequestMs
       ? Math.max(effectiveMs, 60_000)
       : effectiveMs;
 
@@ -622,7 +624,7 @@ export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serv
       if (!controller.signal.aborted) {
         controller.abort(new Error('Request timed out'));
       }
-      const timeoutStatus = req.path === '/api/scan-handwritten-sheet' ? 408 : 504;
+      const timeoutStatus = isVisionRoute ? 408 : 504;
       res.status(timeoutStatus).json({ error: 'انتهت مهلة معالجة الطلب. يرجى المحاولة مرة أخرى.' });
     }, routeTimeoutMs);
     timer.unref?.();
@@ -796,6 +798,7 @@ export function createApp({
   sendAdminOtp = requestSupabaseEmailOtp,
   geocodeFetcher = fetch,
   scanHandwrittenSheet = scanHandwrittenSheetWithGemini,
+  classifyPhotos = classifyBatchPhotos,
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
   const instance = express();
@@ -860,7 +863,7 @@ export function createApp({
   // Cap incoming JSON and form payloads to prevent memory exhaustion
   const defaultJsonParser = express.json({ limit: jsonBodyLimit });
   instance.use((req, res, next) => {
-    if (req.path === '/api/scan-handwritten-sheet') {
+    if (req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/classify-photos') {
       next();
       return;
     }
@@ -1459,6 +1462,50 @@ export function createApp({
     });
     return null;
   }
+
+  const batchPhotoLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: 'draft-7', legacyHeaders: false,
+    message: { error: 'تم تجاوز حد تحليل الصور. حاول لاحقاً.' }
+  });
+  instance.post('/api/seller/classify-photos', batchPhotoLimiter, express.json({ limit: '2mb' }), asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+    const { data: seller, error: profileError } = await adminClient.from('seller_profiles')
+      .select('id,is_suspended').eq('id', ctx.claims.uid).maybeSingle();
+    if (profileError) throw profileError;
+    if (!seller || seller.is_suspended) {
+      res.status(403).json({ error: 'يلزم حساب تاجر نشط لتحليل الصور.' });
+      return;
+    }
+    let images;
+    try {
+      images = validateBatchPhotoImages(req.body?.images);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
+    try {
+      const items = await classifyPhotos({
+        images,
+        vehicleContext: typeof req.body?.vehicleContext === 'string' ? req.body.vehicleContext.slice(0, 200) : '',
+        env,
+        abortSignal: req.abortSignal
+      });
+      if (!req.timedOut && !res.headersSent) res.status(200).json({ items });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({ event: 'batch_photo_classification_failed', requestId: req.requestId || null }));
+      if (!req.timedOut && !res.headersSent) {
+        res.status(Number(err?.status) === 503 ? 503 : 502).json({ error: Number(err?.status) === 503 ? err.message : 'تعذر تحليل الصور حالياً. حاول مجدداً.' });
+      }
+    }
+  }));
 
   // POST /api/admin/auth/send-otp — verifies email is an authorized admin before requesting a Supabase Email OTP
   instance.post('/api/admin/auth/send-otp', authLimiter, asyncHandler(async (req, res) => {
@@ -4527,7 +4574,7 @@ export function createApp({
         return;
       }
 
-      const [listingsRes, ratingsRes, ordersRes] = await Promise.all([
+      const [listingsRes, ratingsRes, ordersRes, photoResponseRes] = await Promise.all([
         adminClient
           .from('listings')
           .select('id, seller_id, part_name, part_number, make, model, year, category, subcategory, condition, price, quantity, reserved_quantity, track_inventory, warranty_days, return_terms, delivery_terms, fitment_evidence, photo_urls, status, is_available, created_at')
@@ -4543,7 +4590,16 @@ export function createApp({
             .select('id', { count: 'exact', head: true })
             .eq('seller_id', sellerId)
             .in('status', ['delivered', 'completed'])
-        ).catch(() => ({ count: 0 }))
+        ).catch(() => ({ count: 0 })),
+        Promise.resolve().then(() => adminClient.rpc('seller_photo_response_minutes', { p_seller_id: sellerId }))
+          .then(result => {
+            if (result.error) throw result.error;
+            return result.data;
+          })
+          .catch(err => {
+            logger?.warn?.(`Photo response metric unavailable: ${err?.message || err}`);
+            return null;
+          })
       ]);
 
       const rawListings = Array.isArray(listingsRes?.data) ? listingsRes.data : [];
@@ -4555,6 +4611,10 @@ export function createApp({
         sellerRatings,
         completedOrdersCount
       });
+      const photoMinutes = Number(photoResponseRes);
+      seller.photoResponseMinutes = photoResponseRes !== null && Number.isInteger(photoMinutes) && photoMinutes >= 1 && photoMinutes <= 60
+        ? photoMinutes
+        : null;
       const reviews = filterPublicSellerReviews(sellerRatings);
       const listings = rawListings.map(mapPublicSellerListing);
 
@@ -7061,6 +7121,10 @@ export function createApp({
     sendStaticFile(res, targetPath, next);
   });
 
+  instance.get('/batch-capture.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'batch-capture.js'), next);
+  });
+
   instance.get(['/seller-locale.js', '/login/seller-locale.js'], (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'seller-locale.js'), next);
   });
@@ -7098,6 +7162,7 @@ export function createApp({
       reqPath === '/src/lib/supabase-server.js' ||
       reqPath === '/src/lib/order-proof-tokens.js' ||
       reqPath === '/src/lib/gemini-handwritten-server.js' ||
+      reqPath === '/src/lib/gemini-batch-photos-server.js' ||
       reqPath.startsWith('/supabase/') ||
       reqPath.startsWith('/test/') ||
       reqPath.startsWith('/node_modules/') ||

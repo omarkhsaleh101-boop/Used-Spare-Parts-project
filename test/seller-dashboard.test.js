@@ -6,6 +6,10 @@ import { getOrderPage } from '../order-pagination.js';
 import { formatOrderDate } from '../order-date.js';
 import { getOrderNumber } from '../order-number.js';
 import { escapeHtml } from '../html-utils.js';
+import { formatVehicleDisplay } from '../src/lib/vehicle-catalog.js';
+import { formatEngineCCLabel } from '../src/data/engineDisplacements.js';
+import { normalizeVisualStatus } from '../src/lib/order-visual-proof.js';
+import { getRealProductPhotos, hasUploadedProductPhoto } from '../src/lib/part-placeholders.js';
 import {
   generateProductUuid,
   isInventoryTrackingEnabled,
@@ -24,6 +28,163 @@ import {
 const html = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
 const identityFunction = html.match(/  async function loadSellerIdentity\(seller\) \{[\s\S]*?\n  \}/)?.[0];
 assert.ok(identityFunction, 'seller identity loader exists');
+
+test('media queue shows actionable requests newest first and escapes order details', () => {
+  const render = html.match(/  function renderMediaQueue\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(render);
+  const elements = Object.fromEntries(['seller-media-queue', 'seller-media-queue-title', 'seller-media-queue-hint', 'seller-media-queue-list'].map(id => [id, {
+    textContent: '', innerHTML: '', hidden: false,
+    classList: { toggle(_name, hidden) { elements[id].hidden = hidden; } }
+  }]));
+  const orders = [
+    { id: 'old', status: 'pending', visualStatus: 'awaiting_capture', partName: '<فلتر>', listingMake: 'Toyota', listingModel: 'Corolla', listingYear: '2020', listingEngineCC: '1600', createdAt: '2026-01-01' },
+    { id: 'new', status: 'accepted', visualStatus: 'reshoot_requested', partName: 'باب', createdAt: '2025-01-01', buyerDecisionAt: '2026-02-01' },
+    { id: 'done', status: 'accepted', visualStatus: 'pending_buyer_approval' },
+    { id: 'cancelled', status: 'cancelled', visualStatus: 'awaiting_capture' },
+    { id: 'delivered', status: 'delivered', visualStatus: 'reshoot_requested' }
+  ];
+  const ctx = { document: { getElementById: id => elements[id], documentElement: { lang: 'ar' } },
+    sellerOrders: orders, formatVehicleDisplay, formatEngineCCLabel, normalizeVisualStatus, escapeHtml };
+  runInNewContext(render + '; renderMediaQueue();', ctx);
+  assert.equal(elements['seller-media-queue'].hidden, false);
+  assert.equal(elements['seller-media-queue-title'].textContent, 'طلبات صور بانتظار الرد (2)');
+  const output = elements['seller-media-queue-list'].innerHTML;
+  assert.ok(output.indexOf('data-queue-capture="new"') < output.indexOf('data-queue-capture="old"'));
+  assert.match(output, /&lt;فلتر&gt;/);
+  assert.match(output, /تويوتا/);
+  assert.match(output, /كورولا/);
+  assert.match(output, /1600 CC/);
+  assert.doesNotMatch(output, /data-queue-capture="(?:done|cancelled|delivered)"/);
+  assert.deepEqual(orders.map(order => order.id), ['old', 'new', 'done', 'cancelled', 'delivered']);
+  ctx.sellerOrders = [];
+  runInNewContext(render + '; renderMediaQueue();', ctx);
+  assert.equal(elements['seller-media-queue'].hidden, true);
+});
+
+test('media queue capture opens the existing rear camera synchronously', () => {
+  const handler = html.match(/  document\.getElementById\('seller-media-queue'\)\?\.addEventListener\('click', event => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert.ok(handler);
+  assert.match(html, /id="seller-visual-photo-camera"[^>]*accept="image\/\*"[^>]*capture="environment"/);
+  const calls = [];
+  let click;
+  const ctx = {
+    document: { getElementById: () => ({ addEventListener: (_event, fn) => { click = fn; } }) },
+    modalIsUploading: false, modalIsSaving: false, queueCaptureOrderId: '',
+    sellerOrders: [{ id: 'one' }], visualLinksDialog: {},
+    openVisualLinksDialog: id => { calls.push(`dialog:${id}`); return new Promise(() => {}); },
+    visualPhotoCameraInput: { click: () => calls.push('camera') }
+  };
+  runInNewContext(handler, ctx);
+  click({ target: { closest: () => ({ getAttribute: () => 'one' }) } });
+  assert.deepEqual(calls, ['dialog:one', 'camera']);
+  assert.equal(ctx.queueCaptureOrderId, 'one');
+});
+
+test('a full reshoot replaces the draft only after a new camera photo is selected', () => {
+  const handler = html.match(/  visualPhotoCameraInput\?\.addEventListener\('change', \(e\) => \{[\s\S]*?\n  \}\);/)?.[0];
+  assert.ok(handler);
+  let change;
+  const ctx = {
+    visualPhotoCameraInput: { addEventListener: (_event, fn) => { change = fn; } },
+    sellerOrders: [{ id: 'one', visualStatus: 'reshoot_requested' }],
+    queueCaptureOrderId: 'one', activeVisualLinksOrderId: 'one',
+    modalDraftPhotos: ['1', '2', '3', '4'], modalDraftVideoUrl: 'video',
+    modalHasUnsavedChanges: false, MAX_INSPECTION_PHOTOS: 4,
+    renderVisualLinksMediaOnly() {}, handleSellerSelectedPhotos() {}
+  };
+  runInNewContext(handler, ctx);
+  change({ target: { files: [], value: '' } });
+  assert.equal(ctx.modalDraftPhotos.length, 4);
+  ctx.queueCaptureOrderId = 'one';
+  change({ target: { files: [{}], value: 'photo' } });
+  assert.equal(ctx.modalDraftPhotos.length, 0);
+  assert.equal(ctx.modalDraftVideoUrl, '');
+  assert.equal(ctx.modalHasUnsavedChanges, true);
+});
+
+test('missing photo filter excludes real photos but includes legacy placeholders', () => {
+  const filter = html.match(/  function getFilteredListings\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(filter);
+  const ctx = {
+    document: { getElementById: () => null },
+    allListings: [
+      { id: 'empty', photoUrls: [] },
+      { id: 'placeholder', photoUrls: ['https://placehold.co/100'] },
+      { id: 'photo', photoUrls: ['https://example.com/photo.jpg'] }
+    ],
+    currentStatusFilter: 'missing-photo',
+    isItemAvailable: () => true,
+    hasUploadedProductPhoto
+  };
+  const filtered = runInNewContext(filter + '; getFilteredListings();', ctx);
+  assert.deepEqual(Array.from(filtered, item => item.id), ['empty', 'placeholder']);
+});
+
+test('photo updates preserve real photos and reject a concurrent listing change', async () => {
+  const source = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const addPhoto = source.match(/export async function addListingPhotoIfUnchanged\(id, photoUrl\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(addPhoto);
+  let written;
+  let conflict = false;
+  const filters = [];
+  const supabase = { from: () => {
+    const query = {
+      select: () => query,
+      eq: (field, value) => { filters.push([field, value]); return query; },
+      update: value => { written = value; return query; },
+      maybeSingle: async () => written
+        ? { data: conflict ? null : { photo_urls: written.photo_urls, updated_at: 'next' }, error: null }
+        : { data: { photo_urls: ['https://example.com/old.jpg', 'https://placehold.co/100'], updated_at: 'previous' }, error: null }
+    };
+    return query;
+  } };
+  const ctx = { supabase, ensureSellerAuth: async () => ({ uid: 'seller' }),
+    runDbOperation: async fn => fn(), DEFAULT_TIMEOUTS: { dbReadMs: 1, dbWriteMs: 1 },
+    getRealProductPhotos, invalidateApprovedListingsCache() {}, mapSupabaseError: error => error };
+  const add = runInNewContext(`(${addPhoto.replace('export ', '')})`, ctx);
+  const result = await add('listing', 'https://example.com/new.jpg');
+  assert.deepEqual(Array.from(result.photoUrls), ['https://example.com/old.jpg', 'https://example.com/new.jpg']);
+  assert.ok(filters.some(([field, value]) => field === 'updated_at' && value === 'previous'));
+  written = null;
+  conflict = true;
+  await assert.rejects(add('listing', 'https://example.com/new.jpg'), /تغيرت صور القطعة/);
+});
+
+test('bulk inventory photo assignment keeps only failed uploads for retry', async () => {
+  const source = html.match(/  const inventoryPhotoCamera = [\s\S]*?(?=  \/\/ Event Delegation on Table)/)?.[0];
+  assert.ok(source);
+  const elements = Object.fromEntries([
+    'inventory-photo-camera', 'inventory-photo-bulk-input', 'inventory-photo-dropzone',
+    'inventory-photo-assignments', 'inventory-photo-save', 'inventory-photo-feedback'
+  ].map(id => [id, {
+    handlers: {}, innerHTML: '', textContent: '', disabled: false,
+    classList: { toggle() {} },
+    addEventListener(event, handler) { this.handlers[event] = handler; }
+  }]));
+  const calls = [];
+  const ctx = {
+    document: { getElementById: id => elements[id] },
+    allListings: [{ id: 'one', partName: 'باب', photoUrls: [] }, { id: 'two', partName: 'مراية', photoUrls: [] }],
+    URL: { createObjectURL: file => `blob:${file.name}`, revokeObjectURL: url => calls.push(`revoke:${url}`) },
+    escapeHtml, formatVehicleDisplay, getRealProductPhotos,
+    uploadListingPhoto: async file => {
+      calls.push(`upload:${file.name}`);
+      if (file.name === 'bad') throw new Error('upload failed');
+      return 'https://example.com/photo.jpg';
+    },
+    addListingPhotoIfUnchanged: async (id, url) => ({ photoUrls: [url], updatedAt: 'now' }),
+    updateKPIs() {}, renderTable() {}, showToast() {}, console: { error() {} }
+  };
+  runInNewContext(source, ctx);
+  elements['inventory-photo-bulk-input'].handlers.change({ target: { files: [{ name: 'good' }, { name: 'bad' }], value: 'files' } });
+  elements['inventory-photo-assignments'].handlers.change({ target: { dataset: { photoAssignment: '0' }, value: 'one' } });
+  elements['inventory-photo-assignments'].handlers.change({ target: { dataset: { photoAssignment: '1' }, value: 'two' } });
+  await elements['inventory-photo-save'].handlers.click();
+  assert.deepEqual(calls, ['upload:good', 'revoke:blob:good', 'upload:bad']);
+  assert.match(elements['inventory-photo-assignments'].innerHTML, /upload failed/);
+  assert.doesNotMatch(elements['inventory-photo-assignments'].innerHTML, /blob:good/);
+  assert.equal(ctx.allListings[0].photoUrls[0], 'https://example.com/photo.jpg');
+});
 
 async function loadIdentity(user, getProfile) {
   const elements = Object.fromEntries(

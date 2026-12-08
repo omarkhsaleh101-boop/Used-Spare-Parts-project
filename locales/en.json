@@ -1599,5 +1599,11 @@
   "للوصول إلى رقم التاجر أو محادثة واتساب والاتصال المباشر، يرجى إنشاء حساب أو تسجيل الدخول أولاً.": "To access the seller's WhatsApp chat or direct phone call, please create an account or sign in first.",
   "سجّل حسابك أو سجّل الدخول أولاً للتواصل المباشر مع التاجر عبر واتساب أو الاتصال.": "Please create an account or sign in first to contact the seller via WhatsApp or direct call.",
   "رقم مصري من 11 رقم يبدأ بـ 010 / 011 / 012 / 015": "11-digit Egyptian mobile starting with 010 / 011 / 012 / 015",
-  "يرجى إدخال رقم موبايل مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015).": "Please enter a valid 11-digit Egyptian mobile number (starting with 010, 011, 012, or 015)."
+  "يرجى إدخال رقم موبايل مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015).": "Please enter a valid 11-digit Egyptian mobile number (starting with 010, 011, 012, or 015).",
+  "بدون صور": "Without photos",
+  "اختر صوراً متعددة أو اسحبها هنا لإضافتها للقطع": "Choose multiple photos or drop them here to add to listings",
+  "اختر القطعة المناسبة لكل صورة قبل الحفظ.": "Assign each photo to a listing before saving.",
+  "حفظ الصور المحددة": "Save selected photos",
+  "اختر القطعة": "Choose a listing",
+  "تصوير القطعة": "Photograph part"
 }

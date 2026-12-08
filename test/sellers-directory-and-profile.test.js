@@ -458,6 +458,32 @@ test('GET /sellers and /seller_profile serve HTML pages with canonical Link head
   });
 });
 
+test('public profile exposes only a qualifying response-time aggregate', async () => {
+  const sellerId = crypto.randomUUID();
+  const admin = createMockAdminClient({ seed: { seller_profiles: [{ id: sellerId, store_name: 'متجر', is_verified: true }] } });
+  let metric = 15;
+  admin.rpc = async (name, args) => {
+    assert.equal(name, 'seller_photo_response_minutes');
+    assert.equal(args.p_seller_id, sellerId);
+    return { data: metric, error: null };
+  };
+  const app = createApp({ getAdminClient: () => admin, logger: { error() {}, warn() {}, info() {} } });
+  await withServer(app, async baseUrl => {
+    let response = await fetch(`${baseUrl}/api/sellers/${sellerId}`);
+    assert.equal((await response.json()).seller.photoResponseMinutes, 15);
+    metric = null;
+    response = await fetch(`${baseUrl}/api/sellers/${sellerId}`);
+    assert.equal((await response.json()).seller.photoResponseMinutes, null);
+    metric = 61;
+    response = await fetch(`${baseUrl}/api/sellers/${sellerId}`);
+    assert.equal((await response.json()).seller.photoResponseMinutes, null);
+    admin.rpc = async () => ({ data: null, error: new Error('migration not applied') });
+    response = await fetch(`${baseUrl}/api/sellers/${sellerId}`);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).seller.photoResponseMinutes, null);
+  });
+});
+
 test('deriveSellerVehiclesFromListings pulls make, model, and year strictly from verified active listings and seller_account removes manual picker', async () => {
   const { readFile } = await import('node:fs/promises');
   const {

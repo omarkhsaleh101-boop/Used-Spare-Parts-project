@@ -412,6 +412,11 @@
 </header>
 <!-- CONTENT BODY CONTAINER -->
 <main id="seller-dashboard-main" class="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+<section id="seller-media-queue" aria-labelledby="seller-media-queue-title" class="hidden rounded-xl border-2 border-amber-400 bg-amber-50 p-4 shadow-sm">
+  <h2 id="seller-media-queue-title" class="text-base font-extrabold text-amber-950"></h2>
+  <p id="seller-media-queue-hint" class="mt-1 text-xs font-bold text-amber-900"></p>
+  <div id="seller-media-queue-list" class="mt-3 space-y-2"></div>
+</section>
 <div id="seller-unverified-banner" role="status" class="hidden rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3.5 text-amber-950 shadow-sm">
   <div class="flex items-start gap-3">
     <span class="material-symbols-outlined text-[22px] text-amber-700 shrink-0 mt-0.5" aria-hidden="true">hourglass_top</span>
@@ -562,6 +567,9 @@
               </h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">قم بتحديث الأسعار فورياً، تبديل حالة التوفر، أو نشر القطع على سوق الأصلي</p>
 </div>
+<button id="open-batch-capture" type="button" class="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white">
+  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span><span>تصوير سريع للمخزون</span>
+</button>
 <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container cursor-pointer select-none transition-colors" for="seller-track-inventory-toggle" title="تفعيل أو إيقاف تتبع الكميات لكل قطعة">
   <input id="seller-track-inventory-toggle" type="checkbox" class="rounded border-outline-variant text-primary focus:ring-secondary w-4 h-4 cursor-pointer">
   <span class="text-xs font-bold text-on-surface">تفعيل إدارة الكميات والمخزون</span>
@@ -585,6 +593,22 @@
     <button type="button" data-status-filter="unavailable" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
       غير متوفر / محجوز (<span id="tab-count-unavailable">0</span>)
     </button>
+    <button type="button" data-status-filter="missing-photo" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
+      <span>بدون صور</span> (<span id="tab-count-missing-photo">0</span>)
+    </button>
+  </div>
+
+  <div class="rounded-lg border border-dashed border-outline-variant p-3 space-y-2" id="inventory-photo-dropzone">
+    <label for="inventory-photo-bulk-input" class="inline-flex min-h-[44px] items-center gap-2 font-bold text-sm cursor-pointer">
+      <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+      اختر صوراً متعددة أو اسحبها هنا لإضافتها للقطع
+    </label>
+    <input id="inventory-photo-bulk-input" type="file" accept="image/*" multiple class="sr-only">
+    <input id="inventory-photo-camera" type="file" accept="image/*" capture="environment" class="sr-only">
+    <p class="text-xs text-on-surface-variant">اختر القطعة المناسبة لكل صورة قبل الحفظ.</p>
+    <div id="inventory-photo-assignments" class="space-y-2"></div>
+    <button id="inventory-photo-save" type="button" class="hidden min-h-[44px] rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white">حفظ الصور المحددة</button>
+    <p id="inventory-photo-feedback" role="status" class="text-xs font-bold"></p>
   </div>
 
   <div class="flex flex-wrap items-center gap-3">
@@ -1080,7 +1104,7 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js?v=20261201-verifygate1';
+  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, updateOrderStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js?v=20261208-inventory-photos';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
   import { formatOrderDate, formatOrderDeliveredDate } from '/order-date.js?v=20261202-1';
   import { getOrderNumber } from '/order-number.js';
@@ -1090,7 +1114,7 @@
   import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js?v=20261124-bulk';
   import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/lib/vehicle-catalog.js';
   import { mountVehicleCombobox } from '/src/lib/vehicle-combobox.js';
-  import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
+  import { getPartPlaceholderUrl, resolveProductThumbnail, hasUploadedProductPhoto, getRealProductPhotos } from '/src/lib/part-placeholders.js';
   import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml } from '/src/lib/ratings.js';
   import { formatWarrantyLabel, formatCompactWarrantyLabel } from '/src/lib/warranty-policy.js';
   import {
@@ -1102,6 +1126,7 @@
     validatePartCondition
   } from '/src/lib/part-condition.js';
   import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261206-cc1';
+  import { mountBatchCapture } from '/batch-capture.js';
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
     formatEngineCCLabel,
@@ -1336,6 +1361,7 @@
     const tabPending = document.getElementById('tab-count-pending');
     const tabApproved = document.getElementById('tab-count-approved');
     const tabUnavail = document.getElementById('tab-count-unavailable');
+    const tabMissingPhoto = document.getElementById('tab-count-missing-photo');
     const inventoryCount = document.getElementById('inventory-summary-count');
     const inventoryUnits = document.getElementById('inventory-summary-units');
     const sidebarInventoryCount = document.getElementById('sidebar-inventory-count');
@@ -1343,6 +1369,7 @@
     if (tabPending) tabPending.textContent = pendingCount;
     if (tabApproved) tabApproved.textContent = approvedCount;
     if (tabUnavail) tabUnavail.textContent = unavailableCount;
+    if (tabMissingPhoto) tabMissingPhoto.textContent = allListings.filter(item => !hasUploadedProductPhoto(item)).length;
     if (inventoryCount) inventoryCount.textContent = totalCount;
     if (inventoryUnits) inventoryUnits.textContent = totalUnits;
     if (sidebarInventoryCount) sidebarInventoryCount.textContent = totalCount;
@@ -1721,6 +1748,7 @@
     const handleOrdersError = err => {
       console.error('Failed to load seller orders:', err);
       sellerOrdersLoaded = false;
+      document.getElementById('seller-media-queue')?.classList.add('hidden');
       document.getElementById('orders-pagination').classList.add('hidden');
       const container = document.getElementById('seller-orders-list');
       const errorText = err.code === 'permission-denied'
@@ -1799,6 +1827,7 @@
   });
 
   function renderOrders() {
+    if (typeof renderMediaQueue === 'function') renderMediaQueue();
     const container = document.getElementById('seller-orders-list');
     if (!container) return;
     container.setAttribute?.('aria-busy', 'false');
@@ -2185,6 +2214,7 @@
       if (currentStatusFilter === 'pending' && itemStatus !== 'pending') return false;
       if (currentStatusFilter === 'approved' && (itemStatus !== 'approved' || !isAvailable)) return false;
       if (currentStatusFilter === 'unavailable' && isAvailable) return false;
+      if (currentStatusFilter === 'missing-photo' && hasUploadedProductPhoto(item)) return false;
 
       // Make filter (matches slug, English, Arabic, and legacy aliases)
       if (makeVal && !matchesVehicleMake(item.make, makeVal)) return false;
@@ -2355,6 +2385,9 @@
           <td class="px-3 py-2 align-middle">
             <div class="flex items-center gap-2.5 min-w-0">
               <img class="w-10 h-10 rounded-lg object-cover border border-outline-variant shrink-0 bg-surface-container-low" src="${escapeHtml(photo)}" alt="${escapeHtml(item.partName || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${escapeHtml(fallbackPhoto)}';">
+              <button type="button" data-action="capture-photo" data-id="${escapeHtml(item.id)}" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high" aria-label="تصوير ${escapeHtml(item.partName || 'القطعة')}" title="تصوير القطعة">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+              </button>
               <div class="min-w-0">
                 <span data-preserve-language class="block font-bold text-on-surface text-sm leading-tight truncate max-w-[230px]" title="${escapeHtml(item.partName || 'قطع غيار مستوردة')}">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-1.5 mt-0.5 text-[11px] text-on-surface-variant whitespace-nowrap">
@@ -2680,6 +2713,126 @@
     }
   });
 
+  const inventoryPhotoCamera = document.getElementById('inventory-photo-camera');
+  const inventoryPhotoBulkInput = document.getElementById('inventory-photo-bulk-input');
+  const inventoryPhotoDropzone = document.getElementById('inventory-photo-dropzone');
+  const inventoryPhotoAssignments = document.getElementById('inventory-photo-assignments');
+  const inventoryPhotoSave = document.getElementById('inventory-photo-save');
+  const inventoryPhotoFeedback = document.getElementById('inventory-photo-feedback');
+  let inventoryPhotoTargetId = '';
+  let inventoryPhotoBusy = false;
+  let inventoryPhotoDrafts = [];
+
+  function renderInventoryPhotoDrafts() {
+    inventoryPhotoAssignments.innerHTML = inventoryPhotoDrafts.map((draft, index) => `
+      <div class="flex flex-wrap items-center gap-2 rounded-lg bg-surface-container-low p-2">
+        <img src="${escapeHtml(draft.preview)}" alt="" class="w-12 h-12 rounded-lg object-cover">
+        <select data-photo-assignment="${index}" aria-label="اختر القطعة للصورة ${index + 1}" ${inventoryPhotoBusy ? 'disabled' : ''} class="min-h-[44px] flex-1 min-w-[180px] rounded-lg border border-outline-variant text-sm">
+          <option value="">اختر القطعة</option>
+          ${allListings.map(item => `<option value="${escapeHtml(item.id)}" ${draft.listingId === item.id ? 'selected' : ''}>${escapeHtml(item.partName || 'قطعة غيار')} — ${escapeHtml(formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }) || item.partNumber || item.id)}</option>`).join('')}
+        </select>
+        <button type="button" data-remove-photo-draft="${index}" class="min-h-[44px] min-w-[44px] rounded-lg text-error" aria-label="حذف الصورة">✕</button>
+        ${draft.error ? `<p class="w-full text-xs font-bold text-error">${escapeHtml(draft.error)}</p>` : ''}
+      </div>`).join('');
+    inventoryPhotoSave.classList.toggle('hidden', inventoryPhotoDrafts.length === 0);
+    inventoryPhotoSave.disabled = inventoryPhotoBusy;
+  }
+
+  function addInventoryPhotoDrafts(files) {
+    const incoming = Array.from(files || []);
+    const available = 20 - inventoryPhotoDrafts.length;
+    if (incoming.length > available) {
+      inventoryPhotoFeedback.textContent = 'يمكن اختيار 20 صورة كحد أقصى في المرة الواحدة.';
+      return;
+    }
+    for (const file of incoming) {
+      inventoryPhotoDrafts.push({ file, preview: URL.createObjectURL(file), listingId: '' });
+    }
+    inventoryPhotoFeedback.textContent = '';
+    renderInventoryPhotoDrafts();
+  }
+
+  async function saveInventoryPhoto(listingId, file) {
+    const item = allListings.find(listing => listing.id === listingId);
+    if (!item) throw new Error('القطعة غير موجودة في المخزن.');
+    const photos = getRealProductPhotos(item);
+    if (photos.length >= 5) throw new Error('الحد الأقصى 5 صور للقطعة.');
+    const url = await uploadListingPhoto(file);
+    const updated = await addListingPhotoIfUnchanged(listingId, url);
+    item.photoUrls = updated.photoUrls;
+    item.updatedAt = updated.updatedAt;
+    updateKPIs();
+    renderTable();
+  }
+
+  inventoryPhotoCamera.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    const id = inventoryPhotoTargetId;
+    inventoryPhotoTargetId = '';
+    event.target.value = '';
+    if (!file || !id) return;
+    inventoryPhotoBusy = true;
+    try {
+      showToast('جارٍ رفع صورة القطعة...', 'success');
+      await saveInventoryPhoto(id, file);
+      showToast('تم حفظ صورة القطعة.', 'success');
+    } catch (err) {
+      console.error('Could not save inventory photo:', err);
+      showToast(err?.message || 'تعذر حفظ صورة القطعة.', 'error');
+    } finally {
+      inventoryPhotoBusy = false;
+    }
+  });
+  inventoryPhotoBulkInput.addEventListener('change', event => {
+    addInventoryPhotoDrafts(event.target.files);
+    event.target.value = '';
+  });
+  inventoryPhotoDropzone.addEventListener('dragover', event => event.preventDefault());
+  inventoryPhotoDropzone.addEventListener('drop', event => {
+    event.preventDefault();
+    if (!inventoryPhotoBusy) addInventoryPhotoDrafts(event.dataTransfer.files);
+  });
+  inventoryPhotoAssignments.addEventListener('change', event => {
+    const index = Number(event.target.dataset.photoAssignment);
+    if (Number.isInteger(index) && inventoryPhotoDrafts[index]) inventoryPhotoDrafts[index].listingId = event.target.value;
+  });
+  inventoryPhotoAssignments.addEventListener('click', event => {
+    const button = event.target.closest('button[data-remove-photo-draft]');
+    if (!button || inventoryPhotoBusy) return;
+    const index = Number(button.dataset.removePhotoDraft);
+    const [removed] = inventoryPhotoDrafts.splice(index, 1);
+    if (removed) URL.revokeObjectURL(removed.preview);
+    renderInventoryPhotoDrafts();
+  });
+  inventoryPhotoSave.addEventListener('click', async () => {
+    if (inventoryPhotoBusy) return;
+    if (inventoryPhotoDrafts.some(draft => !draft.listingId)) {
+      inventoryPhotoFeedback.textContent = 'اختر قطعة لكل صورة قبل الحفظ.';
+      return;
+    }
+    inventoryPhotoBusy = true;
+    inventoryPhotoSave.disabled = true;
+    inventoryPhotoBulkInput.disabled = true;
+    inventoryPhotoFeedback.textContent = 'جارٍ حفظ الصور...';
+    renderInventoryPhotoDrafts();
+    const failed = [];
+    for (const draft of inventoryPhotoDrafts) {
+      try {
+        await saveInventoryPhoto(draft.listingId, draft.file);
+        URL.revokeObjectURL(draft.preview);
+      } catch (err) {
+        console.error('Could not save inventory photo:', err);
+        draft.error = err?.message || 'تعذر حفظ الصورة.';
+        failed.push(draft);
+      }
+    }
+    inventoryPhotoDrafts = failed;
+    inventoryPhotoBusy = false;
+    inventoryPhotoBulkInput.disabled = false;
+    inventoryPhotoFeedback.textContent = failed.length ? `تعذر حفظ ${failed.length} صورة. راجع الأخطاء ثم أعد المحاولة.` : 'تم حفظ كل الصور.';
+    renderInventoryPhotoDrafts();
+  });
+
   // Event Delegation on Table
   const tbody = document.getElementById('inventory-table-body');
   if (tbody) {
@@ -2689,6 +2842,18 @@
       const action = btn.dataset.action;
       const id = btn.dataset.id;
       if (!id) return;
+
+      if (action === 'capture-photo') {
+        if (inventoryPhotoBusy) return;
+        const item = allListings.find(listing => listing.id === id);
+        if (!item || getRealProductPhotos(item).length >= 5) {
+          showToast('الحد الأقصى 5 صور للقطعة.', 'error');
+          return;
+        }
+        inventoryPhotoTargetId = id;
+        inventoryPhotoCamera.click();
+        return;
+      }
 
       // 1. Confirm Pending Listing (Seller or Admin)
       if (action === 'approve') {
@@ -3332,7 +3497,61 @@
   let modalHasUnsavedChanges = false;
   let modalIsUploading = false;
   let modalIsSaving = false;
+  let queueCaptureOrderId = '';
   const dismissedKeepPromptOrderIds = new Set();
+
+  function renderMediaQueue() {
+    const section = document.getElementById('seller-media-queue');
+    const list = document.getElementById('seller-media-queue-list');
+    if (!section || !list) return;
+    const isEn = document.documentElement.lang === 'en';
+    const pending = sellerOrders.filter(order =>
+      ['pending', 'accepted'].includes(order.status) &&
+      ['awaiting_capture', 'reshoot_requested'].includes(normalizeVisualStatus(order.visualStatus))
+    ).sort((a, b) => {
+      const requestTime = order => {
+        const date = order.visualStatus === 'reshoot_requested'
+          ? (order.buyerDecisionAt || order.visualUpdatedAt || order.createdAt)
+          : order.createdAt;
+        return Date.parse(date) || 0;
+      };
+      return requestTime(b) - requestTime(a);
+    });
+    section.classList.toggle('hidden', pending.length === 0);
+    document.getElementById('seller-media-queue-title').textContent = isEn
+      ? `Photo requests awaiting response (${pending.length})`
+      : `طلبات صور بانتظار الرد (${pending.length})`;
+    document.getElementById('seller-media-queue-hint').textContent = isEn
+      ? 'Capture at least two photos or a short video, then save them for the buyer. Accept new orders separately.'
+      : 'صوّر صورتين على الأقل أو فيديو قصير، ثم احفظها للمشتري. قبول الطلبات الجديدة يتم بشكل منفصل.';
+    list.innerHTML = pending.map(order => {
+      const vehicle = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear });
+      const cc = formatEngineCCLabel(order.listingEngineCC, isEn ? 'en' : 'ar') || (isEn ? 'Engine CC not specified' : 'سعة المحرك غير محددة');
+      const details = [vehicle || (isEn ? 'Vehicle not specified' : 'السيارة غير محددة'), cc].join(' — ');
+      return `<div class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-amber-200 bg-white p-3">
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-extrabold text-slate-900" data-preserve-language>${escapeHtml(order.partName || (isEn ? 'Part not specified' : 'القطعة غير محددة'))}</p>
+          <p class="text-xs text-slate-700" data-preserve-language>${escapeHtml(details)}</p>
+          ${order.visualStatus === 'reshoot_requested' ? `<p class="text-xs font-bold text-rose-700">${isEn ? 'Reshoot requested' : 'مطلوب إعادة التصوير'}</p>` : ''}
+        </div>
+        <button type="button" data-queue-capture="${escapeHtml(order.id)}" class="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-bold text-white hover:bg-zinc-800">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+          <span>${isEn ? 'Capture and upload now' : 'تصوير ورفع الآن'}</span>
+        </button>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('seller-media-queue')?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-queue-capture]');
+    if (!button || modalIsUploading || modalIsSaving) return;
+    const orderId = button.getAttribute('data-queue-capture');
+    const order = sellerOrders.find(item => item.id === orderId);
+    if (!order || !visualPhotoCameraInput || !visualLinksDialog) return;
+    queueCaptureOrderId = orderId;
+    openVisualLinksDialog(orderId);
+    visualPhotoCameraInput.click();
+  });
 
   function setVisualLinksFeedback(msg, isError = false) {
     const el = document.getElementById('seller-visual-links-feedback');
@@ -3763,6 +3982,15 @@
   document.getElementById('seller-visual-pick-video')?.addEventListener('click', () => visualVideoGalleryInput?.click());
 
   visualPhotoCameraInput?.addEventListener('change', (e) => {
+    const order = sellerOrders.find(item => item.id === queueCaptureOrderId);
+    if (e.target.files?.length && queueCaptureOrderId === activeVisualLinksOrderId &&
+        order?.visualStatus === 'reshoot_requested' && modalDraftPhotos.length >= MAX_INSPECTION_PHOTOS) {
+      modalDraftPhotos = [];
+      modalDraftVideoUrl = '';
+      modalHasUnsavedChanges = true;
+      renderVisualLinksMediaOnly();
+    }
+    queueCaptureOrderId = '';
     handleSellerSelectedPhotos(e.target.files);
     e.target.value = '';
   });
@@ -3851,6 +4079,7 @@
         order.inspectionPhotos = savedPhotos;
         order.inspectionVideoUrl = updated.inspectionVideoUrl ?? modalDraftVideoUrl;
         order.visualUpdatedAt = updated.visualUpdatedAt || new Date().toISOString();
+        visualMetaByOrderId[order.id] = { ...visualMetaByOrderId[order.id], ...order };
       }
       if (activeVisualLinksData) {
         activeVisualLinksData.visualStatus = updated.visualStatus || 'pending_buyer_approval';
@@ -3920,6 +4149,7 @@
   document.getElementById('seller-visual-keep-listing-btn')?.addEventListener('click', () => handlePostCaptureKeepAction('listing'));
   document.getElementById('seller-visual-keep-none-btn')?.addEventListener('click', () => handlePostCaptureKeepAction('none'));
 
+  visualLinksDialog?.addEventListener('close', () => { queueCaptureOrderId = ''; });
   document.getElementById('seller-visual-links-close')?.addEventListener('click', () => visualLinksDialog?.close());
   document.getElementById('seller-visual-links-refresh')?.addEventListener('click', async () => {
     setVisualLinksFeedback('جارٍ تحديث الصور...', false);
@@ -4136,6 +4366,16 @@
       inventoryPage = 1;
       renderTable();
     });
+  });
+
+  mountBatchCapture({
+    button: document.getElementById('open-batch-capture'),
+    onPublished: async () => {
+      const seller = await ensureSellerAuth();
+      allListings = await fetchSellerListings(seller.uid, false);
+      updateKPIs();
+      renderTable();
+    }
   });
 
   // Enforce seller-only access before revealing UI or loading inventory/orders
