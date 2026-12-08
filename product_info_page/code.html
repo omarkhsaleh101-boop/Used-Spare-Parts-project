@@ -190,7 +190,7 @@
 <div class="hidden lg:flex items-center gap-2">
 <div data-guest-actions class="flex items-center gap-2">
 <a href="/login?mode=register" class="inline-flex items-center justify-center border border-zinc-300 text-zinc-800 hover:bg-zinc-50 rounded-full px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap">سجّل كتاجر</a>
-<a data-account-access-link href="/account_access" class="inline-flex items-center justify-center bg-zinc-900 text-white hover:bg-zinc-800 rounded-full px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap">تسجيل الدخول</a>
+<a data-product-login data-account-access-link href="/account_access" class="inline-flex items-center justify-center bg-zinc-900 text-white hover:bg-zinc-800 rounded-full px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap">تسجيل الدخول</a>
 </div>
 <a data-buyer-orders-quick-link href="/buyer_account#orders" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 transition-colors whitespace-nowrap">
 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span>
@@ -270,7 +270,7 @@
 
 <!-- Mobile Auth Controls (< 1024px) -->
 <div class="flex lg:hidden items-center gap-1.5">
-<a data-mobile-guest-cta href="/account_access" class="inline-flex items-center justify-center bg-zinc-900 text-white hover:bg-zinc-800 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap">تسجيل الدخول</a>
+<a data-product-login data-mobile-guest-cta href="/account_access" class="inline-flex items-center justify-center bg-zinc-900 text-white hover:bg-zinc-800 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap">تسجيل الدخول</a>
 <a data-mobile-avatar-link href="/account_access" aria-label="حسابي" class="hidden relative items-center justify-center w-9 h-9 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-bold hover:bg-zinc-200/70 transition-colors shrink-0">
 <span data-account-avatar-initial class="hidden"></span>
 <span data-account-avatar-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
@@ -354,7 +354,7 @@
     </button>
   </div>
   <div data-mobile-guest-drawer-actions class="pt-2 border-t border-zinc-100 grid grid-cols-2 gap-2">
-    <a href="/account_access" class="flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full bg-zinc-900 text-white text-sm font-semibold">تسجيل الدخول</a>
+    <a data-product-login href="/account_access" class="flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full bg-zinc-900 text-white text-sm font-semibold">تسجيل الدخول</a>
     <a href="/login?mode=register" class="flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full border border-zinc-300 text-zinc-800 text-sm font-medium">سجّل كتاجر</a>
   </div>
   <div data-mobile-signout-footer class="hidden pt-2 border-t border-zinc-100">
@@ -1331,12 +1331,28 @@
     return Boolean(auth.currentUser && !auth.currentUser.isAnonymous);
   }
 
-  function buildSellerContactAuthUrl(mode = "register", prefill = null) {
-    const returnPath = `${window.location.pathname}${window.location.search}`;
+  function buildProductReturnPath(resumeOrder = false, listing = currentListing) {
+    const productParams = new URLSearchParams(window.location.search);
+    if (listing?.id) productParams.set("id", listing.id);
+    if (resumeOrder) productParams.set("order", "1");
+    else productParams.delete("order");
+    const productQuery = productParams.toString();
+    return `${window.location.pathname}${productQuery ? `?${productQuery}` : ""}${window.location.hash}`;
+  }
+
+  function syncProductLoginLinks() {
+    const params = new URLSearchParams({ returnTo: buildProductReturnPath() });
+    document.querySelectorAll("[data-product-login]").forEach(link => {
+      link.href = `/buyer_account?${params}`;
+    });
+  }
+  syncProductLoginLinks();
+
+  function buildSellerContactAuthUrl(mode = "register", prefill = null, resumeOrder = false) {
     const params = new URLSearchParams();
     if (mode === "register") params.set("mode", "register");
     params.set("reason", "seller_contact");
-    params.set("returnTo", returnPath);
+    params.set("returnTo", buildProductReturnPath(resumeOrder));
     const phone = String(prefill?.phone || "").trim();
     const name = String(prefill?.name || "").trim();
     if (phone) params.set("phone", phone);
@@ -1344,9 +1360,9 @@
     return `/buyer_account?${params.toString()}`;
   }
 
-  function openSellerContactAuthModal(prefill = null) {
-    const regUrl = buildSellerContactAuthUrl("register", prefill);
-    const loginUrl = buildSellerContactAuthUrl("login", prefill);
+  function openSellerContactAuthModal(prefill = null, resumeOrder = false) {
+    const regUrl = buildSellerContactAuthUrl("register", prefill, resumeOrder);
+    const loginUrl = buildSellerContactAuthUrl("login", prefill, resumeOrder);
     if (sellerContactAuthRegister) sellerContactAuthRegister.href = regUrl;
     if (sellerContactAuthLogin) sellerContactAuthLogin.href = loginUrl;
     if (sellerContactAuthModal && typeof sellerContactAuthModal.showModal === "function") {
@@ -1540,7 +1556,7 @@
       await waitForInitialAuthSession();
       const activeUser = auth.currentUser;
       if (!activeUser || activeUser.isAnonymous) {
-        sellerContactAuthModal?.showModal();
+        openSellerContactAuthModal(null, true);
         return;
       }
       let profile = null;
@@ -1557,7 +1573,7 @@
       if (nameInput && !nameInput.value.trim() && autoName) nameInput.value = autoName;
       if (phoneInput && !phoneInput.value.trim() && autoPhone) phoneInput.value = autoPhone;
     } catch {
-      sellerContactAuthModal?.showModal();
+      openSellerContactAuthModal(null, true);
       return;
     }
 
@@ -1597,6 +1613,7 @@
       const params = new URLSearchParams(window.location.search);
       params.set("id", currentListing.id);
       window.history.replaceState({}, "", `${window.location.pathname}?${params}`);
+      syncProductLoginLinks();
     }
   });
 
@@ -1756,6 +1773,7 @@
 
       if (!isSignedInOrder) {
         const signupParams = new URLSearchParams({ mode: "register" });
+        signupParams.set("returnTo", buildProductReturnPath(false, loadedListing));
         if (normalizedPhone) signupParams.set("phone", normalizedPhone);
         if (buyerName) signupParams.set("name", buyerName);
         if (successSignupLink) {
@@ -2418,6 +2436,7 @@
     delete document.documentElement.dataset.detailLoading;
   });
   listingLoadPromise.then(async item => {
+    syncProductLoginLinks();
     if (item) {
       loadAlternativeOffers(item);
     }

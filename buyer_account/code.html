@@ -754,19 +754,18 @@
             buyerName: document.getElementById("buyer-register-name").value
           });
           await claimGuestOrdersForBuyer();
-          const returnUrl = safeReturnUrl();
-          if (returnUrl) {
-            redirecting = true;
-            showAuthMessage("تم إنشاء الحساب بنجاح. جارٍ العودة لإتمام طلب الشراء...", false);
-            window.location.assign(returnUrl);
-            return;
-          }
         } else {
           user = await signInBuyerAccount({
             phone: document.getElementById("buyer-auth-phone").value,
             password: document.getElementById("buyer-auth-password").value
           });
           await claimGuestOrdersForBuyer();
+        }
+        const returnUrl = safeReturnUrl();
+        if (returnUrl) {
+          redirecting = true;
+          window.location.assign(returnUrl);
+          return;
         }
         authSubmitInProgress = false;
         await showAccount(user, { forceRefresh: true });

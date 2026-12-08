@@ -54,6 +54,107 @@ test('buyer return destinations accept safe aliases and restore product orders',
   assert.equal(safeReturnUrl('?returnTo=%2F%5Cevil.example'), '');
 });
 
+test('guest order and photo requests send both auth modes back to the selected product and resume the order', async () => {
+  const productSource = productInfo.match(/function buildProductReturnPath\([\s\S]*?\n  \}/)?.[0];
+  const buildSource = productInfo.match(/function buildSellerContactAuthUrl\([\s\S]*?\n  \}/)?.[0];
+  const modalSource = productInfo.match(/function openSellerContactAuthModal\([\s\S]*?\n  \}/)?.[0];
+  const orderSource = productInfo.match(/async function openOrderModal\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(productSource && buildSource && modalSource && orderSource);
+  for (const user of [null, { isAnonymous: true }]) {
+    const registerLink = {};
+    const loginLink = {};
+    const modal = { open: false, showModal() { this.open = true; } };
+    const context = {
+      URLSearchParams,
+      window: { location: { pathname: '/product_info_page', search: '?id=old&color=red', hash: '#details' } },
+      currentListing: { id: 'selected/id' },
+      sellerContactAuthRegister: registerLink,
+      sellerContactAuthLogin: loginLink,
+      sellerContactAuthModal: modal,
+      waitForInitialAuthSession: async () => {},
+      auth: { currentUser: user }
+    };
+    runInNewContext(`${productSource}\n${buildSource}\n${modalSource}\nthis.openOrderModal = ${orderSource}`, context);
+    await context.openOrderModal();
+    assert.equal(modal.open, true);
+    for (const [link, expectedMode] of [[registerLink, 'register'], [loginLink, null]]) {
+      const url = new URL(link.href, 'https://example.com');
+      assert.equal(url.searchParams.get('mode'), expectedMode);
+      const product = new URL(url.searchParams.get('returnTo'), 'https://example.com');
+      assert.equal(product.searchParams.get('id'), 'selected/id');
+      assert.equal(product.searchParams.get('order'), '1');
+      assert.equal(product.searchParams.get('color'), 'red');
+      assert.equal(product.hash, '#details');
+    }
+  }
+});
+
+test('completed guest orders return to the product without creating a duplicate order', () => {
+  const source = productInfo.match(/function buildProductReturnPath\([\s\S]*?\n  \}/)?.[0];
+  assert.ok(source);
+  assert.match(productInfo, /signupParams\.set\("returnTo", buildProductReturnPath\(false, loadedListing\)\)/);
+  const returnPath = runInNewContext(`(${source})(false, { id: 'ordered' })`, {
+    URLSearchParams,
+    currentListing: null,
+    window: { location: { pathname: '/product_info_page', search: '?id=old&order=1', hash: '' } }
+  });
+  assert.equal(returnPath, '/product_info_page?id=ordered');
+});
+
+test('product header login links preserve the currently selected product', () => {
+  const productSource = productInfo.match(/function buildProductReturnPath\([\s\S]*?\n  \}/)?.[0];
+  const syncSource = productInfo.match(/function syncProductLoginLinks\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(productSource && syncSource);
+  assert.equal((productInfo.match(/data-product-login(?:\s|>)/g) || []).length, 3);
+  const links = [{}, {}, {}];
+  const context = {
+    URLSearchParams,
+    currentListing: { id: 'selected' },
+    window: { location: { pathname: '/product_info_page', search: '?id=old', hash: '' } },
+    document: { querySelectorAll: () => links }
+  };
+  runInNewContext(`${productSource}\n${syncSource}\nsyncProductLoginLinks()`, context);
+  for (const link of links) {
+    const url = new URL(link.href, 'https://example.com');
+    assert.equal(url.pathname, '/buyer_account');
+    assert.equal(url.searchParams.get('returnTo'), '/product_info_page?id=selected');
+  }
+});
+
+test('buyer login and registration redirect after claiming guest orders without requiring a profile', async () => {
+  const source = buyerAccount.match(/authForm\.addEventListener\("submit", async event => \{[\s\S]*?\n    \}\);/)?.[0];
+  assert.ok(source);
+  for (const mode of ['login', 'register']) {
+    const events = [];
+    const elements = {
+      'buyer-auth-submit': {},
+      'buyer-auth-password': { value: 'password' },
+      'buyer-auth-confirm': { value: 'password' },
+      'buyer-auth-phone': { value: '01012345678' },
+      'buyer-register-name': { value: 'Buyer' }
+    };
+    let submitHandler;
+    const context = {
+      authForm: { addEventListener(_type, handler) { submitHandler = handler; } },
+      document: { getElementById: id => elements[id] },
+      authMode: mode,
+      authMessage: { classList: { add() {} } },
+      authRecoveryHint: { classList: { add() {} } },
+      registerBuyerAccount: async () => { events.push('register'); return {}; },
+      signInBuyerAccount: async () => { events.push('login'); return {}; },
+      claimGuestOrdersForBuyer: async () => { events.push('claim'); },
+      safeReturnUrl: () => 'https://example.com/product_info_page?id=123&order=1',
+      window: { location: { assign(url) { events.push(url); } } },
+      showAccount: async () => { events.push('account'); },
+      showAuthMessage: () => {},
+      console
+    };
+    runInNewContext(source, context);
+    await submitHandler({ preventDefault() {} });
+    assert.deepEqual(events, [mode, 'claim', 'https://example.com/product_info_page?id=123&order=1']);
+  }
+});
+
 test('buyer mode tabs switch required fields and selected state', () => {
   const source = buyerAccount.match(/function setAuthMode\(mode\) \{[\s\S]*?\n    \}/)?.[0];
   assert.ok(source);
