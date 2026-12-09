@@ -365,7 +365,7 @@
 </a>
 <a data-custom-request-link href="/#custom-request-section" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:border-primary hover:bg-primary hover:text-white text-primary text-xs font-bold transition-colors">
 <span class="material-symbols-outlined text-base shrink-0" aria-hidden="true">campaign</span>
-<span>مش لاقي قطعتك؟ اطلب خدمة البحث الميداني المجانية</span>
+<span>مش لاقي قطعتك؟ اطلب خدمة البحث عن قطعتك</span>
 <span class="material-symbols-outlined text-sm rtl-mirror shrink-0" aria-hidden="true">arrow_forward</span>
 </a>
 </div>
@@ -441,12 +441,12 @@
 <span class="w-8 h-8 rounded-lg bg-surface-container-low text-primary flex items-center justify-center shrink-0">
 <span class="material-symbols-outlined text-lg" aria-hidden="true">campaign</span>
 </span>
-<span class="text-[11px] font-bold text-secondary">خدمة البحث الميداني المجانية</span>
+<span class="text-[11px] font-bold text-secondary">خدمة البحث عن قطعتك — مجانًا</span>
 </div>
 <h3 class="font-heading text-sm font-bold text-primary">مش لاقي القطعة اللي بتدور عليها؟</h3>
-<p class="text-xs text-on-surface-variant leading-relaxed">اكتب بيانات عربيتك والقطعة المطلوبة وهنبعت طلبك لأكثر من 450 تاجر ومستورد مجاناً.</p>
+<p class="text-xs text-on-surface-variant leading-relaxed">اكتب بيانات عربيتك وتفاصيل القطعة، وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد عندنا.</p>
 <a data-custom-request-link href="/#custom-request-section" class="w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-primary hover:text-white hover:border-primary text-primary text-xs font-bold transition-colors">
-<span>اطلب قطعة خاصة الآن</span>
+<span>ابعتلنا تفاصيل قطعتك الآن</span>
 <span class="material-symbols-outlined text-sm rtl-mirror" aria-hidden="true">arrow_forward</span>
 </a>
 </div>
@@ -544,13 +544,13 @@
       <span class="material-symbols-outlined text-xl" aria-hidden="true">campaign</span>
     </span>
     <div class="min-w-0">
-      <span class="block text-[11px] font-bold text-secondary">خدمة البحث الميداني المجانية</span>
+      <span class="block text-[11px] font-bold text-secondary">خدمة البحث عن قطعتك — مجانًا</span>
       <h3 class="font-heading text-sm sm:text-base font-bold text-primary mt-0.5">لم تجد القطعة المناسبة لسيارتك في القائمة؟</h3>
-      <p class="text-xs text-on-surface-variant mt-0.5 leading-relaxed">اكتب اسم القطعة وبيانات عربيتك الآن وسنبحث عنها لدى أكثر من 450 تاجر ومستورد ونرسل لك أفضل العروض على واتساب.</p>
+      <p class="text-xs text-on-surface-variant mt-0.5 leading-relaxed">ابعت تفاصيل القطعة وعربيتك، وفريقنا هيدور عليها ويوصلك بعرض من تاجر معتمد عندنا.</p>
     </div>
   </div>
   <a data-custom-request-link href="/#custom-request-section" class="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-5 py-2.5 rounded-lg bg-primary hover:bg-surface-dark text-white text-xs font-bold whitespace-nowrap shrink-0 shadow-sm transition-colors">
-    <span>اطلب قطعة خاصة مجاناً</span>
+    <span>ابعتلنا تفاصيل قطعتك</span>
     <span class="material-symbols-outlined text-base rtl-mirror" aria-hidden="true">arrow_forward</span>
   </a>
 </div>
@@ -1161,11 +1161,11 @@
 
     const requestCtaLabel = localizedVehicle
       ? (en
-          ? `Request part for ${localizedVehicle}`
-          : `اطلب قطعة لـ ${localizedVehicle} مجاناً`)
+          ? `Ask us to find a part for ${localizedVehicle}`
+          : `ابعتلنا طلب قطعة لـ ${localizedVehicle}`)
       : (en
-          ? "Request this part from 450+ dealers"
-          : "اطلب هذه القطعة من +450 تاجر مجاناً");
+          ? "Ask us to find your part"
+          : "ابعتلنا طلب البحث عن قطعتك");
 
     container.dataset.relaxationsJson = JSON.stringify(fallback.relaxations.map(r => r.nextFilters));
     container.innerHTML = `
@@ -1175,8 +1175,8 @@
           <h3 class="font-heading font-bold text-base text-primary">${escapeHtml(emptyHeading)}</h3>
           <p class="text-xs text-on-surface-variant max-w-lg mx-auto">
             ${en
-              ? "Try a suggested correction below, relax one filter, or let our 450+ verified Cairo merchants source this exact part for you."
-              : "جرّب أحد الاقتراحات أدناه أو وسّع التصفية، أو أرسل طلباً مجانياً وسنوفر لك القطعة من شبكة تضم أكثر من 450 تاجر معتمد."}
+              ? "Try a suggested correction below or relax one filter, or send us the part details and our team will find it and connect you with an approved seller."
+              : "جرّب أحد الاقتراحات أدناه أو وسّع التصفية، أو ابعتلنا تفاصيل القطعة وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد."}
           </p>
           ${didYouMeanHtml}
           ${relaxationsHtml}
@@ -1187,7 +1187,7 @@
             </a>
             <a href="${escapeHtml(waConciergeHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition-colors shadow-sm">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
-              <span>${en ? "Ask on WhatsApp" : "اسأل المندوب عبر واتساب"}</span>
+              <span>${en ? "Chat on WhatsApp" : "كلّمنا على واتساب"}</span>
             </a>
             <a href="/listing_page" class="inline-flex items-center justify-center min-h-[48px] px-4 py-2.5 border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface text-xs font-bold rounded-lg transition-colors">
               ${en ? "Show all verified parts" : "عرض كافة القطع المعتمدة"}

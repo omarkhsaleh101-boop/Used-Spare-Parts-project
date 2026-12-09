@@ -915,10 +915,10 @@
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
 <!-- Text Info -->
 <div class="lg:col-span-5">
-<span class="font-label-md text-label-md text-secondary font-bold">خدمة البحث الميداني المجانية</span>
+<span class="font-label-md text-label-md text-secondary font-bold">خدمة البحث عن قطعتك — مجانًا</span>
 <h2 class="font-heading text-2xl md:text-3xl font-bold text-on-surface mt-1 mb-2.5">مش لاقي قطعتك في السوق؟</h2>
 <p class="font-body-md text-body-md text-on-surface-variant mb-4">
-              ارفع صورة القطعة القديمة أو اكتب اسمها ورقم الشاسيه. هنبعت طلبك فوراً لشبكة تضم أكثر من 450 تاجر ومستورد ، وهيوصلك أفضل 3 عروض أسعار على واتساب.
+              ابعت بيانات عربيتك وتفاصيل القطعة (وصورة لو متاحة)، وفريقنا هيدور عليها ويوصلك بعرض من تاجر معتمد عندنا — مجانًا.
             </p>
 <div class="space-y-2 font-label-md text-label-md">
 <div class="flex items-center gap-2 text-on-surface">
@@ -971,7 +971,7 @@
 <span class="material-symbols-outlined text-base text-secondary shrink-0" aria-hidden="true">photo_camera</span>
 <span>يمكنك إرسال صور القطعة القديمة أو الكود مباشرة عبر واتساب فور تواصل المندوب معك.</span>
 </p>
-<button id="custom-request-submit" class="w-full min-h-[48px] py-3 bg-primary hover:bg-inverse-surface disabled:opacity-60 disabled:cursor-not-allowed text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all" type="submit"><span class="material-symbols-outlined rtl-mirror" data-icon="send">send</span><span id="custom-request-submit-label">إرسال الطلب لتجار القاهرة الكبرى فوراً</span></button>
+<button id="custom-request-submit" class="w-full min-h-[48px] py-3 bg-primary hover:bg-inverse-surface disabled:opacity-60 disabled:cursor-not-allowed text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all" type="submit"><span class="material-symbols-outlined rtl-mirror" data-icon="send">send</span><span id="custom-request-submit-label">ابعت طلب البحث عن قطعتك مجانًا</span></button>
 <p id="custom-request-feedback" role="status" aria-live="polite" class="hidden mt-3 rounded-lg border p-3 text-sm font-bold"></p>
 </form>
 </div>
@@ -1183,7 +1183,7 @@
       try {
         const saved = await submitCustomRequest(formPayload);
         showRequestFeedback(
-          'تم استلام وحفظ طلبك بنجاح! سيتواصل معك مندوبنا بأفضل العروض عبر واتساب قريباً.',
+          'تم استلام طلبك بنجاح! فريقنا هيدور على القطعة وهيتواصل معك بعرض من تاجر معتمد عبر واتساب قريباً.',
           false,
           saved.referenceCode
         );
