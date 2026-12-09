@@ -4127,7 +4127,8 @@
     try {
       const linkData = await ensureSellerVisualCaptureSession();
       const orderPriceInput = document.getElementById('seller-order-price-input');
-      const orderPrice = orderPriceInput ? Number(orderPriceInput.value) : 0;
+      const rawOrderPrice = orderPriceInput ? String(orderPriceInput.value).trim() : '';
+      const orderPrice = rawOrderPrice === '' ? null : Number(rawOrderPrice);
       const res = await fetch('/api/order-capture/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4136,7 +4137,7 @@
           photos: modalDraftPhotos,
           videoUrl: modalDraftVideoUrl,
           packageSize: modalDraftPackageSize,
-          orderPrice: Number.isFinite(orderPrice) && orderPrice >= 0 ? orderPrice : 0
+          orderPrice: Number.isFinite(orderPrice) && orderPrice > 0 ? orderPrice : null
         })
       });
       const data = await res.json().catch(() => ({}));

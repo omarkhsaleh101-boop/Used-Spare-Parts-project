@@ -5940,11 +5940,13 @@ export function createApp({
       const { data: demo, error } = await adminClient.from('demo_checkout_orders').select('*').eq('order_id', order.id).maybeSingle();
       if (error) {
         if (error.code === '42P01' || error.code === 'PGRST202' || error.code === '42883') {
-          return { enabled: true, packageSize: null, productPiasters: Math.round(Number(order.listingPrice || 0) * Number(order.quantity || 1) * 100), shippingPiasters: null };
+          return demoCheckoutFallbackState(order);
         }
         throw error;
       }
-      if (!demo || !demo.package_size) return { enabled: true, packageSize: demo?.package_size || null, shippingPiasters: null };
+      if (!demo || !demo.package_size) {
+        return { ...demoCheckoutFallbackState(order), packageSize: demo?.package_size || null };
+      }
       const destination = resolveGovernorate(order.governorate);
       let shipping = demo.shipping_piasters ?? null;
       if (demo.paid_at == null && destination) {
@@ -5954,23 +5956,54 @@ export function createApp({
           shipping = rate.amount_piasters;
         }
       }
-      const product = demo.paid_at ? Number(demo.product_piasters) : Math.round(Number(order.listingPrice) * Number(order.quantity) * 100);
+      const quantity = Math.max(1, Number(order.quantity || 1));
+      const unitPricePiasters = Math.round(Number(order.listingPrice || 0) * 100);
+      const product = demo.paid_at ? Number(demo.product_piasters) : Math.round(Number(order.listingPrice) * quantity * 100);
+      const quote = demoCheckoutQuoteState({
+        order, quantity, unitPricePiasters, product, shipping, packageSize: demo.package_size, destination
+      });
       return {
-        enabled: true, packageSize: demo.package_size, productPiasters: Number.isSafeInteger(product) && product > 0 ? product : null,
-        shippingPiasters: shipping, paymentMethod: demo.payment_method, paidAt: demo.paid_at,
+        ...quote,
+        enabled: true,
+        packageSize: demo.package_size,
+        paymentMethod: demo.payment_method, paidAt: demo.paid_at,
         shipmentStartedAt: demo.shipment_started_at,
         trackingNumber: demo.shipment_started_at ? (demo.tracking_number || null) : null,
         trackingStatus: demo.shipment_started_at ? 'in_transit' : null
       };
     } catch (err) {
       logger?.warn?.(`demoCheckoutState fallback used due to: ${err?.message || err}`);
-      return {
-        enabled: true,
-        packageSize: null,
-        productPiasters: Math.round(Number(order.listingPrice || 0) * Number(order.quantity || 1) * 100),
-        shippingPiasters: null
-      };
+      return demoCheckoutFallbackState(order);
     }
+  }
+
+  function demoCheckoutQuoteState({ order, quantity, unitPricePiasters, product, shipping, packageSize, destination }) {
+    const governorateLabel = destination?.ar || String(order.governorate || '').trim() || null;
+    return {
+      quantity,
+      unitPricePiasters: Number.isSafeInteger(unitPricePiasters) && unitPricePiasters > 0 ? unitPricePiasters : null,
+      governorate: destination?.id || null,
+      governorateLabel,
+      packageSize: packageSize || null,
+      productPiasters: Number.isSafeInteger(product) && product > 0 ? product : null,
+      shippingPiasters: Number.isSafeInteger(shipping) && shipping >= 0 ? shipping : null,
+      shippingRateMissing: Boolean(packageSize && destination && !Number.isSafeInteger(shipping))
+    };
+  }
+
+  function demoCheckoutFallbackState(order) {
+    const quantity = Math.max(1, Number(order.quantity || 1));
+    const unitPricePiasters = Math.round(Number(order.listingPrice || 0) * 100);
+    const destination = resolveGovernorate(order.governorate);
+    return {
+      enabled: true,
+      packageSize: null,
+      ...demoCheckoutQuoteState({
+        order, quantity, unitPricePiasters,
+        product: Math.round(Number(order.listingPrice || 0) * quantity * 100),
+        shipping: null, packageSize: null, destination
+      })
+    };
   }
 
   async function loadManualCheckoutSummaries(adminClient, orderIds) {

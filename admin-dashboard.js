@@ -902,6 +902,8 @@ async function loadPlatformSettings() {
   }
 }
 
+let demoShipRatesCache = new Map();
+
 async function loadDemoShippingRates() {
   const configRes = await fetch('/api/demo-checkout/config');
   if (!configRes.ok) throw new Error('Unable to load prototype configuration.');
@@ -910,15 +912,37 @@ async function loadDemoShippingRates() {
   if (!panel) return;
   panel.classList.toggle('hidden', !config.enabled);
   if (!config.enabled) return;
-  const select = document.getElementById('demo-rate-governorate');
-  if (select.options.length === 1) {
-    for (const gov of EGYPT_GOVERNORATES) select.add(new Option(`${gov.en} / ${gov.ar}`, gov.id));
-  }
   const { rates } = await adminApiFetch('/api/admin/demo-shipping-rates');
-  const list = document.getElementById('demo-rates-list');
-  list.textContent = rates.length
-    ? rates.map(rate => `${rate.governorate} · ${rate.package_size}: ${(rate.amount_piasters / 100).toFixed(2)} EGP`).join(' | ')
-    : 'No rates configured.';
+  demoShipRatesCache = new Map(rates.map(rate => [`${rate.governorate}:${rate.package_size}`, rate.amount_piasters]));
+  const tbody = document.getElementById('demo-rates-tbody');
+  if (!tbody) return;
+  const cellInput = (gov, size) => {
+    const piasters = demoShipRatesCache.get(`${gov.id}:${size}`);
+    const value = Number.isInteger(piasters) ? (piasters / 100).toFixed(2) : '';
+    return `<td class="px-2 py-1.5">
+      <input type="number" min="0" step="0.01" inputmode="decimal"
+        data-rate-gov="${escapeHtml(gov.id)}" data-rate-size="${size}" value="${value}"
+        placeholder="—" aria-label="${escapeHtml(gov.en)} ${size} shipping price EGP"
+        class="w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm tabular-nums focus:border-sky-600 focus:ring-1 focus:ring-sky-600"/>
+    </td>`;
+  };
+  tbody.innerHTML = EGYPT_GOVERNORATES.map(gov => `
+    <tr class="hover:bg-neutral-50">
+      <td class="px-3 py-1.5 whitespace-nowrap">
+        <span class="block text-xs font-bold text-neutral-900">${escapeHtml(gov.ar)}</span>
+        <span class="block text-[10px] text-neutral-500">${escapeHtml(gov.en)}</span>
+      </td>
+      ${cellInput(gov, 'small')}
+      ${cellInput(gov, 'medium')}
+      ${cellInput(gov, 'large')}
+    </tr>`).join('');
+  const status = document.getElementById('demo-rates-status');
+  if (status) {
+    const total = EGYPT_GOVERNORATES.length * 3;
+    status.textContent = rates.length
+      ? `${rates.length} of ${total} rates configured. Configured rows are pre-filled above; press “Save all rates” after editing.`
+      : `No shipping rates configured yet. Fill in the price for each destination and package size, then press “Save all rates”.`;
+  }
 }
 
 async function loadShippingMonitorOrders() {
@@ -4723,22 +4747,40 @@ function wireEventListeners() {
     e.preventDefault();
     savePlatformSettings();
   });
-  document.getElementById('demo-shipping-rate-form')?.addEventListener('submit', async e => {
+  document.getElementById('demo-rates-save-all')?.addEventListener('click', async e => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const button = form.querySelector('button');
-    const amount = Number(document.getElementById('demo-rate-amount').value);
+    const button = e.currentTarget;
+    const inputs = Array.from(document.querySelectorAll('#demo-rates-tbody input[data-rate-gov]'));
+    const updates = [];
+    for (const input of inputs) {
+      const raw = String(input.value || '').trim();
+      if (!raw) continue;
+      const amount = Number(raw);
+      if (!Number.isFinite(amount) || amount < 0) {
+        input.classList.add('border-rose-500');
+        showToast('Shipping prices must be positive numbers.', 'error');
+        return;
+      }
+      input.classList.remove('border-rose-500');
+      const key = `${input.dataset.rateGov}:${input.dataset.rateSize}`;
+      const amountPiasters = Math.round(amount * 100);
+      if (demoShipRatesCache.get(key) !== amountPiasters) {
+        updates.push({ governorate: input.dataset.rateGov, packageSize: input.dataset.rateSize, amountPiasters });
+      }
+    }
+    if (!updates.length) {
+      showToast('No shipping rate changes to save.', 'success');
+      return;
+    }
     button.disabled = true;
     try {
-      await adminApiFetch('/api/admin/demo-shipping-rates', { method: 'PUT', body: {
-        governorate: document.getElementById('demo-rate-governorate').value,
-        packageSize: document.getElementById('demo-rate-size').value,
-        amountPiasters: Math.round(amount * 100)
-      } });
+      for (const update of updates) {
+        await adminApiFetch('/api/admin/demo-shipping-rates', { method: 'PUT', body: update });
+      }
       await loadDemoShippingRates();
-      showToast('Test shipping rate saved.', 'success');
+      showToast(`${updates.length} shipping rate${updates.length === 1 ? '' : 's'} saved.`, 'success');
     } catch (err) {
-      showToast(err.message || 'Unable to save test rate.', 'error');
+      showToast(err.message || 'Unable to save shipping rates.', 'error');
     } finally { button.disabled = false; }
   });
 

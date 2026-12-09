@@ -808,7 +808,9 @@ test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders,
   assert.ok(sellerHtml.includes('id="seller-visual-worker-wa"'));
   assert.ok(sellerHtml.includes('id="seller-visual-worker-open"'));
   assert.ok(sellerHtml.includes('id="seller-visual-buyer-open"'));
-  assert.ok(sellerHtml.includes('id="seller-visual-preview-origin-notice"'));
+  assert.equal(sellerHtml.includes('id="seller-visual-preview-origin-notice"'), false, 'Preview-origin notice was removed per product request');
+  assert.equal(sellerHtml.includes('id="seller-demo-pay-btn"'), false, 'Seller must not simulate buyer payment');
+  assert.equal(sellerHtml.includes('id="seller-demo-refresh"'), false, 'Seller payment-refresh CTA was removed');
   assert.ok(sellerHtml.includes('data-open-visual-links'));
   assert.ok(sellerHtml.includes('data-order-action="shipped"'));
   assert.ok(sellerHtml.includes('قبول الطلب وتصوير القطعة'));
