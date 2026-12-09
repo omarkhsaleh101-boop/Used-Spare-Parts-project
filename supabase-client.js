@@ -1190,56 +1190,7 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
 // Listings Queries, Joins & Mutations
 // ---------------------------------------------------------------------------
 
-export const INITIAL_APPROVED_LISTINGS = [
-  {
-    id: 'demo_rack_01',
-    partName: 'اسكترا باور كهرباء كاملة أصلية استيراد (بالبارات الداخلية)',
-    partNumber: '45510-02200',
-    make: 'toyota',
-    model: 'corolla',
-    year: '2016',
-    fitmentEvidence: 'مطابقة تامة لكورولا 2014 - 2019 (الشكل الحادي عشر) بضمان التجربة على السيارة',
-    condition: 'مستعمل استيراد اليابان (فك حوض - حالة ممتازة جداً)',
-    price: 6850,
-    quantity: 2,
-    warrantyDays: 14,
-    photoUrls: [
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuCB9xgt4HkVmcOpV2T8O0HJFQIn9QjCVojOAr7cyf7RQzji2x6dnXbOKswnsIQ1wu2C9NNfeeOKBh5LISUHbTgDCtd6QrWNzuPldGvWzFGxrxxyklFX-MHDWIjyGqPHiCPF4Vq0d2Pj1Yxhfs-Zbfc6Smhf0qPPGr2TDBmoq5CrHKQnDP1WdMCMPjUBmetOmHHv2wCy1Wh70DQ_EtgZrmVhI0-d3WVVoWEkR7jqp3g'
-    ],
-    deliveryTerms: 'معاينة واستلام بمخزن الحرفيين أو توصيل في نفس اليوم للقاهرة الكبرى (80 ج.م)',
-    returnTerms: 'ضمان تجربة 14 يوماً واسترجاع فوري في حالة وجود بوش أو صوت',
-    sellerName: 'مركز الفرسان لاستيراد قطع الغيار',
-    sellerContact: '01029988770',
-    sellerLocation: 'مدينة الحرفيين - بلوك 14 - السلام',
-    status: 'approved',
-    isAvailable: true,
-    isDemoListing: true,
-    lastVerifiedDate: new Date().toISOString().split('T')[0]
-  },
-  {
-    id: 'demo_headlight_02',
-    partName: 'فانوس أمامي يمين أصلي (ليد نهاري + عدسة زنون)',
-    partNumber: '92102-3X000',
-    make: 'hyundai',
-    model: 'elantra',
-    year: '2015',
-    fitmentEvidence: 'مطابق لإلنترا MD 2012 - 2016 (فئة الفل أوبشن) بدون كسر في القواعد',
-    condition: 'استيراد كوريا - باغة أصلية بدون تلميع أو رش',
-    price: 4200,
-    quantity: 3,
-    warrantyDays: 14,
-    photoUrls: [],
-    deliveryTerms: 'شحن مؤمن داخل كرتونة مبطنة لجميع المحافظات أو استلام بمدينة نصر',
-    returnTerms: 'ضمان 14 يوماً ضد تسريب المياه أو عيوب الإضاءة',
-    sellerName: 'أولاد الحاج حسين لقطع الغيار الكوري',
-    sellerContact: '01145566778',
-    sellerLocation: 'مدينة نصر - الحي العاشر',
-    status: 'approved',
-    isAvailable: true,
-    isDemoListing: true,
-    lastVerifiedDate: new Date().toISOString().split('T')[0]
-  }
-];
+export const INITIAL_APPROVED_LISTINGS = [];
 
 export function getCachedVehicleOptions() {
   if (!isCacheEntryFresh('vehicle_options_cached_at')) {
