@@ -693,8 +693,8 @@
 <!-- Trust Bar & Verification Stats -->
 <section class="bg-surface-container-lowest border-b border-outline-variant py-6">
 <div class="max-w-7xl mx-auto px-4 md:px-6">
-<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-<div class="flex items-center justify-start sm:justify-center gap-3">
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+<div id="trust-sellers-card" class="hidden items-center justify-start sm:justify-center gap-3">
 <div class="w-12 h-12 shrink-0 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600"><span class="material-symbols-outlined text-3xl" data-icon="store">store</span></div>
 <div class="text-right min-w-0">
 <div class="font-headline-sm text-headline-sm font-bold text-on-surface"><span id="trust-sellers-count" dir="ltr" class="inline-block tabular-nums">+450</span> تاجر معتمد</div>
@@ -1113,7 +1113,8 @@
 <script>
   (function () {
     const countEl = document.getElementById('trust-sellers-count');
-    if (!countEl) return;
+    const cardEl = document.getElementById('trust-sellers-card');
+    if (!countEl || !cardEl || cardEl.classList.contains('hidden')) return;
     fetch('/api/sellers/count', { headers: { accept: 'application/json' } })
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
