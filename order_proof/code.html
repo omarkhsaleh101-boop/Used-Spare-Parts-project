@@ -165,24 +165,142 @@
         </div>
       </section>
 
-      <section id="proof-demo-checkout" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-5 space-y-3">
-        <h2 class="text-lg font-extrabold">الدفع والشحن</h2>
-        <p id="proof-demo-quote" class="text-sm font-bold"></p>
-        <p id="proof-demo-state" class="text-sm font-bold" role="status"></p>
-        <button id="proof-demo-refresh" type="button" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-bold">تحديث السعر وحالة الشحن</button>
+      <section id="proof-demo-checkout" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:p-5 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">الدفع والشحن</h2>
+            <p id="proof-demo-quote" class="text-sm font-bold text-slate-800 mt-0.5"></p>
+          </div>
+          <button id="proof-demo-refresh" type="button" class="shrink-0 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-sky-100">تحديث</button>
+        </div>
+        <p id="proof-demo-state" class="text-sm font-bold text-emerald-800" role="status"></p>
+
         <form id="proof-demo-pay-form" class="space-y-3">
-          <label for="proof-demo-method" class="block text-sm font-bold">طريقة الدفع</label>
-          <select id="proof-demo-method" required class="w-full rounded-lg border border-slate-300 p-2">
-            <option value="">اختر طريقة الدفع</option>
-            <option value="instapay">InstaPay (إنستاباي)</option>
-            <optgroup label="المحافظ الإلكترونية"><option value="vodafone_cash">Vodafone Cash</option><option value="etisalat_cash">e&amp; Cash</option><option value="orange_cash">Orange Cash</option><option value="we_pay">WE Pay</option></optgroup>
-            <optgroup label="البطاقات"><option value="meeza">Meeza</option><option value="visa">Visa</option><option value="mastercard">Mastercard</option><option value="apple_pay">Apple Pay</option></optgroup>
-            <option value="fawry">Fawry (فوري)</option>
-            <optgroup label="التقسيط"><option value="valu">valU</option><option value="sympl">Sympl</option><option value="bank_installments">التقسيط البنكي</option></optgroup>
-          </select>
-          <label for="proof-demo-amount" class="block text-sm font-bold">المبلغ الإجمالي (ج.م)</label>
-          <input id="proof-demo-amount" type="text" readonly class="w-full rounded-lg border border-slate-300 bg-white p-2" aria-describedby="proof-demo-quote">
-          <button type="submit" class="min-h-[44px] rounded-lg bg-sky-700 px-5 py-2 font-bold text-white disabled:opacity-50">ادفع الآن</button>
+          <div class="space-y-2">
+            <p class="text-sm font-extrabold text-slate-900">اختر طريقة الدفع</p>
+            <input id="proof-demo-method" type="hidden" value="" required>
+
+            <div class="space-y-2">
+              <p class="text-[11px] font-bold text-slate-500">تحويل فوري / محافظ</p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="instapay" class="sr-only">
+                  <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-violet-700 shrink-0" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 3 4 14h7l-1 7 9-11h-7z"/></svg>
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-extrabold text-slate-900 leading-tight">InstaPay</span>
+                    <span class="block text-[10px] text-slate-500 leading-tight">إنستاباي</span>
+                  </span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="vodafone_cash" class="sr-only">
+                  <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white text-[10px] font-black shrink-0" aria-hidden="true">V</span>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-extrabold text-slate-900 leading-tight">Vodafone Cash</span>
+                    <span class="block text-[10px] text-slate-500 leading-tight">فودافون كاش</span>
+                  </span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="etisalat_cash" class="sr-only">
+                  <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-black shrink-0" aria-hidden="true">e&amp;</span>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-extrabold text-slate-900 leading-tight">e& Cash</span>
+                    <span class="block text-[10px] text-slate-500 leading-tight">اتصالات كاش</span>
+                  </span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="orange_cash" class="sr-only">
+                  <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-white text-[10px] font-black shrink-0" aria-hidden="true">O</span>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-extrabold text-slate-900 leading-tight">Orange Cash</span>
+                    <span class="block text-[10px] text-slate-500 leading-tight">أورنج كاش</span>
+                  </span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="we_pay" class="sr-only">
+                  <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-purple-700 text-white text-[9px] font-black shrink-0" aria-hidden="true">WE</span>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-extrabold text-slate-900 leading-tight">WE Pay</span>
+                    <span class="block text-[10px] text-slate-500 leading-tight">وي باي</span>
+                  </span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="fawry" class="sr-only">
+                  <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-400 text-slate-900 text-[9px] font-black shrink-0" aria-hidden="true">fawry</span>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-extrabold text-slate-900 leading-tight">Fawry</span>
+                    <span class="block text-[10px] text-slate-500 leading-tight">فوري</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-[11px] font-bold text-slate-500">بطاقات</p>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="meeza" class="sr-only">
+                  <span class="inline-flex h-8 w-10 items-center justify-center rounded-md bg-emerald-700 text-white text-[9px] font-black shrink-0" aria-hidden="true">meeza</span>
+                  <span class="text-xs font-extrabold text-slate-900">Meeza</span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="visa" class="sr-only">
+                  <span class="inline-flex h-8 w-10 items-center justify-center rounded-md bg-[#1A1F71] text-white text-[10px] font-black italic shrink-0" aria-hidden="true">VISA</span>
+                  <span class="text-xs font-extrabold text-slate-900">Visa</span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="mastercard" class="sr-only">
+                  <span class="inline-flex h-8 w-10 items-center justify-center rounded-md bg-slate-900 shrink-0" aria-hidden="true">
+                    <span class="flex -space-x-1.5"><span class="h-4 w-4 rounded-full bg-red-500/90"></span><span class="h-4 w-4 rounded-full bg-amber-400/90"></span></span>
+                  </span>
+                  <span class="text-xs font-extrabold text-slate-900">Mastercard</span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="apple_pay" class="sr-only">
+                  <span class="inline-flex h-8 w-10 items-center justify-center rounded-md bg-black text-white shrink-0" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C3.31 15.8 3.95 8.79 8.86 8.53c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.34 4.86zM12.03 8.3c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
+                  </span>
+                  <span class="text-xs font-extrabold text-slate-900">Apple Pay</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-[11px] font-bold text-slate-500">تقسيط</p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="valu" class="sr-only">
+                  <span class="inline-flex h-8 w-10 items-center justify-center rounded-md bg-lime-400 text-slate-900 text-[10px] font-black shrink-0" aria-hidden="true">valU</span>
+                  <span class="text-xs font-extrabold text-slate-900">valU</span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="sympl" class="sr-only">
+                  <span class="inline-flex h-8 w-10 items-center justify-center rounded-md bg-indigo-600 text-white text-[9px] font-black shrink-0" aria-hidden="true">sympl</span>
+                  <span class="text-xs font-extrabold text-slate-900">Sympl</span>
+                </label>
+                <label class="pay-method-option group relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer hover:border-sky-400 has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+                  <input type="radio" name="proof-pay-method" value="bank_installments" class="sr-only">
+                  <span class="inline-flex h-8 w-10 items-center justify-center rounded-md bg-slate-700 text-white shrink-0" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10h18M5 10V7l7-4 7 4v3M6 10v7m4-7v7m4-7v7m4-7v7M4 17h16v2H4z"/></svg>
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block text-xs font-extrabold text-slate-900 leading-tight">تقسيط بنكي</span>
+                    <span class="block text-[10px] text-slate-500 leading-tight">Bank installments</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-3">
+            <div>
+              <label for="proof-demo-amount" class="block text-[11px] font-bold text-slate-500">الإجمالي للدفع</label>
+              <input id="proof-demo-amount" type="text" readonly class="w-full bg-transparent p-0 text-lg font-extrabold text-slate-900 border-0 focus:ring-0" aria-describedby="proof-demo-quote">
+            </div>
+            <button type="submit" class="min-h-[46px] rounded-xl bg-sky-700 hover:bg-sky-800 px-6 py-2.5 text-sm font-extrabold text-white disabled:opacity-50 shadow-sm">ادفع الآن</button>
+          </div>
+          <p class="text-[11px] text-slate-500">بالضغط على «ادفع الآن» يتم تأكيد الدفع وتجهيز الطلب للشحن.</p>
         </form>
       </section>
 
@@ -535,13 +653,30 @@
       });
     });
 
+    // Payment method selection (logo cards -> hidden input)
+    const payMethodInput = document.getElementById('proof-demo-method');
+    document.querySelectorAll('input[name="proof-pay-method"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        payMethodInput.value = radio.value;
+        payMethodInput.setCustomValidity('');
+      });
+    });
+
     document.getElementById('proof-demo-pay-form').addEventListener('submit', async event => {
       event.preventDefault();
-      const button = event.currentTarget.querySelector('button');
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      const method = payMethodInput.value;
+      if (!method) {
+        payMethodInput.setCustomValidity('اختر طريقة الدفع أولاً');
+        showFeedback('اختر طريقة الدفع أولاً.');
+        const first = document.querySelector('input[name="proof-pay-method"]');
+        if (first) first.focus({ preventScroll: false });
+        return;
+      }
       button.disabled = true;
       try {
         const headers = { 'Content-Type': 'application/json' };
-        const body = { method: document.getElementById('proof-demo-method').value,
+        const body = { method,
           productPiasters: currentDemo.productPiasters, shippingPiasters: currentDemo.shippingPiasters };
         if (token) body.token = token;
         else {
@@ -555,7 +690,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'تعذر تسجيل الدفع.');
         renderProofOrder(currentOrder, data.demo);
-        showFeedback('تم تسجيل الدفع — بانتظار شحن التاجر.', false);
+        showFeedback('تم الدفع بنجاح. الطلب الآن مدفوع وجاري تجهيز الشحن.', false);
       } catch (err) {
         showFeedback(err.message || 'تعذر تسجيل الدفع.');
       } finally { button.disabled = false; }
