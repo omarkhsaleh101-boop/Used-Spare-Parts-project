@@ -697,8 +697,8 @@
 <div class="flex items-center justify-start sm:justify-center gap-3">
 <div class="w-12 h-12 shrink-0 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600"><span class="material-symbols-outlined text-3xl" data-icon="store">store</span></div>
 <div class="text-right min-w-0">
-<div class="font-headline-sm text-headline-sm font-bold text-on-surface"><span dir="ltr" class="inline-block tabular-nums">+450</span> تاجر معتمد</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">في القاهرة الكبرى (القاهرة والجيزة)</div>
+<div class="font-headline-sm text-headline-sm font-bold text-on-surface"><span id="trust-sellers-count" dir="ltr" class="inline-block tabular-nums">+450</span> تاجر معتمد</div>
+<div id="trust-sellers-subtitle" class="font-body-sm text-body-sm text-on-surface-variant">شبكة متنامية من التجار الموثوقين</div>
 </div>
 </div>
 <div class="flex items-center justify-start sm:justify-center gap-3">
@@ -1108,6 +1108,20 @@
       mobileMenu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setOpen(false)));
       document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
     }
+  })();
+</script>
+<script>
+  (function () {
+    const countEl = document.getElementById('trust-sellers-count');
+    if (!countEl) return;
+    fetch('/api/sellers/count', { headers: { accept: 'application/json' } })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        const count = Number(data?.count);
+        if (!Number.isFinite(count) || count <= 0) return;
+        countEl.textContent = `+${count.toLocaleString('en-US')}`;
+      })
+      .catch(() => {});
   })();
 </script>
 <script type="module">

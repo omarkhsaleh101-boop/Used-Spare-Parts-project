@@ -4496,6 +4496,39 @@ export function createApp({
     }
   }
 
+  // GET /api/sellers/count — Lightweight public count of verified, active sellers
+  instance.get('/api/sellers/count', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+    let adminClient = null;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      adminClient = null;
+    }
+    if (!adminClient) {
+      res.status(200).json({ count: 0 });
+      return;
+    }
+    try {
+      let { count, error } = await adminClient
+        .from('seller_profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_verified', true)
+        .eq('is_suspended', false);
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+        ({ count, error } = await adminClient
+          .from('seller_profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_verified', true));
+      }
+      if (error) throw error;
+      res.status(200).json({ count: Number.isFinite(count) ? count : 0 });
+    } catch (err) {
+      logger?.warn?.(`Public seller count unavailable: ${err?.message || err}`);
+      res.status(200).json({ count: 0 });
+    }
+  }));
+
   // GET /api/sellers/map-locations — Server-side Google Maps Geocoding proxy for active verified sellers only
   instance.get('/api/sellers/map-locations', asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');

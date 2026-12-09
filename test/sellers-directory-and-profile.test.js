@@ -268,6 +268,12 @@ test('GET /api/sellers returns only verified active sellers, excludes unverified
     assert.equal(seller.ratingSummary.average, 4);
     // Only 1 review is approved/published
     assert.equal(seller.publishedReviewsCount, 1);
+
+    // Lightweight public count mirrors the directory: verified and not suspended only
+    const countRes = await fetch(`${baseUrl}/api/sellers/count`);
+    assert.equal(countRes.status, 200);
+    const countBody = await countRes.json();
+    assert.equal(countBody.count, 1);
   });
 });
 

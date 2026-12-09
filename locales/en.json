@@ -94,7 +94,7 @@
   "لديك طلب جديد بانتظار ردك.": "You have a new order waiting for your response.",
   "تسجيل الدخول أو إنشاء حساب ومتابعة طلباتك.": "Sign in or create an account to manage your orders.",
   "تسجيل الدخول أو إنشاء حساب تاجر.": "Sign in or create a seller account.",
-  "تاجر معتمد": "Verified Seller",
+  "تاجر معتمد": "verified seller",
   "إضافة قطعة جديدة": "Add New Part",
   "إضافة قطعة": "Add Part",
   "رجوع": "Back",
@@ -1610,5 +1610,6 @@
   "تم استلام طلبك بنجاح! فريقنا هيدور على القطعة وهيتواصل معك بعرض من تاجر معتمد عبر واتساب قريباً.": "Request received! Our team will search for the part and contact you with an offer from an approved seller on WhatsApp soon.",
   "ابعتلنا طلب البحث عن قطعتك": "Ask us to find your part",
   "جرّب أحد الاقتراحات أدناه أو وسّع التصفية، أو ابعتلنا تفاصيل القطعة وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد.": "Try a suggested correction below or relax one filter, or send us the part details and our team will find it for you and connect you with an approved seller.",
-  "كلّمنا على واتساب": "Chat on WhatsApp"
+  "كلّمنا على واتساب": "Chat on WhatsApp",
+  "شبكة متنامية من التجار الموثوقين": "A growing network of trusted sellers"
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v130';
+const CACHE_NAME = 'seller-app-shell-v131';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
