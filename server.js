@@ -4881,6 +4881,16 @@ export function createApp({
   const fallbackOrderClaimsMemory = new Map();
   const fallbackSellerLeadsMemory = [];
 
+  const ORDER_IDEMPOTENCY_TTL_MS = 5 * 60 * 1000;
+  const orderIdempotencyCache = new Map();
+
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of orderIdempotencyCache.entries()) {
+      if (entry.expiresAt <= now) orderIdempotencyCache.delete(key);
+    }
+  }, 60 * 1000).unref();
+
   function isMissingOrderShippingSchemaError(err) {
     if (!err) return false;
     const code = String(err.code || '');
@@ -5244,7 +5254,17 @@ export function createApp({
       res.status(401).json({ error: 'يجب تسجيل الدخول بحساب المشتري لإرسال طلب الشراء ومعاينة الصور.' });
       return;
     }
+    const idempotencyKey = String(req.headers['idempotency-key'] || '').trim();
     const payload = validation.value;
+
+    if (idempotencyKey && verifiedBuyerId) {
+      const cacheKey = `${verifiedBuyerId}:${idempotencyKey}`;
+      const cached = orderIdempotencyCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.status(201).json(cached.response);
+        return;
+      }
+    }
 
     try {
       const { data: listing, error: listingErr } = await adminClient
@@ -5376,12 +5396,20 @@ export function createApp({
       }
 
       if (!insertErr && insertedOrder) {
-        res.status(201).json({
+        const orderResponse = {
           order: normalizeOrderForApi(insertedOrder, {
             sellerPhone,
             listingPosition: String(listing.position || '').trim()
           })
-        });
+        };
+        if (idempotencyKey && verifiedBuyerId) {
+          const cacheKey = `${verifiedBuyerId}:${idempotencyKey}`;
+          orderIdempotencyCache.set(cacheKey, {
+            response: orderResponse,
+            expiresAt: Date.now() + ORDER_IDEMPOTENCY_TTL_MS
+          });
+        }
+        res.status(201).json(orderResponse);
         return;
       }
 
@@ -5440,6 +5468,13 @@ export function createApp({
           res.status(201).json({
             order: normalizeOrderForApi(legacyOrder, { shippingOverride: override, sellerPhone })
           });
+          if (idempotencyKey && verifiedBuyerId) {
+            const cacheKey = `${verifiedBuyerId}:${idempotencyKey}`;
+            orderIdempotencyCache.set(cacheKey, {
+              response: { order: normalizeOrderForApi(legacyOrder, { shippingOverride: override, sellerPhone }) },
+              expiresAt: Date.now() + ORDER_IDEMPOTENCY_TTL_MS
+            });
+          }
           return;
         }
       }
@@ -5471,6 +5506,13 @@ export function createApp({
       res.status(201).json({
         order: normalizeOrderForApi(fallbackRecord, { sellerPhone })
       });
+      if (idempotencyKey && verifiedBuyerId) {
+        const cacheKey = `${verifiedBuyerId}:${idempotencyKey}`;
+        orderIdempotencyCache.set(cacheKey, {
+          response: { order: normalizeOrderForApi(fallbackRecord, { sellerPhone }) },
+          expiresAt: Date.now() + ORDER_IDEMPOTENCY_TTL_MS
+        });
+      }
     } catch (err) {
       logger?.error?.(JSON.stringify({
         level: 'error',

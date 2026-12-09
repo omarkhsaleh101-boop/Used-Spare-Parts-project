@@ -1256,7 +1256,7 @@ export function mountNestedVehicleSearch(
   // Zero-dead-zone instant touch + click handling across the ENTIRE trigger field
   // (floating label, border, placeholder text, empty space, step count, and caret).
   let activeTouchTap = null;
-  let lastTouchToggleAt = 0;
+  let lastTouchToggleAt = -Infinity;
   let suppressOutsideUntil = 0;
 
   function isClearTarget(target) {

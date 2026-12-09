@@ -2568,47 +2568,35 @@ export async function createOrderRequest(listing, { buyerName, buyerContact, qua
     throw new Error('أدخل كمية صحيحة أكبر من صفر.');
   }
 
-  const orderNumber = generateOrderNumber();
-  const orderRow = {
-    order_number: orderNumber,
-    listing_id: listing.id,
-    seller_id: listing.sellerId,
-    buyer_id: user.uid,
-    part_name: String(listing.partName || 'قطعة غيار').trim().slice(0, 200),
-    part_number: String(listing.partNumber || '').trim().slice(0, 100),
-    listing_make: String(listing.make || '').trim().slice(0, 100),
-    listing_model: String(listing.model || '').trim().slice(0, 100),
-    listing_year: formatCompactYearField(listing.year, { maxLength: 40 }),
-    listing_engine_cc: normalizeEngineCC(listing.engineCC ?? listing.engine_cc ?? '') || null,
-    listing_price: Math.max(0, Number(listing.price || 0)),
-    seller_name: String(listing.sellerName || '').trim().slice(0, 200),
-    quantity: qty,
-    buyer_name: normalizedName,
-    buyer_contact: normalizedContact,
-    status: 'pending',
-    stock_reserved: false
-  };
+  const idempotencyKey = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const token = await getAccessToken();
 
-  let { data, error } = await runDbOperation(
-    () => supabase.from('orders').insert(orderRow).select(ORDER_WITH_LISTING_SELECT).single(),
-    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-order' }
-  );
+  const headers = { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey };
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-  if (error && (String(error.code || '') === '42703' || String(error.code || '') === 'PGRST204') && String(error.message || '').toLowerCase().includes('listing_engine_cc')) {
-    const { listing_engine_cc: _omitCC, ...compatOrderRow } = orderRow;
-    ({ data, error } = await runDbOperation(
-      () => supabase.from('orders').insert(compatOrderRow).select(ORDER_WITH_LISTING_SELECT).single(),
-      { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:create-order-compat' }
-    ));
+  const response = await fetch('/api/orders/request', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      listingId: listing.id,
+      buyerName: normalizedName,
+      buyerPhone: normalizedContact,
+      governorate: '',
+      addressNotes: '',
+      quantity: qty
+    })
+  });
+
+  const responseData = await response.json().catch(() => ({}));
+  if (!response.ok || !responseData?.order) {
+    throw new Error(responseData?.error || 'تعذر إرسال طلب الشراء.');
   }
 
-  if (error) {
-    throw mapSupabaseError(error, 'تعذر إرسال طلب الشراء.');
-  }
-
-  const mapped = mapOrderRowToClient(data);
-  mapped.orderNumber = getOrderNumber(mapped);
-  return mapped;
+  const createdOrder = responseData.order;
+  createdOrder.orderNumber = getOrderNumber(createdOrder);
+  return createdOrder;
 }
 
 export async function updateOrderStatus(orderId, status) {

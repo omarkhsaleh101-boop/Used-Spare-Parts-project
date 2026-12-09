@@ -612,15 +612,22 @@ test('custom request assignment and seller responses persist via admin_audit_log
 
 test('Recent Admin Audit Log is inside Site Settings tab (not Overview) and seller dashboard scopes listings to own UID', async () => {
   const adminHtml = await readFile(new URL('../admin/code.html', import.meta.url), 'utf8');
-  const overviewMatch = adminHtml.match(/<section data-admin-panel="overview"[\s\S]*?<\/section>/);
-  const settingsMatch = adminHtml.match(/<section data-admin-panel="settings"[\s\S]*?<\/section>/);
+  const overviewStart = adminHtml.indexOf('<section data-admin-panel="overview"');
+  const settingsStart = adminHtml.indexOf('<section data-admin-panel="settings"');
+  const nextPanelStart = adminHtml.indexOf('<section data-admin-panel="', settingsStart + 1);
+  const overviewHtml = overviewStart >= 0 && settingsStart > overviewStart
+    ? adminHtml.slice(overviewStart, settingsStart)
+    : '';
+  const settingsHtml = settingsStart >= 0
+    ? adminHtml.slice(settingsStart, nextPanelStart === -1 ? adminHtml.length : nextPanelStart)
+    : '';
 
-  assert.ok(overviewMatch, 'overview panel should exist');
-  assert.ok(settingsMatch, 'settings panel should exist');
-  assert.doesNotMatch(overviewMatch[0], /Recent Admin Audit Log/);
-  assert.doesNotMatch(overviewMatch[0], /id="audit-log-tbody"/);
-  assert.match(settingsMatch[0], /Recent Admin Audit Log/);
-  assert.match(settingsMatch[0], /id="audit-log-tbody"/);
+  assert.ok(overviewHtml, 'overview panel should exist');
+  assert.ok(settingsHtml, 'settings panel should exist');
+  assert.doesNotMatch(overviewHtml, /Recent Admin Audit Log/);
+  assert.doesNotMatch(overviewHtml, /id="audit-log-tbody"/);
+  assert.match(settingsHtml, /Recent Admin Audit Log/);
+  assert.match(settingsHtml, /id="audit-log-tbody"/);
 
   const sellerHtml = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
   assert.doesNotMatch(sellerHtml, /fetchSellerListings\(seller\.uid,\s*isCurrentUserAdmin\)/);

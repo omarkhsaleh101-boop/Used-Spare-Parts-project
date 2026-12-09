@@ -471,6 +471,128 @@ test('API integration: guest order -> later buyer signup claims by phone -> sile
   }
 });
 
+test('API integration: Idempotency-Key prevents duplicate orders on retry', async () => {
+  const mockAdmin = createMockSupabaseAdmin({
+    listings: [
+      {
+        id: LISTING_ID,
+        seller_id: SELLER_ID,
+        part_name: 'طقم فرامل أمامي أصلي',
+        part_number: '04465-02220',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: '2020',
+        price: 3200,
+        seller_name: 'مركز النجم',
+        seller_contact: '01029988770',
+        status: 'approved',
+        is_available: true,
+        track_inventory: true,
+        quantity: 5,
+        reserved_quantity: 0
+      }
+    ],
+    sellerProfiles: [
+      { id: SELLER_ID, store_name: 'مركز النجم', phone: '01029988770', is_verified: true, is_suspended: false }
+    ],
+    buyerProfiles: [
+      { id: BUYER_A_ID, buyer_name: 'كريم علي', phone: '01012345678' }
+    ]
+  });
+
+  const tokenMap = {
+    'buyer-a-token': { uid: BUYER_A_ID, email: '1012345678@buyer-login.souqalasli.com', isAnonymous: false }
+  };
+
+  const app = createApp({
+    getAdminClient: () => mockAdmin,
+    verifyIdToken: async (token) => {
+      if (!tokenMap[token]) throw new Error('Invalid token');
+      return tokenMap[token];
+    },
+    resolveAdmin: async (claims) => ({
+      isAdmin: claims.uid === ADMIN_ID,
+      role: claims.uid === ADMIN_ID ? 'super_admin' : null,
+      email: claims.email
+    }),
+    logger: { info() {}, warn() {}, error() {} }
+  });
+
+  const { baseUrl, close } = await startTestServer(app);
+  try {
+    const orderPayload = {
+      listingId: LISTING_ID,
+      buyerName: 'كريم علي',
+      buyerPhone: '+20 101 234 5678',
+      governorate: 'الإسكندرية',
+      addressNotes: 'سموحة - شارع فوزي معاذ',
+      quantity: 1
+    };
+
+    const idempotencyKey = 'idemp-test-key-001';
+
+    // First request with Idempotency-Key
+    const firstRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer buyer-a-token',
+        'Idempotency-Key': idempotencyKey
+      },
+      body: JSON.stringify(orderPayload)
+    });
+    assert.equal(firstRes.status, 201, 'first request should return 201');
+    const firstData = await firstRes.json();
+    const firstOrderId = firstData.order.id;
+    assert.ok(firstOrderId, 'first response should include an order id');
+    assert.match(firstData.order.orderNumber, /^ORD-/);
+
+    // Retry with same Idempotency-Key (simulates network timeout retry)
+    const retryRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer buyer-a-token',
+        'Idempotency-Key': idempotencyKey
+      },
+      body: JSON.stringify(orderPayload)
+    });
+    assert.equal(retryRes.status, 201, 'retry with same key should return 201');
+    const retryData = await retryRes.json();
+    assert.equal(retryData.order.id, firstOrderId, 'retry must return the SAME order id (no duplicate)');
+    assert.equal(retryData.order.orderNumber, firstData.order.orderNumber);
+
+    // Different Idempotency-Key creates a new order
+    const newKeyRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer buyer-a-token',
+        'Idempotency-Key': 'idemp-test-key-002'
+      },
+      body: JSON.stringify(orderPayload)
+    });
+    assert.equal(newKeyRes.status, 201, 'new key should create a new order');
+    const newKeyData = await newKeyRes.json();
+    assert.notEqual(newKeyData.order.id, firstOrderId, 'different key must create a different order');
+
+    // Missing Idempotency-Key still works (creates a new order)
+    const noKeyRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer buyer-a-token'
+      },
+      body: JSON.stringify(orderPayload)
+    });
+    assert.equal(noKeyRes.status, 201, 'missing key should still create an order');
+    const noKeyData = await noKeyRes.json();
+    assert.notEqual(noKeyData.order.id, firstOrderId, 'no key must create a different order');
+  } finally {
+    await close();
+  }
+});
+
 test('UI structure: Product CTA hierarchy, Seller ROI row, and English-only Admin Shipping Monitor', () => {
   const productHtml = fs.readFileSync(path.join(ROOT_DIR, 'product_info_page', 'code.html'), 'utf8');
   const orderBtnIndex = productHtml.indexOf('id="request-order-open"');
