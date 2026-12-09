@@ -901,22 +901,22 @@
       </div>
     </div>
 
-    <div id="seller-visual-accepted-banner" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-950 flex items-center gap-2">
-      <span class="material-symbols-outlined text-[18px] text-emerald-700 shrink-0" style="font-variation-settings:'FILL' 1;" aria-hidden="true">check_circle</span>
+    <div id="seller-visual-accepted-banner" class="hidden rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs font-bold text-zinc-900 flex items-center gap-2">
+      <span class="material-symbols-outlined text-[18px] text-zinc-900 shrink-0" aria-hidden="true">check_circle</span>
       <span>تم قبول الطلب! ابعت للمشتري صورتين على الأقل أو فيديو قصير عشان يوافق وتبدأ الشحن.</span>
     </div>
 
-    <div id="seller-visual-links-status-banner" class="rounded-xl border px-3.5 py-2.5 text-xs font-bold flex items-center justify-between gap-2">
+    <div id="seller-visual-links-status-banner" class="rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs font-bold flex items-center justify-between gap-2 text-zinc-900">
       <span id="seller-visual-links-status-text">—</span>
       <span id="seller-visual-links-worker-name" class="hidden text-[11px] font-medium opacity-90"></span>
     </div>
 
-    <!-- Primary Step 1: Seller Captures Photos (min 2) or Video Directly -->
-    <div id="seller-visual-media-section" class="rounded-2xl border-2 border-zinc-900/15 bg-white p-4 space-y-3.5 shadow-sm">
+    <!-- Step 1: Capture Photos or Video -->
+    <div id="seller-visual-media-section" class="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 space-y-4 shadow-sm">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h4 class="text-sm sm:text-base font-extrabold text-on-surface">1. صوّر القطعة بنفسك دلوقتي</h4>
-          <p class="text-xs text-slate-600 mt-0.5">مطلوب <strong>صورتين على الأقل</strong> أو <strong>فيديو قصير</strong> (أو الاتنين مع بعض).</p>
+          <h4 class="text-sm sm:text-base font-extrabold text-zinc-900">1. صور أو فيديو القطعة الفعلية</h4>
+          <p class="text-xs text-zinc-600 mt-0.5">مطلوب <strong>صورتين على الأقل</strong> أو <strong>فيديو قصير</strong> للمعاينة.</p>
         </div>
         <span id="seller-visual-photo-count" class="rounded-full bg-zinc-100 border border-zinc-200 px-3 py-1 text-xs font-extrabold text-zinc-900 tabular-nums shrink-0">0 / 4 صور</span>
       </div>
@@ -928,149 +928,164 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div class="space-y-1.5">
-          <button id="seller-visual-take-photo" type="button" class="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-3 text-sm font-extrabold shadow-sm active:scale-[0.98] transition-all cursor-pointer">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+          <button id="seller-visual-take-photo" type="button" class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-3 text-sm font-extrabold shadow-sm active:scale-[0.98] transition-all cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
             <span>التقط صور القطعة</span>
           </button>
-          <button id="seller-visual-pick-photo" type="button" class="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold cursor-pointer">
+          <button id="seller-visual-pick-photo" type="button" class="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-700 px-3 py-1.5 text-xs font-bold cursor-pointer">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_library</span>
-            <span>أو اختار صور من الموبايل</span>
+            <span>أو اختر صور من الموبايل</span>
           </button>
         </div>
 
         <div class="space-y-1.5">
-          <button id="seller-visual-record-video" type="button" class="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl border-2 border-zinc-900 bg-white hover:bg-zinc-50 text-zinc-900 px-4 py-3 text-sm font-extrabold active:scale-[0.98] transition-all cursor-pointer">
-            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
+          <button id="seller-visual-record-video" type="button" class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-900 px-4 py-3 text-sm font-extrabold active:scale-[0.98] transition-all cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">videocam</span>
             <span>صوّر فيديو قصير</span>
           </button>
-          <button id="seller-visual-pick-video" type="button" class="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold cursor-pointer">
+          <button id="seller-visual-pick-video" type="button" class="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-700 px-3 py-1.5 text-xs font-bold cursor-pointer">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">video_library</span>
             <span>أو ارفع فيديو من الموبايل</span>
           </button>
         </div>
       </div>
 
-      <div id="seller-visual-upload-progress" class="hidden rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-2.5 text-xs font-bold text-sky-900 flex items-center gap-2">
+      <div id="seller-visual-upload-progress" class="hidden rounded-xl bg-zinc-100 border border-zinc-200 px-3.5 py-2.5 text-xs font-bold text-zinc-900 flex items-center gap-2">
         <span class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
         <span id="seller-visual-upload-progress-text">جارٍ تجهيز الملف...</span>
       </div>
 
-      <p id="seller-visual-media-empty" class="text-xs text-slate-500 text-center py-2 bg-slate-50 rounded-xl border border-dashed border-slate-200">لسه مفيش صور أو فيديو — صوّر صورتين على الأقل أو فيديو قصير.</p>
+      <p id="seller-visual-media-empty" class="text-xs text-zinc-500 text-center py-3 bg-zinc-50 rounded-xl border border-dashed border-zinc-200">لسه مفيش صور أو فيديو — التقط صورتين على الأقل أو فيديو قصير.</p>
       <div id="seller-visual-media-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 empty:hidden"></div>
-      <div id="seller-visual-video-box" class="hidden rounded-xl border border-outline-variant overflow-hidden bg-black">
+
+      <div id="seller-visual-video-box" class="hidden rounded-xl border border-zinc-200 overflow-hidden bg-black">
         <video id="seller-visual-video-player" controls playsinline preload="metadata" class="w-full max-h-56 bg-black"></video>
-        <div class="bg-white px-3 py-2 flex items-center justify-between gap-2 border-t border-outline-variant">
-          <span class="text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
+        <div class="bg-white px-3 py-2 flex items-center justify-between gap-2 border-t border-zinc-200">
+          <span class="text-xs font-bold text-zinc-900 inline-flex items-center gap-1">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
             <span>تم تجهيز الفيديو</span>
           </span>
-          <button id="seller-visual-remove-video" type="button" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
+          <button id="seller-visual-remove-video" type="button" class="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-50 px-2.5 py-1 text-xs font-bold text-zinc-800 hover:bg-zinc-100 cursor-pointer">
             <span class="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>
             <span>حذف الفيديو</span>
           </button>
         </div>
       </div>
 
-      <div id="seller-visual-keep-prompt-banner" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 space-y-2.5">
-        <p class="text-xs font-extrabold text-emerald-950">تحب تحفظ الصور دي في إعلانك والقطع المشابهة علشان ما تصوّرش تاني؟</p>
+      <div id="seller-visual-keep-prompt-banner" class="hidden rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 space-y-2.5">
+        <p class="text-xs font-extrabold text-zinc-900">تحب تحفظ الصور دي في إعلانك والقطع المشابهة علشان ما تصوّرش تاني؟</p>
         <div class="flex flex-wrap gap-2">
-          <button id="seller-visual-keep-similar-btn" type="button" class="flex-1 min-h-[40px] rounded-lg bg-emerald-700 hover:bg-emerald-800 px-3 py-2 text-xs font-extrabold text-white shadow-sm cursor-pointer">نعم، احفظها للقطع المشابهة</button>
-          <button id="seller-visual-keep-listing-btn" type="button" class="min-h-[40px] rounded-lg border border-emerald-700 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900 cursor-pointer">لهذا الإعلان فقط</button>
-          <button id="seller-visual-keep-none-btn" type="button" class="min-h-[40px] rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 cursor-pointer">لا، للطلب ده بس</button>
+          <button id="seller-visual-keep-similar-btn" type="button" class="flex-1 min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 px-3 py-2 text-xs font-extrabold text-white shadow-sm cursor-pointer">نعم، احفظها للقطع المشابهة</button>
+          <button id="seller-visual-keep-listing-btn" type="button" class="min-h-[40px] rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 px-3 py-2 text-xs font-bold text-zinc-900 cursor-pointer">لهذا الإعلان فقط</button>
+          <button id="seller-visual-keep-none-btn" type="button" class="min-h-[40px] rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 px-3 py-2 text-xs font-bold text-zinc-700 cursor-pointer">لا، للطلب ده بس</button>
         </div>
       </div>
 
-      <div id="seller-visual-keep-photos-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-2">
-        <p class="text-xs font-extrabold text-emerald-950">تحب تحفظ الصور دي في العرض علشان ما تصوّرش تاني؟</p>
+      <div id="seller-visual-keep-photos-box" class="hidden rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 space-y-2">
+        <p class="text-xs font-extrabold text-zinc-900">حفظ الصور في الإعلان (اختيار دائم أو مؤقت):</p>
         <div class="space-y-1.5 text-xs">
-          <label class="flex items-center gap-2 rounded-lg border border-emerald-300 bg-white px-2.5 py-2 font-bold text-slate-900 cursor-pointer">
-            <input type="radio" name="seller-visual-keep-scope" value="similar" checked class="h-4 w-4 accent-emerald-700"/>
+          <label class="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 font-bold text-zinc-900 cursor-pointer">
+            <input type="radio" name="seller-visual-keep-scope" value="similar" checked class="h-4 w-4 accent-zinc-900"/>
             <span>نعم — احفظها لهذا الإعلان وكل القطع المشابهة عندي</span>
           </label>
-          <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-bold text-slate-800 cursor-pointer">
-            <input type="radio" name="seller-visual-keep-scope" value="listing" class="h-4 w-4 accent-emerald-700"/>
+          <label class="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 font-bold text-zinc-800 cursor-pointer">
+            <input type="radio" name="seller-visual-keep-scope" value="listing" class="h-4 w-4 accent-zinc-900"/>
             <span>نعم — احفظها لهذا الإعلان فقط</span>
           </label>
-          <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-medium text-slate-700 cursor-pointer">
-            <input type="radio" name="seller-visual-keep-scope" value="none" class="h-4 w-4 accent-emerald-700"/>
+          <label class="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 font-medium text-zinc-700 cursor-pointer">
+            <input type="radio" name="seller-visual-keep-scope" value="none" class="h-4 w-4 accent-zinc-900"/>
             <span>لا — خليها للطلب ده بس (ما تظهرش في السوق)</span>
           </label>
         </div>
       </div>
 
-      <p id="seller-visual-requirement-hint" class="text-xs font-bold text-amber-800 bg-amber-50/70 border border-amber-200/80 rounded-lg px-3 py-2">صوّر صورتين على الأقل أو ارفع فيديو قصير عشان تحفظ وتبعت للمشتري.</p>
-      <div id="seller-demo-package" class="hidden rounded-lg border border-sky-200 bg-sky-50 p-3 space-y-2">
-        <label for="seller-demo-package-size" class="block text-xs font-bold">حجم الطرد للشحن</label>
-        <select id="seller-demo-package-size" class="w-full rounded-lg border border-slate-300 p-2">
-          <option value="">اختر حجم الطرد</option><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option>
-        </select>
-        <p class="text-xs">اختر الحجم ثم اضغط حفظ الصور لحفظه مع الطلب.</p>
-        <p class="text-xs">بيئة اختبار قبل الإطلاق: تسجيل الدفع والشحن يدوي دون اتصال بمزوّدي الخدمة.</p>
-        <p id="seller-demo-status" class="text-xs font-bold"></p>
-        <button id="seller-demo-refresh" type="button" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-bold">تحديث حالة الدفع</button>
-        <div id="seller-demo-tracking-form" class="hidden space-y-2">
-          <label for="seller-demo-tracking-number" class="block text-xs font-bold">رقم الشحنة (اختياري)</label>
-          <input id="seller-demo-tracking-number" type="text" maxlength="65" placeholder="123456789" dir="ltr" class="w-full rounded-lg border border-slate-300 p-2" autocomplete="off">
-          <button id="seller-demo-ship" type="button" class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800">تأكيد الشحن</button>
+      <p id="seller-visual-requirement-hint" class="text-xs font-bold text-zinc-900 bg-zinc-100 border border-zinc-200 rounded-lg px-3 py-2.5">صوّر صورتين على الأقل أو ارفع فيديو قصير عشان تحفظ وتبعت للمشتري.</p>
+      
+      <!-- Package size & Demo checkout block -->
+      <div id="seller-demo-package" class="hidden rounded-xl border border-zinc-200 bg-zinc-50 p-4 space-y-3">
+        <div>
+          <label for="seller-order-price-input" class="block text-xs font-extrabold text-zinc-900">سعر القطعة لهذا الطلب (ج.م)</label>
+          <input id="seller-order-price-input" type="number" min="0" step="1" placeholder="مثال: 3500" dir="ltr" class="w-full mt-1 rounded-xl border border-zinc-300 bg-white p-2.5 text-xs font-bold text-zinc-900"/>
+          <p class="text-[11px] text-zinc-600 mt-0.5">إذا لم يكن للقطعة سعر في السوق العام، حدد السعر هنا (خاص بهذا الطلب فقط ولا يُنشر في السوق).</p>
+        </div>
+        <div class="pt-2 border-t border-zinc-200">
+          <label for="seller-demo-package-size" class="block text-xs font-extrabold text-zinc-900">حجم الطرد للشحن</label>
+          <select id="seller-demo-package-size" class="w-full mt-1 rounded-xl border border-zinc-300 bg-white p-2.5 text-xs font-bold text-zinc-900">
+            <option value="">اختر حجم الطرد</option>
+            <option value="small">صغير (شنابر، فلاتر، حساسات)</option>
+            <option value="medium">متوسط (مساعدين، دينامو، طلمبة)</option>
+            <option value="large">كبير (إسكترا، جيربوكس، إكصدام)</option>
+          </select>
+          <p class="text-[11px] text-zinc-600 mt-0.5">اختر حجم الطرد لتحديد تكلفة الشحن التلقائية التي سيدفعها المشتري.</p>
+        </div>
+        <p id="seller-demo-status" class="text-xs font-bold text-zinc-900"></p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="seller-demo-refresh" type="button" class="rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 px-3 py-2 text-xs font-bold text-zinc-900 cursor-pointer">تحديث حالة الدفع</button>
+          <button id="seller-demo-pay-btn" type="button" class="hidden rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white px-3 py-2 text-xs font-extrabold cursor-pointer">محاكاة دفع المشتري (تجريبي)</button>
+        </div>
+        <div id="seller-demo-tracking-form" class="hidden space-y-2 pt-1 border-t border-zinc-200">
+          <label for="seller-demo-tracking-number" class="block text-xs font-bold text-zinc-900">رقم تتبع الشحنة (اختياري)</label>
+          <input id="seller-demo-tracking-number" type="text" maxlength="65" placeholder="DEMO-TRK-123" dir="ltr" class="w-full rounded-lg border border-zinc-300 bg-white p-2 text-xs text-zinc-900" autocomplete="off">
+          <button id="seller-demo-ship" type="button" class="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-bold text-white hover:bg-zinc-800 cursor-pointer">تأكيد الشحن</button>
         </div>
       </div>
 
-      <button id="seller-visual-save-btn" type="button" disabled class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed text-white px-4 py-3 text-sm font-extrabold shadow-sm transition-all cursor-pointer">
-        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cloud_done</span>
+      <button id="seller-visual-save-btn" type="button" disabled class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed text-white px-4 py-3 text-sm font-extrabold shadow-sm transition-all cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">cloud_done</span>
         <span id="seller-visual-save-btn-label">حفظ الصور وتجهيزها للمشتري</span>
       </button>
       <p id="seller-visual-links-feedback" class="hidden text-xs font-bold" role="status" aria-live="polite"></p>
     </div>
 
-    <!-- Step 2: Send Proof to Buyer on WhatsApp (Highlighted once media is saved) -->
-    <div id="seller-visual-buyer-section" class="rounded-xl border border-outline-variant bg-surface-container-low/70 p-4 space-y-2.5">
+    <!-- Step 2: Send Proof to Buyer on WhatsApp -->
+    <div id="seller-visual-buyer-section" class="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 space-y-3 shadow-sm">
       <div>
-        <h4 class="text-sm font-extrabold text-on-surface">2. ابعت المعاينة للمشتري يوافق عليها</h4>
-        <p class="text-xs text-on-surface-variant mt-0.5">بعد ما تحفظ الصور، ابعتها للمشتري على واتساب عشان يشوفها ويضغط «موافق» قبل الشحن.</p>
+        <h4 class="text-sm font-extrabold text-zinc-900">2. ابعت المعاينة للمشتري يوافق عليها</h4>
+        <p class="text-xs text-zinc-600 mt-0.5">بعد ما تحفظ الصور، ابعتها للمشتري على واتساب عشان يشوفها ويضغط موافق قبل الشحن.</p>
       </div>
       <div class="flex flex-col sm:flex-row gap-2">
-        <a id="seller-visual-buyer-wa" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors">
+        <a id="seller-visual-buyer-wa" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors">
           <span class="material-symbols-outlined text-[18px]">chat</span>
           <span>ابعت الصور للمشتري (واتساب)</span>
         </a>
-        <a id="seller-visual-buyer-open" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-white hover:bg-surface-container px-3.5 py-2 text-xs font-bold text-on-surface">
-          <span class="material-symbols-outlined text-[17px]">open_in_new</span>
+        <a id="seller-visual-buyer-open" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 px-3.5 py-2 text-xs font-bold text-zinc-900">
+          <span class="material-symbols-outlined text-[16px]">open_in_new</span>
           <span>فتح المعاينة</span>
         </a>
-        <button id="seller-visual-buyer-copy" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-white hover:bg-surface-container px-4 py-2 text-xs font-bold text-on-surface cursor-pointer">
-          <span class="material-symbols-outlined text-[17px]">content_copy</span>
+        <button id="seller-visual-buyer-copy" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 px-4 py-2 text-xs font-bold text-zinc-900 cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">content_copy</span>
           <span>نسخ رابط المعاينة</span>
         </button>
       </div>
     </div>
 
     <!-- Secondary Option: Share Capture Link With a Worker in Another Warehouse/Phone -->
-    <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/80 p-3.5 space-y-2.5">
+    <div class="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-4 space-y-3">
       <div>
-        <h4 class="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[17px] text-slate-700" aria-hidden="true">share</span>
+        <h4 class="text-xs sm:text-sm font-extrabold text-zinc-900 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[17px] text-zinc-700" aria-hidden="true">share</span>
           <span>القطعة في المخزن ومش قدامك؟ ابعت رابط التصوير لعامل</span>
         </h4>
-        <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">العامل هيفتح الرابط من موبايله ويصوّر القطعة مباشرة (بدون تسجيل دخول، ومن غير ما يشوف سعر أو رقم المشتري).</p>
+        <p class="text-[11px] text-zinc-600 mt-0.5 leading-relaxed">العامل هيفتح الرابط من موبايله ويصوّر القطعة مباشرة (بدون تسجيل دخول، ومن غير ما يشوف سعر أو رقم المشتري).</p>
       </div>
       <div class="flex flex-col sm:flex-row gap-2">
-        <a id="seller-visual-worker-wa" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-600 bg-white hover:bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition-colors">
-          <span class="material-symbols-outlined text-[17px]">chat</span>
+        <a id="seller-visual-worker-wa" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 px-3 py-2 text-xs font-bold text-zinc-900 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">chat</span>
           <span>مشاركة الرابط لعامل (واتساب)</span>
         </a>
-        <a id="seller-visual-worker-open" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-800">
+        <a id="seller-visual-worker-open" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 px-3.5 py-2 text-xs font-bold text-zinc-900">
           <span class="material-symbols-outlined text-[16px]">open_in_new</span>
           <span>فتح الرابط</span>
         </a>
-        <button id="seller-visual-worker-copy" type="button" class="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-800 cursor-pointer">
+        <button id="seller-visual-worker-copy" type="button" class="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 px-3.5 py-2 text-xs font-bold text-zinc-900 cursor-pointer">
           <span class="material-symbols-outlined text-[16px]">content_copy</span>
           <span>نسخ رابط التصوير</span>
         </button>
       </div>
     </div>
 
-    <div id="seller-visual-preview-origin-notice" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[11px] sm:text-xs font-bold text-amber-950 leading-relaxed">
-      تنبيه بيئة التجربة: الروابط الحالية تعمل فقط على نفس المتصفح المفتوح عليه لوحة التحكم الآن. لفتحها على موبايل العامل أو المشتري عبر واتساب يلزم نشر التطبيق على الرابط العام أو الدومين الفعلي أولاً.
+    <div id="seller-visual-preview-origin-notice" class="hidden rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-[11px] sm:text-xs font-bold text-zinc-800 leading-relaxed">
+      تنبيه بيئة التجربة: الروابط الحالية تعمل على نفس المتصفح المفتوح عليه لوحة التحكم الآن.
     </div>
 
   </div>
@@ -3650,7 +3665,7 @@
       }
     }
     if (visualSaveBtn) {
-      visualSaveBtn.disabled = modalIsUploading || modalIsSaving || !meetsRule || !modalHasUnsavedChanges;
+      visualSaveBtn.disabled = modalIsUploading || modalIsSaving || !meetsRule;
     }
     document.getElementById('seller-demo-package-size').disabled = modalIsSaving || Boolean(activeVisualLinksData?.demo?.paidAt);
     if (visualBuyerSection) {
@@ -3706,11 +3721,20 @@
     const visualMeta = getVisualStatusMeta(linkData?.visualStatus || order.visualStatus);
     const demo = linkData?.demo;
     document.getElementById('seller-demo-package').classList.toggle('hidden', !demo?.enabled);
+    const orderPriceInput = document.getElementById('seller-order-price-input');
+    if (orderPriceInput && !preserveDraft) {
+      orderPriceInput.value = Number(order.listingPrice || 0) > 0 ? order.listingPrice : '';
+    }
     if (!preserveDraft) modalDraftPackageSize = demo?.packageSize || '';
     document.getElementById('seller-demo-package-size').value = modalDraftPackageSize;
+    const payBtnEl = document.getElementById('seller-demo-pay-btn');
+    if (payBtnEl) {
+      const hasSavedPhotos = modalSavedPhotosSet.size >= MIN_INSPECTION_PHOTOS || Boolean(order.inspectionPhotos?.length >= MIN_INSPECTION_PHOTOS);
+      payBtnEl.classList.toggle('hidden', Boolean(demo?.paidAt) || !hasSavedPhotos || !modalDraftPackageSize);
+    }
     document.getElementById('seller-demo-status').textContent = demo?.paidAt
       ? (demo.shipmentStartedAt ? `تم الشحن${demo.trackingNumber ? ` — رقم الشحنة: ${demo.trackingNumber}` : ''}` : 'مدفوع — بانتظار تأكيد الشحن.')
-      : 'بانتظار موافقة المشتري والدفع.';
+      : (modalSavedPhotosSet.size >= MIN_INSPECTION_PHOTOS || order.inspectionPhotos?.length >= MIN_INSPECTION_PHOTOS ? 'تم حفظ المعاينة — بانتظار موافقة المشتري والدفع (أو محاكاة الدفع أدناه).' : 'بانتظار حفظ المعاينة وحجم الطرد.');
     document.getElementById('seller-demo-tracking-form').classList.toggle('hidden', !demo?.paidAt || Boolean(demo?.shipmentStartedAt));
     if (!preserveDraft) document.getElementById('seller-demo-tracking-number').value = '';
     const statusBanner = document.getElementById('seller-visual-links-status-banner');
@@ -4119,6 +4143,8 @@
     if (visualSaveBtnLabel) visualSaveBtnLabel.textContent = 'جارٍ الحفظ...';
     try {
       const linkData = await ensureSellerVisualCaptureSession();
+      const orderPriceInput = document.getElementById('seller-order-price-input');
+      const orderPrice = orderPriceInput ? Number(orderPriceInput.value) : 0;
       const res = await fetch('/api/order-capture/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4126,7 +4152,8 @@
           token: linkData.workerToken,
           photos: modalDraftPhotos,
           videoUrl: modalDraftVideoUrl,
-          packageSize: modalDraftPackageSize
+          packageSize: modalDraftPackageSize,
+          orderPrice: Number.isFinite(orderPrice) && orderPrice >= 0 ? orderPrice : 0
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -4282,6 +4309,35 @@
   });
   document.getElementById('seller-demo-refresh')?.addEventListener('click', () => {
     void openVisualLinksDialog(activeVisualLinksOrderId, { preserveDraft: true });
+  });
+  document.getElementById('seller-demo-pay-btn')?.addEventListener('click', async () => {
+    if (!activeVisualLinksOrderId) return;
+    const btn = document.getElementById('seller-demo-pay-btn');
+    if (btn) btn.disabled = true;
+    try {
+      const sessionRes = await supabase?.auth?.getSession?.();
+      const token = sessionRes?.data?.session?.access_token || '';
+      const res = await fetch(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/demo-pay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'تعذر محاكاة الدفع.');
+      if (activeVisualLinksData) activeVisualLinksData.demo = data.demo;
+      const order = sellerOrders.find(item => item.id === activeVisualLinksOrderId);
+      if (order) {
+        order.manualCheckout = data.demo;
+        visualMetaByOrderId[order.id] = { ...visualMetaByOrderId[order.id], manualCheckout: data.demo };
+        renderOrders();
+      }
+      renderVisualLinksDialogContent(order, activeVisualLinksData, { preserveDraft: true });
+      setVisualLinksFeedback('تمت محاكاة الدفع بنجاح! يمكنك الآن تأكيد الشحن.', false);
+      showToast('تم دفع الطلب تجريبياً.', 'success');
+    } catch (err) {
+      setVisualLinksFeedback(err?.message || 'تعذر محاكاة الدفع.', true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
   document.getElementById('seller-visual-buyer-copy')?.addEventListener('click', () => {
     copyVisualUrl(activeVisualLinksData?.buyerProofUrl, 'رابط معاينة المشتري');

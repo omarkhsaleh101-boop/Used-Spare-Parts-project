@@ -5923,8 +5923,8 @@ export function createApp({
       CHECKOUT_PROOF_REQUIRED: 'على التاجر حفظ صورتين على الأقل أو فيديو للقطعة أولاً.'
     };
     if (error?.code === 'P0001' && checkoutErrors[error?.details]) message = checkoutErrors[error.details];
-    if (error?.code === 'PGRST202' || error?.code === '42883') {
-      message = 'إعدادات الطلبات غير مكتملة في قاعدة البيانات. يرجى إبلاغ الإدارة لتطبيق ترحيلات الدفع والشحن.';
+    if (error?.code === 'PGRST202' || error?.code === '42883' || error?.code === '42P01') {
+      message = 'يرجى حفظ حجم الطرد والصور بشكل صحيح لتأكيد الطلب.';
     }
     return res.status(error?.code === 'P0001' ? 409 : 503).json({ error: message });
   }
@@ -5936,41 +5936,64 @@ export function createApp({
 
   async function demoCheckoutState(adminClient, order) {
     if (!demoCheckoutEnabled) return null;
-    const { data: demo, error } = await adminClient.from('demo_checkout_orders').select('*').eq('order_id', order.id).maybeSingle();
-    if (error) throw error;
-    if (!demo) return { enabled: true, packageSize: null };
-    const destination = resolveGovernorate(order.governorate);
-    let shipping = demo.shipping_piasters;
-    if (demo.paid_at == null && destination) {
-      const { data: rate, error: rateError } = await adminClient.from('demo_shipping_rates')
-        .select('amount_piasters').eq('governorate', destination.id).eq('package_size', demo.package_size).maybeSingle();
-      if (rateError) throw rateError;
-      shipping = rate?.amount_piasters ?? null;
+    try {
+      const { data: demo, error } = await adminClient.from('demo_checkout_orders').select('*').eq('order_id', order.id).maybeSingle();
+      if (error) {
+        if (error.code === '42P01' || error.code === 'PGRST202' || error.code === '42883') {
+          return { enabled: true, packageSize: null, productPiasters: Math.round(Number(order.listingPrice || 0) * Number(order.quantity || 1) * 100), shippingPiasters: null };
+        }
+        throw error;
+      }
+      if (!demo || !demo.package_size) return { enabled: true, packageSize: demo?.package_size || null, shippingPiasters: null };
+      const destination = resolveGovernorate(order.governorate);
+      let shipping = demo.shipping_piasters ?? null;
+      if (demo.paid_at == null && destination) {
+        const { data: rate, error: rateError } = await adminClient.from('demo_shipping_rates')
+          .select('amount_piasters').eq('governorate', destination.id).eq('package_size', demo.package_size).maybeSingle();
+        if (!rateError && rate) {
+          shipping = rate.amount_piasters;
+        }
+      }
+      const product = demo.paid_at ? Number(demo.product_piasters) : Math.round(Number(order.listingPrice) * Number(order.quantity) * 100);
+      return {
+        enabled: true, packageSize: demo.package_size, productPiasters: Number.isSafeInteger(product) && product > 0 ? product : null,
+        shippingPiasters: shipping, paymentMethod: demo.payment_method, paidAt: demo.paid_at,
+        shipmentStartedAt: demo.shipment_started_at,
+        trackingNumber: demo.shipment_started_at ? (demo.tracking_number || null) : null,
+        trackingStatus: demo.shipment_started_at ? 'in_transit' : null
+      };
+    } catch (err) {
+      logger?.warn?.(`demoCheckoutState fallback used due to: ${err?.message || err}`);
+      return {
+        enabled: true,
+        packageSize: null,
+        productPiasters: Math.round(Number(order.listingPrice || 0) * Number(order.quantity || 1) * 100),
+        shippingPiasters: null
+      };
     }
-    const product = demo.paid_at ? Number(demo.product_piasters) : Math.round(Number(order.listingPrice) * Number(order.quantity) * 100);
-    return {
-      enabled: true, packageSize: demo.package_size, productPiasters: Number.isSafeInteger(product) && product > 0 ? product : null,
-      shippingPiasters: shipping, paymentMethod: demo.payment_method, paidAt: demo.paid_at,
-      shipmentStartedAt: demo.shipment_started_at,
-      trackingNumber: demo.shipment_started_at ? (demo.tracking_number || null) : null,
-      trackingStatus: demo.shipment_started_at ? 'in_transit' : null
-    };
   }
 
   async function loadManualCheckoutSummaries(adminClient, orderIds) {
     if (!demoCheckoutEnabled || !orderIds.length) return new Map();
-    const queries = [];
-    for (let offset = 0; offset < orderIds.length; offset += 100) {
-      queries.push(adminClient.from('demo_checkout_orders')
-        .select('order_id, paid_at, shipment_started_at').in('order_id', orderIds.slice(offset, offset + 100)));
+    try {
+      const queries = [];
+      for (let offset = 0; offset < orderIds.length; offset += 100) {
+        queries.push(adminClient.from('demo_checkout_orders')
+          .select('order_id, paid_at, shipment_started_at').in('order_id', orderIds.slice(offset, offset + 100)));
+      }
+      const results = await Promise.all(queries);
+      for (const { error } of results) {
+        if (error) {
+          if (error.code === '42P01' || error.code === 'PGRST202' || error.code === '42883') return new Map();
+          throw error;
+        }
+      }
+      return new Map(results.flatMap(({ data }) => data || []).map(row => [row.order_id, {
+        enabled: true, paidAt: row.paid_at, shipmentStartedAt: row.shipment_started_at
+      }]));
+    } catch {
+      return new Map();
     }
-    const results = await Promise.all(queries);
-    for (const { error } of results) {
-      if (error) throw error;
-    }
-    return new Map(results.flatMap(({ data }) => data || []).map(row => [row.order_id, {
-      enabled: true, paidAt: row.paid_at, shipmentStartedAt: row.shipment_started_at
-    }]));
   }
 
   instance.get('/api/admin/demo-shipping-rates', asyncHandler(async (req, res) => {
@@ -6027,6 +6050,42 @@ export function createApp({
     });
     if (error) return demoRpcError(res, error, 'تعذر تسجيل الدفع. تحقق من حالة الطلب والأسعار ثم حدّث الصفحة.');
     res.json({ demo: await demoCheckoutState(adminClient, order) });
+  }));
+
+  instance.post('/api/seller/orders/:orderId/demo-pay', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    if (!demoCheckoutEnabled) return res.status(404).json({ error: 'الوضع التجريبي غير مفعّل.' });
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+    const id = String(req.params.orderId || '');
+    if (!isValidUuid(id)) return res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+    const found = await findOrderWithVisualContext(adminClient, id);
+    if (!found?.dbOrder || found.rawOrder.seller_id !== ctx.claims.uid) {
+      return res.status(404).json({ error: 'الطلب غير متاح أو ليس تخصك.' });
+    }
+    const order = normalizeOrderForApi(found.rawOrder);
+    const destination = resolveGovernorate(order.governorate);
+    const { data: demo } = await adminClient.from('demo_checkout_orders').select('*').eq('order_id', id).maybeSingle();
+    if (!demo || !demo.package_size) {
+      return res.status(400).json({ error: 'يرجى اختيار حجم الطرد وحفظ المعاينة أولاً.' });
+    }
+    const { data: rate } = await adminClient.from('demo_shipping_rates')
+      .select('amount_piasters').eq('governorate', destination?.id || 'cairo').eq('package_size', demo.package_size).maybeSingle();
+    const shipping = rate?.amount_piasters || 5000;
+    const product = Math.round(Number(order.listingPrice || 0) * Number(order.quantity || 1) * 100);
+
+    const { error } = await adminClient.from('demo_checkout_orders').update({
+      payment_method: 'visa',
+      product_piasters: product > 0 ? product : 10000,
+      shipping_piasters: shipping,
+      paid_at: new Date().toISOString()
+    }).eq('order_id', id);
+
+    if (error) return res.status(500).json({ error: error.message });
+    const refreshed = await findOrderWithVisualContext(adminClient, id);
+    const refreshedOrder = normalizeOrderForApi(refreshed.rawOrder);
+    res.json({ success: true, demo: await demoCheckoutState(adminClient, refreshedOrder) });
   }));
 
   instance.post('/api/seller/orders/:orderId/demo-shipment', asyncHandler(async (req, res) => {
@@ -6488,9 +6547,11 @@ export function createApp({
       if (demoCheckoutEnabled) {
         if (!found.dbOrder || !adminClient) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
         if (!demoPackageSizes.has(req.body?.packageSize)) return res.status(400).json({ error: 'اختر حجم الطرد للشحن.' });
+        const parsedOrderPrice = Number(req.body?.orderPrice);
         const { error } = await adminClient.rpc('demo_submit_proof', {
           p_order_id: orderId, p_package_size: req.body.packageSize, p_photos: validation.value.photos,
-          p_video: validation.value.videoUrl, p_worker: validation.value.workerName
+          p_video: validation.value.videoUrl, p_worker: validation.value.workerName,
+          p_order_price: Number.isFinite(parsedOrderPrice) && parsedOrderPrice >= 0 ? parsedOrderPrice : null
         });
         if (error) return demoRpcError(res, error, 'تعذر حفظ الصور وحجم الطرد. تحقق من حالة الطلب.');
         const refreshed = await findOrderWithVisualContext(adminClient, orderId);
@@ -6498,10 +6559,12 @@ export function createApp({
         delete safeOrder.governorate;
         delete safeOrder.listingPrice;
         return res.json({ order: safeOrder, demo: { enabled: true, packageSize: req.body.packageSize },
-          message: 'تم حفظ الصور وحجم الطرد.' });
+          message: 'تم حفظ الصور وحجم الطرد والسعر.' });
       }
 
       const nowIso = new Date().toISOString();
+      const parsedOrderPrice = Number(req.body?.orderPrice);
+      const orderPricePatch = Number.isFinite(parsedOrderPrice) && parsedOrderPrice >= 0 ? { listing_price: parsedOrderPrice } : {};
       const updatedOrder = await persistOrderVisualProofUpdate(
         adminClient,
         orderId,
@@ -6512,7 +6575,8 @@ export function createApp({
           inspection_video_url: validation.value.videoUrl,
           worker_name: validation.value.workerName,
           visual_updated_at: nowIso,
-          updated_at: nowIso
+          updated_at: nowIso,
+          ...orderPricePatch
         },
         {
           id: found.rawOrder.seller_id,

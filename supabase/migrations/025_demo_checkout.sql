@@ -1,12 +1,12 @@
 -- Isolated prototype records: never evidence of a real payment or shipment.
-CREATE TABLE public.demo_shipping_rates (
+CREATE TABLE IF NOT EXISTS public.demo_shipping_rates (
   governorate TEXT NOT NULL,
   package_size TEXT NOT NULL CHECK (package_size IN ('small', 'medium', 'large')),
   amount_piasters INTEGER NOT NULL CHECK (amount_piasters >= 0 AND amount_piasters <= 100000000),
   PRIMARY KEY (governorate, package_size)
 );
 
-CREATE TABLE public.demo_checkout_orders (
+CREATE TABLE IF NOT EXISTS public.demo_checkout_orders (
   order_id UUID PRIMARY KEY REFERENCES public.orders(id) ON DELETE CASCADE,
   package_size TEXT NOT NULL CHECK (package_size IN ('small', 'medium', 'large')),
   payment_method TEXT CHECK (payment_method IN ('instapay', 'vodafone_cash', 'etisalat_cash', 'orange_cash', 'we_pay', 'meeza', 'visa', 'mastercard', 'apple_pay', 'fawry', 'valu', 'sympl', 'bank_installments')),
