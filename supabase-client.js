@@ -132,6 +132,7 @@ export function normalizeAuthUser(sbUser) {
     email: sbUser.email || null,
     displayName: meta.display_name || meta.full_name || meta.name || '',
     phoneNumber: meta.phone || sbUser.phone || '',
+    accountType: meta.account_type || null,
     isAnonymous: Boolean(sbUser.is_anonymous),
     emailVerified: Boolean(sbUser.email_confirmed_at || sbUser.confirmed_at)
   };
@@ -717,6 +718,10 @@ export function isAuthenticatedSellerUser(user) {
   return Boolean(user && !user.isAnonymous && !isBuyerEmail(user.email));
 }
 
+export function isAuthenticatedBuyerUser(user) {
+  return Boolean(user && !user.isAnonymous && (isBuyerEmail(user.email) || user.accountType === 'buyer'));
+}
+
 export async function checkIsAdmin(user = auth.currentUser) {
   if (!user || user.isAnonymous) return false;
   try {
@@ -983,7 +988,7 @@ export async function saveBuyerProfile({ buyerName, phone }, explicitUser = null
   if (name.length < 2 || name.length > 120) {
     throw new Error('أدخل اسمًا صحيحًا من حرفين إلى 120 حرفًا.');
   }
-  if (!/^\+?[\d\s()-]{7,20}$/.test(normalizedPhone)) {
+  if (normalizedPhone && !/^\+?[\d\s()-]{7,20}$/.test(normalizedPhone)) {
     throw new Error('أدخل رقم هاتف صحيحًا.');
   }
 

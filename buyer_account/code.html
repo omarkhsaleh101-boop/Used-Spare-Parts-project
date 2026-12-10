@@ -315,6 +315,10 @@
           </div>
         </div>
         <button id="buyer-auth-submit" class="w-full min-h-[48px] bg-zinc-900 text-white rounded-xl py-3 font-semibold hover:bg-zinc-800 cursor-pointer" type="submit">تسجيل الدخول</button>
+        <button id="buyer-google-signin-btn" type="button" class="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white py-3 font-semibold text-slate-900 hover:bg-slate-50 flex items-center justify-center gap-2 transition-colors cursor-pointer" style="margin-top:0.5rem;">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">g_mobiledata</span>
+          <span>تسجيل الدخول عبر Google</span>
+        </button>
         <p id="buyer-auth-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
         <div id="buyer-auth-recovery-hint" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2.5">
           <p class="font-semibold leading-relaxed">
@@ -468,7 +472,7 @@
   </dialog>
 
   <script type="module">
-    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer } from "/supabase-client.js?v=20261204-guestorders";
+    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, signInWithGoogle, updateCurrentUserProfile, isAuthenticatedBuyerUser, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer } from "/supabase-client.js?v=20261204-guestorders";
     import { formatOrderDate, formatOrderDeliveredDate } from "/order-date.js?v=20261202-1";
     import { getOrderNumber } from "/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js?v=20261125-pagination";
@@ -483,6 +487,7 @@
     const authForm = document.getElementById("buyer-auth-form");
     const authMessage = document.getElementById("buyer-auth-message");
     const authEntry = document.getElementById("buyer-auth-entry");
+    const buyerGoogleBtn = document.getElementById("buyer-google-signin-btn");
     const authRecoveryHint = document.getElementById("buyer-auth-recovery-hint");
     const nameWrap = document.getElementById("buyer-register-name-wrap");
     const confirmWrap = document.getElementById("buyer-register-confirm-wrap");
@@ -828,6 +833,63 @@
       }
     });
 
+    let googleAuthInProgress = false;
+    async function handleBuyerGoogleAuth() {
+      authMessage.classList.add("hidden");
+      authRecoveryHint?.classList.add("hidden");
+      googleAuthInProgress = true;
+      const originalBtnHtml = buyerGoogleBtn.innerHTML;
+      buyerGoogleBtn.disabled = true;
+      buyerGoogleBtn.innerHTML = `<span class="material-symbols-outlined animate-spin text-lg">refresh</span> جاري التحقق من الحساب عبر Google...`;
+      try {
+        const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+        const callbackUrl = new URL("/buyer_account", window.location.origin);
+        callbackUrl.searchParams.set("role", "buyer");
+        if (returnTo) callbackUrl.searchParams.set("returnTo", returnTo);
+        const result = await signInWithGoogle({ redirectTo: callbackUrl.toString(), usePopup: true });
+        if (!result?.user) throw new Error("تعذر استكمال تسجيل الدخول عبر Google.");
+
+        // Mark this user as a buyer account
+        try {
+          await updateCurrentUserProfile({ displayName: result.user.displayName || "", phone: result.user.phoneNumber || "" });
+        } catch (e) {
+          console.warn("Could not update buyer user metadata:", e);
+        }
+
+        // Ensure a buyer profile exists (name from Google, phone optional)
+        try {
+          await saveBuyerProfile({ buyerName: result.user.displayName || "مشتري", phone: result.user.phoneNumber || "" }, result.user);
+        } catch (e) {
+          console.warn("Could not create buyer profile on Google sign-in:", e);
+        }
+
+        const returnUrl = safeReturnUrl();
+        if (returnUrl) {
+          window.location.assign(returnUrl);
+          return;
+        }
+        await showAccount(result.user, { forceRefresh: true });
+        showAuthMessage("تم تسجيل الدخول عبر Google بنجاح.", false);
+      } catch (err) {
+        if (err?.code === "auth/popup-closed-by-user") {
+          showAuthMessage(err.message);
+        } else if (err?.code === "auth/popup-blocked") {
+          showAuthMessage(err.message);
+        } else {
+          console.error("Buyer Google sign-in failed:", err);
+          showAuthMessage("تعذر الدخول أو التسجيل عبر Google: " + (err?.message || "حدث خطأ غير معروف"));
+        }
+      } finally {
+        googleAuthInProgress = false;
+        buyerGoogleBtn.disabled = false;
+        buyerGoogleBtn.innerHTML = originalBtnHtml;
+      }
+    }
+
+    if (buyerGoogleBtn) {
+      buyerGoogleBtn.addEventListener("click", () => handleBuyerGoogleAuth());
+    }
+
     profileForm.addEventListener("submit", async event => {
       event.preventDefault();
       const submit = document.getElementById("buyer-profile-save");
@@ -1135,7 +1197,7 @@
 
     onAuthStateChanged(auth, user => {
       if (authSubmitInProgress) return;
-      if (user && !user.isAnonymous && user.email?.endsWith("@buyer-login.souqalasli.com")) {
+      if (user && !user.isAnonymous && isAuthenticatedBuyerUser(user)) {
         showAccount(user);
       } else {
         unsubscribeOrders?.();
