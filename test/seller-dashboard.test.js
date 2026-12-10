@@ -6,6 +6,7 @@ import { getOrderPage } from '../order-pagination.js';
 import { formatOrderDate } from '../order-date.js';
 import { getOrderNumber } from '../order-number.js';
 import { escapeHtml } from '../html-utils.js';
+import { apiUrl } from '../api-client.js';
 import { formatVehicleDisplay } from '../src/lib/vehicle-catalog.js';
 import { formatEngineCCLabel } from '../src/data/engineDisplacements.js';
 import { getManualCheckoutStatusMeta, getVisualStatusMeta, normalizeVisualStatus, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from '../src/lib/order-visual-proof.js';
@@ -63,6 +64,7 @@ test('seller proof save preserves package drafts, restores saved size, and repor
     visualSaveBtn: element('save'), visualSaveBtnLabel: element('save-label'),
     visualPhotoCountEl: element('count'), visualRequirementHintEl: element('hint'), visualBuyerSection: element('buyer'),
     getSelectedKeepPhotosScope: () => 'none', syncKeepPhotosPromptVisibility() {}, renderOrders() {}, showToast() {},
+    apiUrl,
     ensureSellerVisualCaptureSession: async () => ({ workerToken: 'worker' }),
     fetch: async (_url, options) => {
       const body = JSON.parse(options.body);

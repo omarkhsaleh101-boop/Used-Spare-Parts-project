@@ -12,3 +12,23 @@ dist/
 build/
 .aistudio/
 coverage/
+# Capacitor: generated web bundle (rebuild with `npm run build:mobile`)
+www/
+# Capacitor Android build artifacts (project sources under android/ stay tracked)
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor.settings.gradle
+*.apk
+*.aab
+# Capacitor iOS build artifacts (project sources under ios/ stay tracked)
+ios/App/Pods/
+ios/App/build/
+ios/**/xcuserdata/
+DerivedData/
+*.ipa
+*.dSYM/

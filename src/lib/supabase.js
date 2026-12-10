@@ -2,6 +2,8 @@
 // Uses ONLY the public Supabase URL and Publishable Key (sb_publishable_...).
 // NEVER import or reference SUPABASE_SECRET_KEY in this file.
 
+import { apiUrl } from '../../api-client.js';
+
 const DEFAULT_SUPABASE_URL = 'https://bnmkyitgqwlmndhjxncp.supabase.co';
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pwahq-30rcDEQsKO2NP0oA_xAuF7ZnF';
 export const LISTING_PHOTOS_BUCKET = 'listing-photos';
@@ -45,7 +47,7 @@ async function resolvePublicSupabaseConfig() {
   const controller = new AbortController();
   const timerId = setTimeout(() => controller.abort(), 3000);
   try {
-    const res = await fetch('/api/config/public', {
+    const res = await fetch(apiUrl('/api/config/public'), {
       method: 'GET',
       headers: { Accept: 'application/json' },
       signal: controller.signal

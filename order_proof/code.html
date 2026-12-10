@@ -630,6 +630,7 @@
 
   <script type="module">
     import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+  import { apiUrl } from '/api-client.js';
     import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
     import { getVisualStatusMeta, sanitizeInspectionMediaUrl } from '/src/lib/order-visual-proof.js';
 
@@ -909,7 +910,7 @@
           body.orderId = orderId;
         }
 
-        const res = await fetch('/api/order-proof/decision', {
+        const res = await fetch(apiUrl('/api/order-proof/decision'), {
           method: 'POST',
           headers,
           body: JSON.stringify(body)
@@ -971,7 +972,7 @@
           headers.Authorization = `Bearer ${accessToken}`;
           body.orderId = orderId;
         }
-        const res = await fetch('/api/demo-checkout/pay', { method: 'POST', headers, body: JSON.stringify(body) });
+        const res = await fetch(apiUrl('/api/demo-checkout/pay'), { method: 'POST', headers, body: JSON.stringify(body) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'تعذر تسجيل الدفع.');
         renderProofOrder(currentOrder, data.demo);

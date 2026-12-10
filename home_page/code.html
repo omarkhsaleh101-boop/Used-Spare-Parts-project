@@ -1141,12 +1141,13 @@
     }
   })();
 </script>
-<script>
+<script type="module">
+  import { apiUrl } from '/api-client.js';
   (function () {
     const countEl = document.getElementById('trust-sellers-count');
     const cardEl = document.getElementById('trust-sellers-card');
     if (!countEl || !cardEl || cardEl.classList.contains('hidden')) return;
-    fetch('/api/sellers/count', { headers: { accept: 'application/json' } })
+    fetch(apiUrl('/api/sellers/count'), { headers: { accept: 'application/json' } })
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         const count = Number(data?.count);

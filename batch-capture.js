@@ -1,4 +1,5 @@
 import { supabase, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, batchImportListings, generateProductUuid } from './supabase-client.js';
+import { apiUrl } from './api-client.js';
 import { escapeHtml } from './html-utils.js';
 import { validateImageFile } from './limits-and-guards.js';
 import { parseYearField } from './csv-import.js';
@@ -270,7 +271,7 @@ export function mountBatchCapture({ button, onPublished } = {}) {
       const token = (await supabase.auth.getSession())?.data?.session?.access_token;
       if (!token) throw new Error('يرجى تسجيل الدخول بحساب التاجر.');
       const images = await Promise.all(batch.map(async row => ({ mimeType: 'image/webp', data: (await readDataUrl(row.file)).split(',')[1] })));
-      const response = await fetch('/api/seller/classify-photos', {
+      const response = await fetch(apiUrl('/api/seller/classify-photos'), {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ images, vehicleContext: context })
       });

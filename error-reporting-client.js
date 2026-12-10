@@ -2,6 +2,8 @@
 // Captures uncaught browser errors and unhandled promise rejections using
 // navigator.sendBeacon / keepalive fetch with a per-session burst cap.
 
+import { apiUrl } from './api-client.js';
+
 const MAX_REPORTS_PER_SESSION = 5;
 const ENDPOINT = '/api/monitoring/client-error';
 
@@ -55,14 +57,14 @@ export function reportClientError(
 
   const body = JSON.stringify(payload);
   try {
-    if (sendBeaconImpl) {
-      const blob = new Blob([body], { type: 'application/json' });
-      if (sendBeaconImpl(ENDPOINT, blob)) {
+      if (sendBeaconImpl) {
+        const blob = new Blob([body], { type: 'application/json' });
+        if (sendBeaconImpl(apiUrl(ENDPOINT), blob)) {
         return true;
       }
     }
     if (fetchImpl) {
-      fetchImpl(ENDPOINT, {
+      fetchImpl(apiUrl(ENDPOINT), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body,

@@ -2,6 +2,7 @@
 // with graceful fallback to compressed inline JPEG if cloud storage is not yet provisioned.
 
 import { DEFAULT_TIMEOUTS, fetchWithTimeout, withTimeout } from './network-guards.js';
+import { apiUrl } from './api-client.js';
 
 let cachedMediaConfig = null;
 let cachedMediaConfigExpiresAt = 0;
@@ -23,7 +24,7 @@ export async function getPublicMediaConfig({
   }
 
   try {
-    const response = await fetchWithTimeout('/api/media/config', { timeoutMs }, fetchImpl);
+    const response = await fetchWithTimeout(apiUrl('/api/media/config'), { timeoutMs }, fetchImpl);
     if (response.ok) {
       const data = await response.json();
       cachedMediaConfig = data;
@@ -61,7 +62,7 @@ export async function uploadCompressedPhoto({
     const accessToken = await resolveToken();
     if (accessToken) {
       const presignRes = await fetchWithTimeout(
-        config.presignEndpoint || '/api/media/presign',
+        apiUrl(config.presignEndpoint || '/api/media/presign'),
         {
           method: 'POST',
           timeoutMs: DEFAULT_TIMEOUTS.fetchMs,

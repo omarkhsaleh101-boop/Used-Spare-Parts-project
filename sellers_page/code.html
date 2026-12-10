@@ -701,6 +701,7 @@
 <script src="/buyer-navigation.js?v=20261205-header2" type="module"></script>
 <script type="module">
   import { fetchPublicSellers } from "/supabase-client.js?v=20261201-dynveh1";
+  import { apiUrl } from '/api-client.js';
   import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
   import { escapeHtml, lockPageScroll, unlockPageScroll } from "/html-utils.js";
   import {
@@ -1428,7 +1429,7 @@
   }
 
   async function fetchPublicMapsApiKey() {
-    const res = await fetch("/api/config/public", { headers: { Accept: "application/json" } });
+    const res = await fetch(apiUrl("/api/config/public"), { headers: { Accept: "application/json" } });
     if (!res.ok) throw new Error("CONFIG_UNAVAILABLE");
     const cfg = await res.json();
     return String(cfg?.googleMapsApiKey || "").trim();
@@ -1436,7 +1437,7 @@
 
   async function fetchVerifiedSellerMapLocations() {
     const lang = isEn() ? "en" : "ar";
-    const res = await fetch(`/api/sellers/map-locations?lang=${encodeURIComponent(lang)}`, {
+    const res = await fetch(apiUrl(`/api/sellers/map-locations?lang=${encodeURIComponent(lang)}`), {
       headers: { Accept: "application/json" }
     });
     const payload = await res.json().catch(() => ({}));

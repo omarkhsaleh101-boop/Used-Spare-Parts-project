@@ -978,6 +978,7 @@
 <script type="module">
   import { auth, onAuthStateChanged, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity, fetchSellerPublicReviews, checkIsAdmin, getSessionAccessToken as getAccessToken } from "/supabase-client.js?v=20261204-guestorders";
   import { buildSellerWhatsAppNotificationUrl } from "/order-notifications.js";
+  import { apiUrl } from '/api-client.js';
   import { getSellerSpecialtyEntries } from "/src/lib/seller-specialties.js";
   import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
   import { formatOemCode, selectAlternativeOffers, buildAlternativeOfferCardData, resolveShippingVideo, buildWhatsAppChatUrl } from "/product-detail-helpers.js?v=20261202-video1";
@@ -1220,7 +1221,7 @@
       }
       const headers = { "Content-Type": "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
-      fetch("/api/leads", {
+      fetch(apiUrl("/api/leads"), {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
@@ -1739,7 +1740,7 @@
         headers.Authorization = `Bearer ${accessToken}`;
       }
 
-      const response = await fetch("/api/orders/request", {
+      const response = await fetch(apiUrl("/api/orders/request"), {
         method: "POST",
         headers,
         body: JSON.stringify({

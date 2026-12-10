@@ -1,4 +1,6 @@
 import { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET } from './src/lib/supabase.js';
+import { apiUrl } from './api-client.js';
+import { initCapacitorNative } from './capacitor-init.js';
 import { createTimedCache, dedupeInFlight, extractVehicleOptions } from './client-cache.js';
 import {
   DEFAULT_RATE_LIMITS,
@@ -58,6 +60,10 @@ export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
 
 // Install non-blocking client error monitoring automatically on every page
 installClientErrorMonitoring();
+
+// Apply Capacitor native polish (status bar, safe-area class) when running
+// inside the Android/iOS WebView; a safe no-op on the web and in Node tests.
+void initCapacitorNative();
 
 const APPROVED_LISTINGS_TTL_MS = 30 * 1000;
 const VEHICLE_OPTIONS_TTL_MS = 5 * 60 * 1000;
@@ -413,6 +419,29 @@ export async function getAccessToken() {
 
 export async function getSessionAccessToken() {
   return getAccessToken();
+}
+
+export async function deleteCurrentAccount() {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
+    throw new Error('يرجى تسجيل الدخول أولاً لحذف الحساب.');
+  }
+  const response = await fetch(apiUrl('/api/account/delete'), {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: JSON.stringify({ confirmation: 'DELETE' })
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const err = new Error(data?.error || 'تعذر حذف الحساب.');
+    err.status = response.status;
+    throw err;
+  }
+  notifyAuthListeners(null);
+  return data;
 }
 
 export function mapSupabaseError(error, fallbackMessage = 'حدث خطأ أثناء الاتصال بقاعدة البيانات.') {
@@ -2366,7 +2395,7 @@ export async function claimGuestOrdersForBuyer() {
   try {
     const token = await getAccessToken();
     if (!token) return { claimedCount: 0 };
-    const response = await fetch('/api/buyer/claim-guest-orders', {
+    const response = await fetch(apiUrl('/api/buyer/claim-guest-orders'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -2387,7 +2416,7 @@ async function fetchBuyerOrders(buyerId) {
   try {
     const token = await getAccessToken();
     if (token) {
-      const response = await fetch('/api/buyer/orders', {
+      const response = await fetch(apiUrl('/api/buyer/orders'), {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`
@@ -2532,7 +2561,7 @@ export async function createOrderRequest(listing, { buyerName, buyerContact, qua
   const headers = { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch('/api/orders/request', {
+  const response = await fetch(apiUrl('/api/orders/request'), {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -2583,7 +2612,7 @@ export async function updateOrderShippingStatus(orderId, shippingStatus) {
   await ensureSellerAuth();
   const token = await getAccessToken();
   if (!token) throw new Error('سجّل الدخول أولاً لتحديث حالة الشحن.');
-  const res = await fetch(`/api/seller/orders/${encodeURIComponent(orderId)}/shipping`, {
+  const res = await fetch(apiUrl(`/api/seller/orders/${encodeURIComponent(orderId)}/shipping`), {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -2726,7 +2755,7 @@ export async function submitCustomRequest(input) {
       if (accessToken) {
         headers.Authorization = `Bearer ${accessToken}`;
       }
-      const response = await fetch('/api/custom-requests', {
+      const response = await fetch(apiUrl('/api/custom-requests'), {
         method: 'POST',
         headers,
         body: JSON.stringify(input || {})

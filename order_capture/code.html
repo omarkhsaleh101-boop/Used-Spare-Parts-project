@@ -330,6 +330,7 @@
 
   <script type="module">
     import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+  import { apiUrl } from '/api-client.js';
     import { openCameraCaptureModal, supportsLiveCamera } from '/camera-capture.js';
     import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
     import {
@@ -507,7 +508,7 @@
     }
 
     async function requestWorkerPresignedUpload(contentType, sizeBytes) {
-      const res = await fetch('/api/order-capture/presign', {
+      const res = await fetch(apiUrl('/api/order-capture/presign'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, contentType, sizeBytes })
@@ -737,7 +738,7 @@
       setBtnBusy(true);
 
       try {
-        const res = await fetch('/api/order-capture/submit', {
+        const res = await fetch(apiUrl('/api/order-capture/submit'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -782,7 +783,7 @@
       }
 
       try {
-        const res = await fetch(`/api/order-capture?token=${encodeURIComponent(token)}`, {
+        const res = await fetch(apiUrl(`/api/order-capture?token=${encodeURIComponent(token)}`), {
           method: 'GET',
           headers: { Accept: 'application/json' }
         });

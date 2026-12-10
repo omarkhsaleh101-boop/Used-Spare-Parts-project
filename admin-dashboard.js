@@ -1,3 +1,4 @@
+import { apiUrl } from '/api-client.js';
 import {
   auth,
   clearAuthLocalStorage,
@@ -853,7 +854,7 @@ async function loadAdminReviews() {
 
 async function loadPlatformSettings() {
   try {
-    const res = await fetch('/api/platform-settings', {
+    const res = await fetch(apiUrl('/api/platform-settings'), {
       method: 'GET',
       headers: { Accept: 'application/json' },
       cache: 'no-store'
@@ -905,7 +906,7 @@ async function loadPlatformSettings() {
 let demoShipRatesCache = new Map();
 
 async function loadDemoShippingRates() {
-  const configRes = await fetch('/api/demo-checkout/config');
+  const configRes = await fetch(apiUrl('/api/demo-checkout/config'));
   if (!configRes.ok) throw new Error('Unable to load prototype configuration.');
   const config = await configRes.json();
   const panel = document.getElementById('demo-shipping-rates');
@@ -3906,7 +3907,7 @@ function wireEventListeners() {
 
     setAdminLoginBusy(true);
     try {
-      const response = await fetch('/api/admin/auth/send-otp', {
+      const response = await fetch(apiUrl('/api/admin/auth/send-otp'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

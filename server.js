@@ -234,13 +234,50 @@ export function resolveSiteOrigin(req, env = process.env) {
   return `${proto}://${host}`;
 }
 
+export const CAPACITOR_ALLOWED_ORIGINS = Object.freeze([
+  'capacitor://localhost',
+  'http://localhost',
+  'https://localhost'
+]);
+
+export function isCapacitorOrigin(originHeader) {
+  try {
+    const parsed = new URL(String(originHeader || '').trim());
+    if (!parsed.hostname || parsed.hostname.toLowerCase() !== 'localhost') return false;
+    if (parsed.protocol === 'capacitor:') return true;
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function resolveMobileApiBaseUrl(env = process.env) {
+  const raw = String(env?.MOBILE_API_BASE_URL || env?.API_BASE_URL || env?.APP_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? raw : '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Validates the request Origin header against an explicit ALLOWED_ORIGINS allowlist
  * (when configured) or strictly against req.headers.host / env.APP_URL — never trusting
  * client-spoofable X-Forwarded-Host headers.
+ * Capacitor native WebView origins (`capacitor://localhost` on iOS,
+ * `https://localhost` on Android, plus `http://localhost` for local tooling)
+ * are always allowed so the mobile app can call this deployed backend.
  */
 export function isAllowedRequestOrigin(req, env = process.env) {
   const originHeader = String(req?.headers?.origin || '').trim();
+  if (originHeader && isCapacitorOrigin(originHeader)) {
+    return true;
+  }
   const configuredList = String(env?.ALLOWED_ORIGINS || '')
     .split(',')
     .map(item => item.trim().replace(/\/+$/, '').toLowerCase())
@@ -756,6 +793,8 @@ function sendStaticFile(res, filePath, next) {
 // Explicitly allowlisted public assets (do not expose repository root or internal backend files)
 const PUBLIC_ROOT_FILES = [
   'app.css',
+  'api-client.js',
+  'capacitor-init.js',
   'admin-dashboard.js',
   'admin-helpers.js',
   'platform-settings-ui.js',
@@ -893,6 +932,31 @@ export function createApp({
     next();
   });
 
+  // CORS for cross-origin API calls from Capacitor WebViews
+  // (capacitor://localhost on iOS, https://localhost on Android) and any
+  // other origin accepted by isAllowedRequestOrigin. Disallowed origins get
+  // no CORS grant and the existing per-route origin checks still reject them.
+  instance.use((req, res, next) => {
+    const originHeader = String(req.headers?.origin || '').trim();
+    const originAllowed = Boolean(originHeader) && isAllowedRequestOrigin(req, env);
+    if (originAllowed) {
+      res.set('Access-Control-Allow-Origin', originHeader);
+      res.set('Vary', 'Origin');
+      res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
+      res.set('Access-Control-Max-Age', '86400');
+    }
+    if (req.method === 'OPTIONS' && originHeader && String(req.path || '').startsWith('/api/')) {
+      if (originAllowed) {
+        res.status(204).end();
+      } else {
+        res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      }
+      return;
+    }
+    next();
+  });
+
   // Cap incoming JSON and form payloads to prevent memory exhaustion
   const defaultJsonParser = express.json({ limit: jsonBodyLimit });
   instance.use((req, res, next) => {
@@ -924,7 +988,7 @@ export function createApp({
   // Tiered rate limiting: general ceiling plus stricter limits for auth, search, and listing creation
   instance.use(generalLimiter);
   instance.use(
-    ['/login', '/login/*', '/auth/callback', '/auth/callback/*', '/account_access', '/account_access/*', '/buyer_account', '/buyer_account/*', '/seller_account', '/seller_account/*', '/api/auth', '/api/auth/*'],
+    ['/login', '/login/*', '/auth/callback', '/auth/callback/*', '/account_access', '/account_access/*', '/buyer_account', '/buyer_account/*', '/seller_account', '/seller_account/*', '/api/auth', '/api/auth/*', '/api/account', '/api/account/*'],
     authLimiter
   );
   instance.use(
@@ -1155,13 +1219,111 @@ export function createApp({
   // Public non-secret client config (Supabase URL + publishable key, plus optional scoped Google Maps browser key; NEVER secret keys)
   instance.get('/api/config/public', (req, res) => {
     const googleMapsApiKey = String(env.VITE_GOOGLE_MAPS_API_KEY || env.GOOGLE_MAPS_API_KEY || '').trim();
+    const mobileApiBaseUrl = resolveMobileApiBaseUrl(env);
     res.set('Cache-Control', 'public, max-age=60');
     res.json({
       ...publicSupabaseConfig,
       googleMapsApiKey,
-      googleMapsEnabled: Boolean(googleMapsApiKey)
+      googleMapsEnabled: Boolean(googleMapsApiKey),
+      apiBaseUrl: mobileApiBaseUrl,
+      mobileApiBaseUrl
     });
   });
+
+  // In-app account deletion (required by Apple App Store / Google Play):
+  // requires a verified Bearer token plus an explicit DELETE confirmation,
+  // then removes the caller's buyer/seller profiles and auth user using the
+  // server-only Supabase secret key. Orders referencing the user via
+  // RESTRICT foreign keys can make Supabase refuse the auth deletion, which
+  // is reported as a generic failure without leaking database details.
+  const handleDeleteAccount = asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (!authHeader.toLowerCase().startsWith('bearer ')) {
+      res.status(401).json({ error: 'يرجى تسجيل الدخول أولاً لحذف الحساب.' });
+      return;
+    }
+
+    let claims;
+    try {
+      claims = await verifyIdToken(authHeader.slice(7).trim(), { env, signal: req.abortSignal });
+    } catch {
+      res.status(401).json({ error: 'انتهت صلاحية جلسة الدخول أو أنها غير صالحة.' });
+      return;
+    }
+    if (req.timedOut || res.headersSent) return;
+
+    if (!claims?.uid || claims.isAnonymous) {
+      res.status(403).json({ error: 'لا يمكن حذف حساب زائر أو حساب غير مسجل.' });
+      return;
+    }
+
+    const confirmation = String(req.body?.confirmation ?? req.body?.confirmText ?? '').trim();
+    const confirmFlag = req.body?.confirm === true || req.body?.confirmDelete === true;
+    if (confirmation !== 'DELETE' && !confirmFlag) {
+      res.status(400).json({ error: 'يرجى كتابة DELETE لتأكيد حذف الحساب نهائيًا.' });
+      return;
+    }
+
+    const userId = claims.uid;
+    let adminClient;
+    try {
+      adminClient = getAdminClient(env);
+    } catch {
+      res.status(503).json({ error: 'خدمة حذف الحساب غير مفعّلة حاليًا على الخادم.' });
+      return;
+    }
+
+    for (const table of ['buyer_profiles', 'seller_profiles']) {
+      try {
+        const { error } = await adminClient.from(table).delete().eq('id', userId);
+        if (error) {
+          logger?.warn?.(JSON.stringify({
+            level: 'warn',
+            event: 'account_delete_profile_cleanup_failed',
+            timestamp: new Date().toISOString(),
+            requestId: req.requestId || null,
+            userId,
+            table,
+            code: String(error.code || '')
+          }));
+        }
+      } catch {
+        logger?.warn?.(JSON.stringify({
+          level: 'warn',
+          event: 'account_delete_profile_cleanup_failed',
+          timestamp: new Date().toISOString(),
+          requestId: req.requestId || null,
+          userId,
+          table
+        }));
+      }
+    }
+    if (req.timedOut || res.headersSent) return;
+
+    const { error: deleteError } = await adminClient.auth.admin.deleteUser(userId);
+    if (deleteError) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'account_delete_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        userId,
+        code: String(deleteError.code || deleteError.status || '')
+      }));
+      res.status(502).json({ error: 'تعذر حذف الحساب حاليًا. يرجى المحاولة مرة أخرى أو التواصل مع الدعم.' });
+      return;
+    }
+
+    res.status(200).json({ deleted: true, userId });
+  });
+  instance.delete(['/api/account', '/api/account/delete'], handleDeleteAccount);
+  instance.post('/api/account/delete', handleDeleteAccount);
 
   // Public non-secret cloud media configuration (never exposes storage credentials)
   instance.get('/api/media/config', (req, res) => {

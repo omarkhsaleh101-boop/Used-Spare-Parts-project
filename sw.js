@@ -61,6 +61,8 @@ const STATIC_CACHE_PATHS = new Set([
   '/order-number.js',
   '/order-pagination.js',
   '/order-notifications.js',
+  '/api-client.js',
+  '/capacitor-init.js',
   '/bulk-inventory-actions.js'
 ]);
 

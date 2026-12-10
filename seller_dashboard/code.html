@@ -1160,6 +1160,7 @@
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
   import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js?v=20261208-inventory-photos';
+  import { apiUrl } from '/api-client.js';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
   import { formatOrderDate, formatOrderDeliveredDate } from '/order-date.js?v=20261202-1';
   import { getOrderNumber } from '/order-number.js';
@@ -1354,7 +1355,7 @@
         const sessionRes = await supabase?.auth?.getSession?.();
         const accessToken = sessionRes?.data?.session?.access_token;
         if (accessToken) {
-          const meRes = await fetch('/api/admin/me', {
+          const meRes = await fetch(apiUrl('/api/admin/me'), {
             headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }
           });
           if (meRes.ok) {
@@ -1755,7 +1756,7 @@
       const sessionRes = await supabase?.auth?.getSession?.();
       const token = sessionRes?.data?.session?.access_token || '';
       if (!token) return;
-      const res = await fetch('/api/seller/roi-stats', {
+      const res = await fetch(apiUrl('/api/seller/roi-stats'), {
         method: 'GET',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -3798,7 +3799,7 @@
     const sessionRes = await supabase?.auth?.getSession?.();
     const token = sessionRes?.data?.session?.access_token || '';
     if (!token) throw new Error('يرجى تسجيل الدخول بحساب التاجر.');
-    const res = await fetch(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/capture-link`, {
+    const res = await fetch(apiUrl(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/capture-link`), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -3863,7 +3864,7 @@
   async function uploadSellerVisualPhoto(file, linkData) {
     const { blob, dataUrl } = await compressSellerOrderPhoto(file);
     try {
-      const presignRes = await fetch('/api/order-capture/presign', {
+      const presignRes = await fetch(apiUrl('/api/order-capture/presign'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -3958,7 +3959,7 @@
       const linkData = await ensureSellerVisualCaptureSession();
       let uploadedVideo = '';
       try {
-        const presignRes = await fetch('/api/order-capture/presign', {
+        const presignRes = await fetch(apiUrl('/api/order-capture/presign'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -4035,7 +4036,7 @@
       const sessionRes = await supabase?.auth?.getSession?.();
       const token = sessionRes?.data?.session?.access_token || '';
       if (!token) throw new Error('يرجى تسجيل الدخول بحساب التاجر.');
-      const res = await fetch(`/api/seller/orders/${encodeURIComponent(orderId)}/capture-link`, {
+      const res = await fetch(apiUrl(`/api/seller/orders/${encodeURIComponent(orderId)}/capture-link`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -4110,7 +4111,7 @@
     if (!orderId || cleanUrls.length === 0) return null;
     const sessionRes = await supabase?.auth?.getSession?.();
     const token = sessionRes?.data?.session?.access_token || '';
-    const res = await fetch(`/api/seller/orders/${encodeURIComponent(orderId)}/promote-photo`, {
+    const res = await fetch(apiUrl(`/api/seller/orders/${encodeURIComponent(orderId)}/promote-photo`), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -4160,7 +4161,7 @@
       const orderPriceInput = document.getElementById('seller-order-price-input');
       const rawOrderPrice = orderPriceInput ? String(orderPriceInput.value).trim() : '';
       const orderPrice = rawOrderPrice === '' ? null : Number(rawOrderPrice);
-      const res = await fetch('/api/order-capture/submit', {
+      const res = await fetch(apiUrl('/api/order-capture/submit'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -4302,7 +4303,7 @@
       if (!token) throw new Error('سجّل الدخول بحساب التاجر.');
       const trackingNumber = document.getElementById('seller-demo-tracking-number').value.trim().toUpperCase();
       if (trackingNumber && !/^[A-Z0-9][A-Z0-9-]{0,64}$/.test(trackingNumber)) throw new Error('رقم الشحنة يجب أن يحتوي على حروف إنجليزية وأرقام وشرطات فقط.');
-      const res = await fetch(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/demo-shipment`, {
+      const res = await fetch(apiUrl(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/demo-shipment`), {
         method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ trackingNumber })
       });

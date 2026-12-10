@@ -4,6 +4,7 @@
 // financial reconciliation, and preserved line-item & order-level notes.
 
 import { escapeHtml, lockPageScroll, unlockPageScroll } from '/html-utils.js';
+import { apiUrl } from '/api-client.js';
 import {
   CATALOG_CATEGORIES,
   POSITION_TYPES,
@@ -426,7 +427,7 @@ export function openHandwrittenSheetScannerModal({
       state.scanStage = 'analyzing';
       render();
 
-      const res = await fetch('/api/scan-handwritten-sheet', {
+      const res = await fetch(apiUrl('/api/scan-handwritten-sheet'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

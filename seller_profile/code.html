@@ -621,6 +621,7 @@
 <script src="/buyer-navigation.js?v=20261205-header2" type="module"></script>
 <script type="module">
   import { auth, onAuthStateChanged, fetchPublicSellerProfile } from "/supabase-client.js?v=20261201-dynveh1";
+  import { apiUrl } from '/api-client.js';
   import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
   import { escapeHtml, lockPageScroll, sanitizeTelHref, unlockPageScroll } from "/html-utils.js";
   import {
@@ -751,7 +752,7 @@
         const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
         if (navigator.sendBeacon("/api/leads", blob)) return;
       }
-      fetch("/api/leads", {
+      fetch(apiUrl("/api/leads"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
