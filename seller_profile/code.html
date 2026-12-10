@@ -1,5 +1,36 @@
 <!DOCTYPE html><html class="scroll-smooth" dir="rtl" lang="ar"><head>
 <meta charset="utf-8">
+<script>
+(function(){
+  try {
+    var html = document.documentElement;
+    var params = new URLSearchParams(location.search);
+    var lang = params.get('lang');
+    if (lang !== 'en' && lang !== 'ar') lang = localStorage.getItem('seller-app-language');
+    if (lang !== 'en' && lang !== 'ar') lang = 'ar';
+    html.lang = lang === 'en' ? 'en' : 'ar';
+    html.dir = lang === 'en' ? 'ltr' : 'rtl';
+    html.setAttribute('data-locale-boot', lang);
+    if (lang === 'en') {
+      var cloak = document.createElement('style');
+      cloak.id = 'seller-locale-cloak';
+      cloak.textContent = 'body{visibility:hidden!important}';
+      document.head.appendChild(cloak);
+      var start = Date.now();
+      function release() {
+        var el = document.getElementById('seller-locale-cloak');
+        if (el) el.remove();
+        if (document.body) document.body.style.visibility = '';
+      }
+      function poll() {
+        if (html.getAttribute('data-locale-applied') || Date.now() - start >= 150) { release(); return; }
+        requestAnimationFrame(poll);
+      }
+      requestAnimationFrame(poll);
+    }
+  } catch(e){}
+})();
+</script>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
 <title>ملف التاجر | سوق الأصلي</title>
 <meta name="description" content="تعرّف على تفاصيل التاجر المعتمد، السيارات والموديلات التي يعمل بها، تقييمات ومراجعات العملاء، وقطع الغيار الأصلية المتوفرة لديه على سوق الأصلي.">

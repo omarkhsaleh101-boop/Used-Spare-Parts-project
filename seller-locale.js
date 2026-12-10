@@ -64,7 +64,8 @@ hydrateEnglishDictionaryFromCache();
 
 const attributeNames = ['title', 'placeholder', 'aria-label', 'alt', 'content'];
 const originalText = new WeakMap();
-let language = localStorage.getItem(LANGUAGE_KEY) || 'ar';
+let language = document.documentElement.lang || localStorage.getItem(LANGUAGE_KEY) || 'ar';
+if (language !== 'en') language = 'ar';
 let observing = false;
 
 function isPreserved(node) {
@@ -360,6 +361,8 @@ function runTranslationPass() {
   syncObserverState();
   updateLanguageButton();
   window.dispatchEvent(new CustomEvent('seller-language-changed', { detail: { language } }));
+
+  document.documentElement.setAttribute('data-locale-applied', '1');
 }
 
 function applyLanguage() {
