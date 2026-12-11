@@ -553,14 +553,12 @@ function bindVoiceButton(voiceBtn, input, statusEl, onTranscript) {
       recognition.onerror = event => {
         stopListening();
         const code = event?.error || '';
-        if (code === 'not-allowed' || code === 'service-not-allowed') {
+        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'not-found') {
           setStatus('');
           openMicPermissionDialog({
             onGranted: () => startRecognitionSession(),
             onDismiss: () => setStatus(en ? 'Microphone access is required for voice search.' : 'يجب تفعيل صلاحية الميكروفون لاستخدام البحث الصوتي.', true)
           });
-        } else if (code === 'audio-capture') {
-          setStatus(en ? 'No microphone detected on this device.' : 'لم يتم العثور على ميكروفون على هذا الجهاز.', true);
         } else if (code === 'no-speech') {
           setStatus(en ? 'No speech detected. Try again.' : 'لم نسمع صوتاً، حاول مرة أخرى.');
         } else {
@@ -584,49 +582,13 @@ function bindVoiceButton(voiceBtn, input, statusEl, onTranscript) {
     }
   };
 
-  let isRequestingPermission = false;
-
-  voiceBtn.addEventListener('click', async () => {
+  voiceBtn.addEventListener('click', () => {
     const en = isEnglishMode();
     if (isListening) {
       stopListening();
       setStatus('');
       return;
     }
-    if (isRequestingPermission) return;
-
-    // Actively trigger the browser's native microphone-only permission popup on every click
-    if (typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-      isRequestingPermission = true;
-      setStatus(en ? 'Requesting microphone access…' : 'جارٍ طلب صلاحية الميكروفون…');
-      let permissionGranted = false;
-      let permissionError = null;
-      try {
-        await requestMicrophoneOnly();
-        permissionGranted = true;
-      } catch (err) {
-        permissionError = err;
-      } finally {
-        isRequestingPermission = false;
-      }
-
-      if (!permissionGranted) {
-        const name = permissionError?.name || '';
-        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-          setStatus(en ? 'No microphone detected on this device.' : 'لم يتم العثور على ميكروفون على هذا الجهاز.', true);
-        } else if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
-          setStatus('');
-          openMicPermissionDialog({
-            onGranted: () => startRecognitionSession(),
-            onDismiss: () => setStatus(en ? 'Microphone access is required for voice search.' : 'يجب تفعيل صلاحية الميكروفون لاستخدام البحث الصوتي.', true)
-          });
-        } else {
-          setStatus(en ? 'Could not activate microphone. You can type your search.' : 'تعذر تشغيل الميكروفون. يمكنك الكتابة مباشرة.', true);
-        }
-        return;
-      }
-    }
-
     startRecognitionSession();
   });
 

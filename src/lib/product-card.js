@@ -19,6 +19,7 @@ import {
 import { formatWarrantyLabel } from './warranty-policy.js';
 import { formatPartConditionBadge } from './part-condition.js';
 import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
+import { formatVehicleDisplay } from './vehicle-catalog.js';
 
 export function escapeCardHtml(value) {
   return String(value ?? '')
@@ -86,6 +87,7 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
   const engineCCLabel = (normalizedEngineCC && normalizedEngineCC !== 'all')
     ? formatEngineCCLabel(normalizedEngineCC, lang, { compact: true })
     : '';
+  const vehicleLabel = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }, lang);
 
   return {
     id: item.id || '',
@@ -106,6 +108,7 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     mainCategoryLabel,
     standardizedPartPosition,
     compatibleSetBadgeText,
+    vehicleLabel,
     engineCC: normalizedEngineCC,
     engineCCLabel,
     priceNum
@@ -151,6 +154,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
               ${priceHtml}
             </div>
             <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1.5 text-[11px] text-[#475569]">
+              ${vm.vehicleLabel ? `<span data-vehicle-badge class="inline-flex items-center gap-1 font-bold text-amber-900" data-preserve-language><span class="material-symbols-outlined text-[12px] text-amber-700" aria-hidden="true">directions_car</span><span>${esc(vm.vehicleLabel)}</span></span><span aria-hidden="true">·</span>` : ''}
               <span data-part-condition-badge data-part-type="${esc(vm.conditionBadge.partType)}" class="font-semibold text-[#1D4ED8]">${esc(vm.conditionBadge.shortLabel)}</span>
               ${vm.engineCCLabel ? `<span aria-hidden="true">·</span><span data-engine-cc-badge data-engine-cc="${esc(vm.engineCC)}" dir="ltr" class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[10px] font-bold whitespace-nowrap" data-preserve-language>${esc(vm.engineCCLabel)}</span>` : ''}
               ${vm.standardizedPartPosition ? `<span aria-hidden="true">·</span><span data-part-position-badge class="font-medium text-[#334155]" data-preserve-language>${esc(vm.standardizedPartPosition)}</span>` : ''}
@@ -187,6 +191,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
         <a href="${vm.productHref}" class="hover:underline">${esc(vm.partName)}</a>
       </h3>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
+        ${vm.vehicleLabel ? `<span data-vehicle-badge class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-amber-50 border border-amber-200 text-amber-900 text-[12px] font-bold whitespace-nowrap" data-preserve-language><span class="material-symbols-outlined text-[13px] text-amber-700" aria-hidden="true">directions_car</span><span>${esc(vm.vehicleLabel)}</span></span>` : ''}
         <span data-part-condition-badge data-part-type="${esc(vm.conditionBadge.partType)}" class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#EFF6FF] text-[#1D4ED8] text-[12px] font-medium whitespace-nowrap">
           ${esc(vm.conditionBadge.shortLabel)}
         </span>
@@ -212,17 +217,19 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
   `;
 
   const pricingActionHtml = `
-    <div class="flex items-baseline gap-1 whitespace-nowrap">
+    <div class="flex items-center justify-between gap-3 w-full">
       ${vm.priceNum > 0 ? `
-      <span dir="ltr" class="inline-block font-heading text-[19px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString()}</span>
-      <span class="text-[12px] font-medium text-[#64748B]">${lang === 'en' ? 'EGP' : 'ج.م'}</span>
+      <div class="flex items-baseline gap-1 whitespace-nowrap">
+        <span dir="ltr" class="inline-block font-heading text-[19px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString()}</span>
+        <span class="text-[12px] font-medium text-[#64748B]">${lang === 'en' ? 'EGP' : 'ج.م'}</span>
+      </div>
       ` : `
-      <span class="font-heading text-[13px] font-semibold text-amber-700">${lang === 'en' ? 'Contact for price' : 'تواصل للسعر'}</span>
+      <span class="font-heading text-[13px] font-semibold text-amber-700 whitespace-nowrap">${lang === 'en' ? 'Contact for price' : 'تواصل للسعر'}</span>
       `}
+      <a href="${vm.productHref}" class="min-h-[38px] px-3.5 py-2 bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] rounded-[8px] text-[13px] font-semibold hover:bg-[#0F172A] hover:text-white hover:border-[#0F172A] transition-colors duration-150 text-center inline-flex items-center justify-center whitespace-nowrap shrink-0">
+        ${lang === 'en' ? 'Place Order' : 'طلب شراء'}
+      </a>
     </div>
-    <a href="${vm.productHref}" class="min-h-[38px] px-3.5 py-2 bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] rounded-[8px] text-[13px] font-semibold hover:bg-[#0F172A] hover:text-white hover:border-[#0F172A] transition-colors duration-150 text-center inline-flex items-center justify-center whitespace-nowrap shrink-0">
-      ${lang === 'en' ? 'Place Order' : 'طلب شراء'}
-    </a>
   `;
 
   return `
@@ -233,7 +240,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
           ${productInfoHtml}
         </div>
         ${sellerSegmentHtml}
-        <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 lg:border-r border-[#E2E8F0] lg:pr-4 flex items-center justify-between gap-2.5">
+        <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 border-[#E2E8F0] lg:pr-4 flex items-center justify-between gap-2.5">
           ${pricingActionHtml}
         </div>
       </div>

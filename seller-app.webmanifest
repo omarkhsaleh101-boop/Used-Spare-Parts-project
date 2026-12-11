@@ -1,11 +1,11 @@
 {
-  "id": "/seller_dashboard",
-  "name": "سوق الأصلي - تطبيق التاجر",
+  "id": "/home_page",
+  "name": "سوق الأصلي - تطبيق التاجر والمشتري",
   "short_name": "سوق الأصلي",
-  "description": "إدارة طلبات ومخزون التاجر في سوق الأصلي",
+  "description": "سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/seller_dashboard?source=installed-app",
+  "start_url": "/home_page?source=installed-app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f9f9f9",
@@ -27,15 +27,15 @@
   ],
   "shortcuts": [
     {
-      "name": "طلبات الشراء",
-      "short_name": "الطلبات",
-      "url": "/seller_dashboard",
+      "name": "تصفح السوق",
+      "short_name": "السوق",
+      "url": "/home_page",
       "icons": [{ "src": "/seller-app-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
     },
     {
-      "name": "إضافة قطعة",
-      "short_name": "إضافة قطعة",
-      "url": "/seller_product_creation",
+      "name": "طلبات الشراء",
+      "short_name": "الطلبات",
+      "url": "/seller_dashboard",
       "icons": [{ "src": "/seller-app-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
     }
   ]
