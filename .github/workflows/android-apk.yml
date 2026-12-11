@@ -32,6 +32,9 @@ jobs:
       - name: Build mobile assets
         run: npm run build:mobile
 
+      - name: Sync Capacitor
+        run: npx cap sync
+
       - name: Build Android debug APK
         run: |
           cd android
