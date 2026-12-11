@@ -110,6 +110,8 @@
       }
     })();
   </script>
+  <link rel="manifest" href="/seller-app.webmanifest">
+  <meta name="theme-color" content="#111827">
 </head>
 <body class="min-h-screen bg-slate-50 font-[Tajawal] text-slate-900">
   <header class="bg-white border-b border-zinc-200 sticky top-0 z-50">
@@ -225,7 +227,7 @@
               </div>
             </div>
           </div>
-          <div data-nav-lang-slot class="flex items-center"></div>
+          <div data-nav-lang-slot class="flex items-center"><button id="seller-language-toggle" type="button" data-preserve-language class="relative inline-flex shrink-0 items-center justify-center min-h-[36px] px-2.5 py-1.5 rounded-lg text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer" aria-label="English"><span id="seller-language-label">EN</span></button></div>
         </div>
 
         <div class="flex lg:hidden items-center gap-1.5">
@@ -347,7 +349,7 @@
         </div>
         <button id="buyer-auth-submit" class="w-full min-h-[48px] bg-zinc-900 text-white rounded-xl py-3 font-semibold hover:bg-zinc-800 cursor-pointer" type="submit">تسجيل الدخول</button>
         <button id="buyer-google-signin-btn" type="button" class="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white py-3 font-semibold text-slate-900 hover:bg-slate-50 flex items-center justify-center gap-2 transition-colors cursor-pointer" style="margin-top:0.5rem;">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">g_mobiledata</span>
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
           <span>تسجيل الدخول عبر Google</span>
         </button>
         <p id="buyer-auth-message" class="hidden text-sm font-bold" role="status" aria-live="polite"></p>
@@ -453,16 +455,6 @@
             <p id="buyer-profile-message" class="mt-3 hidden text-sm font-bold" role="status" aria-live="polite"></p>
           </div>
         </form>
-        <div class="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 sm:p-5">
-          <h3 class="text-base font-extrabold text-red-800">حذف الحساب</h3>
-          <p class="mt-1 text-sm leading-relaxed text-red-700">حذف حسابك نهائيًا سيحذف بيانات ملفك الشخصي وتسجيل دخولك ولا يمكن التراجع عن هذا الإجراء.</p>
-          <div class="mt-4">
-            <label class="mb-1 block text-sm font-bold text-red-900" for="buyer-delete-confirm">اكتب DELETE للتأكيد</label>
-            <input id="buyer-delete-confirm" dir="ltr" class="w-full min-h-[48px] max-w-sm rounded-lg border-red-300 bg-white px-3 text-base text-left" autocomplete="off" placeholder="DELETE">
-          </div>
-          <p id="buyer-delete-message" class="mt-3 hidden text-sm font-bold" role="status" aria-live="polite"></p>
-          <button id="buyer-delete-account-btn" type="button" disabled class="mt-4 min-h-[48px] rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40">حذف حسابي نهائيًا</button>
-        </div>
       </section>
     </section>
   </main>
@@ -1264,38 +1256,6 @@
   </script>
   <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
   <script src="/seller-locale.js?v=20261208-auth-entry"></script>
-  <script type="module">
-    import { deleteCurrentAccount, signOut } from '/supabase-client.js';
-
-    const buyerDeleteConfirm = document.getElementById('buyer-delete-confirm');
-    const buyerDeleteBtn = document.getElementById('buyer-delete-account-btn');
-    const buyerDeleteMessage = document.getElementById('buyer-delete-message');
-
-    function showBuyerDeleteMessage(text, isError = false) {
-      if (!buyerDeleteMessage) return;
-      buyerDeleteMessage.textContent = text;
-      buyerDeleteMessage.classList.toggle('hidden', !text);
-      buyerDeleteMessage.classList.toggle('text-red-700', isError);
-      buyerDeleteMessage.classList.toggle('text-emerald-700', !isError);
-    }
-
-    buyerDeleteConfirm?.addEventListener('input', () => {
-      if (buyerDeleteBtn) buyerDeleteBtn.disabled = buyerDeleteConfirm.value.trim() !== 'DELETE';
-    });
-
-    buyerDeleteBtn?.addEventListener('click', async () => {
-      if (buyerDeleteConfirm?.value.trim() !== 'DELETE') return;
-      buyerDeleteBtn.disabled = true;
-      showBuyerDeleteMessage('جارٍ حذف الحساب نهائيًا...');
-      try {
-        await deleteCurrentAccount();
-        await signOut().catch(() => {});
-        window.location.assign('/account_access');
-      } catch (error) {
-        showBuyerDeleteMessage(error?.message || 'تعذر حذف الحساب.', true);
-        buyerDeleteBtn.disabled = false;
-      }
-    });
-  </script>
-  </body>
+    <script type="module" src="/seller-app-install.js"></script>
+</body>
 </html>

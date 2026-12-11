@@ -331,6 +331,8 @@
     }
   })();
 </script>
+  <link rel="manifest" href="/seller-app.webmanifest">
+  <meta name="theme-color" content="#111827">
 </head>
 <body class="bg-background text-on-surface antialiased font-body-md text-body-md selection:bg-secondary selection:text-on-secondary min-h-screen flex flex-col">
 <!-- TopNavBar (Shared Component implementation) -->
@@ -457,7 +459,7 @@
 </div>
 </div>
 <!-- Borderless Ghost Language Switcher Slot -->
-<div data-nav-lang-slot class="flex items-center"></div>
+<div data-nav-lang-slot class="flex items-center"><button id="seller-language-toggle" type="button" data-preserve-language class="relative inline-flex shrink-0 items-center justify-center min-h-[36px] px-2.5 py-1.5 rounded-lg text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer" aria-label="English"><span id="seller-language-label">EN</span></button></div>
 </div>
 
 <!-- Mobile Auth Controls (< 1024px) -->
@@ -1364,4 +1366,5 @@
 <script type="module" src="/platform-settings-ui.js"></script>
 <script type="module" src="/parts-search-ui.js?v=20261207-cc7"></script>
 <script src="/seller-locale.js?v=20261205-header1"></script>
+  <script type="module" src="/seller-app-install.js"></script>
 </body></html>

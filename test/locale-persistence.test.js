@@ -19,6 +19,8 @@ const CANONICAL_PAGES = [
   'visual_finder/code.html',
   'sellers_page/code.html',
   'seller_profile/code.html',
+  'order_capture/code.html',
+  'order_proof/code.html',
 ];
 
 async function readText(relPath) {
@@ -80,3 +82,13 @@ test('service worker CACHE_NAME is bumped so fixed assets load immediately', asy
   const swJs = await readText('sw.js');
   assert.match(swJs, /CACHE_NAME\s*=\s*'seller-app-shell-v132'/, 'sw.js must bump CACHE_NAME to v132');
 });
+
+test('every canonical page includes PWA manifest, theme-color meta, and seller-app-install.js script', async () => {
+  for (const page of CANONICAL_PAGES) {
+    const html = await readText(page);
+    assert.match(html, /href="\/seller-app\.webmanifest"/, `${page} must link /seller-app.webmanifest`);
+    assert.match(html, /name="theme-color"/, `${page} must include theme-color meta`);
+    assert.match(html, /seller-app-install\.js/, `${page} must include seller-app-install.js script`);
+  }
+});
+
