@@ -50,7 +50,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css?v=20261205-header3"/>
+<link rel="stylesheet" href="/app.css?v=20261211-addpartmenu"/>
 <style>
   .material-symbols-outlined {
     line-height: 1;
@@ -155,7 +155,7 @@
           <span class="sm:hidden">إضافة</span>
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
         </button>
-        <div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-2xl bg-white border border-zinc-200 shadow-lg z-50 overflow-hidden divide-y divide-zinc-100">
+        <div id="add-part-dropdown-menu" class="hidden absolute left-0 mt-2 w-[min(18rem,calc(100vw-2rem))] max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(4.875rem_+_env(safe-area-inset-top,0px))] max-sm:mt-0 max-sm:w-auto max-sm:max-h-[calc(100dvh-7rem)] max-sm:overflow-y-auto rounded-2xl bg-white border border-zinc-200 shadow-lg z-50 overflow-hidden divide-y divide-zinc-100">
           <a href="/seller_product_creation" class="flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors">
             <div class="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-900 shrink-0 mt-0.5">
               <span class="material-symbols-outlined text-[20px]">add_box</span>
@@ -1834,7 +1834,7 @@
   draftBtn.addEventListener('click', () => saveListing(draftBtn));
 </script>
 <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
-<script type="module" src="/seller-locale.js?v=20261205-header1"></script>
+<script type="module" src="/seller-locale.js?v=20261211-addpartmenu"></script>
 <script>
   document.addEventListener('click', function(e) {
     const dropdownBtn = document.getElementById('add-part-dropdown-btn');

@@ -89,7 +89,18 @@ test('seller dropdown menus clamp width within narrow mobile viewports', async (
       /id="add-part-dropdown-menu"[^>]*w-\[min\(18rem,calc\(100vw-2rem\)\)\]/s,
       `${page} must clamp #add-part-dropdown-menu width to viewport`
     );
+    assert.match(
+      html,
+      /id="add-part-dropdown-menu"[^>]*max-sm:fixed[^>]*max-sm:inset-x-3[^>]*max-sm:top-\[calc\(4\.875rem_\+_env\(safe-area-inset-top,0px\)\)\][^>]*max-sm:w-auto/s,
+      `${page} must anchor #add-part-dropdown-menu as a viewport-fixed sheet below the 70px header on mobile so it cannot overflow off-canvas from the mid-header button`
+    );
   }
+  const localeJs = await readText('seller-locale.js');
+  assert.match(
+    localeJs,
+    /@media\(min-width:640px\)\{html\[dir="ltr"\] #add-part-dropdown-menu\{left:auto!important;right:0!important\}\}/,
+    'seller-locale.js must only flip #add-part-dropdown-menu on >=640px so the mobile fixed sheet keeps its inset-x margins in LTR'
+  );
 });
 
 test('account and login phone fields enforce LTR input direction and tabular-nums', async () => {
