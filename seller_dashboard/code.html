@@ -444,10 +444,30 @@
 <!-- CONTENT BODY CONTAINER -->
 <main id="seller-dashboard-main" class="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
 <section id="seller-media-queue" aria-labelledby="seller-media-queue-title" class="hidden rounded-xl border-2 border-amber-400 bg-amber-50 p-4 shadow-sm">
-  <h2 id="seller-media-queue-title" class="text-base font-extrabold text-amber-950"></h2>
-  <p id="seller-media-queue-hint" class="mt-1 text-xs font-bold text-amber-900"></p>
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0 flex-1">
+      <h2 id="seller-media-queue-title" class="text-base font-extrabold text-amber-950"></h2>
+      <p id="seller-media-queue-hint" class="mt-1 text-xs font-bold text-amber-900"></p>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="seller-media-queue-cancel-all" type="button" class="hidden min-h-[36px] items-center justify-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 transition-colors cursor-pointer"></button>
+      <button id="seller-media-queue-dismiss" type="button" aria-label="إخفاء تنبيه طلبات الصور" title="إخفاء تنبيه طلبات الصور" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-300 bg-white/80 text-amber-950 hover:bg-amber-100 transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  </div>
   <div id="seller-media-queue-list" class="mt-3 space-y-2"></div>
 </section>
+<dialog id="seller-media-queue-confirmation" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-labelledby="seller-media-queue-confirmation-title">
+  <form method="dialog" class="space-y-4 p-5 sm:p-6">
+    <h3 id="seller-media-queue-confirmation-title" class="text-lg font-bold">تأكيد إلغاء طلب التصوير</h3>
+    <p id="seller-media-queue-confirmation-message" class="text-sm text-on-surface-variant"></p>
+    <div class="flex justify-end gap-2">
+      <button id="seller-media-queue-confirm-cancel" type="button" class="min-h-[44px] rounded-lg border border-outline-variant px-4 py-2 text-sm font-bold hover:bg-surface-container cursor-pointer">رجوع</button>
+      <button id="seller-media-queue-confirm-submit" type="submit" class="min-h-[44px] rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white hover:bg-red-800 cursor-pointer">نعم، ألغِ</button>
+    </div>
+  </form>
+</dialog>
 <div id="seller-unverified-banner" role="status" class="hidden rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3.5 text-amber-950 shadow-sm">
   <div class="flex items-start gap-3">
     <span class="material-symbols-outlined text-[22px] text-amber-700 shrink-0 mt-0.5" aria-hidden="true">hourglass_top</span>
@@ -3580,6 +3600,32 @@
   let modalIsSaving = false;
   let queueCaptureOrderId = '';
   const dismissedKeepPromptOrderIds = new Set();
+  const MEDIA_QUEUE_DISMISS_STORAGE_KEY = 'souq_seller_media_queue_dismissed_v1';
+  const dismissedMediaQueueEntries = (() => {
+    try {
+      const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(MEDIA_QUEUE_DISMISS_STORAGE_KEY) : null;
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed.filter(item => typeof item === 'string') : []);
+    } catch {
+      return new Set();
+    }
+  })();
+
+  function saveDismissedMediaQueueEntries() {
+    try {
+      if (typeof sessionStorage === 'undefined') return;
+      sessionStorage.setItem(MEDIA_QUEUE_DISMISS_STORAGE_KEY, JSON.stringify(Array.from(dismissedMediaQueueEntries)));
+    } catch {
+      // Ignore storage quota or sandbox restrictions
+    }
+  }
+
+  function getPendingMediaQueueOrders() {
+    return (Array.isArray(sellerOrders) ? sellerOrders : []).filter(order =>
+      ['pending', 'accepted'].includes(order.status) &&
+      ['awaiting_capture', 'reshoot_requested'].includes(normalizeVisualStatus(order.visualStatus))
+    );
+  }
 
   function renderMediaQueue() {
     const section = document.getElementById('seller-media-queue');
@@ -3598,13 +3644,30 @@
       };
       return requestTime(b) - requestTime(a);
     });
-    section.classList.toggle('hidden', pending.length === 0);
+    const dismissedSet = typeof dismissedMediaQueueEntries !== 'undefined' ? dismissedMediaQueueEntries : null;
+    const hasUndismissedPending = !dismissedSet || pending.some(
+      order => !dismissedSet.has(`${order.id}:${normalizeVisualStatus(order.visualStatus)}`)
+    );
+    section.classList.toggle('hidden', pending.length === 0 || !hasUndismissedPending);
     document.getElementById('seller-media-queue-title').textContent = isEn
       ? `Photo requests awaiting response (${pending.length})`
       : `طلبات صور بانتظار الرد (${pending.length})`;
     document.getElementById('seller-media-queue-hint').textContent = isEn
       ? 'Capture at least two photos or a short video, then save them for the buyer. Accept new orders separately.'
       : 'صوّر صورتين على الأقل أو فيديو قصير، ثم احفظها للمشتري. قبول الطلبات الجديدة يتم بشكل منفصل.';
+    const cancelAllBtn = document.getElementById('seller-media-queue-cancel-all');
+    if (cancelAllBtn) {
+      cancelAllBtn.classList.toggle('hidden', pending.length <= 1);
+      cancelAllBtn.classList.toggle('inline-flex', pending.length > 1);
+      cancelAllBtn.textContent = isEn ? 'Cancel all' : 'إلغاء الكل';
+      cancelAllBtn.setAttribute('aria-label', isEn ? 'Cancel all photo requests' : 'إلغاء جميع طلبات التصوير');
+    }
+    const dismissBtn = document.getElementById('seller-media-queue-dismiss');
+    if (dismissBtn) {
+      const dismissLabel = isEn ? 'Hide photo requests banner' : 'إخفاء تنبيه طلبات الصور';
+      dismissBtn.setAttribute('aria-label', dismissLabel);
+      dismissBtn.setAttribute('title', dismissLabel);
+    }
     list.innerHTML = pending.map(order => {
       const vehicle = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear });
       const cc = formatEngineCCLabel(order.listingEngineCC, isEn ? 'en' : 'ar') || (isEn ? 'Engine CC not specified' : 'سعة المحرك غير محددة');
@@ -3615,23 +3678,227 @@
           <p class="text-xs text-slate-700" data-preserve-language>${escapeHtml(details)}</p>
           ${order.visualStatus === 'reshoot_requested' ? `<p class="text-xs font-bold text-rose-700">${isEn ? 'Reshoot requested' : 'مطلوب إعادة التصوير'}</p>` : ''}
         </div>
-        <button type="button" data-queue-capture="${escapeHtml(order.id)}" class="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-bold text-white hover:bg-zinc-800">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
-          <span>${isEn ? 'Capture and upload now' : 'تصوير ورفع الآن'}</span>
-        </button>
+        <div class="flex flex-col sm:flex-row gap-2 sm:ml-auto">
+          <button type="button" data-queue-capture="${escapeHtml(order.id)}" class="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-bold text-white hover:bg-zinc-800 cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+            <span>${isEn ? 'Capture and upload now' : 'تصوير ورفع الآن'}</span>
+          </button>
+          <button type="button" data-queue-cancel="${escapeHtml(order.id)}" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 cursor-pointer" title="${isEn ? 'Cancel photo request' : 'إلغاء طلب التصوير'}">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">cancel</span>
+            <span>${isEn ? 'Cancel request' : 'إلغاء الطلب'}</span>
+          </button>
+        </div>
       </div>`;
     }).join('');
   }
 
+  const mediaQueueConfirmDialog = document.getElementById('seller-media-queue-confirmation');
+  const mediaQueueConfirmForm = mediaQueueConfirmDialog?.querySelector('form');
+  const mediaQueueConfirmTitle = document.getElementById('seller-media-queue-confirmation-title');
+  const mediaQueueConfirmMessage = document.getElementById('seller-media-queue-confirmation-message');
+  const mediaQueueConfirmCancel = document.getElementById('seller-media-queue-confirm-cancel');
+  const mediaQueueConfirmSubmit = document.getElementById('seller-media-queue-confirm-submit');
+  let pendingCancelVisualOrderIds = [];
+  let isCancellingVisualQueue = false;
+
+  function dismissMediaQueueBanner() {
+    const pending = getPendingMediaQueueOrders();
+    pending.forEach(order => {
+      dismissedMediaQueueEntries.add(`${order.id}:${normalizeVisualStatus(order.visualStatus)}`);
+    });
+    saveDismissedMediaQueueEntries();
+    renderMediaQueue();
+    const isEn = document.documentElement.lang === 'en';
+    showToast(isEn ? 'Photo requests banner hidden.' : 'تم إخفاء تنبيه طلبات الصور.', 'success');
+  }
+
+  function openCancelVisualRequestConfirmation(orderIds) {
+    const ids = (Array.isArray(orderIds) ? orderIds : [orderIds])
+      .map(id => String(id || '').trim())
+      .filter(Boolean);
+    if (ids.length === 0 || isCancellingVisualQueue) return;
+    pendingCancelVisualOrderIds = ids;
+
+    if (!mediaQueueConfirmDialog || !mediaQueueConfirmSubmit) {
+      executeCancelVisualRequests(ids);
+      return;
+    }
+
+    const isEn = document.documentElement.lang === 'en';
+    const isBulk = ids.length > 1;
+    const singleOrder = !isBulk ? sellerOrders.find(item => item.id === ids[0]) : null;
+    if (mediaQueueConfirmTitle) {
+      mediaQueueConfirmTitle.textContent = isBulk
+        ? (isEn ? 'Cancel all photo requests' : 'إلغاء جميع طلبات التصوير')
+        : (isEn ? 'Confirm photo request cancellation' : 'تأكيد إلغاء طلب التصوير');
+    }
+    if (mediaQueueConfirmMessage) {
+      const partLabel = singleOrder?.partName || (isEn ? 'this part' : 'هذه القطعة');
+      mediaQueueConfirmMessage.textContent = isBulk
+        ? (isEn
+            ? `Cancel all ${ids.length} pending photo requests? The banner will close without cancelling the underlying orders.`
+            : `هل تريد إلغاء جميع طلبات التصوير المعلقة (${ids.length})؟ سيختفي التنبيه ولن تُلغى طلبات الشراء.`)
+        : (isEn
+            ? `Cancel the photo request for "${partLabel}"? It will be removed from the photo queue without cancelling the order.`
+            : `هل تريد إلغاء طلب التصوير للقطعة "${partLabel}"؟ سيتم إزالته من قائمة التصوير دون إلغاء طلب الشراء.`);
+    }
+    if (mediaQueueConfirmCancel) {
+      mediaQueueConfirmCancel.textContent = isEn ? 'Back' : 'رجوع';
+    }
+    mediaQueueConfirmSubmit.textContent = isBulk
+      ? (isEn ? 'Yes, cancel all' : 'نعم، ألغِ الكل')
+      : (isEn ? 'Yes, cancel request' : 'نعم، ألغِ الطلب');
+    mediaQueueConfirmSubmit.disabled = false;
+    if (!mediaQueueConfirmDialog.open) mediaQueueConfirmDialog.showModal();
+  }
+
+  async function executeCancelVisualRequests(orderIds) {
+    const ids = (Array.isArray(orderIds) ? orderIds : [orderIds])
+      .map(id => String(id || '').trim())
+      .filter(Boolean);
+    if (ids.length === 0 || isCancellingVisualQueue) return false;
+
+    const isEn = document.documentElement.lang === 'en';
+    isCancellingVisualQueue = true;
+
+    const cancelButtons = typeof document.querySelectorAll === 'function'
+      ? Array.from(document.querySelectorAll('button[data-queue-cancel]'))
+      : [];
+    const affectedButtons = cancelButtons.filter(btn => ids.includes(btn.getAttribute('data-queue-cancel')));
+    affectedButtons.forEach(btn => { btn.disabled = true; });
+    const cancelAllBtn = document.getElementById('seller-media-queue-cancel-all');
+    if (cancelAllBtn) cancelAllBtn.disabled = true;
+
+    try {
+      const sessionRes = await supabase?.auth?.getSession?.();
+      const token = sessionRes?.data?.session?.access_token || '';
+      if (!token) throw new Error(isEn ? 'Please log in with your seller account.' : 'يرجى تسجيل الدخول بحساب التاجر.');
+
+      let cancelledCount = 0;
+      let lastError = null;
+      const nowIso = new Date().toISOString();
+
+      for (const orderId of ids) {
+        try {
+          const res = await fetch(apiUrl(`/api/seller/orders/${encodeURIComponent(orderId)}/cancel-visual-request`), {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(payload?.error || (isEn ? 'Failed to cancel photo request.' : 'تعذر إلغاء طلب التصوير.'));
+          }
+
+          const order = sellerOrders.find(item => item.id === orderId);
+          const updatedAt = payload?.order?.visualUpdatedAt || nowIso;
+          if (order) {
+            order.visualStatus = 'cancelled_by_seller';
+            order.visualUpdatedAt = updatedAt;
+          }
+          if (typeof visualMetaByOrderId === 'object' && visualMetaByOrderId) {
+            visualMetaByOrderId[orderId] = {
+              ...(visualMetaByOrderId[orderId] || {}),
+              visualStatus: 'cancelled_by_seller',
+              visualUpdatedAt: updatedAt
+            };
+          }
+          cancelledCount += 1;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      if (cancelledCount > 0) {
+        renderMediaQueue();
+        if (typeof renderOrders === 'function') renderOrders();
+        if (typeof syncPendingNotificationsBadges === 'function') syncPendingNotificationsBadges();
+      }
+
+      if (lastError) {
+        const prefix = cancelledCount > 0
+          ? (isEn ? `Cancelled ${cancelledCount} of ${ids.length} requests. ` : `تم إلغاء ${cancelledCount} من أصل ${ids.length} طلبات. `)
+          : '';
+        showToast(`${prefix}${lastError.message}`, 'error');
+        return false;
+      }
+
+      const successMessage = ids.length > 1
+        ? (isEn ? `Cancelled ${cancelledCount} photo requests successfully.` : `تم إلغاء ${cancelledCount} طلبات تصوير بنجاح.`)
+        : (isEn ? 'Photo request cancelled successfully.' : 'تم إلغاء طلب التصوير بنجاح.');
+      showToast(successMessage, 'success');
+      return true;
+    } catch (err) {
+      showToast(isEn ? `Failed to cancel: ${err.message}` : `فشل الإلغاء: ${err.message}`, 'error');
+      return false;
+    } finally {
+      isCancellingVisualQueue = false;
+      affectedButtons.forEach(btn => { btn.disabled = false; });
+      if (cancelAllBtn) cancelAllBtn.disabled = false;
+    }
+  }
+
+  mediaQueueConfirmCancel?.addEventListener('click', () => {
+    pendingCancelVisualOrderIds = [];
+    mediaQueueConfirmDialog?.close();
+  });
+
+  mediaQueueConfirmDialog?.addEventListener('click', event => {
+    if (event.target === mediaQueueConfirmDialog) {
+      pendingCancelVisualOrderIds = [];
+      mediaQueueConfirmDialog.close();
+    }
+  });
+
+  mediaQueueConfirmForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (pendingCancelVisualOrderIds.length === 0 || !mediaQueueConfirmSubmit) return;
+    const isEn = document.documentElement.lang === 'en';
+    const targetIds = [...pendingCancelVisualOrderIds];
+    mediaQueueConfirmSubmit.disabled = true;
+    mediaQueueConfirmSubmit.textContent = isEn ? 'Cancelling...' : 'جارٍ الإلغاء...';
+    const success = await executeCancelVisualRequests(targetIds);
+    if (success) {
+      pendingCancelVisualOrderIds = [];
+      mediaQueueConfirmDialog?.close();
+    }
+    mediaQueueConfirmSubmit.disabled = false;
+    mediaQueueConfirmSubmit.textContent = targetIds.length > 1
+      ? (isEn ? 'Yes, cancel all' : 'نعم، ألغِ الكل')
+      : (isEn ? 'Yes, cancel request' : 'نعم، ألغِ الطلب');
+  });
+
   document.getElementById('seller-media-queue')?.addEventListener('click', event => {
-    const button = event.target.closest('button[data-queue-capture]');
-    if (!button || modalIsUploading || modalIsSaving) return;
-    const orderId = button.getAttribute('data-queue-capture');
-    const order = sellerOrders.find(item => item.id === orderId);
-    if (!order || !visualPhotoCameraInput || !visualLinksDialog) return;
-    queueCaptureOrderId = orderId;
-    openVisualLinksDialog(orderId);
-    visualPhotoCameraInput.click();
+    const captureButton = event.target.closest('button[data-queue-capture]');
+    if (captureButton && !modalIsUploading && !modalIsSaving) {
+      const orderId = captureButton.getAttribute('data-queue-capture');
+      const order = sellerOrders.find(item => item.id === orderId);
+      if (order && visualPhotoCameraInput && visualLinksDialog) {
+        queueCaptureOrderId = orderId;
+        openVisualLinksDialog(orderId);
+        visualPhotoCameraInput.click();
+      }
+      return;
+    }
+
+    const cancelButton = event.target.closest('button[data-queue-cancel]');
+    if (cancelButton && !modalIsUploading && !modalIsSaving) {
+      const orderId = cancelButton.getAttribute('data-queue-cancel');
+      openCancelVisualRequestConfirmation([orderId]);
+      return;
+    }
+
+    if (event.target.closest('#seller-media-queue-cancel-all') && !modalIsUploading && !modalIsSaving) {
+      const ids = getPendingMediaQueueOrders().map(order => order.id);
+      openCancelVisualRequestConfirmation(ids);
+      return;
+    }
+
+    if (event.target.closest('#seller-media-queue-dismiss')) {
+      dismissMediaQueueBanner();
+    }
   });
 
   function setVisualLinksFeedback(msg, isError = false) {

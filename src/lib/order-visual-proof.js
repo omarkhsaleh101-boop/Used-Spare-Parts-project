@@ -8,7 +8,8 @@ export const VISUAL_STATUSES = Object.freeze([
   'awaiting_capture',
   'pending_buyer_approval',
   'buyer_approved',
-  'reshoot_requested'
+  'reshoot_requested',
+  'cancelled_by_seller'
 ]);
 
 export const VISUAL_STATUS_META = Object.freeze({
@@ -47,6 +48,15 @@ export const VISUAL_STATUS_META = Object.freeze({
     shortEn: 'Reshoot Requested',
     icon: 'replay',
     badgeClass: 'bg-rose-50 text-rose-800 border-rose-200'
+  }),
+  cancelled_by_seller: Object.freeze({
+    id: 'cancelled_by_seller',
+    ar: 'تم إلغاء طلب التصوير من قبل التاجر',
+    shortAr: 'ملغي من التاجر',
+    en: 'Photo Request Cancelled by Seller',
+    shortEn: 'Cancelled by Seller',
+    icon: 'cancel',
+    badgeClass: 'bg-slate-50 text-slate-600 border-slate-200'
   })
 });
 

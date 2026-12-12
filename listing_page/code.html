@@ -487,6 +487,63 @@
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (9 Cols) ================= -->
 <section id="listings-section" class="lg:col-span-9 space-y-4">
+<!-- Top Filter & Sort Bar -->
+<div id="listing-top-filter-bar" role="region" aria-label="تصفية وترتيب النتائج" class="bg-surface rounded-xl border border-outline-variant p-3 shadow-sm space-y-2.5">
+  <div class="flex flex-wrap items-center gap-2">
+    <div id="top-filter-part-type" role="group" aria-label="نوع القطعة" class="inline-flex items-center rounded-lg border border-outline-variant bg-surface-container-low p-0.5 shrink-0">
+      <button type="button" data-top-part-type="" class="min-h-[36px] px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer" data-preserve-language>الكل</button>
+      <button type="button" data-top-part-type="used" class="min-h-[36px] px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer" data-preserve-language>استيراد</button>
+      <button type="button" data-top-part-type="new" class="min-h-[36px] px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer" data-preserve-language>جديد</button>
+    </div>
+
+    <div class="flex items-center gap-1.5 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1 min-h-[38px]">
+      <span id="top-filter-price-label" class="text-[11px] font-bold text-on-surface-variant whitespace-nowrap" data-preserve-language>السعر:</span>
+      <input id="top-filter-min-price" type="number" min="0" step="50" inputmode="numeric" dir="ltr" placeholder="من" aria-label="الحد الأدنى للسعر" class="w-20 bg-transparent border-0 p-0 text-xs font-bold text-on-surface focus:ring-0 placeholder:text-outline">
+      <span class="text-xs text-outline">—</span>
+      <input id="top-filter-max-price" type="number" min="0" step="50" inputmode="numeric" dir="ltr" placeholder="إلى" aria-label="الحد الأقصى للسعر" class="w-20 bg-transparent border-0 p-0 text-xs font-bold text-on-surface focus:ring-0 placeholder:text-outline">
+    </div>
+
+    <button id="top-filter-nearest-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-xs font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap">
+      <span class="material-symbols-outlined text-[16px] text-emerald-700" aria-hidden="true">near_me</span>
+      <span id="top-filter-nearest-label" data-preserve-language>الأقرب لموقعي</span>
+    </button>
+
+    <label class="inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 min-h-[38px] text-xs font-bold text-on-surface-variant ms-auto">
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_vert</span>
+      <select id="top-filter-sort" aria-label="ترتيب النتائج" class="bg-transparent border-0 py-1 pe-6 ps-1 text-xs font-bold text-on-surface focus:ring-0 cursor-pointer" data-preserve-language>
+        <option value="recommended">الترتيب: الافتراضي</option>
+        <option value="price_asc">السعر: من الأقل للأعلى</option>
+        <option value="price_desc">السعر: من الأعلى للأقل</option>
+        <option value="nearest">الأقرب لموقعي</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant/60">
+    <select id="top-filter-condition" aria-label="حالة القطعة" class="min-h-[34px] rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-1 text-xs font-bold text-on-surface cursor-pointer" data-preserve-language>
+      <option value="">كل الحالات</option>
+      <option value="perfect">ممتازة (كسر زيرو)</option>
+      <option value="good">جيدة جداً</option>
+      <option value="fair">جيدة (اقتصادية)</option>
+    </select>
+
+    <button id="top-filter-verified-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-xs font-bold text-on-surface transition-colors cursor-pointer">
+      <span class="material-symbols-outlined text-[15px] text-emerald-700" aria-hidden="true">verified</span>
+      <span id="top-filter-verified-label" data-preserve-language>تاجر موثق</span>
+    </button>
+
+    <button id="top-filter-photos-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-xs font-bold text-on-surface transition-colors cursor-pointer">
+      <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">photo_camera</span>
+      <span id="top-filter-photos-label" data-preserve-language>بصور حقيقية</span>
+    </button>
+
+    <button id="top-filter-reset-btn" type="button" class="hidden inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 text-xs font-bold text-secondary hover:underline cursor-pointer ms-auto">
+      <span id="top-filter-reset-label" data-preserve-language>مسح فلاتر الشريط</span>
+    </button>
+  </div>
+
+  <p id="top-filter-location-status" class="hidden text-[11px] font-semibold text-on-surface-variant" role="status" aria-live="polite" data-preserve-language></p>
+</div>
 <!-- Quick Category Filter Strip with Live Counts -->
 <div id="quick-category-bar" role="region" aria-label="تصفية سريعة حسب التصنيف" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
 <!-- Removable Active Filter Chips -->
@@ -690,6 +747,16 @@
   import { formatWarrantyLabel } from "/src/lib/warranty-policy.js";
   import { formatPartConditionBadge } from "/src/lib/part-condition.js";
   import { renderMarketplaceProductCard } from "/src/lib/product-card.js";
+  import { apiUrl } from "/api-client.js";
+  import {
+    applyTopBarFilters,
+    normalizeBooleanFilter,
+    normalizeConditionGradeFilter,
+    normalizePartTypeFilter,
+    normalizePriceBound,
+    normalizeSortOption,
+    sortAndEnrichListings
+  } from "/src/lib/listing-top-filters.js";
 
   const LISTINGS_PAGE_SIZE = 10;
   let loadedListings = [];
@@ -699,6 +766,11 @@
   let currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
   let desktopSearchWidget = null;
   let mobileSearchWidget = null;
+  let buyerLocation = null;
+  let sellerLocationsById = {};
+  let sellerLocationsLoaded = false;
+  let topBarLocationStatusMessage = "";
+  let topBarLocationStatusIsError = false;
 
   function getUrlParams() {
     const params = new URLSearchParams(window.location.search);
@@ -710,6 +782,10 @@
     const mappedCat = LEGACY_CATEGORY_MAP[rawCat] || rawCat;
     const mappedPart = LEGACY_PART_MAP[rawPart] || rawPart;
     const resolved = resolveLegacyCategoryAndPart(mappedCat, mappedPart, rawPos);
+    const minPrice = normalizePriceBound(params.get("minPrice") || params.get("min_price"));
+    const maxPrice = normalizePriceBound(params.get("maxPrice") || params.get("max_price"));
+    const partType = normalizePartTypeFilter(params.get("partType") || params.get("part_type"));
+    const conditionGrade = partType === "new" ? "" : normalizeConditionGradeFilter(params.get("conditionGrade") || params.get("condition_grade"));
     return {
       queryText: sanitizeQueryInput(params.get("q") || params.get("query") || ""),
       make: params.get("make") || "",
@@ -718,7 +794,14 @@
       engineCC: normCC === "all" ? "" : normCC,
       category: resolved.category || mappedCat,
       part: resolved.subcategory || mappedPart,
-      position: resolved.position || ""
+      position: resolved.position || "",
+      sort: normalizeSortOption(params.get("sort")),
+      partType,
+      minPrice: minPrice !== null ? String(minPrice) : "",
+      maxPrice: maxPrice !== null ? String(maxPrice) : "",
+      conditionGrade,
+      verifiedOnly: normalizeBooleanFilter(params.get("verified")),
+      hasPhotos: normalizeBooleanFilter(params.get("photos"))
     };
   }
 
@@ -744,16 +827,32 @@
 
   function applyStructuredFilters(nextFilters, { pushHistory = true } = {}) {
     const currentUrl = new URL(window.location.href);
-    const normCC = normalizeEngineCC(nextFilters.engineCC ?? nextFilters.engine_cc ?? "");
+    const currentParams = getUrlParams();
+    const merged = { ...currentParams, ...nextFilters };
+    const normCC = normalizeEngineCC(merged.engineCC ?? merged.engine_cc ?? "");
+    const sortVal = normalizeSortOption(merged.sort);
+    const partTypeVal = normalizePartTypeFilter(merged.partType);
+    const minPriceVal = normalizePriceBound(merged.minPrice);
+    const maxPriceVal = normalizePriceBound(merged.maxPrice);
+    const conditionGradeVal = partTypeVal === "new" ? "" : normalizeConditionGradeFilter(merged.conditionGrade);
+    const verifiedVal = normalizeBooleanFilter(merged.verifiedOnly);
+    const photosVal = normalizeBooleanFilter(merged.hasPhotos);
     const map = {
-      q: sanitizeQueryInput(nextFilters.queryText ?? ""),
-      make: String(nextFilters.make ?? "").trim(),
-      model: String(nextFilters.model ?? "").trim(),
-      year: String(nextFilters.year ?? "").trim(),
+      q: sanitizeQueryInput(merged.queryText ?? ""),
+      make: String(merged.make ?? "").trim(),
+      model: String(merged.model ?? "").trim(),
+      year: String(merged.year ?? "").trim(),
       engine_cc: normCC === "all" ? "" : normCC,
-      category: String(nextFilters.category ?? "").trim(),
-      part: String(nextFilters.part ?? "").trim(),
-      position: String(nextFilters.position ?? "").trim()
+      category: String(merged.category ?? "").trim(),
+      part: String(merged.part ?? "").trim(),
+      position: String(merged.position ?? "").trim(),
+      sort: sortVal !== "recommended" ? sortVal : "",
+      partType: partTypeVal,
+      minPrice: minPriceVal !== null ? String(minPriceVal) : "",
+      maxPrice: maxPriceVal !== null ? String(maxPriceVal) : "",
+      conditionGrade: conditionGradeVal,
+      verified: verifiedVal ? "1" : "",
+      photos: photosVal ? "1" : ""
     };
     if (!map.category) {
       map.part = "";
@@ -764,6 +863,10 @@
     currentUrl.searchParams.delete("query");
     currentUrl.searchParams.delete("engineCC");
     currentUrl.searchParams.delete("cc");
+    currentUrl.searchParams.delete("part_type");
+    currentUrl.searchParams.delete("min_price");
+    currentUrl.searchParams.delete("max_price");
+    currentUrl.searchParams.delete("condition_grade");
     for (const [k, v] of Object.entries(map)) {
       if (v) currentUrl.searchParams.set(k, v);
       else currentUrl.searchParams.delete(k);
@@ -777,6 +880,15 @@
 
     syncSearchInputs(map.q);
     syncSidebarFormToFilters({ ...map, engineCC: map.engine_cc });
+    syncTopFilterBar({
+      sort: sortVal,
+      partType: partTypeVal,
+      minPrice: map.minPrice,
+      maxPrice: map.maxPrice,
+      conditionGrade: conditionGradeVal,
+      verifiedOnly: verifiedVal,
+      hasPhotos: photosVal
+    });
     updateMobileFilterBadge();
     if (map.make) {
       saveLastVehicle({ make: map.make, model: map.model, year: map.year, engineCC: map.engine_cc });
@@ -958,6 +1070,42 @@
     if (activeFilters.position) {
       const posLabel = getPositionLabel(activeFilters.position, lang) || activeFilters.position;
       chips.push({ key: "position", label: en ? `Position: ${posLabel}` : `الجهة: ${posLabel}` });
+    }
+    if (activeFilters.partType) {
+      const typeLabel = activeFilters.partType === "new"
+        ? (en ? "New" : "جديد")
+        : (en ? "Imported (Used)" : "استيراد");
+      chips.push({ key: "partType", label: en ? `Type: ${typeLabel}` : `النوع: ${typeLabel}` });
+    }
+    if (activeFilters.minPrice || activeFilters.maxPrice) {
+      const priceLabel = activeFilters.minPrice && activeFilters.maxPrice
+        ? `${activeFilters.minPrice}–${activeFilters.maxPrice} ${en ? "EGP" : "ج.م"}`
+        : activeFilters.minPrice
+          ? `${en ? "From" : "من"} ${activeFilters.minPrice} ${en ? "EGP" : "ج.م"}`
+          : `${en ? "Up to" : "حتى"} ${activeFilters.maxPrice} ${en ? "EGP" : "ج.م"}`;
+      chips.push({ key: "priceRange", label: en ? `Price: ${priceLabel}` : `السعر: ${priceLabel}` });
+    }
+    if (activeFilters.conditionGrade) {
+      const gradeMap = {
+        perfect: en ? "Like New" : "ممتازة (كسر زيرو)",
+        good: en ? "Very Good" : "جيدة جداً",
+        fair: en ? "Good (Used)" : "جيدة"
+      };
+      chips.push({ key: "conditionGrade", label: en ? `Condition: ${gradeMap[activeFilters.conditionGrade] || activeFilters.conditionGrade}` : `الحالة: ${gradeMap[activeFilters.conditionGrade] || activeFilters.conditionGrade}` });
+    }
+    if (activeFilters.verifiedOnly) {
+      chips.push({ key: "verifiedOnly", label: en ? "Verified sellers only" : "تاجر موثق فقط" });
+    }
+    if (activeFilters.hasPhotos) {
+      chips.push({ key: "hasPhotos", label: en ? "With real photos" : "بصور حقيقية" });
+    }
+    if (activeFilters.sort && activeFilters.sort !== "recommended") {
+      const sortMap = {
+        price_asc: en ? "Price: Low to High" : "السعر: من الأقل للأعلى",
+        price_desc: en ? "Price: High to Low" : "السعر: من الأعلى للأقل",
+        nearest: en ? "Nearest seller" : "الأقرب لموقعي"
+      };
+      chips.push({ key: "sort", label: en ? `Sort: ${sortMap[activeFilters.sort] || activeFilters.sort}` : `الترتيب: ${sortMap[activeFilters.sort] || activeFilters.sort}` });
     }
 
     if (chips.length === 0) {
@@ -1379,19 +1527,36 @@
   function filterLoadedListings({ resetPage = false } = {}) {
     if (resetPage) currentPage = 1;
     const activeFilters = { ...getUrlParams(), queryText: getActiveSearchValue() };
-    const combined = augmentListingsWithDummyCatalog(
-      filterParts(loadedListings, activeFilters),
+    syncTopFilterBar(activeFilters);
+    const combined = applyTopBarFilters(
+      augmentListingsWithDummyCatalog(
+        filterParts(loadedListings, activeFilters),
+        activeFilters
+      ),
       activeFilters
     );
     // Keep exact position & exact engine CC matches strictly above compatible set / universal-CC matches while prioritizing uploaded photos within each tier
     const hasSpecificCCFilter = Boolean(activeFilters.engineCC && activeFilters.engineCC !== "all");
+    const sortWithinTier = (items) => {
+      if (activeFilters.sort && activeFilters.sort !== "recommended") {
+        return sortAndEnrichListings(items, {
+          sortBy: activeFilters.sort,
+          userLocation: buyerLocation,
+          sellerLocationsById
+        });
+      }
+      const prioritized = prioritizeListingsWithUploadedPhotos(items);
+      return buyerLocation
+        ? sortAndEnrichListings(prioritized, { sortBy: "recommended", userLocation: buyerLocation, sellerLocationsById })
+        : prioritized;
+    };
     const sortByCCAndPhotos = (items) => {
-      if (!hasSpecificCCFilter) return prioritizeListingsWithUploadedPhotos(items);
+      if (!hasSpecificCCFilter) return sortWithinTier(items);
       const exactCC = items.filter(item => normalizeEngineCC(item.engineCC ?? item.engine_cc ?? "") === activeFilters.engineCC);
       const universalCC = items.filter(item => normalizeEngineCC(item.engineCC ?? item.engine_cc ?? "") !== activeFilters.engineCC);
       return [
-        ...prioritizeListingsWithUploadedPhotos(exactCC),
-        ...prioritizeListingsWithUploadedPhotos(universalCC)
+        ...sortWithinTier(exactCC),
+        ...sortWithinTier(universalCC)
       ];
     };
     const exactMatches = combined.filter(item => !item._isCompatibleSetMatch);
@@ -1554,7 +1719,12 @@
 
   document.getElementById("active-filters-bar")?.addEventListener("click", e => {
     if (e.target?.closest?.("[data-clear-all-filters]")) {
-      applyStructuredFilters({ queryText: "", make: "", model: "", year: "", engineCC: "", category: "", part: "", position: "" });
+      applyStructuredFilters({
+        queryText: "", make: "", model: "", year: "", engineCC: "",
+        category: "", part: "", position: "",
+        sort: "recommended", partType: "", minPrice: "", maxPrice: "",
+        conditionGrade: "", verifiedOnly: false, hasPhotos: false
+      });
       return;
     }
     const btn = e.target?.closest?.("[data-remove-filter]");
@@ -1577,6 +1747,13 @@
     } else if (key === "part") {
       cur.part = "";
       cur.position = "";
+    } else if (key === "priceRange") {
+      cur.minPrice = "";
+      cur.maxPrice = "";
+    } else if (key === "verifiedOnly" || key === "hasPhotos") {
+      cur[key] = false;
+    } else if (key === "sort") {
+      cur.sort = "recommended";
     } else if (key) {
       cur[key] = "";
     }
@@ -1653,6 +1830,7 @@
     currentPageSize = parsePageSizeParam(window.location.search, DEFAULT_PAGE_SIZE_OPTIONS, LISTINGS_PAGE_SIZE);
     syncSearchInputs(filters.queryText || "");
     syncSidebarFormToFilters(filters);
+    syncTopFilterBar(filters);
     filterLoadedListings({ resetPage: false });
   });
 
@@ -1660,6 +1838,7 @@
     if (mobileSearchForm) {
       mobileSearchForm.dir = document.documentElement.dir || "rtl";
     }
+    syncTopFilterBar(getUrlParams());
     if (hasLoadedListings) {
       filterLoadedListings({ resetPage: false });
     }
@@ -1691,7 +1870,12 @@
 
   function updateMobileFilterBadge() {
     const f = getUrlParams();
-    const count = [f.make, f.model, f.year, f.engineCC, f.category, f.part, f.position].filter(Boolean).length;
+    const count = [
+      f.make, f.model, f.year, f.engineCC, f.category, f.part, f.position,
+      f.partType, f.minPrice, f.maxPrice, f.conditionGrade,
+      f.verifiedOnly ? "1" : "", f.hasPhotos ? "1" : "",
+      f.sort && f.sort !== "recommended" ? f.sort : ""
+    ].filter(Boolean).length;
     if (filterBadge) {
       filterBadge.textContent = String(count);
       filterBadge.classList.toggle("hidden", count === 0);
@@ -1771,6 +1955,275 @@
       refreshIfInvalidatedAcrossTabs();
     }
   });
+
+  // Top Filter & Sort Bar wiring (product type, price range, nearest seller, condition, verified, photos)
+  const topFilterBar = document.getElementById("listing-top-filter-bar");
+  const topPartTypeButtons = Array.from(document.querySelectorAll("button[data-top-part-type]"));
+  const topMinPriceInput = document.getElementById("top-filter-min-price");
+  const topMaxPriceInput = document.getElementById("top-filter-max-price");
+  const topNearestBtn = document.getElementById("top-filter-nearest-btn");
+  const topNearestLabel = document.getElementById("top-filter-nearest-label");
+  const topSortSelect = document.getElementById("top-filter-sort");
+  const topConditionSelect = document.getElementById("top-filter-condition");
+  const topVerifiedBtn = document.getElementById("top-filter-verified-btn");
+  const topPhotosBtn = document.getElementById("top-filter-photos-btn");
+  const topResetBtn = document.getElementById("top-filter-reset-btn");
+  const topLocationStatus = document.getElementById("top-filter-location-status");
+
+  function setTopBarLocationStatus(message = "", isError = false) {
+    topBarLocationStatusMessage = String(message || "").trim();
+    topBarLocationStatusIsError = Boolean(isError);
+    if (!topLocationStatus) return;
+    if (!topBarLocationStatusMessage) {
+      topLocationStatus.classList.add("hidden");
+      topLocationStatus.textContent = "";
+      return;
+    }
+    topLocationStatus.textContent = topBarLocationStatusMessage;
+    topLocationStatus.className = isError
+      ? "text-[11px] font-bold text-error"
+      : "text-[11px] font-semibold text-emerald-800";
+    topLocationStatus.classList.remove("hidden");
+  }
+
+  function syncTopFilterBar(filters = getUrlParams()) {
+    const en = document.documentElement.lang === "en";
+    const partType = normalizePartTypeFilter(filters.partType);
+    const sort = normalizeSortOption(filters.sort);
+    const conditionGrade = partType === "new" ? "" : normalizeConditionGradeFilter(filters.conditionGrade);
+    const verifiedOnly = normalizeBooleanFilter(filters.verifiedOnly);
+    const hasPhotos = normalizeBooleanFilter(filters.hasPhotos);
+    const minPrice = filters.minPrice ? String(filters.minPrice) : "";
+    const maxPrice = filters.maxPrice ? String(filters.maxPrice) : "";
+
+    topPartTypeButtons.forEach(btn => {
+      const val = btn.getAttribute("data-top-part-type") || "";
+      const active = val === partType;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.textContent = val === "used"
+        ? (en ? "Imported" : "استيراد")
+        : val === "new"
+          ? (en ? "New" : "جديد")
+          : (en ? "All" : "الكل");
+      btn.className = active
+        ? "min-h-[36px] px-3 py-1 rounded-md text-xs font-bold bg-zinc-900 text-white shadow-sm transition-colors cursor-pointer"
+        : "min-h-[36px] px-3 py-1 rounded-md text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer";
+    });
+
+    const priceLabelEl = document.getElementById("top-filter-price-label");
+    if (priceLabelEl) priceLabelEl.textContent = en ? "Price:" : "السعر:";
+    if (topMinPriceInput) {
+      topMinPriceInput.placeholder = en ? "Min" : "من";
+      if (document.activeElement !== topMinPriceInput) topMinPriceInput.value = minPrice;
+    }
+    if (topMaxPriceInput) {
+      topMaxPriceInput.placeholder = en ? "Max" : "إلى";
+      if (document.activeElement !== topMaxPriceInput) topMaxPriceInput.value = maxPrice;
+    }
+
+    if (topNearestBtn && topNearestLabel) {
+      const nearestActive = sort === "nearest";
+      topNearestBtn.setAttribute("aria-pressed", String(nearestActive));
+      topNearestLabel.textContent = en ? "Nearest seller" : "الأقرب لموقعي";
+      topNearestBtn.className = nearestActive
+        ? "inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-50 text-xs font-bold text-emerald-900 transition-colors cursor-pointer whitespace-nowrap"
+        : "inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-xs font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap";
+    }
+
+    if (topSortSelect) {
+      const opts = topSortSelect.options;
+      if (opts[0]) opts[0].textContent = en ? "Sort: Recommended" : "الترتيب: الافتراضي";
+      if (opts[1]) opts[1].textContent = en ? "Price: Low to High" : "السعر: من الأقل للأعلى";
+      if (opts[2]) opts[2].textContent = en ? "Price: High to Low" : "السعر: من الأعلى للأقل";
+      if (opts[3]) opts[3].textContent = en ? "Nearest seller" : "الأقرب لموقعي";
+      topSortSelect.value = sort;
+    }
+
+    if (topConditionSelect) {
+      const opts = topConditionSelect.options;
+      if (opts[0]) opts[0].textContent = en ? "All conditions" : "كل الحالات";
+      if (opts[1]) opts[1].textContent = en ? "Like New" : "ممتازة (كسر زيرو)";
+      if (opts[2]) opts[2].textContent = en ? "Very Good" : "جيدة جداً";
+      if (opts[3]) opts[3].textContent = en ? "Good (Used)" : "جيدة (اقتصادية)";
+      topConditionSelect.value = conditionGrade;
+      topConditionSelect.disabled = partType === "new";
+      topConditionSelect.classList.toggle("opacity-50", partType === "new");
+    }
+
+    const syncToggleBtn = (btn, labelEl, active, arText, enText) => {
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", String(active));
+      if (labelEl) labelEl.textContent = en ? enText : arText;
+      btn.className = active
+        ? "inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-emerald-700 bg-emerald-50 text-xs font-bold text-emerald-900 transition-colors cursor-pointer"
+        : "inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-xs font-bold text-on-surface transition-colors cursor-pointer";
+    };
+
+    syncToggleBtn(topVerifiedBtn, document.getElementById("top-filter-verified-label"), verifiedOnly, "تاجر موثق", "Verified seller");
+    syncToggleBtn(topPhotosBtn, document.getElementById("top-filter-photos-label"), hasPhotos, "بصور حقيقية", "With photos");
+
+    const hasAnyTopFilter = Boolean(partType || minPrice || maxPrice || conditionGrade || verifiedOnly || hasPhotos || (sort && sort !== "recommended"));
+    const resetLabel = document.getElementById("top-filter-reset-label");
+    if (resetLabel) resetLabel.textContent = en ? "Reset bar filters" : "مسح فلاتر الشريط";
+    topResetBtn?.classList.toggle("hidden", !hasAnyTopFilter);
+
+    if (sort === "nearest" && !buyerLocation && !topBarLocationStatusMessage) {
+      setTopBarLocationStatus(
+        en ? "Click “Nearest seller” to share your location and sort by distance." : "اضغط «الأقرب لموقعي» لمشاركة موقعك وترتيب النتائج حسب الأقرب.",
+        false
+      );
+    }
+  }
+
+  function requestTopBarGeolocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") {
+        reject(new Error("GEOLOCATION_UNSUPPORTED"));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = Number(pos?.coords?.latitude);
+          const lng = Number(pos?.coords?.longitude);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            reject(new Error("GEOLOCATION_INVALID"));
+            return;
+          }
+          resolve({ lat, lng });
+        },
+        err => reject(err),
+        { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+      );
+    });
+  }
+
+  async function ensureSellerLocationsLoaded() {
+    if (sellerLocationsLoaded) return sellerLocationsById;
+    const lang = document.documentElement.lang === "en" ? "en" : "ar";
+    const res = await fetch(apiUrl(`/api/sellers/map-locations?lang=${encodeURIComponent(lang)}`), {
+      headers: { Accept: "application/json" }
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (payload?.locations && typeof payload.locations === "object") {
+      sellerLocationsById = payload.locations;
+      sellerLocationsLoaded = true;
+    }
+    return sellerLocationsById;
+  }
+
+  async function activateNearestSellerSort(previousSort = "recommended") {
+    const en = document.documentElement.lang === "en";
+    if (topNearestBtn) topNearestBtn.disabled = true;
+    setTopBarLocationStatus(en ? "Locating nearest sellers..." : "جاري تحديد موقعك والبحث عن أقرب التجار...", false);
+
+    try {
+      const [coords] = await Promise.all([
+        buyerLocation ? Promise.resolve(buyerLocation) : requestTopBarGeolocation(),
+        ensureSellerLocationsLoaded()
+      ]);
+      buyerLocation = coords;
+      const hasAnyCoords = Object.keys(sellerLocationsById || {}).length > 0;
+      setTopBarLocationStatus(
+        hasAnyCoords
+          ? (en ? "Sorted by nearest seller to your location." : "تم ترتيب النتائج حسب أقرب تاجر لموقعك.")
+          : (en ? "Your location is set. Seller map coordinates are currently unavailable." : "تم تحديد موقعك. إحداثيات مواقع التجار غير متوفرة حالياً."),
+        false
+      );
+      applyStructuredFilters({ sort: "nearest" });
+    } catch (err) {
+      const code = err?.code;
+      const msg = code === 1
+        ? (en ? "Location permission denied. Allow location access in your browser to sort by nearest seller." : "تم رفض إذن الموقع. يرجى السماح بالوصول للموقع من إعدادات المتصفح للترتيب حسب الأقرب.")
+        : (en ? "Could not determine your location right now. Please try again." : "تعذر تحديد موقعك حالياً. يرجى المحاولة مرة أخرى.");
+      setTopBarLocationStatus(msg, true);
+      if (topSortSelect) topSortSelect.value = previousSort === "nearest" ? "recommended" : previousSort;
+      applyStructuredFilters({ sort: previousSort === "nearest" ? "recommended" : previousSort });
+    } finally {
+      if (topNearestBtn) topNearestBtn.disabled = false;
+    }
+  }
+
+  topFilterBar?.addEventListener("click", e => {
+    const partTypeBtn = e.target?.closest?.("button[data-top-part-type]");
+    if (partTypeBtn) {
+      const nextType = partTypeBtn.getAttribute("data-top-part-type") || "";
+      applyStructuredFilters({
+        partType: nextType,
+        ...(nextType === "new" ? { conditionGrade: "" } : {})
+      });
+      return;
+    }
+
+    if (e.target?.closest?.("#top-filter-nearest-btn")) {
+      const curSort = getUrlParams().sort;
+      if (curSort === "nearest" && buyerLocation) {
+        setTopBarLocationStatus("");
+        applyStructuredFilters({ sort: "recommended" });
+      } else {
+        void activateNearestSellerSort(curSort);
+      }
+      return;
+    }
+
+    if (e.target?.closest?.("#top-filter-verified-btn")) {
+      applyStructuredFilters({ verifiedOnly: !getUrlParams().verifiedOnly });
+      return;
+    }
+
+    if (e.target?.closest?.("#top-filter-photos-btn")) {
+      applyStructuredFilters({ hasPhotos: !getUrlParams().hasPhotos });
+      return;
+    }
+
+    if (e.target?.closest?.("#top-filter-reset-btn")) {
+      setTopBarLocationStatus("");
+      applyStructuredFilters({
+        sort: "recommended",
+        partType: "",
+        minPrice: "",
+        maxPrice: "",
+        conditionGrade: "",
+        verifiedOnly: false,
+        hasPhotos: false
+      });
+    }
+  });
+
+  topSortSelect?.addEventListener("change", () => {
+    const nextSort = normalizeSortOption(topSortSelect.value);
+    const prevSort = getUrlParams().sort;
+    if (nextSort === "nearest" && !buyerLocation) {
+      void activateNearestSellerSort(prevSort);
+      return;
+    }
+    if (nextSort !== "nearest") setTopBarLocationStatus("");
+    applyStructuredFilters({ sort: nextSort });
+  });
+
+  topConditionSelect?.addEventListener("change", () => {
+    applyStructuredFilters({ conditionGrade: topConditionSelect.value });
+  });
+
+  let topPriceDebounceTimer = null;
+  function commitTopPriceInputs() {
+    if (topPriceDebounceTimer !== null) {
+      clearTimeout(topPriceDebounceTimer);
+      topPriceDebounceTimer = null;
+    }
+    applyStructuredFilters({
+      minPrice: topMinPriceInput?.value ?? "",
+      maxPrice: topMaxPriceInput?.value ?? ""
+    });
+  }
+  [topMinPriceInput, topMaxPriceInput].forEach(input => {
+    input?.addEventListener("input", () => {
+      if (topPriceDebounceTimer !== null) clearTimeout(topPriceDebounceTimer);
+      topPriceDebounceTimer = setTimeout(commitTopPriceInputs, 350);
+    });
+    input?.addEventListener("change", commitTopPriceInputs);
+  });
+
+  syncTopFilterBar(getUrlParams());
 
   // Load listings on mount
   loadData({ forceRefresh: true });

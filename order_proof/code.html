@@ -821,7 +821,8 @@
 
       const isApproved = order.visualStatus === 'buyer_approved';
       const isReshoot = order.visualStatus === 'reshoot_requested';
-      const isClosed = order.status === 'cancelled' || order.status === 'declined';
+      const isCancelledBySeller = order.visualStatus === 'cancelled_by_seller';
+      const isClosed = order.status === 'cancelled' || order.status === 'declined' || isCancelledBySeller;
 
       document.getElementById('proof-approved-banner').classList.toggle('hidden', !isApproved || Boolean(demo?.enabled));
       document.getElementById('proof-reshoot-banner').classList.toggle('hidden', !isReshoot);

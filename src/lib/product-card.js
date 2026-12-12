@@ -20,6 +20,7 @@ import { formatWarrantyLabel } from './warranty-policy.js';
 import { formatPartConditionBadge } from './part-condition.js';
 import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
 import { formatVehicleDisplay } from './vehicle-catalog.js';
+import { formatDistanceLabel } from './seller-location-map.js';
 
 export function escapeCardHtml(value) {
   return String(value ?? '')
@@ -83,6 +84,7 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     .join(' • ') || defaultLocation;
 
   const priceNum = Number(item.price) || 0;
+  const distanceLabel = Number.isFinite(item._distanceKm) ? formatDistanceLabel(item._distanceKm, lang) : '';
   const normalizedEngineCC = normalizeEngineCC(item.engineCC ?? item.engine_cc ?? '');
   const engineCCLabel = (normalizedEngineCC && normalizedEngineCC !== 'all')
     ? formatEngineCCLabel(normalizedEngineCC, lang, { compact: true })
@@ -111,6 +113,7 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     vehicleLabel,
     engineCC: normalizedEngineCC,
     engineCCLabel,
+    distanceLabel,
     priceNum
   };
 }
@@ -212,7 +215,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
       <div class="leading-snug">
         ${sellerNameHtml}${vm.sellerIsVerified ? `<span data-verified-seller-badge class="inline-flex items-center align-middle mr-1 text-[#15803D]" title="${lang === 'en' ? 'Verified Seller' : 'تاجر موثق'}"><span class="material-symbols-outlined text-[15px] leading-none" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span></span>` : ''}
       </div>
-      <p class="text-[12px] text-[#64748B] mt-0.5 leading-snug" data-preserve-language>${esc(vm.formattedSellerLocation)}</p>
+      <p class="text-[12px] text-[#64748B] mt-0.5 leading-snug" data-preserve-language>${esc(vm.formattedSellerLocation)}${vm.distanceLabel ? ` · <span class="font-bold text-emerald-700">${esc(vm.distanceLabel)}</span>` : ''}</p>
     </div>
   `;
 

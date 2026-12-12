@@ -143,6 +143,146 @@ test('media queue shows actionable requests newest first and escapes order detai
   assert.equal(elements['seller-media-queue'].hidden, true);
 });
 
+test('media queue allows cancelling individual or all photo requests and dismissing the banner', async () => {
+  const block = html.match(/  let queueCaptureOrderId = '';[\s\S]*?(?=  function setVisualLinksFeedback)/)?.[0];
+  assert.ok(block, 'media queue management block exists');
+
+  const createEl = () => {
+    const el = {
+      textContent: '', innerHTML: '', hidden: false, disabled: false, open: false,
+      handlers: {}, attrs: {}, children: [],
+      classList: {
+        _set: new Set(),
+        toggle(name, force) {
+          if (force === undefined) {
+            if (this._set.has(name)) this._set.delete(name);
+            else this._set.add(name);
+          } else if (force) this._set.add(name);
+          else this._set.delete(name);
+          if (name === 'hidden') el.hidden = this._set.has('hidden');
+        },
+        add(name) { this._set.add(name); if (name === 'hidden') el.hidden = true; },
+        remove(name) { this._set.delete(name); if (name === 'hidden') el.hidden = false; }
+      },
+      setAttribute(name, val) { this.attrs[name] = String(val); },
+      getAttribute(name) { return this.attrs[name] ?? null; },
+      addEventListener(event, handler) { this.handlers[event] = handler; },
+      querySelector(sel) { return sel === 'form' ? formEl : null; },
+      showModal() { this.open = true; },
+      close() { this.open = false; }
+    };
+    return el;
+  };
+  const formEl = createEl();
+  const ids = [
+    'seller-media-queue', 'seller-media-queue-title', 'seller-media-queue-hint',
+    'seller-media-queue-list', 'seller-media-queue-cancel-all', 'seller-media-queue-dismiss',
+    'seller-media-queue-confirmation', 'seller-media-queue-confirmation-title',
+    'seller-media-queue-confirmation-message', 'seller-media-queue-confirm-cancel',
+    'seller-media-queue-confirm-submit'
+  ];
+  const elements = Object.fromEntries(ids.map(id => [id, createEl()]));
+  const storage = new Map();
+  const toasts = [];
+  const fetchCalls = [];
+  let renderOrdersCount = 0;
+  let badgeSyncCount = 0;
+
+  const orders = [
+    { id: 'ord-1', status: 'pending', visualStatus: 'awaiting_capture', partName: 'باب أمامي', createdAt: '2026-01-01' },
+    { id: 'ord-2', status: 'accepted', visualStatus: 'reshoot_requested', partName: 'فانوس خلفي', createdAt: '2026-01-02' }
+  ];
+
+  const ctx = {
+    document: {
+      getElementById: id => elements[id] || null,
+      querySelectorAll: () => [],
+      documentElement: { lang: 'ar' }
+    },
+    sessionStorage: {
+      getItem: key => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, val) => storage.set(key, String(val))
+    },
+    supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-123' } } }) } },
+    apiUrl,
+    fetch: async (url, opts) => {
+      fetchCalls.push({ url, method: opts.method, headers: opts.headers });
+      return { ok: true, json: async () => ({ order: { visualUpdatedAt: '2026-12-12T10:00:00Z' } }) };
+    },
+    sellerOrders: orders,
+    visualMetaByOrderId: {},
+    modalIsUploading: false,
+    modalIsSaving: false,
+    formatVehicleDisplay,
+    formatEngineCCLabel,
+    normalizeVisualStatus,
+    escapeHtml,
+    renderOrders: () => { renderOrdersCount += 1; },
+    syncPendingNotificationsBadges: () => { badgeSyncCount += 1; },
+    showToast: (msg, type) => toasts.push({ msg, type })
+  };
+
+  runInNewContext(`${block}\nrenderMediaQueue();`, ctx);
+
+  assert.equal(elements['seller-media-queue'].hidden, false);
+  assert.equal(elements['seller-media-queue-cancel-all'].hidden, false, 'Cancel all button shows when multiple requests exist');
+  assert.match(elements['seller-media-queue-list'].innerHTML, /data-queue-cancel="ord-1"/);
+  assert.match(elements['seller-media-queue-list'].innerHTML, /data-queue-cancel="ord-2"/);
+
+  // Dismissing the banner hides it without cancelling the orders
+  elements['seller-media-queue'].handlers.click({
+    target: {
+      closest(sel) {
+        return sel === '#seller-media-queue-dismiss' ? elements['seller-media-queue-dismiss'] : null;
+      }
+    }
+  });
+  assert.equal(elements['seller-media-queue'].hidden, true);
+  assert.equal(orders[0].visualStatus, 'awaiting_capture');
+  assert.equal(fetchCalls.length, 0);
+
+  // Re-rendering still keeps the banner hidden for dismissed requests, until a new request arrives
+  runInNewContext('renderMediaQueue();', ctx);
+  assert.equal(elements['seller-media-queue'].hidden, true);
+  orders.push({ id: 'ord-3', status: 'pending', visualStatus: 'awaiting_capture', partName: 'مرآة', createdAt: '2026-01-03' });
+  runInNewContext('renderMediaQueue();', ctx);
+  assert.equal(elements['seller-media-queue'].hidden, false, 'New photo request surfaces the banner again');
+
+  // Cancelling a single photo request opens confirmation modal and persists cancellation
+  elements['seller-media-queue'].handlers.click({
+    target: {
+      closest(sel) {
+        return sel === 'button[data-queue-cancel]' ? { getAttribute: () => 'ord-1' } : null;
+      }
+    }
+  });
+  assert.equal(elements['seller-media-queue-confirmation'].open, true);
+  await formEl.handlers.submit({ preventDefault() {} });
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(fetchCalls[0].url, '/api/seller/orders/ord-1/cancel-visual-request');
+  assert.equal(orders[0].visualStatus, 'cancelled_by_seller');
+  assert.equal(orders[0].status, 'pending', 'Underlying order status remains intact');
+  assert.equal(ctx.visualMetaByOrderId['ord-1'].visualStatus, 'cancelled_by_seller');
+  assert.equal(elements['seller-media-queue-confirmation'].open, false);
+  assert.ok(renderOrdersCount >= 1);
+  assert.ok(badgeSyncCount >= 1);
+  assert.equal(toasts.at(-1).type, 'success');
+
+  // Cancelling all remaining pending requests removes the banner
+  elements['seller-media-queue'].handlers.click({
+    target: {
+      closest(sel) {
+        return sel === '#seller-media-queue-cancel-all' ? elements['seller-media-queue-cancel-all'] : null;
+      }
+    }
+  });
+  assert.equal(elements['seller-media-queue-confirmation'].open, true);
+  await formEl.handlers.submit({ preventDefault() {} });
+  assert.equal(orders[1].visualStatus, 'cancelled_by_seller');
+  assert.equal(orders[2].visualStatus, 'cancelled_by_seller');
+  assert.equal(elements['seller-media-queue'].hidden, true);
+});
+
 test('media queue capture opens the existing rear camera synchronously', () => {
   const handler = html.match(/  document\.getElementById\('seller-media-queue'\)\?\.addEventListener\('click', event => \{[\s\S]*?\n  \}\);/)?.[0];
   assert.ok(handler);

@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  applyTopBarFilters,
+  sortAndEnrichListings
+} from '../src/lib/listing-top-filters.js';
+import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
+
+const SAMPLE_LISTINGS = [
+  {
+    id: 'l-used-perfect',
+    sellerId: '11111111-1111-4111-8111-111111111111',
+    partName: 'فانوس أمامي',
+    partType: 'used',
+    conditionGrade: 'perfect',
+    price: 1500,
+    sellerIsVerified: true,
+    photoUrls: ['https://example.com/1.jpg']
+  },
+  {
+    id: 'l-new',
+    sellerId: '22222222-2222-4222-8222-222222222222',
+    partName: 'فلتر هواء',
+    partType: 'new',
+    price: 450,
+    sellerIsVerified: false,
+    photoUrls: []
+  },
+  {
+    id: 'l-used-fair',
+    sellerId: '33333333-3333-4333-8333-333333333333',
+    partName: 'باب خلفي',
+    partType: 'used',
+    conditionGrade: 'fair',
+    price: 3200,
+    sellerIsVerified: true,
+    photoUrls: ['https://placehold.co/200x200']
+  },
+  {
+    id: 'l-unpriced',
+    sellerId: '44444444-4444-4444-8444-444444444444',
+    partName: 'مراية جانبية',
+    partType: 'used',
+    conditionGrade: 'good',
+    price: 0,
+    sellerIsVerified: false,
+    photoUrls: ['https://example.com/2.jpg']
+  }
+];
+
+test('applyTopBarFilters filters by product type (imported/used vs new), price range, condition, verified seller, and real photos', () => {
+  assert.deepEqual(
+    applyTopBarFilters(SAMPLE_LISTINGS, { partType: 'imported' }).map(i => i.id),
+    ['l-used-perfect', 'l-used-fair', 'l-unpriced']
+  );
+  assert.deepEqual(
+    applyTopBarFilters(SAMPLE_LISTINGS, { partType: 'new' }).map(i => i.id),
+    ['l-new']
+  );
+  assert.deepEqual(
+    applyTopBarFilters(SAMPLE_LISTINGS, { minPrice: '500', maxPrice: '2000' }).map(i => i.id),
+    ['l-used-perfect']
+  );
+  // Handles swapped min/max bounds gracefully
+  assert.deepEqual(
+    applyTopBarFilters(SAMPLE_LISTINGS, { minPrice: '2000', maxPrice: '400' }).map(i => i.id),
+    ['l-used-perfect', 'l-new']
+  );
+  assert.deepEqual(
+    applyTopBarFilters(SAMPLE_LISTINGS, { conditionGrade: 'perfect' }).map(i => i.id),
+    ['l-used-perfect']
+  );
+  assert.deepEqual(
+    applyTopBarFilters(SAMPLE_LISTINGS, { verifiedOnly: true }).map(i => i.id),
+    ['l-used-perfect', 'l-used-fair']
+  );
+  assert.deepEqual(
+    applyTopBarFilters(SAMPLE_LISTINGS, { hasPhotos: true }).map(i => i.id),
+    ['l-used-perfect', 'l-unpriced']
+  );
+});
+
+test('sortAndEnrichListings sorts by price ascending/descending and nearest seller distance', () => {
+  const asc = sortAndEnrichListings(SAMPLE_LISTINGS, { sortBy: 'price_asc' });
+  assert.deepEqual(asc.map(i => i.id), ['l-new', 'l-used-perfect', 'l-used-fair', 'l-unpriced']);
+
+  const desc = sortAndEnrichListings(SAMPLE_LISTINGS, { sortBy: 'price_desc' });
+  assert.deepEqual(desc.map(i => i.id), ['l-used-fair', 'l-used-perfect', 'l-new', 'l-unpriced']);
+
+  const userLocation = { lat: 30.0444, lng: 31.2357 }; // Downtown Cairo
+  const sellerLocationsById = {
+    '11111111-1111-4111-8111-111111111111': { lat: 30.12, lng: 31.32 }, // ~11.6 km
+    '22222222-2222-4222-8222-222222222222': { lat: 30.05, lng: 31.24 }, // ~0.7 km (nearest)
+    '33333333-3333-4333-8333-333333333333': { lat: 31.2001, lng: 29.9187 } // Alexandria ~179 km
+  };
+
+  const nearest = sortAndEnrichListings(SAMPLE_LISTINGS, {
+    sortBy: 'nearest',
+    userLocation,
+    sellerLocationsById
+  });
+  assert.deepEqual(nearest.map(i => i.id), ['l-new', 'l-used-perfect', 'l-used-fair', 'l-unpriced']);
+  assert.ok(nearest[0]._distanceKm < nearest[1]._distanceKm);
+  assert.equal(nearest[3]._distanceKm, null);
+
+  const cardHtml = renderMarketplaceProductCard(nearest[0], { lang: 'ar' });
+  assert.match(cardHtml, /على بُعد/);
+});
+
+test('listing_page includes the top filter bar with price, nearest seller, product type, condition, verified, and photo filters', async () => {
+  const html = await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="listing-top-filter-bar"'));
+  assert.ok(html.includes('data-top-part-type="used"'));
+  assert.ok(html.includes('data-top-part-type="new"'));
+  assert.ok(html.includes('id="top-filter-min-price"'));
+  assert.ok(html.includes('id="top-filter-max-price"'));
+  assert.ok(html.includes('id="top-filter-nearest-btn"'));
+  assert.ok(html.includes('id="top-filter-sort"'));
+  assert.ok(html.includes('id="top-filter-condition"'));
+  assert.ok(html.includes('id="top-filter-verified-btn"'));
+  assert.ok(html.includes('id="top-filter-photos-btn"'));
+  assert.ok(
+    html.indexOf('id="listing-top-filter-bar"') < html.indexOf('id="listings-container"'),
+    'Top filter bar appears above the listings container'
+  );
+});

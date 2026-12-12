@@ -6631,7 +6631,85 @@ export function createApp({
     }
   }));
 
-  // GET /api/order-capture?token=... — Passwordless warehouse worker order read (strictly PII-redacted)
+  
+  // POST /api/seller/orders/:orderId/cancel-visual-request — Seller cancels a photo request
+  instance.post('/api/seller/orders/:orderId/cancel-visual-request', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const orderId = String(req.params.orderId || '').trim();
+    if (!isValidUuid(orderId)) {
+      res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+      return;
+    }
+
+    try {
+      const found = await findOrderWithVisualContext(adminClient, orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+      if (String(found.rawOrder.seller_id || '') !== String(ctx.claims.uid)) {
+        res.status(403).json({ error: 'غير مصرح لك بإلغاء طلب التصوير لهذا الطلب.' });
+        return;
+      }
+
+      const orderStatus = String(found.rawOrder.status || '').toLowerCase();
+      if (['cancelled', 'declined', 'delivered', 'completed'].includes(orderStatus)) {
+        res.status(400).json({ error: 'لا يمكن إلغاء طلب التصوير لطلب في هذه الحالة.' });
+        return;
+      }
+
+      const visualStatus = normalizeVisualStatus(
+        found.visualOverride?.visualStatus ?? found.visualOverride?.visual_status ?? found.rawOrder.visual_status
+      );
+      if (!['awaiting_capture', 'reshoot_requested'].includes(visualStatus)) {
+        res.status(400).json({ error: 'لا يمكن إلغاء طلب التصوير في هذه الحالة.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const updatedOrder = await persistOrderVisualProofUpdate(
+        adminClient,
+        orderId,
+        found,
+        {
+          visual_status: 'cancelled_by_seller',
+          visual_updated_at: nowIso,
+          updated_at: nowIso
+        },
+        {
+          id: found.rawOrder.seller_id,
+          email: 'seller-cancel-visual@souqalasli.com',
+          action: 'order.seller_cancel_visual_request'
+        }
+      );
+
+      const safeOrder = buildOrderProofSafePayload(updatedOrder);
+      delete safeOrder.governorate;
+      delete safeOrder.listingPrice;
+
+      res.status(200).json({
+        order: safeOrder,
+        message: 'تم إلغاء طلب التصوير بنجاح.'
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_cancel_visual_request_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        orderId,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر إلغاء طلب التصوير حاليًا.' });
+    }
+  }));
+
+// GET /api/order-capture?token=... — Passwordless warehouse worker order read (strictly PII-redacted)
   instance.get('/api/order-capture', asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const token = String(req.query.token || '').trim();

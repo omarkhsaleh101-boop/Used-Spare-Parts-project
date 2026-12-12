@@ -826,6 +826,117 @@ test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders,
   }
 });
 
+test('seller can cancel pending or reshoot photo requests without cancelling the underlying order', async () => {
+  const orderPendingId = 'aaaaaaaa-aaaa-4aaa-8aaa-111111111112';
+  const orderReshootId = 'aaaaaaaa-aaaa-4aaa-8aaa-111111111113';
+  const orderApprovedId = 'aaaaaaaa-aaaa-4aaa-8aaa-111111111114';
+  const mockAdmin = createMockSupabaseAdmin({
+    orders: [
+      {
+        id: orderPendingId,
+        order_number: 'ORD-CANCEL-1',
+        listing_id: LISTING_ID,
+        seller_id: SELLER_ID,
+        buyer_id: BUYER_A_ID,
+        part_name: 'باب أمامي',
+        quantity: 1,
+        status: 'pending',
+        visual_status: 'awaiting_capture',
+        inspection_photos: [],
+        inspection_video_url: ''
+      },
+      {
+        id: orderReshootId,
+        order_number: 'ORD-CANCEL-2',
+        listing_id: LISTING_ID,
+        seller_id: SELLER_ID,
+        buyer_id: BUYER_A_ID,
+        part_name: 'فانوس خلفي',
+        quantity: 1,
+        status: 'accepted',
+        visual_status: 'reshoot_requested',
+        inspection_photos: ['https://example.test/old.jpg'],
+        inspection_video_url: ''
+      },
+      {
+        id: orderApprovedId,
+        order_number: 'ORD-CANCEL-3',
+        listing_id: LISTING_ID,
+        seller_id: SELLER_ID,
+        buyer_id: BUYER_A_ID,
+        part_name: 'كبوت',
+        quantity: 1,
+        status: 'accepted',
+        visual_status: 'buyer_approved',
+        inspection_photos: ['https://example.test/a.jpg', 'https://example.test/b.jpg'],
+        inspection_video_url: ''
+      }
+    ]
+  });
+
+  const tokenMap = {
+    'seller-token': { uid: SELLER_ID, email: 'seller@example.com' },
+    'other-seller-token': { uid: OTHER_SELLER_ID, email: 'other@example.com' }
+  };
+
+  const app = createApp({
+    getAdminClient: () => mockAdmin,
+    verifyIdToken: async token => {
+      if (!tokenMap[token]) throw new Error('Invalid token');
+      return tokenMap[token];
+    },
+    resolveAdmin: async () => ({ isAdmin: false, role: null }),
+    env: { ORDER_TOKEN_SECRET: 'integration-test-order-proof-secret-key' },
+    logger: { info() {}, warn() {}, error() {} }
+  });
+
+  const { baseUrl, close } = await startTestServer(app);
+  try {
+    const forbidden = await fetch(`${baseUrl}/api/seller/orders/${orderPendingId}/cancel-visual-request`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer other-seller-token' }
+    });
+    assert.equal(forbidden.status, 403);
+
+    const badId = await fetch(`${baseUrl}/api/seller/orders/not-a-uuid/cancel-visual-request`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer seller-token' }
+    });
+    assert.equal(badId.status, 400);
+
+    const cancelPending = await fetch(`${baseUrl}/api/seller/orders/${orderPendingId}/cancel-visual-request`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer seller-token' }
+    });
+    assert.equal(cancelPending.status, 200);
+    const pendingPayload = await cancelPending.json();
+    assert.equal(pendingPayload.order.visualStatus, 'cancelled_by_seller');
+    assert.equal(pendingPayload.order.status, 'pending');
+    assert.equal(mockAdmin.db.orders.find(o => o.id === orderPendingId).visual_status, 'cancelled_by_seller');
+
+    const cancelAgain = await fetch(`${baseUrl}/api/seller/orders/${orderPendingId}/cancel-visual-request`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer seller-token' }
+    });
+    assert.equal(cancelAgain.status, 400);
+
+    const cancelReshoot = await fetch(`${baseUrl}/api/seller/orders/${orderReshootId}/cancel-visual-request`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer seller-token' }
+    });
+    assert.equal(cancelReshoot.status, 200);
+    assert.equal((await cancelReshoot.json()).order.visualStatus, 'cancelled_by_seller');
+
+    const cancelApproved = await fetch(`${baseUrl}/api/seller/orders/${orderApprovedId}/cancel-visual-request`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer seller-token' }
+    });
+    assert.equal(cancelApproved.status, 400);
+  } finally {
+    await close();
+  }
+});
+
 test('resolveSiteOrigin: prioritizes public/shared origins and allows non-dev public request origin over ais-dev APP_URL', () => {
   const makeReq = ({ origin, host = 'localhost:3000', protocol = 'https' } = {}) => ({
     headers: {
