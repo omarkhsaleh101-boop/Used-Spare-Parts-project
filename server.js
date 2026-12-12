@@ -52,6 +52,7 @@ import { deriveSellerVehiclesFromListings } from './src/lib/seller-specialties.j
 import {
   LEGACY_CATEGORY_TO_CANONICAL,
   PRODUCT_CATEGORIES,
+  isConsumablePart,
   isListingEngineCCSensitive
 } from './product-categories.js';
 import {
@@ -5237,7 +5238,64 @@ export function createApp({
     return Array.from(leadsMap.values());
   }
 
-  function normalizeOrderForApi(row = {}, { shippingOverride = null, visualOverride = null, claimedBuyerId = null, sellerPhone = '', listingPosition = '' } = {}) {
+  function isDirectCheckoutListing(listing = {}) {
+    if (!listing || typeof listing !== 'object') return false;
+    const { partType } = parsePartCondition(listing);
+    if (partType === 'new') return true;
+    if (Boolean(listing.is_consumable ?? listing.isConsumable)) return true;
+    return isConsumablePart(listing.part_name ?? listing.partName ?? '', listing.category ?? '');
+  }
+
+  async function resolveDirectCheckoutPackageSize(adminClient, governorate) {
+    const destination = resolveGovernorate(governorate);
+    if (!adminClient || !destination) return 'small';
+    try {
+      const { data: rates, error } = await adminClient
+        .from('demo_shipping_rates')
+        .select('package_size')
+        .eq('governorate', destination.id);
+      if (error || !Array.isArray(rates) || rates.length === 0) return 'small';
+      const available = new Set(rates.map(r => r.package_size));
+      for (const size of ['small', 'medium', 'large']) {
+        if (available.has(size)) return size;
+      }
+      return 'small';
+    } catch {
+      return 'small';
+    }
+  }
+
+  async function loadDirectCheckoutOrderMap(adminClient, rows = []) {
+    const map = new Map();
+    const listingIds = [...new Set(rows.map(r => r.listing_id || r.listingId).filter(Boolean))];
+    const listingById = new Map();
+    if (adminClient && listingIds.length > 0) {
+      try {
+        for (let offset = 0; offset < listingIds.length; offset += 100) {
+          const { data } = await adminClient
+            .from('listings')
+            .select('id, part_type, condition, category, part_name')
+            .in('id', listingIds.slice(offset, offset + 100));
+          for (const item of Array.isArray(data) ? data : []) {
+            listingById.set(item.id, item);
+          }
+        }
+      } catch {
+        // Ignore and fall back to part name heuristic
+      }
+    }
+    for (const row of rows) {
+      const id = row.id;
+      const listing = listingById.get(row.listing_id || row.listingId);
+      const isDirect = listing
+        ? isDirectCheckoutListing(listing)
+        : isConsumablePart(row.part_name ?? row.partName ?? '');
+      map.set(id, isDirect);
+    }
+    return map;
+  }
+
+  function normalizeOrderForApi(row = {}, { shippingOverride = null, visualOverride = null, claimedBuyerId = null, sellerPhone = '', listingPosition = '', directCheckout = null } = {}) {
     const orderStatus = String(row.status || 'pending').trim().toLowerCase() || 'pending';
     const mergedBuyerId = claimedBuyerId || row.buyer_id || row.buyerId || null;
     const rawShippingStatus = shippingOverride?.shippingStatus ?? shippingOverride?.shipping_status ?? row.shipping_status ?? row.shippingStatus;
@@ -5307,6 +5365,7 @@ export function createApp({
       visualUpdatedAt,
       buyerDecisionAt,
       stockReserved: Boolean(row.stock_reserved ?? row.stockReserved ?? false),
+      directCheckout: directCheckout !== null ? Boolean(directCheckout) : Boolean(row.directCheckout ?? row.direct_checkout ?? false),
       deliveredAt: row.delivered_at ?? row.deliveredAt ?? null,
       createdAt: row.created_at ?? row.createdAt ?? null,
       updatedAt: visualOverride?.updatedAt ?? shippingOverride?.updatedAt ?? row.updated_at ?? row.updatedAt ?? null
@@ -5516,6 +5575,7 @@ export function createApp({
       const sellerName = String(listing.seller_name || sellerProfile?.store_name || 'تاجر معتمد').trim();
       const sellerPhone = String(listing.seller_contact || sellerProfile?.phone || '').trim();
 
+      const directCheckout = isDirectCheckoutListing(listing);
       const fullInsertRow = {
         order_number: orderNumber,
         listing_id: listing.id,
@@ -5535,15 +5595,16 @@ export function createApp({
         buyer_phone_normalized: payload.buyerPhoneNormalized,
         governorate: payload.governorate,
         address_notes: payload.addressNotes,
-        status: 'pending',
-        shipping_status: 'pending_confirmation',
+        status: directCheckout ? 'accepted' : 'pending',
+        shipping_status: directCheckout ? 'ready_for_pickup' : 'pending_confirmation',
         tracking_code: '',
         monitoring_notes: '',
-        visual_status: 'awaiting_capture',
+        visual_status: directCheckout ? 'buyer_approved' : 'awaiting_capture',
         inspection_photos: [],
         inspection_video_url: '',
         worker_name: '',
-        stock_reserved: false
+        stock_reserved: false,
+        ...(directCheckout ? { buyer_decision_at: nowIso } : {})
       };
 
       let { data: insertedOrder, error: insertErr } = await adminClient
@@ -5589,11 +5650,30 @@ export function createApp({
       }
 
       if (!insertErr && insertedOrder) {
+        if (directCheckout) {
+          const packageSize = await resolveDirectCheckoutPackageSize(adminClient, payload.governorate);
+          try {
+            const { error: initErr } = await adminClient.rpc('demo_init_direct_checkout', {
+              p_order_id: insertedOrder.id,
+              p_package_size: packageSize,
+              p_reserve_stock: Boolean(listing.track_inventory)
+            });
+            if (initErr) {
+              logger?.warn?.(`demo_init_direct_checkout warning: ${initErr.message || initErr}`);
+            } else if (listing.track_inventory) {
+              insertedOrder.stock_reserved = true;
+            }
+          } catch (initCatchErr) {
+            logger?.warn?.(`demo_init_direct_checkout error: ${initCatchErr?.message || initCatchErr}`);
+          }
+        }
         const orderResponse = {
           order: normalizeOrderForApi(insertedOrder, {
             sellerPhone,
-            listingPosition: String(listing.position || '').trim()
-          })
+            listingPosition: String(listing.position || '').trim(),
+            directCheckout
+          }),
+          ...(directCheckout ? { proofUrl: `/order_proof?orderId=${encodeURIComponent(insertedOrder.id)}` } : {})
         };
         if (idempotencyKey && verifiedBuyerId) {
           const cacheKey = `${verifiedBuyerId}:${idempotencyKey}`;
@@ -5872,6 +5952,8 @@ export function createApp({
         const tb = new Date(b.createdAt || 0).getTime();
         return tb - ta;
       });
+      const directCheckoutMap = await loadDirectCheckoutOrderMap(adminClient, merged);
+      merged.forEach(order => { order.directCheckout = Boolean(directCheckoutMap.get(order.id)); });
       if (demoCheckoutEnabled) {
         const manualCheckout = await loadManualCheckoutSummaries(adminClient, merged.map(order => order.id));
         merged.forEach(order => { order.manualCheckout = manualCheckout.get(order.id) || null; });
@@ -5977,12 +6059,15 @@ export function createApp({
 
       const visualMetaByOrderId = {};
       const manualCheckout = await loadManualCheckoutSummaries(adminClient, (dbOrders || []).map(order => order.id));
+      const directCheckoutMap = await loadDirectCheckoutOrderMap(adminClient, [...(dbOrders || []), ...extraOrders]);
       for (const row of Array.isArray(dbOrders) ? dbOrders : []) {
         const normalized = normalizeOrderForApi(row, {
-          visualOverride: visualOverrides.get(row.id) || null
+          visualOverride: visualOverrides.get(row.id) || null,
+          directCheckout: Boolean(directCheckoutMap.get(row.id))
         });
         visualMetaByOrderId[row.id] = {
           manualCheckout: manualCheckout.get(row.id) || null,
+          directCheckout: normalized.directCheckout,
           visualStatus: normalized.visualStatus,
           inspectionPhotos: normalized.inspectionPhotos,
           inspectionVideoUrl: normalized.inspectionVideoUrl,
@@ -5993,6 +6078,7 @@ export function createApp({
       }
       for (const extra of extraOrders) {
         visualMetaByOrderId[extra.id] = {
+          directCheckout: Boolean(directCheckoutMap.get(extra.id)),
           visualStatus: extra.visualStatus,
           inspectionPhotos: extra.inspectionPhotos,
           inspectionVideoUrl: extra.inspectionVideoUrl,
@@ -6049,15 +6135,17 @@ export function createApp({
     if (!rawOrder) return null;
 
     let listingPosition = '';
+    let directCheckout = isConsumablePart(rawOrder.part_name ?? '');
     if (adminClient && rawOrder.listing_id) {
       try {
         const { data: listingRow } = await adminClient
           .from('listings')
-          .select('position')
+          .select('position, part_type, condition, category, part_name')
           .eq('id', rawOrder.listing_id)
           .maybeSingle();
-        if (listingRow?.position) {
-          listingPosition = String(listingRow.position).trim();
+        if (listingRow) {
+          if (listingRow.position) listingPosition = String(listingRow.position).trim();
+          directCheckout = isDirectCheckoutListing(listingRow);
         }
       } catch {
         // Optional enrichment
@@ -6070,7 +6158,8 @@ export function createApp({
       shippingOverride: shippingOverrides.get(orderId) || null,
       visualOverride: visualOverrides.get(orderId) || null,
       claimedBuyerId: orderClaims.get(orderId) || rawOrder.buyer_id || null,
-      listingPosition
+      listingPosition,
+      directCheckout
     };
   }
 
@@ -6174,6 +6263,8 @@ export function createApp({
       inspectionPhotos: order.inspectionPhotos,
       inspectionVideoUrl: order.inspectionVideoUrl,
       workerName: order.workerName,
+      stockReserved: Boolean(order.stockReserved),
+      directCheckout: Boolean(order.directCheckout),
       visualUpdatedAt: order.visualUpdatedAt,
       buyerDecisionAt: order.buyerDecisionAt,
       createdAt: order.createdAt
@@ -6740,7 +6831,8 @@ export function createApp({
         shippingOverride: found.shippingOverride,
         visualOverride: found.visualOverride,
         claimedBuyerId: found.claimedBuyerId,
-        listingPosition: found.listingPosition
+        listingPosition: found.listingPosition,
+        directCheckout: found.directCheckout
       });
 
       const safeOrder = buildOrderProofSafePayload(order);
@@ -6925,19 +7017,23 @@ export function createApp({
 
       if (demoCheckoutEnabled) {
         if (!found.dbOrder || !adminClient) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
-        if (!demoPackageSizes.has(req.body?.packageSize)) return res.status(400).json({ error: 'اختر حجم الطرد للشحن.' });
+        const effectiveSize = demoPackageSizes.has(req.body?.packageSize)
+          ? req.body.packageSize
+          : (found.directCheckout ? 'small' : '');
+        if (!effectiveSize) return res.status(400).json({ error: 'اختر حجم الطرد للشحن.' });
         const parsedOrderPrice = Number(req.body?.orderPrice);
         const { error } = await adminClient.rpc('demo_submit_proof', {
-          p_order_id: orderId, p_package_size: req.body.packageSize, p_photos: validation.value.photos,
+          p_order_id: orderId, p_package_size: effectiveSize, p_photos: validation.value.photos,
           p_video: validation.value.videoUrl, p_worker: validation.value.workerName,
-          p_order_price: Number.isFinite(parsedOrderPrice) && parsedOrderPrice >= 0 ? parsedOrderPrice : null
+          p_order_price: Number.isFinite(parsedOrderPrice) && parsedOrderPrice >= 0 ? parsedOrderPrice : null,
+          ...(found.directCheckout ? { p_keep_buyer_approved: true } : {})
         });
         if (error) return demoRpcError(res, error, 'تعذر حفظ الصور وحجم الطرد. تحقق من حالة الطلب.');
         const refreshed = await findOrderWithVisualContext(adminClient, orderId);
-        const safeOrder = buildOrderProofSafePayload(normalizeOrderForApi(refreshed.rawOrder, { listingPosition: found.listingPosition }));
+        const safeOrder = buildOrderProofSafePayload(normalizeOrderForApi(refreshed.rawOrder, { listingPosition: found.listingPosition, directCheckout: found.directCheckout }));
         delete safeOrder.governorate;
         delete safeOrder.listingPrice;
-        return res.json({ order: safeOrder, demo: { enabled: true, packageSize: req.body.packageSize },
+        return res.json({ order: safeOrder, demo: { enabled: true, packageSize: effectiveSize },
           message: 'تم حفظ الصور وحجم الطرد والسعر.' });
       }
 
@@ -6949,7 +7045,7 @@ export function createApp({
         orderId,
         found,
         {
-          visual_status: 'pending_buyer_approval',
+          visual_status: found.directCheckout ? 'buyer_approved' : 'pending_buyer_approval',
           inspection_photos: validation.value.photos,
           inspection_video_url: validation.value.videoUrl,
           worker_name: validation.value.workerName,
@@ -7044,7 +7140,8 @@ export function createApp({
         shippingOverride: found.shippingOverride,
         visualOverride: found.visualOverride,
         claimedBuyerId: found.claimedBuyerId,
-        listingPosition: found.listingPosition
+        listingPosition: found.listingPosition,
+        directCheckout: found.directCheckout
       });
 
       if (demoCheckoutEnabled && !found.dbOrder) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });

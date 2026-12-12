@@ -556,8 +556,8 @@
         <div class="mx-auto w-14 h-14 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center">
           <span class="material-symbols-outlined text-3xl" aria-hidden="true">photo_camera</span>
         </div>
-        <h2 class="text-lg font-extrabold text-slate-900">التاجر يجهّز تصوير القطعة من المخزن الآن</h2>
-        <p class="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">بمجرد التقاط الصور أو الفيديو للقطعة الفعلية المخصصة لطلبك ستظهر هنا للمعاينة قبل الشحن.</p>
+        <h2 id="proof-awaiting-title" class="text-lg font-extrabold text-slate-900">التاجر يجهّز تصوير القطعة من المخزن الآن</h2>
+        <p id="proof-awaiting-desc" class="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">بمجرد التقاط الصور أو الفيديو للقطعة الفعلية المخصصة لطلبك ستظهر هنا للمعاينة قبل الشحن.</p>
         <button id="btn-refresh-proof" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2 text-sm font-bold text-slate-800 cursor-pointer">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
           <span>تحديث الحالة</span>
@@ -774,13 +774,29 @@
       const statusMeta = getVisualStatusMeta(order.visualStatus);
       const badgeEl = document.getElementById('proof-visual-badge');
       const statusTextEl = document.getElementById('proof-visual-status-text');
+      const isDirectCheckout = Boolean(order.directCheckout);
       if (badgeEl) badgeEl.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${statusMeta.badgeClass}`;
-      if (statusTextEl) statusTextEl.textContent = statusMeta.ar;
+      if (statusTextEl) {
+        statusTextEl.textContent = (isDirectCheckout && order.visualStatus === 'buyer_approved')
+          ? (demo?.paidAt ? 'مدفوع — جاهز للشحن' : 'جاهز للدفع المباشر')
+          : statusMeta.ar;
+      }
 
       const photos = Array.isArray(order.inspectionPhotos) ? order.inspectionPhotos : [];
       const safeVideoUrl = sanitizeInspectionMediaUrl(order.inspectionVideoUrl, { allowVideoDataUrl: true });
       const hasMedia = photos.length > 0 || Boolean(safeVideoUrl);
 
+      const awaitingTitleEl = document.getElementById('proof-awaiting-title');
+      const awaitingDescEl = document.getElementById('proof-awaiting-desc');
+      if (awaitingTitleEl && awaitingDescEl) {
+        if (isDirectCheckout) {
+          awaitingTitleEl.textContent = 'طلب مباشر (قطعة جديدة / استهلاكية)';
+          awaitingDescEl.textContent = 'لا يحتاج هذا الطلب لتأكيد التاجر. يمكنك إتمام الدفع مباشرة أدناه، وإذا طلبت صورًا من التاجر ستظهر هنا فور رفعها.';
+        } else {
+          awaitingTitleEl.textContent = 'التاجر يجهّز تصوير القطعة من المخزن الآن';
+          awaitingDescEl.textContent = 'بمجرد التقاط الصور أو الفيديو للقطعة الفعلية المخصصة لطلبك ستظهر هنا للمعاينة قبل الشحن.';
+        }
+      }
       document.getElementById('proof-awaiting-capture').classList.toggle('hidden', hasMedia);
       document.getElementById('proof-media-section').classList.toggle('hidden', !hasMedia);
 

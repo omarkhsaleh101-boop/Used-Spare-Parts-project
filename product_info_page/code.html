@@ -734,7 +734,7 @@
       <strong id="buyer-order-success-modal-number" class="font-mono font-bold text-on-surface tabular-nums" dir="ltr">—</strong>
     </div>
     <p id="buyer-order-success-modal-message" class="mb-3 text-sm text-on-surface-variant leading-relaxed">سيتواصل معك فريق المنصة والتاجر لتأكيد توفر القطعة وتنسيق الشحن حتى بابك.</p>
-    <p class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50/75 px-3 py-2 text-xs font-medium text-emerald-900 leading-relaxed">سيصلك رابط معاينة صور وفيديو القطعة الفعلية قبل الشحن للموافقة عليها — بدون دفع مقدم.</p>
+    <p id="buyer-order-success-proof-hint" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50/75 px-3 py-2 text-xs font-medium text-emerald-900 leading-relaxed">سيصلك رابط معاينة صور وفيديو القطعة الفعلية قبل الشحن للموافقة عليها — بدون دفع مقدم.</p>
     <p id="buyer-order-success-guest-hint" class="hidden mb-4 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600 leading-relaxed">لو سجّلت حسابًا لاحقًا بنفس رقم الموبايل، سيظهر هذا الطلب تلقائيًا داخل سجل طلباتك.</p>
 
     <!-- Optional Direct WhatsApp Button (requires sign-in/registration for guests) -->
@@ -1821,8 +1821,29 @@
         }
       }
 
+      const isDirectCheckout = Boolean(createdOrder.directCheckout || responseData.proofUrl);
+      const directPayUrl = responseData.proofUrl || (createdOrder.id ? `/order_proof?orderId=${encodeURIComponent(createdOrder.id)}` : "/buyer_account#orders");
+      const successModalMsg = document.getElementById("buyer-order-success-modal-message");
+      const successProofHint = document.getElementById("buyer-order-success-proof-hint");
+      const successTrackBtn = document.getElementById("buyer-order-success-track");
+
+      if (successModalMsg) {
+        successModalMsg.textContent = isDirectCheckout
+          ? "تم تأكيد طلبك تلقائيًا (قطعة جديدة / استهلاكية) بدون انتظار موافقة التاجر."
+          : "سيتواصل معك فريق المنصة والتاجر لتأكيد توفر القطعة وتنسيق الشحن حتى بابك.";
+      }
+      if (successProofHint) {
+        successProofHint.textContent = isDirectCheckout
+          ? "يمكنك الدفع مباشرة الآن، وسيضيف التاجر رقم الشحنة فور تسليمها لشركة الشحن (ويمكنك طلب صور إضافية من التاجر إذا احتجت)."
+          : "سيصلك رابط معاينة صور وفيديو القطعة الفعلية قبل الشحن للموافقة عليها — بدون دفع مقدم.";
+      }
+      if (successTrackBtn) {
+        successTrackBtn.href = isDirectCheckout ? directPayUrl : "/buyer_account#orders";
+        successTrackBtn.textContent = isDirectCheckout ? "ادفع الآن" : "متابعة طلباتي";
+      }
+
       if (successModalWhatsApp) {
-        if (waUrl) {
+        if (waUrl && !isDirectCheckout) {
           successModalWhatsApp.classList.remove("hidden");
         } else {
           successModalWhatsApp.classList.add("hidden");
@@ -1834,12 +1855,16 @@
       if (successModal && typeof successModal.showModal === "function") {
         successModal.showModal();
       } else {
-        showAvailabilityMessage(orderNum ? `تم تسجيل طلبك برقم ${orderNum}. سيتواصل معك فريق المنصة والتاجر لتأكيد التوفر وتنسيق الشحن.` : "تم تسجيل طلبك بنجاح.");
+        showAvailabilityMessage(orderNum
+          ? (isDirectCheckout ? `تم تأكيد طلبك برقم ${orderNum} وهو جاهز للدفع المباشر.` : `تم تسجيل طلبك برقم ${orderNum}. سيتواصل معك فريق المنصة والتاجر لتأكيد التوفر وتنسيق الشحن.`)
+          : "تم تسجيل طلبك بنجاح.");
       }
 
       const successText = document.getElementById("buyer-order-success-text");
       if (successText && orderNum) {
-        successText.innerHTML = `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong>. سيتواصل معك فريق المنصة والتاجر لتأكيد التوفر وتنسيق الشحن.`;
+        successText.innerHTML = isDirectCheckout
+          ? `تم تأكيد طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong> وهو جاهز للدفع المباشر.`
+          : `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong>. سيتواصل معك فريق المنصة والتاجر لتأكيد التوفر وتنسيق الشحن.`;
       }
       availabilityMessage?.classList.remove("text-error");
       availabilityMessage?.classList.add("text-emerald-700");

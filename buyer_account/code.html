@@ -1008,14 +1008,17 @@
         const deliveredDate = formatOrderDeliveredDate(order, document.documentElement.lang);
         const isOrderClosed = order.status === "cancelled" || order.status === "declined";
         const needsApproval = order.visualStatus === "pending_buyer_approval";
+        const canPayDirectly = !isOrderClosed && !deliveredDate && !order.manualCheckout?.paidAt && (Boolean(order.directCheckout) || order.visualStatus === "buyer_approved");
         const inspectionPhotos = sanitizeInspectionPhotoList(order.inspectionPhotos || []);
         const hasVideo = Boolean(sanitizeInspectionMediaUrl(order.inspectionVideoUrl, { allowVideoDataUrl: true }));
         const hasProofMedia = inspectionPhotos.length > 0 || hasVideo;
-        const showProofLink = !isOrderClosed && !deliveredDate && (needsApproval || hasProofMedia);
+        const showProofLink = !isOrderClosed && !deliveredDate && (canPayDirectly || needsApproval || hasProofMedia);
         const proofHref = `/order_proof?orderId=${encodeURIComponent(order.id)}`;
-        const proofLabel = needsApproval
-          ? "راجع صور القطعة"
-          : `صور المعاينة${inspectionPhotos.length ? ` (${inspectionPhotos.length}${hasVideo ? "+فيديو" : ""})` : ""}`;
+        const proofLabel = canPayDirectly
+          ? "ادفع الآن"
+          : needsApproval
+            ? "راجع صور القطعة"
+            : `صور المعاينة${inspectionPhotos.length ? ` (${inspectionPhotos.length}${hasVideo ? "+فيديو" : ""})` : ""}`;
         const priceLabel = Number.isFinite(price) && price > 0
           ? `${price.toLocaleString(document.documentElement.lang === "en" ? "en-GB" : "ar-EG")} ج.م`
           : "—";
@@ -1057,8 +1060,8 @@
           </div>` : ""}
 
           <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-            ${showProofLink ? `<a href="${proofHref}" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors ${needsApproval ? "bg-zinc-900 text-white hover:bg-zinc-800" : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"}">
-              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">${hasProofMedia ? "visibility" : "photo_camera"}</span>
+            ${showProofLink ? `<a href="${proofHref}" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors ${(canPayDirectly || needsApproval) ? "bg-zinc-900 text-white hover:bg-zinc-800" : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"}">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">${canPayDirectly ? "payments" : (hasProofMedia ? "visibility" : "photo_camera")}</span>
               <span>${escapeHtml(proofLabel)}</span>
             </a>` : "<span></span>"}
             <div class="flex items-center gap-1.5">
@@ -1080,12 +1083,13 @@
         const deliveredDate = formatOrderDeliveredDate(order, document.documentElement.lang);
         const isOrderClosed = order.status === "cancelled" || order.status === "declined";
         const needsApproval = order.visualStatus === "pending_buyer_approval";
+        const canPayDirectly = !isOrderClosed && !deliveredDate && !order.manualCheckout?.paidAt && (Boolean(order.directCheckout) || order.visualStatus === "buyer_approved");
         const inspectionPhotos = sanitizeInspectionPhotoList(order.inspectionPhotos || []);
         const hasVideo = Boolean(sanitizeInspectionMediaUrl(order.inspectionVideoUrl, { allowVideoDataUrl: true }));
         const hasProofMedia = inspectionPhotos.length > 0 || hasVideo;
-        const showProofLink = !isOrderClosed && !deliveredDate && (needsApproval || hasProofMedia);
+        const showProofLink = !isOrderClosed && !deliveredDate && (canPayDirectly || needsApproval || hasProofMedia);
         const proofHref = `/order_proof?orderId=${encodeURIComponent(order.id)}`;
-        const proofLabel = needsApproval ? "راجع صور القطعة" : "صور المعاينة";
+        const proofLabel = canPayDirectly ? "ادفع الآن" : (needsApproval ? "راجع صور القطعة" : "صور المعاينة");
         const priceLabel = Number.isFinite(price) && price > 0
           ? `${price.toLocaleString(isEn ? "en-GB" : "ar-EG")} ج.م`
           : "—";
@@ -1114,8 +1118,8 @@
           <td class="whitespace-nowrap px-4 py-3">
             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusMeta.badgeClass}">${escapeHtml(statusLabel)}</span>
             ${deliveredDate ? `<span class="mt-1 flex items-center gap-1 text-[10px] font-medium text-emerald-700 tabular-nums" dir="auto" title="تاريخ ووقت التسليم" data-order-delivered-at><span class="material-symbols-outlined text-[12px]" aria-hidden="true">task_alt</span><span>${escapeHtml(deliveredDate)}</span></span>` : ""}
-            ${showProofLink ? `<a href="${proofHref}" class="mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors ${needsApproval ? "bg-zinc-900 text-white hover:bg-zinc-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}">
-              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">${hasProofMedia ? "visibility" : "photo_camera"}</span>
+            ${showProofLink ? `<a href="${proofHref}" class="mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors ${(canPayDirectly || needsApproval) ? "bg-zinc-900 text-white hover:bg-zinc-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}">
+              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">${canPayDirectly ? "payments" : (hasProofMedia ? "visibility" : "photo_camera")}</span>
               <span>${escapeHtml(proofLabel)}</span>
             </a>` : ""}
           </td>

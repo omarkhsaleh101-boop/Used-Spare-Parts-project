@@ -1767,6 +1767,7 @@
       buyerDecisionAt: meta.buyerDecisionAt ?? order.buyerDecisionAt ?? null,
       listingPosition: meta.listingPosition || order.listingPosition || '',
       shippingStatus: meta.shippingStatus || order.shippingStatus || '',
+      directCheckout: Boolean(meta.directCheckout ?? order.directCheckout),
       manualCheckout: meta.manualCheckout !== undefined ? meta.manualCheckout : (order.manualCheckout || null)
     };
   }
@@ -2107,11 +2108,21 @@
                       <span class="material-symbols-outlined text-[17px]" aria-hidden="true">visibility</span>
                       <span>الصور</span>
                     </button>`
-                 : `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg bg-zinc-900 px-2.5 text-xs font-bold text-white hover:bg-zinc-800 transition-colors cursor-pointer" title="${escapeHtml(captureButtonLabel)}">
-                      <span class="material-symbols-outlined text-[17px]" aria-hidden="true">photo_camera</span>
-                      <span>${isReshootNeeded ? 'إعادة تصوير' : 'صوّر القطعة'}</span>
-                    </button>`}
-               ${canMarkShipped
+                 : order.directCheckout
+                   ? `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-outline-variant bg-white px-2.5 text-xs font-bold text-zinc-800 hover:bg-zinc-50 transition-colors cursor-pointer" title="إضافة صور إذا طلبها المشتري">
+                        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">photo_camera</span>
+                        <span>صور (اختياري)</span>
+                      </button>`
+                   : `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg bg-zinc-900 px-2.5 text-xs font-bold text-white hover:bg-zinc-800 transition-colors cursor-pointer" title="${escapeHtml(captureButtonLabel)}">
+                        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">photo_camera</span>
+                        <span>${isReshootNeeded ? 'إعادة تصوير' : 'صوّر القطعة'}</span>
+                      </button>`}
+               ${order.manualCheckout?.enabled && order.manualCheckout?.paidAt && !order.manualCheckout?.shipmentStartedAt
+                 ? `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all cursor-pointer">
+                      <span class="material-symbols-outlined text-[17px]" aria-hidden="true">local_shipping</span>
+                      <span>إضافة رقم الشحنة</span>
+                    </button>`
+                 : canMarkShipped
                  ? `<button data-order-action="shipped" data-id="${escapeHtml(order.id)}" type="button" class="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 active:scale-[0.98] transition-all cursor-pointer" aria-label="تأكيد شحن الطلب" title="تأكيد شحن الطلب">
                       <span class="material-symbols-outlined text-[17px]" aria-hidden="true">local_shipping</span>
                       <span>تم الشحن</span>
@@ -2243,11 +2254,21 @@
                       <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
                       <span>الصور</span>
                     </button>`
-                 : `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-zinc-900 px-2 text-xs font-bold text-white hover:bg-zinc-800 cursor-pointer" title="${escapeHtml(captureButtonLabel)}">
-                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
-                      <span>${isReshootNeeded ? 'إعادة تصوير' : 'صوّر القطعة'}</span>
-                    </button>`}
-               ${canMarkShipped
+                 : order.directCheckout
+                   ? `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-outline-variant bg-white px-2 text-xs font-bold text-zinc-800 hover:bg-zinc-50 cursor-pointer" title="إضافة صور إذا طلبها المشتري">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+                        <span>صور (اختياري)</span>
+                      </button>`
+                   : `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-zinc-900 px-2 text-xs font-bold text-white hover:bg-zinc-800 cursor-pointer" title="${escapeHtml(captureButtonLabel)}">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+                        <span>${isReshootNeeded ? 'إعادة تصوير' : 'صوّر القطعة'}</span>
+                      </button>`}
+               ${order.manualCheckout?.enabled && order.manualCheckout?.paidAt && !order.manualCheckout?.shipmentStartedAt
+                 ? `<button type="button" data-open-visual-links="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-emerald-700 px-2.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">local_shipping</span>
+                      <span>إضافة رقم الشحنة</span>
+                    </button>`
+                 : canMarkShipped
                  ? `<button data-order-action="shipped" data-id="${escapeHtml(order.id)}" class="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-emerald-700 px-2.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer" aria-label="تأكيد شحن الطلب" title="تأكيد شحن الطلب">
                       <span class="material-symbols-outlined text-[15px]" aria-hidden="true">local_shipping</span>
                       <span>تم الشحن</span>
@@ -3622,6 +3643,7 @@
 
   function getPendingMediaQueueOrders() {
     return (Array.isArray(sellerOrders) ? sellerOrders : []).filter(order =>
+      !order.directCheckout &&
       ['pending', 'accepted'].includes(order.status) &&
       ['awaiting_capture', 'reshoot_requested'].includes(normalizeVisualStatus(order.visualStatus))
     );
@@ -3633,6 +3655,7 @@
     if (!section || !list) return;
     const isEn = document.documentElement.lang === 'en';
     const pending = sellerOrders.filter(order =>
+      !order.directCheckout &&
       ['pending', 'accepted'].includes(order.status) &&
       ['awaiting_capture', 'reshoot_requested'].includes(normalizeVisualStatus(order.visualStatus))
     ).sort((a, b) => {
@@ -4021,8 +4044,12 @@
     if (!preserveDraft) modalDraftPackageSize = demo?.packageSize || '';
     document.getElementById('seller-demo-package-size').value = modalDraftPackageSize;
     document.getElementById('seller-demo-status').textContent = demo?.paidAt
-      ? (demo.shipmentStartedAt ? `تم الشحن${demo.trackingNumber ? ` — رقم الشحنة: ${demo.trackingNumber}` : ''}` : 'مدفوع — بانتظار تأكيد الشحن.')
-      : (modalSavedPhotosSet.size >= MIN_INSPECTION_PHOTOS || order.inspectionPhotos?.length >= MIN_INSPECTION_PHOTOS ? 'تم حفظ المعاينة — بانتظار موافقة المشتري والدفع من حسابه.' : 'بانتظار حفظ المعاينة وحجم الطرد.');
+      ? (demo.shipmentStartedAt
+          ? `تم الشحن${demo.trackingNumber ? ` — رقم الشحنة: ${demo.trackingNumber}` : ''}`
+          : (order.directCheckout ? 'مدفوع — أضف رقم الشحنة عند تسليمها لشركة الشحن.' : 'مدفوع — بانتظار تأكيد الشحن.'))
+      : (order.directCheckout
+          ? 'طلب مباشر (جديد/استهلاكي) — بانتظار دفع المشتري. يمكنك إضافة صور إذا طلبها المشتري.'
+          : (modalSavedPhotosSet.size >= MIN_INSPECTION_PHOTOS || order.inspectionPhotos?.length >= MIN_INSPECTION_PHOTOS ? 'تم حفظ المعاينة — بانتظار موافقة المشتري والدفع من حسابه.' : 'بانتظار حفظ المعاينة وحجم الطرد.'));
     document.getElementById('seller-demo-tracking-form').classList.toggle('hidden', !demo?.paidAt || Boolean(demo?.shipmentStartedAt));
     if (!preserveDraft) document.getElementById('seller-demo-tracking-number').value = '';
     const statusBanner = document.getElementById('seller-visual-links-status-banner');

@@ -937,6 +937,181 @@ test('seller can cancel pending or reshoot photo requests without cancelling the
   }
 });
 
+test('direct checkout: new and consumable parts skip seller confirmation, allow direct buyer payment, optional offline photos, and seller tracking', async () => {
+  const BUYER_ID = '11111111-1111-4111-8111-111111111111';
+  const SELLER_ID = '22222222-2222-4222-8222-222222222222';
+  const NEW_LISTING_ID = '33333333-3333-4333-8333-333333333331';
+  const CONSUMABLE_LISTING_ID = '33333333-3333-4333-8333-333333333332';
+
+  const mock = createMockSupabaseAdmin({
+    listings: [
+      {
+        id: NEW_LISTING_ID,
+        seller_id: SELLER_ID,
+        part_name: 'فانوس أمامي',
+        part_type: 'new',
+        condition: 'جديد',
+        category: 'الإضاءة',
+        make: 'هيونداي',
+        model: 'إلنترا',
+        year: '2022',
+        price: 1500,
+        status: 'approved',
+        is_available: true,
+        track_inventory: false
+      },
+      {
+        id: CONSUMABLE_LISTING_ID,
+        seller_id: SELLER_ID,
+        part_name: 'فلتر زيت',
+        part_type: 'used',
+        condition: 'مستعمل - ممتاز',
+        category: 'المحرك',
+        make: 'تويوتا',
+        model: 'كورولا',
+        year: '2021',
+        price: 350,
+        status: 'approved',
+        is_available: true,
+        track_inventory: false
+      }
+    ],
+    sellerProfiles: [{ id: SELLER_ID, store_name: 'المتجر التجريبي', phone: '01099998888', is_verified: true, is_suspended: false }],
+    buyerProfiles: [{ id: BUYER_ID, buyer_name: 'أحمد علي', phone: '01012345678' }]
+  });
+  mock.db.demo_shipping_rates = [{ governorate: 'cairo', package_size: 'small', amount_piasters: 5000 }];
+  mock.db.demo_checkout_orders = [];
+  const baseRpc = mock.rpc;
+  mock.rpc = async (name, args) => {
+    if (name === 'demo_init_direct_checkout') {
+      const order = mock.db.orders.find(o => o.id === args.p_order_id);
+      if (!order) return { data: null, error: { message: 'Order not found' } };
+      order.status = 'accepted';
+      order.visual_status = 'buyer_approved';
+      order.shipping_status = 'ready_for_pickup';
+      mock.db.demo_checkout_orders.push({ order_id: args.p_order_id, package_size: args.p_package_size || 'small' });
+      return { data: null, error: null };
+    }
+    if (name === 'demo_submit_proof') {
+      const order = mock.db.orders.find(o => o.id === args.p_order_id);
+      const demo = mock.db.demo_checkout_orders.find(d => d.order_id === args.p_order_id);
+      if (demo?.paid_at && !args.p_keep_buyer_approved) {
+        return { data: null, error: { message: 'لا يمكن تعديل المعاينة أو حجم الطرد بعد الدفع.' } };
+      }
+      order.inspection_photos = args.p_photos;
+      order.inspection_video_url = args.p_video;
+      order.worker_name = args.p_worker;
+      order.visual_status = args.p_keep_buyer_approved ? 'buyer_approved' : 'pending_buyer_approval';
+      return { data: null, error: null };
+    }
+    if (name === 'demo_pay_order') {
+      const order = mock.db.orders.find(o => o.id === args.p_order_id);
+      const demo = mock.db.demo_checkout_orders.find(d => d.order_id === args.p_order_id);
+      if (!order || !demo || order.visual_status !== 'buyer_approved') {
+        return { data: null, error: { message: 'الدفع غير متاح.' } };
+      }
+      demo.payment_method = args.p_method;
+      demo.product_piasters = args.p_expected_product;
+      demo.shipping_piasters = args.p_expected_shipping;
+      demo.paid_at = '2026-01-01T00:00:00Z';
+      return { data: null, error: null };
+    }
+    if (name === 'demo_link_shipment') {
+      const order = mock.db.orders.find(o => o.id === args.p_order_id);
+      const demo = mock.db.demo_checkout_orders.find(d => d.order_id === args.p_order_id);
+      if (!order || !demo?.paid_at || order.visual_status !== 'buyer_approved') {
+        return { data: null, error: { message: 'تأكيد الشحن متاح للتاجر بعد الدفع فقط.' } };
+      }
+      demo.tracking_number = args.p_tracking_number;
+      demo.shipment_started_at = '2026-01-01T01:00:00Z';
+      return { data: null, error: null };
+    }
+    return baseRpc(name, args);
+  };
+
+  const tokens = { 'buyer-token': { uid: BUYER_ID }, 'seller-token': { uid: SELLER_ID } };
+  const app = createApp({
+    env: { PROTOTYPE_CHECKOUT_ENABLED: 'true', ORDER_PROOF_TOKEN_SECRET: 'test-secret' },
+    getAdminClient: () => mock,
+    verifyIdToken: async t => tokens[t],
+    resolveAdmin: async () => ({ isAdmin: false }),
+    logger: { info() {}, warn() {}, error() {} }
+  });
+  const { baseUrl, close } = await startTestServer(app);
+  try {
+    // 1. New product skips seller confirmation and initializes direct checkout
+    const newOrderRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer buyer-token' },
+      body: JSON.stringify({ listingId: NEW_LISTING_ID, buyerName: 'أحمد', buyerPhone: '01012345678', governorate: 'القاهرة', addressNotes: 'مدينة نصر', quantity: 1 })
+    });
+    assert.equal(newOrderRes.status, 201);
+    const newOrderBody = await newOrderRes.json();
+    assert.equal(newOrderBody.order.status, 'accepted');
+    assert.equal(newOrderBody.order.visualStatus, 'buyer_approved');
+    assert.equal(newOrderBody.order.directCheckout, true);
+    assert.match(newOrderBody.proofUrl, /\/order_proof\?orderId=/);
+
+    // 2. Consumable product also skips seller confirmation
+    const consOrderRes = await fetch(`${baseUrl}/api/orders/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer buyer-token' },
+      body: JSON.stringify({ listingId: CONSUMABLE_LISTING_ID, buyerName: 'أحمد', buyerPhone: '01012345678', governorate: 'القاهرة', addressNotes: 'مدينة نصر', quantity: 1, engineCC: '1600' })
+    });
+    assert.equal(consOrderRes.status, 201);
+    const consOrderBody = await consOrderRes.json();
+    assert.equal(consOrderBody.order.status, 'accepted');
+    assert.equal(consOrderBody.order.visualStatus, 'buyer_approved');
+    assert.equal(consOrderBody.order.directCheckout, true);
+
+    // 3. Buyer pays directly without any seller confirmation or photos
+    const orderId = newOrderBody.order.id;
+    const payRes = await fetch(`${baseUrl}/api/demo-checkout/pay`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer buyer-token' },
+      body: JSON.stringify({ orderId, method: 'visa', productPiasters: 150000, shippingPiasters: 5000 })
+    });
+    assert.equal(payRes.status, 200);
+    const payBody = await payRes.json();
+    assert.ok(payBody.demo.paidAt);
+
+    // 4. Seller can still attach optional photos requested offline after payment without breaking approval
+    const linkRes = await fetch(`${baseUrl}/api/seller/orders/${orderId}/capture-link`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer seller-token' }
+    });
+    assert.equal(linkRes.status, 200);
+    const { workerCaptureUrl } = await linkRes.json();
+    const workerToken = new URL(workerCaptureUrl).searchParams.get('token');
+    const proofRes = await fetch(`${baseUrl}/api/order-capture/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: workerToken,
+        packageSize: 'small',
+        photos: ['https://example.com/p1.jpg', 'https://example.com/p2.jpg'],
+        videoUrl: '',
+        workerName: 'كريم'
+      })
+    });
+    assert.equal(proofRes.status, 200);
+    const proofBody = await proofRes.json();
+    assert.equal(proofBody.order.visualStatus, 'buyer_approved');
+
+    // 5. Seller adds tracking number once pushed to shipping company
+    const shipRes = await fetch(`${baseUrl}/api/seller/orders/${orderId}/demo-shipment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token' },
+      body: JSON.stringify({ trackingNumber: 'TRK-NEW-901' })
+    });
+    assert.equal(shipRes.status, 200);
+    const shipBody = await shipRes.json();
+    assert.equal(shipBody.demo.trackingNumber, 'TRK-NEW-901');
+  } finally {
+    await close();
+  }
+});
+
 test('resolveSiteOrigin: prioritizes public/shared origins and allows non-dev public request origin over ais-dev APP_URL', () => {
   const makeReq = ({ origin, host = 'localhost:3000', protocol = 'https' } = {}) => ({
     headers: {
