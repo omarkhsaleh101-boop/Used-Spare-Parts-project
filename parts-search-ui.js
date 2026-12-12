@@ -556,13 +556,6 @@ for (const form of forms) {
     const filledCount = getSelectedFieldsCount();
     const en = isEnglishUi();
 
-    if (submitBtn) {
-      const hasAnySelection = filledCount > 0;
-      submitBtn.classList.toggle('ring-4', hasAnySelection);
-      submitBtn.classList.toggle('ring-emerald-500/25', hasAnySelection);
-      submitBtn.classList.toggle('shadow-lg', hasAnySelection);
-    }
-
     if (searchHintEl) {
       if (filledCount === 0) {
         searchHintEl.textContent = en
@@ -730,4 +723,6 @@ for (const form of forms) {
       console.warn('Could not preload available vehicle options:', error);
     });
   }
+
+  form.dispatchEvent(new CustomEvent('parts-search-hydrated'));
 }

@@ -632,7 +632,7 @@
 <p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
 </div>
 <div id="listing-filters-submit-wrap" class="pt-1">
-  <button type="submit" data-parts-search-submit class="w-full min-h-[48px] rounded-lg bg-emerald-700 hover:bg-emerald-800 px-4 py-3 text-white font-bold shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span><span data-parts-search-submit-label>عرض النتائج</span></button>
+  <button type="submit" data-parts-search-submit data-filter-dirty="false" class="w-full min-h-[48px] rounded-lg bg-slate-200 hover:bg-slate-300 px-4 py-3 text-slate-500 font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span><span data-parts-search-submit-label>عرض النتائج</span></button>
 </div>
 </form>
 <div id="sidebar-custom-request-card" class="mt-4 bg-surface p-4 rounded-xl border border-outline-variant shadow-sm space-y-2.5">
@@ -706,7 +706,7 @@
 
       <button id="top-filter-photos-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-xs font-bold text-on-surface transition-colors cursor-pointer">
         <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">photo_camera</span>
-        <span id="top-filter-photos-label" data-preserve-language>بصور حقيقية</span>
+        <span id="top-filter-photos-label" data-preserve-language>بصور</span>
       </button>
     </div>
   </div>
@@ -1307,6 +1307,29 @@
       setSelect("position", filters.position);
     }
     if (form.elements.q) form.elements.q.value = filters.q ?? filters.queryText ?? "";
+    syncFilterSubmitState();
+  }
+
+  function syncFilterSubmitState() {
+    const form = document.querySelector("form[data-parts-search]");
+    const btn = form?.querySelector("[data-parts-search-submit]");
+    if (!form || !btn) return;
+    const applied = getUrlParams();
+    const curCC = normalizeEngineCC(form.elements?.engine_cc?.value || "");
+    const normalizedCurCC = curCC === "all" ? "" : curCC;
+    const hasChanges = (
+      String(form.elements?.make?.value || "").trim() !== String(applied.make || "").trim()
+      || String(form.elements?.model?.value || "").trim() !== String(applied.model || "").trim()
+      || String(form.elements?.year?.value || "").trim() !== String(applied.year || "").trim()
+      || String(form.elements?.category?.value || "").trim() !== String(applied.category || "").trim()
+      || String(form.elements?.part?.value || "").trim() !== String(applied.part || "").trim()
+      || String(form.elements?.position?.value || "").trim() !== String(applied.position || "").trim()
+      || normalizedCurCC !== String(applied.engineCC || "").trim()
+    );
+    btn.setAttribute("data-filter-dirty", hasChanges ? "true" : "false");
+    btn.className = hasChanges
+      ? "w-full min-h-[48px] rounded-lg bg-[#0F172A] hover:bg-black px-4 py-3 text-white font-bold shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer"
+      : "w-full min-h-[48px] rounded-lg bg-slate-200 hover:bg-slate-300 px-4 py-3 text-slate-500 font-bold transition-all flex items-center justify-center gap-2 cursor-pointer";
   }
 
   let lastLoadedListingsAt = 0;
@@ -1427,7 +1450,7 @@
       chips.push({ key: "verifiedOnly", label: en ? "Verified sellers only" : "تاجر موثق فقط" });
     }
     if (activeFilters.hasPhotos) {
-      chips.push({ key: "hasPhotos", label: en ? "With real photos" : "بصور حقيقية" });
+      chips.push({ key: "hasPhotos", label: en ? "With photos" : "بصور" });
     }
     if (activeFilters.sort && activeFilters.sort !== "recommended") {
       const sortMap = {
@@ -2348,6 +2371,11 @@
   filterCloseBtn?.addEventListener("click", () => setMobileFiltersOpen(false));
   filterBackdrop?.addEventListener("click", () => setMobileFiltersOpen(false));
   document.addEventListener("keydown", e => { if (e.key === "Escape") setMobileFiltersOpen(false); });
+  document.querySelector("form[data-parts-search]")?.addEventListener("change", syncFilterSubmitState);
+  document.querySelector("form[data-parts-search]")?.addEventListener("input", syncFilterSubmitState);
+  document.querySelector("form[data-parts-search]")?.addEventListener("parts-search-hydrated", syncFilterSubmitState);
+  syncFilterSubmitState();
+
   // Run in document bubble phase so parts-search-ui.js validates Engine CC before we handle submit
   document.addEventListener("submit", e => {
     const targetForm = e.target;
@@ -2669,7 +2697,7 @@
     };
 
     syncToggleBtn(topVerifiedBtn, document.getElementById("top-filter-verified-label"), verifiedOnly, "تاجر موثق", "Verified seller");
-    syncToggleBtn(topPhotosBtn, document.getElementById("top-filter-photos-label"), hasPhotos, "بصور حقيقية", "With photos");
+    syncToggleBtn(topPhotosBtn, document.getElementById("top-filter-photos-label"), hasPhotos, "بصور", "With photos");
 
     if (sort === "nearest" && !buyerLocation && !topBarLocationStatusMessage) {
       setTopBarLocationStatus(
