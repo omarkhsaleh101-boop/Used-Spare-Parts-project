@@ -743,7 +743,7 @@
         }
       }
       document.getElementById('proof-demo-state').textContent = demo?.paidAt
-        ? (demo.shipmentStartedAt ? `تم الشحن${demo.trackingNumber ? ` — رقم الشحنة: ${demo.trackingNumber}` : ''}` : 'مدفوع — بانتظار شحن التاجر.')
+        ? (demo.shipmentStartedAt ? `تم الشحن${demo.trackingNumber ? ` — رقم الشحنة: ${demo.trackingNumber}` : ''}` : 'تم تسجيل طلب الشراء والدفع بنجاح — بانتظار شحن التاجر.')
         : '';
       const payForm = document.getElementById('proof-demo-pay-form');
       payForm.classList.toggle('hidden', !eligible || Boolean(demo?.paidAt));
@@ -995,7 +995,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'تعذر تسجيل الدفع.');
         renderProofOrder(currentOrder, data.demo);
-        showFeedback('تم الدفع بنجاح. الطلب الآن مدفوع وجاري تجهيز الشحن.', false);
+        showFeedback('تم تسجيل طلب الشراء والدفع بنجاح. سيضيف التاجر رقم الشحنة فور تسليمها لشركة الشحن.', false);
       } catch (err) {
         showFeedback(err.message || 'تعذر تسجيل الدفع.');
       } finally { button.disabled = false; }

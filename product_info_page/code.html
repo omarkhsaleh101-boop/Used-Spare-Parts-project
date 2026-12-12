@@ -1001,11 +1001,12 @@
     resolveProductThumbnail
   } from "/src/lib/part-placeholders.js";
   import { formatWarrantyDaysPhrase, formatWarrantyLabel } from "/src/lib/warranty-policy.js";
-  import { formatPartConditionBadge } from "/src/lib/part-condition.js";
+  import { formatPartConditionBadge, parsePartCondition } from "/src/lib/part-condition.js";
   import {
     formatPartWithPosition,
     getCategoryRecord,
     getPositionLabel,
+    isConsumablePart,
     isListingEngineCCSensitive,
     resolveLegacyCategoryAndPart
   } from "/product-categories.js?v=20261212-rims1";
@@ -1823,6 +1824,11 @@
 
       const isDirectCheckout = Boolean(createdOrder.directCheckout || responseData.proofUrl);
       const directPayUrl = responseData.proofUrl || (createdOrder.id ? `/order_proof?orderId=${encodeURIComponent(createdOrder.id)}` : "/buyer_account#orders");
+      if (isDirectCheckout) {
+        window.location.assign(directPayUrl);
+        return;
+      }
+
       const successModalMsg = document.getElementById("buyer-order-success-modal-message");
       const successProofHint = document.getElementById("buyer-order-success-proof-hint");
       const successTrackBtn = document.getElementById("buyer-order-success-track");
@@ -1997,6 +2003,25 @@
           priceEl.textContent = "تواصل مع التاجر لمعرفة السعر";
           if (currencyEl) currencyEl.classList.add("hidden");
         }
+      }
+
+      const isDirectListing = (() => {
+        const { partType } = parsePartCondition(item);
+        if (partType === "new") return true;
+        if (Boolean(item.isConsumable ?? item.is_consumable)) return true;
+        return isConsumablePart(item.partName ?? item.part_name ?? "", item.category ?? "");
+      })();
+      const ctaLabelEl = orderButton?.querySelector("[data-cta-label]");
+      const ctaHelperEl = document.getElementById("request-order-helper");
+      const modalSubmitBtn = document.getElementById("buyer-order-submit");
+      if (isDirectListing) {
+        if (ctaLabelEl) ctaLabelEl.textContent = document.documentElement.lang === "en" ? "Order Request" : "طلب شراء";
+        if (ctaHelperEl) ctaHelperEl.textContent = "اطلب القطعة وأكمل الدفع مباشرة بدون انتظار تأكيد التاجر";
+        if (modalSubmitBtn) modalSubmitBtn.textContent = "متابعة للدفع";
+      } else {
+        if (ctaLabelEl) ctaLabelEl.textContent = "اطلب صور/فيديو وتأكيد الطلب";
+        if (ctaHelperEl) ctaHelperEl.textContent = "عاين صور وفيديو القطعة الفعلية من التاجر أولاً، ثم أكّد طلبك قبل الشحن";
+        if (modalSubmitBtn) modalSubmitBtn.textContent = "تأكيد طلب الشراء";
       }
 
       const availableQuantity = getAvailableListingQuantity(item);
