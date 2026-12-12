@@ -11,7 +11,7 @@ import {
   sanitizeQueryInput,
   saveLastVehicle,
   saveRecentSearch
-} from '/parts-search.js?v=20261207-cc2';
+} from '/parts-search.js?v=20261212-rims1';
 import { escapeHtml, lockPageScroll, unlockPageScroll } from '/html-utils.js';
 import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/lib/vehicle-catalog.js';
 import { formatEngineCCLabel } from '/src/data/engineDisplacements.js';

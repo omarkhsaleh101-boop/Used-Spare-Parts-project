@@ -18,7 +18,7 @@ import {
   isValidSubcategory,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from './product-categories.js?v=20261207-cc1';
+} from './product-categories.js?v=20261212-rims1';
 import {
   formatVehicleDisplay,
   getAllMakes,

@@ -7,7 +7,7 @@ import {
   saveLastVehicle,
   clearLastVehicle,
   saveRecentSearch
-} from '/parts-search.js?v=20261207-cc2';
+} from '/parts-search.js?v=20261212-rims1';
 import {
   POSITION_TYPES,
   getCategories,
@@ -18,10 +18,10 @@ import {
   getSubcategories,
   isPartEngineCCSensitive,
   resolveLegacyCategoryAndPart
-} from '/product-categories.js?v=20261207-cc1';
+} from '/product-categories.js?v=20261212-rims1';
 import { openSelectDropdown } from '/html-utils.js?v=3';
 import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/lib/vehicle-combobox.js';
-import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js?v=20261212-split1';
+import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js?v=20261212-rims1';
 import {
   ENGINE_CC_SHOW_ALL_SENTINEL,
   normalizeEngineCC,

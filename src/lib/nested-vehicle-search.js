@@ -19,7 +19,7 @@ import {
   getCategoryRecord,
   getPartRecord,
   isPartEngineCCSensitive
-} from '../../product-categories.js?v=20261207-cc1';
+} from '../../product-categories.js?v=20261212-rims1';
 import { escapeHtml } from '../../html-utils.js';
 import {
   ENGINE_CC_OPTIONS,
