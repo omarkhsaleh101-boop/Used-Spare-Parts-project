@@ -611,14 +611,19 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
     : String(listingData.model || '').trim().toLowerCase();
 
   const hasStructuredCondition = listingData.partType !== undefined
+    || listingData.part_type !== undefined
     || listingData.conditionGrade !== undefined
-    || listingData.manufacturerCountry !== undefined;
-  const parsedCondition = hasStructuredCondition
+    || listingData.condition_grade !== undefined
+    || listingData.manufacturerCountry !== undefined
+    || listingData.manufacturer_country !== undefined;
+  const hasAnyConditionText = Boolean(String(listingData.condition || '').trim());
+  const parsedCondition = (hasStructuredCondition || hasAnyConditionText)
     ? parsePartCondition(listingData)
     : null;
   const resolvedConditionText = parsedCondition
     ? formatPartConditionForStorage(parsedCondition)
     : String(listingData.condition || '').trim();
+  const persistedCondition = parsedCondition || parsePartCondition({});
 
   const compactYear = formatCompactYearField(listingData.year, { maxLength: 40 });
   const normalizedEngineCC = normalizeEngineCC(listingData.engineCC ?? listingData.engine_cc ?? '') || null;
@@ -652,6 +657,9 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
     source: String(listingData.source || '').trim(),
     fitment_evidence: String(listingData.fitmentEvidence || '').trim(),
     condition: resolvedConditionText,
+    part_type: persistedCondition.partType,
+    condition_grade: persistedCondition.conditionGrade,
+    manufacturer_country: persistedCondition.manufacturerCountry,
     price,
     quantity,
     reserved_quantity: reservedQuantity,
@@ -1259,7 +1267,6 @@ export function isListingVisibleOnMarketplace(listing) {
   if (!listing) return false;
   if (listing.isDemoListing === true) return true;
   if (String(listing.status || '').toLowerCase() !== 'approved') return false;
-  if (listing.sellerIsVerified !== true) return false;
   return isListingAvailable(listing);
 }
 

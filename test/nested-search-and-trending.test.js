@@ -372,8 +372,22 @@ test('home_page hides trending chips by default, wires nested dropdown without S
 
   assert.match(homeHtml, /id="home-parts-search"[^>]*data-nested-vehicle-search/);
   assert.match(homeHtml, /data-nested-search-root/);
+  assert.match(homeHtml, /data-nested-vehicle-root/);
+  assert.match(homeHtml, /data-nested-part-root/);
+  assert.match(homeHtml, /1\. مواصفات السيارة/);
+  assert.match(homeHtml, /2\. اختيار القطعة/);
+  assert.match(homeHtml, /home-visual-explorer-cta/);
+  assert.match(homeHtml, /home-vehicle-updated/);
   assert.doesNotMatch(homeHtml, /ابحث الآن/);
   assert.match(homeHtml, /<div[^>]*data-trending-chips[^>]*class="[^"]*\bhidden\b/);
+
+  const { getNestedOptionsForStep } = await import('../src/lib/nested-vehicle-search.js');
+  const standaloneCats = getNestedOptionsForStep('category', {}, '', 'ar', { requireYearForCategory: false });
+  assert.ok(standaloneCats.groups[0]?.items?.length > 0, 'Standalone Part dropdown loads categories before a car is selected');
+  const firstStandaloneCat = standaloneCats.groups[0].items[0].value;
+  const standaloneParts = getNestedOptionsForStep('part', { category: firstStandaloneCat }, '', 'ar', { conditionalEngineCC: false });
+  assert.ok(standaloneParts.groups[0]?.items?.length > 0, 'Standalone Part dropdown loads parts for chosen category');
+  assert.ok(standaloneParts.groups[0].items.every((item) => item.isLeaf === true), 'Standalone 2-step Part dropdown completes directly on part click');
 
   assert.match(adminHtml, /id="setting-show-trending-chips"[^>]*type="checkbox"/);
   assert.match(settingsUiJs, /Boolean\(settings\?\.showTrendingChips\)/);

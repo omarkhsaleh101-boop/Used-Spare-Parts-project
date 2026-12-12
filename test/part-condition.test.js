@@ -8,10 +8,11 @@ import {
   formatPartConditionBadge,
   formatPartConditionForStorage,
   localizeManufacturerCountry,
+  normalizePartType,
   parsePartCondition,
   validatePartCondition
 } from '../src/lib/part-condition.js';
-import { mapListingClientToRow, mapListingRowToClient } from '../supabase-client.js';
+import { buildListingDocument, mapListingClientToRow, mapListingRowToClient } from '../supabase-client.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
@@ -136,4 +137,55 @@ test('seller creation, dashboard, listing, and product detail pages wire New/Use
   const detailHtml = fs.readFileSync(path.join(ROOT, 'product_info_page', 'code.html'), 'utf8');
   assert.match(detailHtml, /id="detail-condition-badge"/);
   assert.match(detailHtml, /https:\/\/schema\.org\/NewCondition/);
+});
+
+test('buildListingDocument and mapListingClientToRow persist part_type, condition_grade, and manufacturer_country for bulk imports', () => {
+  const sellerId = '11111111-1111-4111-8111-111111111111';
+  const builtNew = buildListingDocument({
+    partName: 'مساعد أمامي جديد',
+    make: 'hyundai',
+    model: 'elantra_ad',
+    year: '2019',
+    partType: 'new',
+    conditionGrade: null,
+    manufacturerCountry: 'كوريا الجنوبية',
+    condition: 'جديد | بلد التصنيع: كوريا الجنوبية',
+    price: 5100,
+    quantity: 2
+  }, sellerId);
+
+  assert.equal(builtNew.row.part_type, 'new');
+  assert.equal(builtNew.row.condition_grade, null);
+  assert.equal(builtNew.row.manufacturer_country, 'كوريا الجنوبية');
+  assert.equal(builtNew.row.condition, 'جديد | بلد التصنيع: كوريا الجنوبية');
+
+  const clientNew = mapListingRowToClient({ id: builtNew.id, ...builtNew.row });
+  assert.equal(clientNew.partType, 'new');
+  assert.equal(clientNew.conditionGrade, null);
+  assert.equal(clientNew.manufacturerCountry, 'كوريا الجنوبية');
+
+  // Legacy/pre-fix DB row recovery: if DB defaulted part_type='used' with no grade/country
+  // while condition explicitly recorded 'جديد | بلد التصنيع: اليابان'
+  const recovered = mapListingRowToClient({
+    id: '22222222-2222-4222-8222-222222222222',
+    seller_id: sellerId,
+    part_name: 'طقم تيل فرامل',
+    make: 'toyota',
+    model: 'corolla_e170',
+    year: '2018',
+    part_type: 'used',
+    condition_grade: null,
+    manufacturer_country: '',
+    condition: 'جديد | بلد التصنيع: اليابان'
+  });
+  assert.equal(recovered.partType, 'new');
+  assert.equal(recovered.manufacturerCountry, 'اليابان');
+
+  // Common Arabic/English variants of new vs used
+  for (const rawNew of ['جديد', 'جديدة', 'جديده', 'قطع جديدة', 'new', 'brand-new', 'جديد | بلد التصنيع: ألمانيا']) {
+    assert.equal(normalizePartType(rawNew), 'new', rawNew);
+  }
+  for (const rawUsed of ['استيراد', 'استيراد (مستعمل أصلي)', 'مستعمل', 'كسر زيرو', 'used', '']) {
+    assert.equal(normalizePartType(rawUsed), 'used', rawUsed);
+  }
 });

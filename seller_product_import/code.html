@@ -633,7 +633,7 @@
 
 <!-- Supabase & Import Module -->
 <script type="module">
-  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261206-cc1';
+  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261212-parttype';
   import { closeSelectDropdown, escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js?v=4';
   import { validateSpreadsheetFile } from '/limits-and-guards.js?v=20261202-1';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
@@ -649,7 +649,7 @@
     getPositionOptions,
     getSubcategories
   } from '/product-categories.js';
-  import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261206-cc1';
+  import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261212-parttype';
   import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261208-batch-button';
   import { mountBatchCapture } from '/batch-capture.js?v=20261208-batch-rows';
   import { guardSellerPage } from '/seller-auth-guard.js';
@@ -1424,19 +1424,23 @@
   }
 
   function loadNormalizedRows(rows, sourceLabel) {
-    parsedRows = rows.map((row, index) => ({
-      id: 'row_' + Date.now() + '_' + (index + 1),
-      index: index + 1,
-      data: {
-        partType: row.partType || PART_TYPES.USED,
-        conditionGrade: row.conditionGrade || (row.partType === PART_TYPES.NEW ? '' : 'good'),
-        manufacturerCountry: row.manufacturerCountry || '',
+    parsedRows = rows.map((row, index) => {
+      const parsedCond = parsePartCondition(row);
+      const normalizedData = {
         quantity: row.quantity || '1',
-        ...row
-      },
-      editing: new Set(),
-      validation: validateImportRow(row)
-    }));
+        ...row,
+        partType: parsedCond.partType,
+        conditionGrade: parsedCond.partType === PART_TYPES.NEW ? '' : (parsedCond.conditionGrade || 'good'),
+        manufacturerCountry: parsedCond.partType === PART_TYPES.NEW ? (parsedCond.manufacturerCountry || '') : ''
+      };
+      return {
+        id: 'row_' + Date.now() + '_' + (index + 1),
+        index: index + 1,
+        data: normalizedData,
+        editing: new Set(),
+        validation: validateImportRow(normalizedData)
+      };
+    });
     currentFilter = 'all';
     stagingPage = 1;
     setActiveFilterBtn(filterAllBtn);

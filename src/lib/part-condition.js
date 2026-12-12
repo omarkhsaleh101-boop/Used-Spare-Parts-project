@@ -83,15 +83,20 @@ export function localizeManufacturerCountry(rawCountry, lang = 'ar') {
 
 export function normalizePartType(raw) {
   const value = String(raw || '').trim().toLowerCase();
+  if (!value) return PART_TYPES.USED;
   if (
     value === 'new'
     || value === 'brand_new'
+    || value === 'brand-new'
     || value === 'brand new'
     || value === 'جديد'
     || value === 'جديدة'
-    || value.startsWith('جديد ')
-    || value.startsWith('جديد|')
-    || value.startsWith('new ')
+    || value === 'جديده'
+    || value === 'قطعة جديدة'
+    || value === 'قطعة جديده'
+    || value === 'قطع جديدة'
+    || value === 'قطع جديده'
+    || /^(?:جديد|جديدة|جديده|new)(?:[\s|\-/:(،]|$)/i.test(value)
   ) {
     return PART_TYPES.NEW;
   }
@@ -235,6 +240,12 @@ export function parsePartCondition(rowOrItem = {}) {
   const explicitCountry = String(src.manufacturerCountry ?? src.manufacturer_country ?? '').trim();
   const rawCondition = String(src.condition || '').trim();
 
+  const isNewFromText = rawCondition
+    ? (/^(?:جديد|جديدة|جديده)(?:\s*\||$|\s)/i.test(rawCondition)
+      || /^new(?:\s*\||$|\s)/i.test(rawCondition)
+      || rawCondition.includes('بلد التصنيع:'))
+    : false;
+
   if (explicitType) {
     const partType = normalizePartType(explicitType);
     if (partType === PART_TYPES.NEW) {
@@ -245,7 +256,16 @@ export function parsePartCondition(rowOrItem = {}) {
         manufacturerCountry: explicitCountry || countryFromCond
       };
     }
-    const grade = normalizeConditionGrade(explicitGrade) || extractGradeFromConditionString(rawCondition);
+    // Recover rows where DB part_type fell back to default 'used' (no grade/country set)
+    // while the canonical condition column explicitly records a New part.
+    if (!explicitGrade && !explicitCountry && isNewFromText) {
+      return {
+        partType: PART_TYPES.NEW,
+        conditionGrade: null,
+        manufacturerCountry: extractCountryFromConditionString(rawCondition)
+      };
+    }
+    const grade = normalizeConditionGrade(explicitGrade) || extractGradeFromConditionString(rawCondition) || 'good';
     return {
       partType: PART_TYPES.USED,
       conditionGrade: grade,
@@ -255,9 +275,6 @@ export function parsePartCondition(rowOrItem = {}) {
 
   // Parse from canonical or legacy condition string
   if (rawCondition) {
-    const isNewFromText = /^جديد(?:\s*\||$|\s)/i.test(rawCondition)
-      || /^new(?:\s*\||$|\s)/i.test(rawCondition)
-      || rawCondition.includes('بلد التصنيع:');
     if (isNewFromText) {
       return {
         partType: PART_TYPES.NEW,
@@ -265,7 +282,7 @@ export function parsePartCondition(rowOrItem = {}) {
         manufacturerCountry: explicitCountry || extractCountryFromConditionString(rawCondition)
       };
     }
-    const parsedGrade = normalizeConditionGrade(explicitGrade) || extractGradeFromConditionString(rawCondition);
+    const parsedGrade = normalizeConditionGrade(explicitGrade) || extractGradeFromConditionString(rawCondition) || 'good';
     return {
       partType: PART_TYPES.USED,
       conditionGrade: parsedGrade,
@@ -273,9 +290,17 @@ export function parsePartCondition(rowOrItem = {}) {
     };
   }
 
+  if (explicitCountry && !explicitGrade) {
+    return {
+      partType: PART_TYPES.NEW,
+      conditionGrade: null,
+      manufacturerCountry: explicitCountry
+    };
+  }
+
   return {
     partType: PART_TYPES.USED,
-    conditionGrade: normalizeConditionGrade(explicitGrade),
+    conditionGrade: normalizeConditionGrade(explicitGrade) || 'good',
     manufacturerCountry: ''
   };
 }

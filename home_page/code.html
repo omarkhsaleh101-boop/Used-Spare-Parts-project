@@ -589,13 +589,28 @@
 </div>
 <p data-parts-search-hint class="hidden text-xs text-on-surface-variant"></p>
 </div>
-<form id="home-parts-search" data-parts-search data-nested-vehicle-search class="space-y-2.5" action="/listing_page" method="GET">
+<form id="home-parts-search" data-parts-search data-nested-vehicle-search data-split-nested-vehicle-search class="space-y-2.5" action="/listing_page" method="GET">
 <input type="hidden" name="make" value="">
 <input type="hidden" name="model" value="">
 <input type="hidden" name="year" value="">
 <input type="hidden" name="category" value="">
 <input type="hidden" name="part" value="">
-<div data-nested-search-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">حدد عربيتك والقطعة</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+  <div class="space-y-1.5 min-w-0">
+    <div class="flex items-center justify-between gap-2 px-0.5">
+      <span class="text-xs font-bold text-on-surface">1. مواصفات السيارة</span>
+      <span class="text-[11px] font-medium text-on-surface-variant">الماركة › الموديل › السنة</span>
+    </div>
+    <div data-nested-vehicle-root data-nested-search-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختر السيارة (الماركة › الموديل › السنة)</div>
+  </div>
+  <div class="space-y-1.5 min-w-0">
+    <div class="flex items-center justify-between gap-2 px-0.5">
+      <span class="text-xs font-bold text-on-surface">2. اختيار القطعة</span>
+      <span class="text-[11px] font-medium text-on-surface-variant">القسم › اسم القطعة</span>
+    </div>
+    <div data-nested-part-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختر القطعة (القسم › اسم القطعة)</div>
+  </div>
+</div>
 <p data-search-error role="alert" class="hidden text-error text-sm">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
 </form>
 <!-- Visual Part Finder Interactive Illustration Entry -->
@@ -683,14 +698,25 @@
     const form = document.getElementById('home-parts-search');
     if (!form) return;
     const params = new URLSearchParams();
-    const make = form.elements.make && form.elements.make.value ? form.elements.make.value.trim() : '';
-    const model = form.elements.model && form.elements.model.value ? form.elements.model.value.trim() : '';
-    const year = form.elements.year && form.elements.year.value ? form.elements.year.value.trim() : '';
-    const engineCC = form.elements.engine_cc && form.elements.engine_cc.value ? form.elements.engine_cc.value.trim() : '';
+    let make = form.elements.make && form.elements.make.value ? form.elements.make.value.trim() : '';
+    let model = form.elements.model && form.elements.model.value ? form.elements.model.value.trim() : '';
+    let year = form.elements.year && form.elements.year.value ? form.elements.year.value.trim() : '';
+    if (!make) {
+      try {
+        const savedRaw = localStorage.getItem('souq_last_vehicle_v1');
+        if (savedRaw) {
+          const saved = JSON.parse(savedRaw);
+          if (saved?.make) {
+            make = String(saved.make || '').trim();
+            model = String(saved.model || '').trim();
+            year = String(saved.year || '').trim();
+          }
+        }
+      } catch {}
+    }
     if (make) params.set('make', make);
     if (model) params.set('model', model);
     if (year) params.set('year', year);
-    if (engineCC && engineCC !== 'all' && engineCC !== '__show_all_cc__') params.set('engine_cc', engineCC);
     if (!(make && model && year)) {
       params.set('promptVehicle', '1');
     }
@@ -708,6 +734,8 @@
   document.querySelectorAll('a[data-home-explorer-link]').forEach((el) => {
     el.addEventListener('click', syncHomeExplorerLinks);
   });
+  window.addEventListener('home-vehicle-updated', syncHomeExplorerLinks);
+  window.addEventListener('pageshow', syncHomeExplorerLinks);
   renderHomeVisualPreviewCallouts();
   syncHomeExplorerLinks();
   window.addEventListener('seller-language-changed', renderHomeVisualPreviewCallouts);
@@ -1364,7 +1392,7 @@
 </script>
 <script type="module" src="/buyer-navigation.js?v=20261207-searchvis1"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
-<script type="module" src="/parts-search-ui.js?v=20261207-cc7"></script>
+<script type="module" src="/parts-search-ui.js?v=20261212-split1"></script>
 <script src="/seller-locale.js?v=20261205-header1"></script>
   <script type="module" src="/seller-app-install.js"></script>
 </body></html>

@@ -1,5 +1,13 @@
 import { fetchAvailableVehicleOptions } from '/supabase-client.js';
-import { normalizeSearchValue, LEGACY_CATEGORY_MAP, LEGACY_PART_MAP } from '/parts-search.js?v=20261207-cc2';
+import {
+  normalizeSearchValue,
+  LEGACY_CATEGORY_MAP,
+  LEGACY_PART_MAP,
+  loadLastVehicle,
+  saveLastVehicle,
+  clearLastVehicle,
+  saveRecentSearch
+} from '/parts-search.js?v=20261207-cc2';
 import {
   POSITION_TYPES,
   getCategories,
@@ -13,7 +21,7 @@ import {
 } from '/product-categories.js?v=20261207-cc1';
 import { openSelectDropdown } from '/html-utils.js?v=3';
 import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/lib/vehicle-combobox.js';
-import { mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js?v=20261207-cc2';
+import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js?v=20261212-split1';
 import {
   ENGINE_CC_SHOW_ALL_SENTINEL,
   normalizeEngineCC,
@@ -128,17 +136,209 @@ for (const form of forms) {
   const initialPosition = resolvedInit.position || '';
 
   if (form.hasAttribute('data-nested-vehicle-search')) {
-    mountNestedVehicleSearch(form, {
-      steps: ['make', 'model', 'year', 'category', 'part'],
-      initial: {
-        make: initial.make,
-        model: initial.model,
-        year: initial.year,
+    const vehicleRoot = form.querySelector('[data-nested-vehicle-root]');
+    const partRoot = form.querySelector('[data-nested-part-root]');
+
+    if (vehicleRoot && partRoot) {
+      const hasUrlVehicle = Boolean(initial.make || initial.model || initial.year);
+      const savedVehicle = !hasUrlVehicle ? loadLastVehicle() : null;
+      const initVehicle = {
+        make: initial.make || savedVehicle?.make || '',
+        model: initial.model || (initial.make ? '' : savedVehicle?.model) || '',
+        year: initial.year || (initial.make ? '' : savedVehicle?.year) || ''
+      };
+      const initPartState = {
         category: initialCategory,
-        part: initialPart,
-        engine_cc: initialEngineCC === 'all' ? '' : initialEngineCC
+        part: initialPart
+      };
+
+      let splitRedirectTimer = null;
+      let vehicleCtrl = null;
+      let partCtrl = null;
+
+      const syncSplitPersistence = ({ updateUrl = true } = {}) => {
+        const v = vehicleCtrl ? vehicleCtrl.getValues() : initVehicle;
+        const p = partCtrl ? partCtrl.getValues() : initPartState;
+
+        if (v.make) {
+          saveLastVehicle({ make: v.make, model: v.model || '', year: v.year || '' });
+        } else {
+          clearLastVehicle();
+        }
+
+        if (updateUrl && typeof window !== 'undefined' && window.history?.replaceState) {
+          try {
+            const nextUrl = new URL(window.location.href);
+            const entries = [
+              ['make', v.make],
+              ['model', v.model],
+              ['year', v.year],
+              ['category', p.category],
+              ['part', p.part]
+            ];
+            for (const [k, val] of entries) {
+              if (val) nextUrl.searchParams.set(k, val);
+              else nextUrl.searchParams.delete(k);
+            }
+            if (nextUrl.href !== window.location.href) {
+              window.history.replaceState({}, '', nextUrl.toString());
+            }
+          } catch {
+            // Ignore URL update errors
+          }
+        }
+
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('home-vehicle-updated', { detail: { ...v } }));
+        }
+      };
+
+      const isSplitComplete = () => {
+        const v = vehicleCtrl ? vehicleCtrl.getValues() : initVehicle;
+        const p = partCtrl ? partCtrl.getValues() : initPartState;
+        return Boolean(v.make && v.model && v.year && p.category && p.part);
+      };
+
+      const cancelSplitRedirect = () => {
+        if (splitRedirectTimer !== null) {
+          clearTimeout(splitRedirectTimer);
+          splitRedirectTimer = null;
+        }
+        vehicleCtrl?.setRedirecting(false);
+        partCtrl?.setRedirecting(false);
+      };
+
+      const triggerSplitAutoNavigate = (activeController) => {
+        if (!isSplitComplete()) return false;
+        const v = vehicleCtrl.getValues();
+        const p = partCtrl.getValues();
+        cancelSplitRedirect();
+        saveLastVehicle({ make: v.make, model: v.model, year: v.year });
+        saveRecentSearch({ make: v.make, model: v.model, year: v.year, category: p.category, part: p.part });
+        (activeController || partCtrl || vehicleCtrl)?.setRedirecting(true);
+
+        const targetUrl = buildNestedSearchUrl(
+          { make: v.make, model: v.model, year: v.year, category: p.category, part: p.part },
+          form.getAttribute('action') || '/listing_page'
+        );
+        splitRedirectTimer = setTimeout(() => {
+          splitRedirectTimer = null;
+          if (!isSplitComplete()) {
+            cancelSplitRedirect();
+            return;
+          }
+          window.location.assign(targetUrl);
+        }, 60);
+        return true;
+      };
+
+      vehicleCtrl = mountNestedVehicleSearch(form, {
+        rootEl: vehicleRoot,
+        steps: ['make', 'model', 'year'],
+        autoNavigate: false,
+        bindFormSubmit: false,
+        triggerIcon: 'directions_car',
+        panelAlign: 'start',
+        idPrefix: 'home-vehicle-search',
+        initial: initVehicle,
+        copyOverrides: {
+          ar: {
+            floatingLabel: 'مواصفات السيارة',
+            triggerPlaceholder: 'اختر السيارة (الماركة › الموديل › السنة)'
+          },
+          en: {
+            floatingLabel: 'Vehicle Specifications',
+            triggerPlaceholder: 'Select car (Make › Model › Year)'
+          }
+        },
+        onChange: (_sel, { fromHover } = {}) => {
+          if (fromHover) return;
+          cancelSplitRedirect();
+          syncSplitPersistence({ updateUrl: true });
+        },
+        onComplete: () => {
+          syncSplitPersistence({ updateUrl: true });
+          triggerSplitAutoNavigate(vehicleCtrl);
+        },
+        onClear: () => {
+          cancelSplitRedirect();
+          syncSplitPersistence({ updateUrl: true });
+        }
+      });
+
+      partCtrl = mountNestedVehicleSearch(form, {
+        rootEl: partRoot,
+        steps: ['category', 'part'],
+        autoNavigate: false,
+        conditionalEngineCC: false,
+        bindFormSubmit: false,
+        triggerIcon: 'car_repair',
+        panelAlign: 'end',
+        idPrefix: 'home-part-search',
+        initial: initPartState,
+        copyOverrides: {
+          ar: {
+            floatingLabel: 'اختيار القطعة',
+            triggerPlaceholder: 'اختر القطعة (القسم › اسم القطعة)'
+          },
+          en: {
+            floatingLabel: 'Part Selection',
+            triggerPlaceholder: 'Select part (Category › Part Name)'
+          }
+        },
+        onChange: (_sel, { fromHover } = {}) => {
+          if (fromHover) return;
+          cancelSplitRedirect();
+          syncSplitPersistence({ updateUrl: true });
+        },
+        onComplete: () => {
+          syncSplitPersistence({ updateUrl: true });
+          triggerSplitAutoNavigate(partCtrl);
+        },
+        onClear: () => {
+          cancelSplitRedirect();
+          syncSplitPersistence({ updateUrl: true });
+        }
+      });
+
+      form.__splitNestedVehicleSearch = { vehicle: vehicleCtrl, part: partCtrl };
+      form.__nestedVehicleSearch = vehicleCtrl;
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (isSplitComplete()) {
+          triggerSplitAutoNavigate(partCtrl);
+          return;
+        }
+        const v = vehicleCtrl.getValues();
+        if (!v.make || !v.model || !v.year) {
+          vehicleCtrl.open();
+        } else {
+          partCtrl.open();
+        }
+      });
+
+      window.addEventListener('pageshow', () => {
+        cancelSplitRedirect();
+      });
+
+      // Sync explorer CTA & storage with hydrated saved vehicle (without updating URL unless already present)
+      if (initVehicle.make) {
+        syncSplitPersistence({ updateUrl: hasUrlVehicle });
       }
-    });
+    } else {
+      mountNestedVehicleSearch(form, {
+        steps: ['make', 'model', 'year', 'category', 'part'],
+        initial: {
+          make: initial.make,
+          model: initial.model,
+          year: initial.year,
+          category: initialCategory,
+          part: initialPart,
+          engine_cc: initialEngineCC === 'all' ? '' : initialEngineCC
+        }
+      });
+    }
     if (sharedListingsPromise) {
       sharedListingsPromise.catch((error) => {
         console.warn('Could not preload available vehicle options:', error);

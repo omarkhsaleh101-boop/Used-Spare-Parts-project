@@ -512,6 +512,28 @@ test('seller_product_import hero uses clean neutral buttons without CSV template
   assert.match(html, /\/seller-locale\.js\?v=\d{8}-[a-z0-9-]+/i, 'seller_product_import cache-busts seller-locale.js');
 });
 
+test('bulk import preserves New partType across CSV header aliases, spelling variants, and country inference', () => {
+  const csv = [
+    'اسم القطعة,الماركة,الموديل,سنة الصنع,الحالة,بلد التصنيع',
+    'طقم بوجيهات إيريديوم,تويوتا,كورولا,2019,جديده,اليابان',
+    'فلتر هواء أصلي,هيونداي,إلنترا AD,2020,,كوريا الجنوبية',
+    'فانوس أمامي,كيا,سيراتو K3,2016,استيراد,'
+  ].join('\r\n');
+
+  const rows = parseImportRows(csv);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].partType, 'new');
+  assert.equal(rows[0].manufacturerCountry, 'اليابان');
+  assert.equal(validateImportRow(rows[0]).isValid, true);
+
+  assert.equal(rows[1].partType, 'new');
+  assert.equal(rows[1].manufacturerCountry, 'كوريا الجنوبية');
+  assert.equal(validateImportRow(rows[1]).isValid, true);
+
+  assert.equal(rows[2].partType, 'used');
+  assert.equal(validateImportRow(rows[2]).isValid, true);
+});
+
 
 
 

@@ -17,7 +17,8 @@ import {
   PART_TYPES,
   localizeManufacturerCountry,
   normalizeConditionGrade,
-  normalizePartType
+  normalizePartType,
+  parsePartCondition
 } from './src/lib/part-condition.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 
@@ -128,9 +129,13 @@ const HEADER_ALIAS_MAP = new Map([
   ['part_type', 'partType'],
   ['part type', 'partType'],
   ['condition', 'partType'],
+  ['الحالة', 'partType'],
+  ['الحاله', 'partType'],
   ['حالة القطعة', 'partType'],
   ['حاله القطعه', 'partType'],
   ['نوع الحالة', 'partType'],
+  ['جديد أم استيراد', 'partType'],
+  ['جديد ام استيراد', 'partType'],
   // Used condition grade
   ['conditiongrade', 'conditionGrade'],
   ['condition_grade', 'conditionGrade'],
@@ -426,17 +431,32 @@ export function normalizeImportRowObject(rawRow = {}) {
 
   // Normalize optional structured condition fields
   const rawPartType = String(normalized.partType ?? '').trim();
+  const rawGrade = String(normalized.conditionGrade ?? '').trim();
+  const rawCountry = String(normalized.manufacturerCountry ?? '').trim();
+
   if (rawPartType) {
     normalized.partType = normalizePartType(rawPartType);
+    if (normalized.partType === PART_TYPES.NEW) {
+      const parsedFromText = parsePartCondition({ condition: rawPartType });
+      if (!rawCountry && parsedFromText.manufacturerCountry) {
+        normalized.manufacturerCountry = localizeManufacturerCountry(parsedFromText.manufacturerCountry, 'ar');
+      }
+      normalized.conditionGrade = '';
+    } else if (!rawGrade) {
+      const gradeFromText = normalizeConditionGrade(rawPartType) || parsePartCondition({ condition: rawPartType }).conditionGrade;
+      if (gradeFromText && /ممتاز|جيد|نظيف|كسر زيرو|perfect|fair|آثار/i.test(rawPartType)) {
+        normalized.conditionGrade = gradeFromText;
+      }
+    }
+  } else if (rawCountry && !rawGrade) {
+    normalized.partType = PART_TYPES.NEW;
   }
 
-  const rawGrade = String(normalized.conditionGrade ?? '').trim();
-  if (rawGrade) {
+  if (rawGrade && normalized.partType !== PART_TYPES.NEW) {
     const canonicalGrade = normalizeConditionGrade(rawGrade);
     normalized.conditionGrade = canonicalGrade || rawGrade;
   }
 
-  const rawCountry = String(normalized.manufacturerCountry ?? '').trim();
   if (rawCountry) {
     normalized.manufacturerCountry = localizeManufacturerCountry(rawCountry, 'ar');
   }

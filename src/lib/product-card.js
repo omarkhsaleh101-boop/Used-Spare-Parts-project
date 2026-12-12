@@ -211,7 +211,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
   `;
 
   const sellerSegmentHtml = `
-    <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 lg:border-r border-outline-variant lg:pr-4 lg:pl-4" data-seller-segment="true">
+    <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 lg:ps-4 lg:pe-4" data-seller-segment="true">
       <div class="leading-snug">
         ${sellerNameHtml}${vm.sellerIsVerified ? `<span data-verified-seller-badge class="inline-flex items-center align-middle mr-1 text-[#15803D]" title="${lang === 'en' ? 'Verified Seller' : 'تاجر موثق'}"><span class="material-symbols-outlined text-[15px] leading-none" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span></span>` : ''}
       </div>
@@ -238,12 +238,12 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
   return `
     <article class="bg-white rounded-[12px] border border-[#E2E8F0] px-5 py-4 hover:border-[#CBD5E1] transition-colors" data-id="${esc(vm.id)}"${vm.isPlaceholder ? ' data-placeholder-card="true"' : ''}>
       <div class="flex flex-col lg:grid lg:grid-cols-[minmax(0,52fr)_minmax(0,24fr)_minmax(196px,24fr)] lg:items-center">
-        <div class="min-w-0 flex items-center gap-3.5 lg:pl-4">
+        <div class="min-w-0 flex items-center gap-3.5 lg:pe-4">
           ${thumbnailHtml}
           ${productInfoHtml}
         </div>
         ${sellerSegmentHtml}
-        <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 border-[#E2E8F0] lg:pr-4 flex items-center justify-between gap-2.5">
+        <div class="min-w-0 pt-3 mt-3 lg:pt-0 lg:mt-0 border-t lg:border-t-0 lg:border-s border-[#E2E8F0] lg:ps-4 flex items-center justify-between gap-2.5">
           ${pricingActionHtml}
         </div>
       </div>

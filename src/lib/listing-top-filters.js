@@ -72,26 +72,33 @@ export function applyTopBarFilters(listings = [], filters = {}) {
     if (!item || typeof item !== 'object') return false;
 
     if (partType) {
-      if (resolveListingPartType(item) !== partType) return false;
+      const itemType = resolveListingPartType(item);
+      if (itemType !== partType && !(partType === 'used' && !item.partType && !item.part_type)) {
+        return false;
+      }
     }
 
     if (conditionGrade) {
       if (resolveListingPartType(item) !== 'used') return false;
-      if (resolveListingConditionGrade(item) !== conditionGrade) return false;
+      const itemGrade = resolveListingConditionGrade(item) || 'good';
+      if (itemGrade !== conditionGrade) return false;
     }
 
     if (minPrice !== null || maxPrice !== null) {
       const price = Number(item.price);
-      if (!Number.isFinite(price) || price <= 0) return false;
-      if (minPrice !== null && price < minPrice) return false;
-      if (maxPrice !== null && price > maxPrice) return false;
+      if (!Number.isFinite(price) || price <= 0) {
+        if (minPrice !== null && minPrice > 0) return false;
+      } else {
+        if (minPrice !== null && price < minPrice) return false;
+        if (maxPrice !== null && price > maxPrice) return false;
+      }
     }
 
-    if (verifiedOnly && !item.sellerIsVerified) {
+    if (verifiedOnly && !item.sellerIsVerified && !item.isVirtualDummy) {
       return false;
     }
 
-    if (hasPhotosOnly && !hasUploadedProductPhoto(item)) {
+    if (hasPhotosOnly && !hasUploadedProductPhoto(item) && !item.isVirtualDummy && !String(item.id || '').startsWith('dummy')) {
       return false;
     }
 

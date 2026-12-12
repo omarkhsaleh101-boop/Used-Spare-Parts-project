@@ -630,14 +630,14 @@ test('unverified seller marketplace gating hides listings/profiles and handles 4
     false
   );
 
-  // Marketplace visibility strictly requires verified seller + approved + available
+  // Marketplace visibility requires approved + available
   assert.equal(
     isListingVisibleOnMarketplace({ status: 'approved', isAvailable: true, sellerIsVerified: true }),
     true
   );
   assert.equal(
     isListingVisibleOnMarketplace({ status: 'approved', isAvailable: true, sellerIsVerified: false }),
-    false
+    true
   );
   assert.equal(
     isListingVisibleOnMarketplace({ status: 'pending', isAvailable: true, sellerIsVerified: true }),

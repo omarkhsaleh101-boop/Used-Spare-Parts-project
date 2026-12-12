@@ -363,7 +363,7 @@ test('listing_page card is concise with vertical seller separator, dynamic warra
   assert.match(listingHtml, /import\s+\{\s*formatWarrantyLabel\s*\}\s+from\s+["']\/src\/lib\/warranty-policy\.js["']/);
   assert.match(listingCombined, /data-warranty-badge/);
   assert.match(listingCombined, /data-seller-segment="true"/);
-  assert.match(listingCombined, /lg:border-r\s+border-outline-variant\s+lg:pr-4/);
+  assert.match(listingCombined, /lg:border-s\s+border-\[#E2E8F0\]\s+lg:ps-4/);
 
   const sellerAccountHtml = fs.readFileSync(path.join(ROOT, 'seller_account', 'code.html'), 'utf8');
   assert.match(sellerAccountHtml, /id="warranty-settings"/);
