@@ -409,7 +409,7 @@ for (const form of forms) {
     form.__syncEngineCC = (val) => engineCCController.setValue(val);
   }
 
-  const categories = getCategories();
+  const categories = getCategories({ includeOther: true });
 
   function getLocalizedCategoryOptions() {
     const en = isEnglishUi();
@@ -421,7 +421,7 @@ for (const form of forms) {
 
   function getLocalizedPartOptions(catValue) {
     const en = isEnglishUi();
-    return getSubcategories(catValue).map((sub) => {
+    return getSubcategories(catValue, { includeOther: true }).map((sub) => {
       const rec = getPartRecord(sub, catValue);
       return { value: sub, label: en ? (rec?.name_en || sub) : (rec?.name_ar || sub) };
     });

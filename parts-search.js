@@ -12,6 +12,7 @@ import {
   getPositionLabel,
   getSubcategories,
   isListingEngineCCSensitive,
+  isOtherTaxonomyValue,
   isPartEngineCCSensitive,
   isValidCategory,
   isValidSubcategory,
@@ -691,6 +692,9 @@ export function filterParts(listings, filters = {}) {
       const itemCat = norm.canonicalCategory || norm.category;
       if (itemSub) {
         if (itemSub !== normResolvedPart) continue;
+        if (isOtherTaxonomyValue(resolvedPart) && itemCat && normResolvedCategory && itemCat !== normResolvedCategory) {
+          continue;
+        }
       } else if (itemCat && itemCat !== normResolvedCategory) {
         continue;
       } else {
@@ -759,7 +763,7 @@ export function computeCategoryCounts(listings, filters = {}) {
     queryText: filters.queryText || ''
   });
   const counts = new Map();
-  const categories = getCategories();
+  const categories = getCategories({ includeOther: true });
 
   for (let c = 0; c < categories.length; c += 1) {
     const cat = categories[c];

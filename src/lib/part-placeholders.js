@@ -178,7 +178,7 @@ const KEYWORD_RULES = Object.freeze([
   // Wheels & Tires
   {
     slug: 'wheel-tire',
-    terms: ['كاوتش', 'جنط', 'اطار', 'استبن', 'مسامير جنط', 'tire', 'tyre', 'wheel', 'rim', 'alloy']
+    terms: ['كاوتش', 'جنط', 'جنوط', 'اطار', 'استبن', 'مسامير جنط', 'tire', 'tyre', 'wheel', 'rim', 'rims', 'alloy']
   },
 
   // Keys & Remotes

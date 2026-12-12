@@ -430,6 +430,11 @@
 </select>
 </div>
 </div>
+<div id="create-custom-part-wrap" class="hidden rounded-xl border border-secondary/40 bg-secondary/5 p-3.5 sm:p-4 space-y-1.5">
+<label for="create-custom-part-name" class="block font-label-md text-label-md text-on-surface font-bold">اسم القطعة المخصص <span class="text-error">*</span></label>
+<input id="create-custom-part-name" type="text" maxlength="120" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" placeholder="اكتب اسم القطعة بالتفصيل...">
+<p class="text-[11px] text-on-surface-variant">سيظهر هذا الاسم كعنوان للإعلان للعملاء مع إبقاء التصنيف قابلاً للفلترة تحت «أخرى».</p>
+</div>
 <div id="create-position-wrap" class="hidden rounded-xl border border-outline-variant bg-surface-container-low p-3.5 sm:p-4 space-y-2.5">
 <div class="flex flex-wrap items-center justify-between gap-2">
 <label class="block font-label-md text-label-md text-on-surface font-bold">الجهة / الموضع <span class="text-error">*</span></label>
@@ -729,6 +734,8 @@
   import { createListing, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, auth, onAuthStateChanged } from "/supabase-client.js?v=20261201-condition1";
   import { guardSellerPage } from "/seller-auth-guard.js";
   import {
+    OTHER_CATEGORY_NAME,
+    OTHER_PART_NAME,
     POSITION_TYPES,
     PRODUCT_CATEGORIES,
     formatPartWithPosition,
@@ -740,6 +747,7 @@
     getPartRecord,
     getPositionOptions,
     getSubcategories,
+    isOtherTaxonomyValue,
     isPartEngineCCSensitive,
     resolveLegacyCategoryAndPart
   } from "/product-categories.js?v=20261207-cc1";
@@ -796,6 +804,8 @@
   const createYearDoneBtn = document.getElementById('create-year-done');
   const categorySelect = document.getElementById('create-category');
   const subcategorySelect = document.getElementById('create-subcategory');
+  const customPartWrap = document.getElementById('create-custom-part-wrap');
+  const customPartNameInput = document.getElementById('create-custom-part-name');
   const positionWrap = document.getElementById('create-position-wrap');
   const positionPillsEl = document.getElementById('create-position-pills');
   const positionErrorEl = document.getElementById('create-position-error');
@@ -810,7 +820,22 @@
   let selectedHalfCutComponents = [];
   let partNameManuallyEdited = false;
 
+  function isOtherPartSelected() {
+    return isOtherTaxonomyValue(categorySelect?.value) || isOtherTaxonomyValue(subcategorySelect?.value);
+  }
+
+  function syncCustomPartNameUI() {
+    const isOther = isOtherPartSelected();
+    if (customPartWrap) customPartWrap.classList.toggle('hidden', !isOther);
+    if (customPartNameInput) {
+      customPartNameInput.required = isOther;
+    }
+  }
+
   function computeCleanDefaultTitle() {
+    if (isOtherPartSelected()) {
+      return String(customPartNameInput?.value || '').trim();
+    }
     const sub = String(subcategorySelect?.value || '').trim();
     if (!sub) return '';
     if (selectedHalfCutComponents.length > 0) {
@@ -1214,7 +1239,7 @@
     const prev = categorySelect.value;
     const firstOpt = categorySelect.options[0];
     categorySelect.replaceChildren(firstOpt);
-    getCategories().forEach(cat => {
+    getCategories({ includeOther: true }).forEach(cat => {
       const rec = getCategoryRecord(cat);
       const opt = document.createElement('option');
       opt.value = cat;
@@ -1229,12 +1254,13 @@
   function populateSubcategories(cat) {
     const en = isCreationEn();
     const prev = subcategorySelect.value;
-    const subs = getSubcategories(cat);
+    const subs = getSubcategories(cat, { includeOther: true });
     subcategorySelect.innerHTML = '';
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.disabled = true;
-    placeholder.selected = !prev || !subs.includes(prev);
+    const autoSelectOther = isOtherTaxonomyValue(cat) && subs.includes(OTHER_PART_NAME);
+    placeholder.selected = !autoSelectOther && (!prev || !subs.includes(prev));
     placeholder.textContent = subs.length
       ? (en ? 'Select part type' : 'اختر نوع القطعة')
       : (en ? 'Select main category first' : 'اختر التصنيف أولاً');
@@ -1247,7 +1273,12 @@
       opt.setAttribute('data-preserve-language', '');
       subcategorySelect.appendChild(opt);
     });
-    if (prev && subs.includes(prev)) subcategorySelect.value = prev;
+    if (autoSelectOther) {
+      subcategorySelect.value = OTHER_PART_NAME;
+    } else if (prev && subs.includes(prev)) {
+      subcategorySelect.value = prev;
+    }
+    syncCustomPartNameUI();
   }
 
   // Part Type (Used Imported vs New), 3-level condition grade, & Manufacturer Country
@@ -1404,19 +1435,30 @@
   categorySelect.addEventListener('change', () => {
     populateSubcategories(categorySelect.value);
     selectedPosition = '';
+    syncCustomPartNameUI();
     syncPositionSelectorUI();
     applyPolicyWarrantyToInput();
     syncCreateEngineCCHint({ autoDefault: true });
     updatePartNamePreview({ autoPopulate: true });
-    if (categorySelect.value) {
+    if (isOtherTaxonomyValue(categorySelect.value)) {
+      customPartNameInput?.focus();
+    } else if (categorySelect.value) {
       openSelectDropdown(subcategorySelect);
     }
   });
 
   subcategorySelect.addEventListener('change', () => {
     selectedPosition = '';
+    syncCustomPartNameUI();
     syncPositionSelectorUI();
     syncCreateEngineCCHint({ autoDefault: true });
+    updatePartNamePreview({ autoPopulate: true });
+    if (isOtherPartSelected()) {
+      customPartNameInput?.focus();
+    }
+  });
+
+  customPartNameInput?.addEventListener('input', () => {
     updatePartNamePreview({ autoPopulate: true });
   });
 
@@ -1666,11 +1708,14 @@
     const year = yearInput.value.trim();
     const category = categorySelect.value;
     const subcategory = subcategorySelect.value;
+    const customPartName = String(customPartNameInput?.value || '').trim();
     const posType = getPartPositionType(subcategory, category);
     const position = posType === POSITION_TYPES.NONE ? null : (selectedPosition || null);
     const rawPartName = document.getElementById('create-part-name').value.trim();
-    const defaultPartTitle = formatPartWithPosition(subcategory, position, 'ar');
-    const partName = rawPartName || defaultPartTitle || resolvePartName('', {
+    const defaultPartTitle = isOtherPartSelected()
+      ? customPartName
+      : formatPartWithPosition(subcategory, position, 'ar');
+    const partName = rawPartName || customPartName || defaultPartTitle || resolvePartName('', {
       subcategory,
       category,
       position: position || '',
@@ -1702,6 +1747,13 @@
       draftBtn.innerHTML = originalDraft;
       submitBtn.innerHTML = originalSubmit;
     };
+
+    if (isOtherPartSelected() && !customPartName) {
+      showCreationToast('يرجى كتابة اسم القطعة المخصص.', true);
+      customPartNameInput?.focus();
+      restoreButtons();
+      return;
+    }
 
     if (posType !== POSITION_TYPES.NONE && !position) {
       if (positionErrorEl) positionErrorEl.classList.remove('hidden');

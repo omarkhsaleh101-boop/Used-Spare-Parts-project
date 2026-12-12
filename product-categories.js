@@ -3,6 +3,41 @@
 
 export const SHOW_CONSUMABLES = true;
 
+export const OTHER_CATEGORY_NAME = 'أخرى';
+export const OTHER_PART_NAME = 'أخرى';
+
+const OTHER_CATEGORY_RECORD = Object.freeze({
+  id: 'other',
+  name_ar: OTHER_CATEGORY_NAME,
+  name_en: 'Other',
+  aliases: Object.freeze(['أخرى', 'اخرى', 'other', 'غير ذلك']),
+  parts: Object.freeze([])
+});
+
+function buildOtherPartRecord(categoryId = 'other', categoryAr = OTHER_CATEGORY_NAME, categoryEn = 'Other') {
+  return Object.freeze({
+    id: 'other',
+    category_id: categoryId,
+    category_ar: categoryAr,
+    category_en: categoryEn,
+    name_ar: OTHER_PART_NAME,
+    name_en: 'Other',
+    position_type: 'none',
+    omit_set_option: false,
+    included_components: Object.freeze([]),
+    is_consumable: false,
+    requires_engine_cc: false,
+    search_aliases: Object.freeze(['أخرى', 'اخرى', 'other', 'غير ذلك'])
+  });
+}
+
+const DEFAULT_OTHER_PART_RECORD = buildOtherPartRecord();
+
+export function isOtherTaxonomyValue(value) {
+  const norm = normalizeLookup(value);
+  return norm === 'اخري' || norm === 'other' || norm === 'غير ذلك';
+}
+
 export const POSITION_TYPES = Object.freeze({
   NONE: 'none',
   FOUR_CORNERS: '4_corners',
@@ -561,6 +596,10 @@ const RAW_CATALOG_CATEGORIES = [
       }),
       definePart('body_exterior', 'exterior_wiper_arm', 'ذراع مساحات خارجي', 'Wiper Arm', 'left_right', {
         search_aliases: ['ذراع مساحة', 'دراع مساحات', 'مساحات خارجي', 'wiper arm']
+      }),
+      definePart('body_exterior', 'rims', 'جنوط', 'Rims', 'none', {
+        requires_engine_cc: false,
+        search_aliases: ['جنط', 'جنوط ألمنيوم', 'جنوط حديد', 'جنوط سبور', 'طقم جنوط', 'rims', 'rim', 'wheels', 'alloy wheels', 'wheel rim']
       })
     ]
   },
@@ -900,6 +939,7 @@ for (const [legacyKey, canonicalName] of Object.entries(LEGACY_CATEGORY_TO_CANON
 export function getCategoryRecord(categoryIdOrName) {
   const raw = String(categoryIdOrName ?? '').trim();
   if (!raw) return null;
+  if (isOtherTaxonomyValue(raw)) return OTHER_CATEGORY_RECORD;
   const norm = normalizeLookup(raw);
   if (!norm) return null;
   if (CATEGORY_BY_KEY.has(norm)) {
@@ -915,10 +955,15 @@ export function getCategoryRecord(categoryIdOrName) {
 export function getPartRecord(partIdOrName, categoryIdOrName = '') {
   const raw = String(partIdOrName ?? '').trim();
   if (!raw) return null;
+  const category = categoryIdOrName ? getCategoryRecord(categoryIdOrName) : null;
+  if (isOtherTaxonomyValue(raw)) {
+    return category
+      ? buildOtherPartRecord(category.id, category.name_ar, category.name_en)
+      : DEFAULT_OTHER_PART_RECORD;
+  }
   const norm = normalizeLookup(raw);
   if (!norm) return null;
 
-  const category = categoryIdOrName ? getCategoryRecord(categoryIdOrName) : null;
   if (category) {
     const scoped = PART_BY_CAT_AND_KEY.get(`${category.id}::${norm}`);
     if (scoped) return scoped;
@@ -936,25 +981,32 @@ export function getPartRecord(partIdOrName, categoryIdOrName = '') {
   return null;
 }
 
-export function getCategories({ includeConsumables = SHOW_CONSUMABLES } = {}) {
-  return CATALOG_CATEGORIES
+export function getCategories({ includeConsumables = SHOW_CONSUMABLES, includeOther = false } = {}) {
+  const list = CATALOG_CATEGORIES
     .filter((category) => includeConsumables || category.parts.some((part) => !part.is_consumable))
     .map((category) => category.name_ar);
+  if (includeOther) list.push(OTHER_CATEGORY_NAME);
+  return list;
 }
 
-export function getCategoryParts(categoryIdOrName, { includeConsumables = SHOW_CONSUMABLES } = {}) {
+export function getCategoryParts(categoryIdOrName, { includeConsumables = SHOW_CONSUMABLES, includeOther = false } = {}) {
   const category = getCategoryRecord(categoryIdOrName);
   if (!category) return [];
-  return category.parts.filter((part) => includeConsumables || !part.is_consumable);
+  const parts = category.parts.filter((part) => includeConsumables || !part.is_consumable);
+  if (includeOther) {
+    parts.push(buildOtherPartRecord(category.id, category.name_ar, category.name_en));
+  }
+  return parts;
 }
 
-export function getSubcategories(categoryIdOrName, { includeConsumables = SHOW_CONSUMABLES } = {}) {
-  return getCategoryParts(categoryIdOrName, { includeConsumables }).map((part) => part.name_ar);
+export function getSubcategories(categoryIdOrName, { includeConsumables = SHOW_CONSUMABLES, includeOther = false } = {}) {
+  return getCategoryParts(categoryIdOrName, { includeConsumables, includeOther }).map((part) => part.name_ar);
 }
 
 export function isValidCategory(category) {
   const raw = String(category ?? '').trim();
   if (!raw) return false;
+  if (isOtherTaxonomyValue(raw)) return true;
   return Object.prototype.hasOwnProperty.call(PRODUCT_CATEGORIES, raw);
 }
 
@@ -962,6 +1014,8 @@ export function isValidSubcategory(category, subcategory, { includeConsumables =
   const rawCat = String(category ?? '').trim();
   const rawSub = String(subcategory ?? '').trim();
   if (!rawCat || !rawSub) return false;
+  if (!isValidCategory(rawCat)) return false;
+  if (isOtherTaxonomyValue(rawSub)) return true;
   const subs = getSubcategories(rawCat, { includeConsumables });
   return subs.includes(rawSub);
 }

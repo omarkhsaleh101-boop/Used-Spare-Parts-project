@@ -13,6 +13,8 @@ import {
 } from './vehicle-catalog.js';
 import {
   CATALOG_CATEGORIES,
+  OTHER_CATEGORY_NAME,
+  OTHER_PART_NAME,
   getCategoryParts,
   getCategoryRecord,
   getPartRecord,
@@ -356,7 +358,11 @@ export function getNestedOptionsForStep(
     if (arguments[4]?.requireYearForCategory !== false && !selection.year) {
       return { groups: [], hiddenOthersCount: 0, canCollapseMakes: false };
     }
-    const cats = CATALOG_CATEGORIES.filter((cat) => {
+    const allCategories = [
+      ...CATALOG_CATEGORIES,
+      { id: 'other', name_ar: OTHER_CATEGORY_NAME, name_en: 'Other', aliases: ['أخرى', 'اخرى', 'other', 'غير ذلك'] }
+    ];
+    const cats = allCategories.filter((cat) => {
       if (!normQuery) return true;
       const haystack = [cat.name_ar, cat.name_en, ...(cat.aliases || [])]
         .map((t) => normalizeVehicleSearchText(t))
@@ -382,7 +388,7 @@ export function getNestedOptionsForStep(
   if (stepKey === 'part') {
     if (!selection.category) return { groups: [], hiddenOthersCount: 0, canCollapseMakes: false };
     const conditionalCC = Boolean(arguments[4]?.conditionalEngineCC);
-    const parts = getCategoryParts(selection.category).filter((part) => {
+    const parts = getCategoryParts(selection.category, { includeOther: true }).filter((part) => {
       if (!normQuery) return true;
       const haystack = [part.name_ar, part.name_en, ...(part.search_aliases || [])]
         .map((t) => normalizeVehicleSearchText(t))

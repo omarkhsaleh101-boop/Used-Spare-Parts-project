@@ -1617,5 +1617,11 @@
   "شبكة متنامية من التجار الموثوقين": "A growing network of trusted sellers",
   "اكتب بيانات عربيتك ومواصفات القطعة، وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد عندنا.": "Enter your car details and part specs. Our team will search for it and get you an offer from one of our approved sellers.",
   "ابعت بيانات القطعة وعربيتك، وفريقنا هيدور عليها ويوصلك بعرض من تاجر معتمد عندنا.": "Send the part and car details, and our team will find it and connect you with an approved seller.",
-  "جرّب أحد الاقتراحات أدناه أو وسّع التصفية، أو ابعتلنا بيانات القطعة وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد.": "Try a suggested correction below or relax one filter, or send us the part details and our team will find it and connect you with an approved seller."
+  "جرّب أحد الاقتراحات أدناه أو وسّع التصفية، أو ابعتلنا بيانات القطعة وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد.": "Try a suggested correction below or relax one filter, or send us the part details and our team will find it and connect you with an approved seller.",
+  "جنوط": "Rims",
+  "أخرى": "Other",
+  "اسم القطعة المخصص": "Custom Part Name",
+  "اكتب اسم القطعة بالتفصيل...": "Write the exact part name in detail...",
+  "يرجى كتابة اسم القطعة المخصص.": "Please enter the custom part name.",
+  "سيظهر هذا الاسم كعنوان للإعلان للعملاء مع إبقاء التصنيف قابلاً للفلترة تحت «أخرى».": "This name will appear as the listing title while keeping its filterable category mapped to Other."
 }
