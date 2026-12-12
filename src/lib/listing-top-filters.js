@@ -1,6 +1,6 @@
 import { parsePartCondition } from './part-condition.js';
 import { hasUploadedProductPhoto } from './part-placeholders.js';
-import { calculateDistanceKm, isValidCoordinatePair } from './seller-location-map.js';
+import { calculateDistanceKm, isValidCoordinatePair, resolveEgyptLocationCoordinates } from './seller-location-map.js';
 
 export const LISTING_SORT_OPTIONS = Object.freeze([
   'recommended',
@@ -126,7 +126,10 @@ export function sortAndEnrichListings(
   const locationsMap = sellerLocationsById && typeof sellerLocationsById === 'object' ? sellerLocationsById : {};
 
   const enriched = listings.map((item, idx) => {
-    const sellerCoord = item?.sellerId ? locationsMap[item.sellerId] : null;
+    const apiCoord = item?.sellerId ? locationsMap[item.sellerId] : null;
+    const sellerCoord = isValidCoordinatePair(apiCoord)
+      ? apiCoord
+      : resolveEgyptLocationCoordinates(item?.sellerLocation || item?.seller_location || '');
     const distanceKm = hasUserLocation && isValidCoordinatePair(sellerCoord)
       ? calculateDistanceKm(userLocation, sellerCoord)
       : null;

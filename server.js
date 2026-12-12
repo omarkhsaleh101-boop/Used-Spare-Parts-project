@@ -468,13 +468,13 @@ function renderOAuthCallbackHtml() {
 export function buildSecurityHeaders(env = process.env, reqPath = '/') {
   const configuredCsp = typeof env.CSP_HEADER_VALUE === 'string' ? env.CSP_HEADER_VALUE.trim() : '';
   const hasFrameAncestors = /^frame-ancestors\s+/i.test(configuredCsp);
-  const isSellersMapPath = /^\/(sellers|sellers_page)(\/|$)/i.test(String(reqPath || ''));
+  const isLocationFeaturePath = /^\/(sellers|sellers_page|listing_page)(\/|$)/i.test(String(reqPath || ''));
   const headers = {
     'Cache-Control': resolveCacheControl(reqPath),
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-    'Permissions-Policy': isSellersMapPath
+    'Permissions-Policy': isLocationFeaturePath
       ? 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()'
       : 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
     'X-Permitted-Cross-Domain-Policies': 'none',
@@ -925,7 +925,7 @@ export function createApp({
 
   instance.use((req, res, next) => {
     res.set(staticSecurityHeaders);
-    if (/^\/(sellers|sellers_page)(\/|$)/i.test(req.path)) {
+    if (/^\/(sellers|sellers_page|listing_page)(\/|$)/i.test(req.path)) {
       res.set('Permissions-Policy', sellersPermissionsPolicy);
     }
     res.set('Cache-Control', resolveCacheControl(req.path));

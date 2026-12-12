@@ -626,6 +626,7 @@
 <div id="mobile-modal-top-filters-section" class="pt-3 border-t border-outline-variant/70 space-y-2.5">
   <p id="mobile-modal-top-filters-heading" class="text-xs font-extrabold text-on-surface-variant" data-preserve-language>خيارات إضافية</p>
   <div id="mobile-modal-top-filters-slot"></div>
+  <div id="mobile-modal-location-banner-slot"></div>
 </div>
 <input type="hidden" name="q" value="">
 <p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
@@ -708,10 +709,30 @@
         <span id="top-filter-photos-label" data-preserve-language>بصور حقيقية</span>
       </button>
     </div>
-
-    <p id="top-filter-location-status" class="hidden text-[11px] font-semibold text-on-surface-variant" role="status" aria-live="polite" data-preserve-language></p>
+  </div>
+  <div id="listing-location-banner" class="hidden mt-2.5 pt-2.5 border-t border-outline-variant/60 space-y-2" role="region" aria-live="polite" data-preserve-language>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p id="top-filter-location-status" class="text-[11px] font-semibold text-on-surface-variant" role="status" aria-live="polite" data-preserve-language></p>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="location-retry-gps-btn" type="button" class="hidden inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-md border border-emerald-700 bg-white hover:bg-emerald-50 text-[11px] font-bold text-emerald-800 transition-colors cursor-pointer" data-preserve-language>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">my_location</span>
+          <span id="location-retry-gps-label">تحديد تلقائي (GPS)</span>
+        </button>
+        <button id="location-clear-btn" type="button" class="hidden inline-flex items-center gap-1 min-h-[30px] px-2 py-1 rounded-md border border-outline-variant bg-white hover:bg-surface-container-low text-[11px] font-bold text-on-surface-variant transition-colors cursor-pointer" data-preserve-language>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+          <span id="location-clear-label">مسح الموقع</span>
+        </button>
+      </div>
+    </div>
+    <div id="location-manual-area-wrap" class="hidden flex flex-wrap items-center gap-2">
+      <label for="location-manual-area-select" id="location-manual-area-label" class="text-[11px] font-bold text-on-surface whitespace-nowrap" data-preserve-language>أو اختر منطقتك:</label>
+      <select id="location-manual-area-select" aria-label="اختر منطقتك للترتيب حسب الأقرب" class="min-h-[34px] max-w-full sm:max-w-[280px] rounded-lg border border-outline-variant bg-white px-2.5 py-1 text-xs font-bold text-on-surface cursor-pointer" data-preserve-language>
+        <option value="">اختر المنطقة أو المحافظة...</option>
+      </select>
+    </div>
   </div>
 </div>
+<div id="mobile-location-banner-slot" class="md:hidden"></div>
 <div id="quick-category-bar" class="hidden" hidden aria-hidden="true"></div>
 <!-- Removable Active Filter Chips -->
 <div id="active-filters-bar" role="region" aria-label="الفلاتر النشطة" class="hidden flex flex-wrap items-center gap-2 scroll-mt-20"></div>
@@ -915,7 +936,13 @@
   import { formatPartConditionBadge, parsePartCondition } from "/src/lib/part-condition.js";
   import { renderMarketplaceProductCard } from "/src/lib/product-card.js";
   import { apiUrl } from "/api-client.js";
-  import { calculateDistanceKm, isValidCoordinatePair } from "/src/lib/seller-location-map.js";
+  import {
+    EGYPT_AREA_COORDINATES,
+    calculateDistanceKm,
+    isValidCoordinatePair,
+    resolveEgyptAreaById,
+    resolveEgyptLocationCoordinates
+  } from "/src/lib/seller-location-map.js";
 
   const LISTING_SORT_OPTIONS = ["recommended", "price_asc", "price_desc", "nearest"];
 
@@ -1042,7 +1069,10 @@
     const locationsMap = sellerLocationsById && typeof sellerLocationsById === "object" ? sellerLocationsById : {};
 
     const enriched = listings.map((item, idx) => {
-      const sellerCoord = item?.sellerId ? locationsMap[item.sellerId] : null;
+      const apiCoord = item?.sellerId ? locationsMap[item.sellerId] : null;
+      const sellerCoord = isValidCoordinatePair(apiCoord)
+        ? apiCoord
+        : resolveEgyptLocationCoordinates(item?.sellerLocation || item?.seller_location || "");
       const distanceKm = hasUserLocation && isValidCoordinatePair(sellerCoord)
         ? calculateDistanceKm(userLocation, sellerCoord)
         : null;
@@ -2046,6 +2076,7 @@
       cur[key] = false;
     } else if (key === "sort") {
       cur.sort = "recommended";
+      setTopBarLocationStatus("");
     } else if (key) {
       cur[key] = "";
     }
@@ -2160,6 +2191,8 @@
   const filterBadge = document.getElementById("mobile-filter-badge");
   const mobileSortSlot = document.getElementById("mobile-sort-slot");
   const mobileModalTopFiltersSlot = document.getElementById("mobile-modal-top-filters-slot");
+  const mobileLocationBannerSlot = document.getElementById("mobile-location-banner-slot");
+  const mobileModalLocationBannerSlot = document.getElementById("mobile-modal-location-banner-slot");
   const topFilterBar = document.getElementById("listing-top-filter-bar");
   const topFilterControls = document.getElementById("listing-top-filter-controls");
   const topFilterRow1 = document.getElementById("listing-top-filter-row-1");
@@ -2173,7 +2206,12 @@
   const topSellerSelect = document.getElementById("top-filter-seller");
   const topVerifiedBtn = document.getElementById("top-filter-verified-btn");
   const topPhotosBtn = document.getElementById("top-filter-photos-btn");
+  const topLocationBanner = document.getElementById("listing-location-banner");
   const topLocationStatus = document.getElementById("top-filter-location-status");
+  const locationManualAreaWrap = document.getElementById("location-manual-area-wrap");
+  const locationManualAreaSelect = document.getElementById("location-manual-area-select");
+  const locationRetryGpsBtn = document.getElementById("location-retry-gps-btn");
+  const locationClearBtn = document.getElementById("location-clear-btn");
   const topPriceWrap = document.getElementById("top-filter-price-wrap");
   const topSortWrap = document.getElementById("top-filter-sort-wrap");
 
@@ -2194,6 +2232,34 @@
     syncSidebarComboboxPlaceholders();
     requestAnimationFrame(syncSidebarComboboxPlaceholders);
     setTimeout(syncSidebarComboboxPlaceholders, 0);
+  }
+
+  function syncLocationBannerHost() {
+    if (!topLocationBanner) return;
+    const isDesktop = window.innerWidth >= 768;
+    const isDrawerOpen = Boolean(filterPanel?.classList?.contains("is-mobile-drawer"));
+    if (isDesktop) {
+      if (topFilterBar && topLocationBanner.parentNode !== topFilterBar) {
+        topFilterBar.appendChild(topLocationBanner);
+      }
+      topLocationBanner.className = topLocationBanner.classList.contains("hidden")
+        ? "hidden mt-2.5 pt-2.5 border-t border-outline-variant/60 space-y-2"
+        : "mt-2.5 pt-2.5 border-t border-outline-variant/60 space-y-2";
+    } else if (isDrawerOpen && mobileModalLocationBannerSlot) {
+      if (topLocationBanner.parentNode !== mobileModalLocationBannerSlot) {
+        mobileModalLocationBannerSlot.appendChild(topLocationBanner);
+      }
+      topLocationBanner.className = topLocationBanner.classList.contains("hidden")
+        ? "hidden mt-2 pt-2 border-t border-outline-variant/60 space-y-2"
+        : "mt-2 pt-2 border-t border-outline-variant/60 space-y-2";
+    } else if (mobileLocationBannerSlot) {
+      if (topLocationBanner.parentNode !== mobileLocationBannerSlot) {
+        mobileLocationBannerSlot.appendChild(topLocationBanner);
+      }
+      topLocationBanner.className = topLocationBanner.classList.contains("hidden")
+        ? "hidden mb-3 rounded-xl border border-outline-variant bg-surface p-3 shadow-sm space-y-2"
+        : "mb-3 rounded-xl border border-outline-variant bg-surface p-3 shadow-sm space-y-2";
+    }
   }
 
   function syncResponsiveFilterLayout() {
@@ -2220,6 +2286,7 @@
         mobileModalTopFiltersSlot.appendChild(topFilterControls);
       }
     }
+    syncLocationBannerHost();
   }
 
   function updateMobileFilterBadge() {
@@ -2243,6 +2310,7 @@
     filterBackdrop.classList.toggle("hidden", !open);
     filterPanel.classList.toggle("is-mobile-drawer", open);
     filterOpenBtn?.setAttribute("aria-expanded", String(open));
+    syncLocationBannerHost();
     if (open) {
       lockPageScroll("listing-filter-drawer");
       scheduleComboboxPlaceholderSync();
@@ -2332,20 +2400,114 @@
     }
   });
 
-  function setTopBarLocationStatus(message = "", isError = false) {
+  const BUYER_LOCATION_STORAGE_KEY = "souq_buyer_location_v1";
+
+  function saveBuyerLocation(loc) {
+    if (!isValidCoordinatePair(loc)) return;
+    try {
+      localStorage.setItem(BUYER_LOCATION_STORAGE_KEY, JSON.stringify({
+        lat: Number(loc.lat),
+        lng: Number(loc.lng),
+        areaId: String(loc.areaId || ""),
+        labelAr: String(loc.labelAr || ""),
+        labelEn: String(loc.labelEn || ""),
+        source: String(loc.source || "manual")
+      }));
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }
+
+  function clearSavedBuyerLocation() {
+    buyerLocation = null;
+    try {
+      localStorage.removeItem(BUYER_LOCATION_STORAGE_KEY);
+    } catch {
+      // Ignore storage access restrictions
+    }
+    if (locationManualAreaSelect) locationManualAreaSelect.value = "";
+  }
+
+  function restoreSavedBuyerLocation() {
+    try {
+      const raw = localStorage.getItem(BUYER_LOCATION_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!isValidCoordinatePair(parsed)) return null;
+      return {
+        lat: Number(parsed.lat),
+        lng: Number(parsed.lng),
+        areaId: String(parsed.areaId || ""),
+        labelAr: String(parsed.labelAr || ""),
+        labelEn: String(parsed.labelEn || ""),
+        source: String(parsed.source || "manual")
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function populateManualAreaSelect() {
+    if (!locationManualAreaSelect) return;
+    const en = document.documentElement.lang === "en";
+    const greaterCairo = EGYPT_AREA_COORDINATES.filter(a => a.group === "greater_cairo");
+    const governorates = EGYPT_AREA_COORDINATES.filter(a => a.group === "governorate");
+    const currentValue = buyerLocation?.areaId || locationManualAreaSelect.value || "";
+
+    locationManualAreaSelect.innerHTML = [
+      `<option value="">${escapeHtml(en ? "Choose area or governorate..." : "اختر المنطقة أو المحافظة...")}</option>`,
+      `<optgroup label="${escapeHtml(en ? "Greater Cairo" : "القاهرة الكبرى")}">`,
+      ...greaterCairo.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(en ? a.en : a.ar)}</option>`),
+      `</optgroup>`,
+      `<optgroup label="${escapeHtml(en ? "Governorates" : "باقي المحافظات")}">`,
+      ...governorates.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(en ? a.en : a.ar)}</option>`),
+      `</optgroup>`
+    ].join("");
+    locationManualAreaSelect.value = currentValue;
+  }
+
+  function setTopBarLocationStatus(
+    message = "",
+    isError = false,
+    { showManualPicker = false, showRetryGps = false } = {}
+  ) {
+    const en = document.documentElement.lang === "en";
     topBarLocationStatusMessage = String(message || "").trim();
     topBarLocationStatusIsError = Boolean(isError);
-    if (!topLocationStatus) return;
-    if (!topBarLocationStatusMessage) {
-      topLocationStatus.classList.add("hidden");
+    if (!topLocationBanner || !topLocationStatus) return;
+
+    const areaLabelEl = document.getElementById("location-manual-area-label");
+    if (areaLabelEl) areaLabelEl.textContent = en ? "Or select your area:" : "أو اختر منطقتك:";
+    const retryGpsLabelEl = document.getElementById("location-retry-gps-label");
+    if (retryGpsLabelEl) retryGpsLabelEl.textContent = en ? "Use GPS" : "تحديد تلقائي (GPS)";
+    const clearLabelEl = document.getElementById("location-clear-label");
+    if (clearLabelEl) clearLabelEl.textContent = en ? "Clear location" : "مسح الموقع";
+
+    if (!topBarLocationStatusMessage && !showManualPicker) {
+      topLocationBanner.classList.add("hidden");
       topLocationStatus.textContent = "";
+      locationManualAreaWrap?.classList.add("hidden");
+      locationRetryGpsBtn?.classList.add("hidden");
+      locationClearBtn?.classList.add("hidden");
       return;
     }
+
     topLocationStatus.textContent = topBarLocationStatusMessage;
     topLocationStatus.className = isError
-      ? "text-[11px] font-bold text-error"
+      ? "text-[11px] font-bold text-amber-800"
       : "text-[11px] font-semibold text-emerald-800";
-    topLocationStatus.classList.remove("hidden");
+    if (locationManualAreaWrap) {
+      locationManualAreaWrap.classList.toggle("hidden", !showManualPicker);
+      if (showManualPicker) populateManualAreaSelect();
+    }
+    if (locationRetryGpsBtn) {
+      locationRetryGpsBtn.classList.toggle("hidden", !showRetryGps);
+    }
+    if (locationClearBtn) {
+      locationClearBtn.classList.toggle("hidden", !buyerLocation);
+    }
+    topLocationBanner.classList.remove("hidden");
+    syncLocationBannerHost();
   }
 
   function populateSellerFilterSelect(pool = [], selectedSeller = "") {
@@ -2511,8 +2673,18 @@
 
     if (sort === "nearest" && !buyerLocation && !topBarLocationStatusMessage) {
       setTopBarLocationStatus(
-        en ? "Click “Nearest seller” to share your location and sort by distance." : "اضغط «الأقرب لموقعي» لمشاركة موقعك وترتيب النتائج حسب الأقرب.",
-        false
+        en ? "Choose your area or tap GPS to sort listings by nearest seller." : "اختر منطقتك أو اضغط تحديد الموقع لترتيب النتائج حسب الأقرب إليك.",
+        false,
+        { showManualPicker: true, showRetryGps: true }
+      );
+    } else if (sort === "nearest" && buyerLocation && !topBarLocationStatusMessage) {
+      const areaName = en ? buyerLocation.labelEn : buyerLocation.labelAr;
+      setTopBarLocationStatus(
+        areaName
+          ? (en ? `Sorted by nearest seller to ${areaName}.` : `تم ترتيب النتائج حسب الأقرب إلى: ${areaName}.`)
+          : (en ? "Sorted by nearest seller to your location." : "تم ترتيب النتائج حسب أقرب تاجر لموقعك."),
+        false,
+        { showManualPicker: true, showRetryGps: buyerLocation.source !== "gps" }
       );
     }
 
@@ -2533,10 +2705,10 @@
             reject(new Error("GEOLOCATION_INVALID"));
             return;
           }
-          resolve({ lat, lng });
+          resolve({ lat, lng, source: "gps" });
         },
         err => reject(err),
-        { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
       );
     });
   }
@@ -2544,48 +2716,115 @@
   async function ensureSellerLocationsLoaded() {
     if (sellerLocationsLoaded) return sellerLocationsById;
     const lang = document.documentElement.lang === "en" ? "en" : "ar";
-    const res = await fetch(apiUrl(`/api/sellers/map-locations?lang=${encodeURIComponent(lang)}`), {
-      headers: { Accept: "application/json" }
-    });
-    const payload = await res.json().catch(() => ({}));
-    if (payload?.locations && typeof payload.locations === "object") {
-      sellerLocationsById = payload.locations;
+    try {
+      const res = await fetch(apiUrl(`/api/sellers/map-locations?lang=${encodeURIComponent(lang)}`), {
+        headers: { Accept: "application/json" }
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (payload?.locations && typeof payload.locations === "object") {
+        sellerLocationsById = payload.locations;
+      }
+      sellerLocationsLoaded = true;
+    } catch {
       sellerLocationsLoaded = true;
     }
     return sellerLocationsById;
   }
 
-  async function activateNearestSellerSort(previousSort = "recommended") {
+  function hasAnyResolvableSellerCoords() {
+    if (Object.keys(sellerLocationsById || {}).length > 0) return true;
+    return (loadedListings || []).some(item =>
+      Boolean(resolveEgyptLocationCoordinates(item?.sellerLocation || item?.seller_location || ""))
+    );
+  }
+
+  async function activateNearestSellerSort(previousSort = "recommended", { forceGps = false } = {}) {
     const en = document.documentElement.lang === "en";
     if (topNearestBtn) topNearestBtn.disabled = true;
-    setTopBarLocationStatus(en ? "Locating nearest sellers..." : "جاري تحديد موقعك والبحث عن أقرب التجار...", false);
+    if (locationRetryGpsBtn) locationRetryGpsBtn.disabled = true;
+    setTopBarLocationStatus(
+      en ? "Locating nearest sellers..." : "جاري تحديد موقعك والبحث عن أقرب التجار...",
+      false,
+      { showManualPicker: false, showRetryGps: false }
+    );
 
     try {
       const [coords] = await Promise.all([
-        buyerLocation ? Promise.resolve(buyerLocation) : requestTopBarGeolocation(),
+        !forceGps && isValidCoordinatePair(buyerLocation)
+          ? Promise.resolve(buyerLocation)
+          : requestTopBarGeolocation(),
         ensureSellerLocationsLoaded()
       ]);
       buyerLocation = coords;
-      const hasAnyCoords = Object.keys(sellerLocationsById || {}).length > 0;
+      saveBuyerLocation(coords);
+      const areaName = en ? coords.labelEn : coords.labelAr;
+      const hasCoords = hasAnyResolvableSellerCoords();
       setTopBarLocationStatus(
-        hasAnyCoords
-          ? (en ? "Sorted by nearest seller to your location." : "تم ترتيب النتائج حسب أقرب تاجر لموقعك.")
+        hasCoords
+          ? (areaName
+              ? (en ? `Sorted by nearest seller to ${areaName}.` : `تم ترتيب النتائج حسب الأقرب إلى: ${areaName}.`)
+              : (en ? "Sorted by nearest seller to your location." : "تم ترتيب النتائج حسب أقرب تاجر لموقعك."))
           : (en ? "Your location is set. Seller map coordinates are currently unavailable." : "تم تحديد موقعك. إحداثيات مواقع التجار غير متوفرة حالياً."),
-        false
+        false,
+        { showManualPicker: true, showRetryGps: coords.source !== "gps" }
       );
       applyStructuredFilters({ sort: "nearest" });
     } catch (err) {
       const code = err?.code;
       const msg = code === 1
-        ? (en ? "Location permission denied. Allow location access in your browser to sort by nearest seller." : "تم رفض إذن الموقع. يرجى السماح بالوصول للموقع من إعدادات المتصفح للترتيب حسب الأقرب.")
-        : (en ? "Could not determine your location right now. Please try again." : "تعذر تحديد موقعك حالياً. يرجى المحاولة مرة أخرى.");
-      setTopBarLocationStatus(msg, true);
-      if (topSortSelect) topSortSelect.value = previousSort === "nearest" ? "recommended" : previousSort;
-      applyStructuredFilters({ sort: previousSort === "nearest" ? "recommended" : previousSort });
+        ? (en
+            ? "Automatic browser location is blocked or denied. Allow location access or choose your area below to sort by nearest seller:"
+            : "تم رفض أو حظر إذن الموقع التلقائي في المتصفح. يمكنك السماح بالموقع أو اختيار منطقتك مباشرة للترتيب حسب الأقرب:")
+        : (en
+            ? "Could not detect GPS location automatically. Choose your area below to sort by nearest seller:"
+            : "تعذر تحديد موقعك تلقائياً حالياً. اختر منطقتك أدناه لترتيب النتائج حسب الأقرب:");
+      setTopBarLocationStatus(msg, true, { showManualPicker: true, showRetryGps: true });
+      if (topSortSelect && !buyerLocation) {
+        topSortSelect.value = previousSort === "nearest" ? "recommended" : previousSort;
+      }
+      if (!buyerLocation && getUrlParams().sort === "nearest") {
+        applyStructuredFilters({ sort: previousSort === "nearest" ? "recommended" : previousSort });
+      }
     } finally {
       if (topNearestBtn) topNearestBtn.disabled = false;
+      if (locationRetryGpsBtn) locationRetryGpsBtn.disabled = false;
     }
   }
+
+  async function applyManualAreaSelection(areaId) {
+    const en = document.documentElement.lang === "en";
+    const resolved = resolveEgyptAreaById(areaId);
+    if (!resolved) return;
+    buyerLocation = { ...resolved, source: "manual" };
+    saveBuyerLocation(buyerLocation);
+    await ensureSellerLocationsLoaded();
+    const areaName = en ? resolved.labelEn : resolved.labelAr;
+    setTopBarLocationStatus(
+      en ? `Sorted by nearest seller to ${areaName}.` : `تم ترتيب النتائج حسب الأقرب إلى: ${areaName}.`,
+      false,
+      { showManualPicker: true, showRetryGps: true }
+    );
+    applyStructuredFilters({ sort: "nearest" });
+  }
+
+  locationManualAreaSelect?.addEventListener("change", () => {
+    const val = String(locationManualAreaSelect?.value || "").trim();
+    if (val) void applyManualAreaSelection(val);
+  });
+
+  locationRetryGpsBtn?.addEventListener("click", () => {
+    void activateNearestSellerSort(getUrlParams().sort, { forceGps: true });
+  });
+
+  locationClearBtn?.addEventListener("click", () => {
+    clearSavedBuyerLocation();
+    setTopBarLocationStatus("");
+    if (getUrlParams().sort === "nearest") {
+      applyStructuredFilters({ sort: "recommended" });
+    } else if (hasLoadedListings) {
+      filterLoadedListings({ resetPage: false });
+    }
+  });
 
   topFilterControls?.addEventListener("click", e => {
     const partTypeBtn = e.target?.closest?.("button[data-top-part-type]");
@@ -2626,6 +2865,12 @@
       void activateNearestSellerSort(prevSort);
       return;
     }
+    if (nextSort === "nearest" && buyerLocation) {
+      void ensureSellerLocationsLoaded().then(() => {
+        applyStructuredFilters({ sort: "nearest" });
+      });
+      return;
+    }
     if (nextSort !== "nearest") setTopBarLocationStatus("");
     applyStructuredFilters({ sort: nextSort });
   });
@@ -2661,6 +2906,13 @@
   window.addEventListener("load", scheduleComboboxPlaceholderSync);
   window.addEventListener("seller-language-changed", scheduleComboboxPlaceholderSync);
 
+  buyerLocation = restoreSavedBuyerLocation();
+  populateManualAreaSelect();
+  if (getUrlParams().sort === "nearest" && buyerLocation) {
+    void ensureSellerLocationsLoaded().then(() => {
+      if (hasLoadedListings) filterLoadedListings({ resetPage: false });
+    });
+  }
   syncTopFilterBar(getUrlParams());
 
   // Load listings on mount

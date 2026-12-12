@@ -5,6 +5,10 @@ import {
   applyTopBarFilters,
   sortAndEnrichListings
 } from '../src/lib/listing-top-filters.js';
+import {
+  resolveEgyptAreaById,
+  resolveEgyptLocationCoordinates
+} from '../src/lib/seller-location-map.js';
 import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
 
 const SAMPLE_LISTINGS = [
@@ -108,7 +112,7 @@ test('sortAndEnrichListings sorts by price ascending/descending and nearest sell
   assert.match(cardHtml, /على بُعد/);
 });
 
-test('listing_page includes the top filter bar with price, nearest seller, product type, condition, verified, and photo filters', async () => {
+test('listing_page includes the top filter bar with price, nearest seller, manual area fallback, product type, condition, verified, and photo filters', async () => {
   const html = await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="listing-top-filter-bar"'));
   assert.ok(html.includes('data-top-part-type="used"'));
@@ -120,8 +124,31 @@ test('listing_page includes the top filter bar with price, nearest seller, produ
   assert.ok(html.includes('id="top-filter-condition"'));
   assert.ok(html.includes('id="top-filter-verified-btn"'));
   assert.ok(html.includes('id="top-filter-photos-btn"'));
+  assert.ok(html.includes('id="location-manual-area-select"'));
+  assert.ok(html.includes('id="location-retry-gps-btn"'));
   assert.ok(
     html.indexOf('id="listing-top-filter-bar"') < html.indexOf('id="listings-container"'),
     'Top filter bar appears above the listings container'
   );
+});
+
+test('sortAndEnrichListings resolves Egyptian district and governorate fallback coordinates when map API coords are absent', () => {
+  const nasrCity = resolveEgyptAreaById('cairo_nasr_city');
+  assert.ok(nasrCity && nasrCity.lat > 30 && nasrCity.lng > 31);
+  assert.equal(resolveEgyptLocationCoordinates('القاهرة، مدينة الحرفيين')?.areaId, 'cairo_herafyeen');
+
+  const listings = [
+    { id: 'far-alex', sellerId: 's-alex', sellerLocation: 'الإسكندرية', price: 1000 },
+    { id: 'near-nasr', sellerId: 's-nasr', sellerLocation: 'القاهرة، مدينة نصر', price: 1200 },
+    { id: 'mid-oct', sellerId: 's-oct', sellerLocation: 'الجيزة، 6 أكتوبر', price: 900 }
+  ];
+
+  const sorted = sortAndEnrichListings(listings, {
+    sortBy: 'nearest',
+    userLocation: { lat: nasrCity.lat, lng: nasrCity.lng },
+    sellerLocationsById: {}
+  });
+  assert.deepEqual(sorted.map(i => i.id), ['near-nasr', 'mid-oct', 'far-alex']);
+  assert.equal(sorted[0]._distanceKm, 0);
+  assert.ok(sorted[1]._distanceKm < sorted[2]._distanceKm);
 });

@@ -136,7 +136,7 @@ test('enrichSellersWithDistance computes distances and applies radius filtering 
   assert.deepEqual(within25.map(s => s.id), ['near']);
 });
 
-test('Permissions-Policy enables geolocation=(self) strictly on /sellers routes while preserving geolocation=() on home', async t => {
+test('Permissions-Policy enables geolocation=(self) on /sellers and /listing_page routes while preserving geolocation=() on home', async t => {
   const homeHeaders = buildSecurityHeaders({}, '/');
   assert.equal(homeHeaders['Permissions-Policy'], 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
 
@@ -146,12 +146,17 @@ test('Permissions-Policy enables geolocation=(self) strictly on /sellers routes 
   const sellersPageHeaders = buildSecurityHeaders({}, '/sellers_page/code.html');
   assert.equal(sellersPageHeaders['Permissions-Policy'], 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()');
 
+  const listingPageHeaders = buildSecurityHeaders({}, '/listing_page');
+  assert.equal(listingPageHeaders['Permissions-Policy'], 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()');
+
   const app = createApp();
   const base = await startTestServer(app, t);
   const homeRes = await fetch(`${base}/`);
   assert.equal(homeRes.headers.get('permissions-policy'), 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
   const sellersRes = await fetch(`${base}/sellers`);
   assert.equal(sellersRes.headers.get('permissions-policy'), 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()');
+  const listingRes = await fetch(`${base}/listing_page`);
+  assert.equal(listingRes.headers.get('permissions-policy'), 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()');
 });
 
 test('GET /api/sellers/map-locations geocodes only verified active sellers, caches repeated addresses, and handles 429 quota cleanly', async t => {
