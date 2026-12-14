@@ -7163,10 +7163,15 @@ export function createApp({
       }
 
       const existingPrice = Number(found.rawOrder.listing_price ?? found.rawOrder.listingPrice ?? 0) || 0;
-      if (isSellerQuote && existingPrice <= 0 && !hasSubmittedPrice) {
+      const priceWasMissing = existingPrice <= 0;
+      if (isSellerQuote && priceWasMissing && !hasSubmittedPrice) {
         res.status(400).json({ error: 'يرجى إدخال سعر القطعة أولاً.' });
         return;
       }
+
+      // A seller quote for an unpriced request always needs buyer confirmation of the
+      // newly entered price/photos. Priced direct-checkout orders keep their existing approval.
+      const requiresBuyerApproval = !found.directCheckout || priceWasMissing;
 
       const requestedPackageSize = normalizePackageSize(req.body?.packageSize);
 
@@ -7178,7 +7183,7 @@ export function createApp({
           p_order_id: orderId, p_package_size: effectiveSize, p_photos: validation.value.photos,
           p_video: validation.value.videoUrl, p_worker: validation.value.workerName,
           p_order_price: parsedOrderPrice,
-          ...(found.directCheckout ? { p_keep_buyer_approved: true } : {})
+          ...(!requiresBuyerApproval ? { p_keep_buyer_approved: true } : {})
         });
         if (error) return demoRpcError(res, error, 'تعذر حفظ الصور وحجم الطرد. تحقق من حالة الطلب.');
         const refreshed = await findOrderWithVisualContext(adminClient, orderId);
@@ -7228,7 +7233,7 @@ export function createApp({
         orderId,
         found,
         {
-          visual_status: found.directCheckout ? 'buyer_approved' : 'pending_buyer_approval',
+          visual_status: requiresBuyerApproval ? 'pending_buyer_approval' : 'buyer_approved',
           inspection_photos: validation.value.photos,
           inspection_video_url: validation.value.videoUrl,
           worker_name: validation.value.workerName,

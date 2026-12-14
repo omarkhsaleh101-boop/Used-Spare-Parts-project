@@ -47,7 +47,7 @@ export function formatOrderWhatsAppMessage({ order, language = 'ar', quoteUrl = 
       `Buyer Phone: ${buyerContact}`,
       '',
       cleanQuoteUrl
-        ? `Open this instant link (no login needed) to set price, add photos & size, and submit:\n${cleanQuoteUrl}`
+        ? `*Instant Quote & Capture Link* (no login needed)\nTap once to set the price, add photos & size, and submit:\n${cleanQuoteUrl}`
         : 'Please open your Seller Dashboard to accept or respond to the order: https://souqalasli.com/seller_dashboard'
     ].filter(Boolean);
     return lines.join('\n');
