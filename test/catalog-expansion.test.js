@@ -60,7 +60,6 @@ const REQUIRED_NEW_PARTS = [
   { category: 'صاج وأجزاء خارجية', partId: 'side_skirt', name_ar: 'عتب جانبي' },
   { category: 'صاج وأجزاء خارجية', partId: 'chassis_pillars', name_ar: 'قوايم وسط' },
   { category: 'صاج وأجزاء خارجية', partId: 'mud_flaps', name_ar: 'طقم دلايات رفارف' },
-  { category: 'صاج وأجزاء خارجية', partId: 'fender_moldings', name_ar: 'باكتات رفارف' },
   { category: 'صاج وأجزاء خارجية', partId: 'door_quarter_glass', name_ar: 'زجاج أبواب ومثلثات' },
   { category: 'صاج وأجزاء خارجية', partId: 'hood_latch', name_ar: 'كالون كبوت' },
   { category: 'صاج وأجزاء خارجية', partId: 'trunk_latch', name_ar: 'كالون شنطة' },

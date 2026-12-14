@@ -105,8 +105,8 @@ test('Built-in visualDiagrams config passes 100% catalog integrity with zero dup
     assert.equal(hasBuiltInCategoryDiagram(cat.id), true, `Expected built-in diagram for ${cat.id}`);
     const diagAll = getBuiltInDiagram(cat.id, { includeConsumables: true });
     assert.ok(
-      diagAll && (diagAll.imageUrl.startsWith('/diagrams/') || diagAll.imageUrl.startsWith('/assets/aistudio/')),
-      `Diagram ${cat.id} must have valid /diagrams/ or /assets/aistudio/ imageUrl`
+      diagAll && diagAll.imageUrl.startsWith('/diagrams/'),
+      `Diagram ${cat.id} must have a valid /diagrams/ imageUrl`
     );
     assert.ok(diagAll.pins.length > 0, `Diagram ${cat.id} must have at least one pin`);
     for (const pin of diagAll.pins) {
@@ -205,16 +205,16 @@ test('Built-in visualDiagrams config passes 100% catalog integrity with zero dup
 
   const fuelAll = getBuiltInDiagram('fuel_filters', { includeConsumables: true });
   const fuelNoConsumables = getBuiltInDiagram('fuel_filters', { includeConsumables: false });
-  assert.equal(fuelAll.imageUrl, '/assets/aistudio/Screenshot_2026-12-14_at_12.36.48_AM_a65f706b.png');
+  assert.equal(fuelAll.imageUrl, '/diagrams/fuel.jpg');
   assert.deepEqual(
     fuelAll.pins.map((p) => p.partId),
-    ['fuel_tank', 'fuel_pump', 'fuel_level_sender', 'fuel_rail', 'fuel_injectors']
+    ['fuel_pump', 'fuel_level_sender', 'fuel_filter', 'oil_filter', 'air_filter']
   );
   assert.equal(fuelAll.pins.length, 5);
-  assert.equal(fuelNoConsumables.pins.length, 5);
+  assert.equal(fuelNoConsumables.pins.length, 2);
   assert.deepEqual(
     getUnpinnedCategoryParts('fuel_filters', { includeConsumables: true }).map((p) => p.id).sort(),
-    ['air_filter', 'fuel_filter', 'oil_filter']
+    ['fuel_injectors', 'fuel_rail', 'fuel_tank']
   );
 
   assert.ok(VISUAL_DIAGRAMS.full_car);
@@ -369,16 +369,9 @@ test('Admin upload tab/routes are completely removed and static /diagrams/*.jpg 
       assert.ok((imgRes.headers.get('content-type') || '').includes('image/jpeg'));
     }
 
-    // Replaced fuel diagram asset in /assets/aistudio/ serves 200 OK
-    const fuelImgRes = await fetch(`${baseUrl}/assets/aistudio/Screenshot_2026-12-14_at_12.36.48_AM_a65f706b.png`);
-    assert.equal(fuelImgRes.status, 200, 'Fuel diagram asset should return 200');
-    assert.ok((fuelImgRes.headers.get('content-type') || '').includes('image/png'));
-
     // Disallowed diagram filenames return 404
     const badImg = await fetch(`${baseUrl}/diagrams/not-allowed.jpg`);
     assert.equal(badImg.status, 404);
-    const badStudioImg = await fetch(`${baseUrl}/assets/aistudio/not-allowed.png`);
-    assert.equal(badStudioImg.status, 404);
 
     // Static config module serves 200 OK
     const cfgRes = await fetch(`${baseUrl}/src/data/visualDiagrams.js`);

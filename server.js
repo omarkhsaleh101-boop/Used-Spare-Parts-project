@@ -159,7 +159,6 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/lib/supply-moderation.js' ||
     cleanPath === '/src/lib/seller-onboarding-checklist.js' ||
     cleanPath === '/src/lib/visual-diagrams.js' ||
-    cleanPath === '/src/lib/visual-car-3d.js' ||
     cleanPath === '/src/data/visualDiagrams.js' ||
     cleanPath === '/src/data/engineDisplacements.js' ||
     cleanPath === '/src/lib/product-card.js' ||
@@ -8103,10 +8102,6 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'visual-diagrams.js'), next);
   });
 
-  instance.get('/src/lib/visual-car-3d.js', (req, res, next) => {
-    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'visual-car-3d.js'), next);
-  });
-
   instance.get('/src/data/visualDiagrams.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'data', 'visualDiagrams.js'), next);
   });
@@ -8145,18 +8140,6 @@ export function createApp({
       return;
     }
     sendStaticFile(res, path.join(__dirname, 'public', 'diagrams', filename), next);
-  });
-
-  const ALLOWED_AISTUDIO_ASSETS = new Set([
-    'Screenshot_2026-12-14_at_12.36.48_AM_a65f706b.png'
-  ]);
-  instance.get('/assets/aistudio/:filename', (req, res, next) => {
-    const filename = String(req.params.filename || '').trim();
-    if (!ALLOWED_AISTUDIO_ASSETS.has(filename)) {
-      res.status(404).type('text/plain').send('Not Found');
-      return;
-    }
-    sendStaticFile(res, path.join(__dirname, 'public', 'assets', 'aistudio', filename), next);
   });
 
   instance.get('/src/lib/product-card.js', (req, res, next) => {
@@ -8198,23 +8181,6 @@ export function createApp({
   instance.get('/vendor/supabase.js', (req, res, next) => {
     res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
     sendStaticFile(res, path.join(__dirname, 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js'), next);
-  });
-
-  const ALLOWED_THREE_VENDOR_FILES = new Map([
-    ['build/three.module.js', path.join(__dirname, 'node_modules', 'three', 'build', 'three.module.js')],
-    ['build/three.core.js', path.join(__dirname, 'node_modules', 'three', 'build', 'three.core.js')],
-    ['examples/jsm/controls/OrbitControls.js', path.join(__dirname, 'node_modules', 'three', 'examples', 'jsm', 'controls', 'OrbitControls.js')],
-    ['examples/jsm/environments/RoomEnvironment.js', path.join(__dirname, 'node_modules', 'three', 'examples', 'jsm', 'environments', 'RoomEnvironment.js')]
-  ]);
-  instance.get('/vendor/three/*', (req, res, next) => {
-    const subPath = String(req.params[0] || '').replace(/^\/+/, '');
-    const targetPath = ALLOWED_THREE_VENDOR_FILES.get(subPath);
-    if (!targetPath) {
-      res.status(404).type('text/plain').send('Not Found');
-      return;
-    }
-    res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
-    sendStaticFile(res, targetPath, next);
   });
 
   instance.get('/batch-capture.js', (req, res, next) => {

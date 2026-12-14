@@ -914,7 +914,7 @@ const LEGACY_SUBCATEGORY_RULES = Object.freeze([
   { match: ['عداد'], category: 'صالون وداخلية', subcategory: 'عداد تابلوه', position: null },
   { match: ['دواسات'], category: 'صالون وداخلية', subcategory: 'طقم دواسات كاوتش', position: null },
   { match: ['سجاد'], category: 'صالون وداخلية', subcategory: 'دواسة موكيت', position: null },
-  { match: ['أرم رست', 'ارم رست', 'مخدع وسط'], category: 'صالون وداخلية', subcategory: 'كونسول وسطي كامل', position: null },
+  { match: ['أرم رست', 'ارم رست', 'مخدع وسط'], category: 'صالون وداخلية', subcategory: 'مخدع وسط (أرم رست)', position: null },
   { match: ['كونسول'], category: 'صالون وداخلية', subcategory: 'كونسول وسطي كامل', position: null }
 ]);
 
