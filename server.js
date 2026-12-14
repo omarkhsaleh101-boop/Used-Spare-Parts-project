@@ -105,9 +105,12 @@ import {
   MAX_INSPECTION_VIDEO_BYTES,
   MAX_LISTING_PHOTOS,
   buildBuyerProofWhatsAppShareUrl,
+  buildSellerQuoteWhatsAppShareUrl,
   buildWorkerWhatsAppShareUrl,
+  formatSellerQuoteWhatsAppMessage,
   isSimilarSellerListing,
   mergeListingPhotoUrls,
+  normalizePackageSize,
   normalizeVisualStatus,
   sanitizeInspectionMediaUrl,
   sanitizeInspectionPhotoList,
@@ -5362,6 +5365,9 @@ export function createApp({
       inspectionPhotos,
       inspectionVideoUrl,
       workerName,
+      packageSize: normalizePackageSize(
+        visualOverride?.packageSize ?? visualOverride?.package_size ?? row.package_size ?? row.packageSize ?? ''
+      ) || null,
       visualUpdatedAt,
       buyerDecisionAt,
       stockReserved: Boolean(row.stock_reserved ?? row.stockReserved ?? false),
@@ -5370,6 +5376,80 @@ export function createApp({
       createdAt: row.created_at ?? row.createdAt ?? null,
       updatedAt: visualOverride?.updatedAt ?? shippingOverride?.updatedAt ?? row.updated_at ?? row.updatedAt ?? null
     };
+  }
+
+  function buildSellerQuoteLinkBundle(req, normalizedOrder, { sellerPhone = '', lang = 'ar' } = {}) {
+    const cleanOrderId = String(normalizedOrder?.id || '').trim();
+    if (!isValidUuid(cleanOrderId)) {
+      return { sellerQuoteToken: '', sellerQuoteUrl: '', sellerWhatsAppUrl: '' };
+    }
+    const sellerQuoteToken = signOrderCapabilityToken({
+      orderId: cleanOrderId,
+      sellerId: String(normalizedOrder?.sellerId || ''),
+      purpose: PROOF_TOKEN_PURPOSES.SELLER_QUOTE,
+      env
+    });
+    const origin = resolveSiteOrigin(req, env);
+    const sellerQuoteUrl = `${origin}/order_capture?token=${encodeURIComponent(sellerQuoteToken)}`;
+    const sellerWhatsAppUrl = buildSellerQuoteWhatsAppShareUrl({
+      order: normalizedOrder,
+      quoteUrl: sellerQuoteUrl,
+      sellerPhone,
+      lang
+    });
+    return { sellerQuoteToken, sellerQuoteUrl, sellerWhatsAppUrl };
+  }
+
+  function dispatchSellerWhatsAppIfConfigured({ sellerPhone = '', order = {}, quoteUrl = '', lang = 'ar' } = {}) {
+    const apiToken = String(env.WHATSAPP_CLOUD_API_TOKEN || '').trim();
+    const phoneNumberId = String(env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+    if (!apiToken || !phoneNumberId || !quoteUrl) return;
+
+    const normPhone = normalizeEgyptianPhone(sellerPhone || order?.sellerPhone || order?.sellerContact || '');
+    if (!/^01[0125]\d{8}$/.test(normPhone)) return;
+    const toDigits = `2${normPhone}`;
+    const bodyText = formatSellerQuoteWhatsAppMessage({ order, quoteUrl, lang });
+    if (!bodyText) return;
+
+    const endpoint = `https://graph.facebook.com/v20.0/${encodeURIComponent(phoneNumberId)}/messages`;
+    fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiToken}`
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: toDigits,
+        type: 'text',
+        text: {
+          preview_url: true,
+          body: bodyText
+        }
+      }),
+      signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(4000)
+        : undefined
+    }).then(async (waRes) => {
+      if (!waRes.ok) {
+        const errText = await waRes.text().catch(() => '');
+        logger?.warn?.(JSON.stringify({
+          level: 'warn',
+          event: 'whatsapp_cloud_dispatch_failed',
+          status: waRes.status,
+          orderId: order?.id || null,
+          detail: errText.slice(0, 200)
+        }));
+      }
+    }).catch((err) => {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'whatsapp_cloud_dispatch_error',
+        orderId: order?.id || null,
+        error: err?.message || String(err)
+      }));
+    });
   }
 
   async function resolveVerifiedBuyerPhones(claims, adminClient) {
@@ -5575,7 +5655,8 @@ export function createApp({
       const sellerName = String(listing.seller_name || sellerProfile?.store_name || 'تاجر معتمد').trim();
       const sellerPhone = String(listing.seller_contact || sellerProfile?.phone || '').trim();
 
-      const directCheckout = isDirectCheckoutListing(listing);
+      const hasUnitPrice = (Number(listing.price || 0) || 0) > 0;
+      const directCheckout = hasUnitPrice && isDirectCheckoutListing(listing);
       const fullInsertRow = {
         order_number: orderNumber,
         listing_id: listing.id,
@@ -5667,12 +5748,17 @@ export function createApp({
             logger?.warn?.(`demo_init_direct_checkout error: ${initCatchErr?.message || initCatchErr}`);
           }
         }
+        const normalizedOrder = normalizeOrderForApi(insertedOrder, {
+          sellerPhone,
+          listingPosition: String(listing.position || '').trim(),
+          directCheckout
+        });
+        const { sellerQuoteUrl, sellerWhatsAppUrl } = buildSellerQuoteLinkBundle(req, normalizedOrder, { sellerPhone });
+        dispatchSellerWhatsAppIfConfigured({ sellerPhone, order: normalizedOrder, quoteUrl: sellerQuoteUrl });
         const orderResponse = {
-          order: normalizeOrderForApi(insertedOrder, {
-            sellerPhone,
-            listingPosition: String(listing.position || '').trim(),
-            directCheckout
-          }),
+          order: normalizedOrder,
+          sellerQuoteUrl,
+          sellerWhatsAppUrl,
           ...(directCheckout ? { proofUrl: `/order_proof?orderId=${encodeURIComponent(insertedOrder.id)}` } : {})
         };
         if (idempotencyKey && verifiedBuyerId) {
@@ -5738,13 +5824,19 @@ export function createApp({
             },
             { logger }
           );
-          res.status(201).json({
-            order: normalizeOrderForApi(legacyOrder, { shippingOverride: override, sellerPhone })
-          });
+          const normalizedLegacy = normalizeOrderForApi(legacyOrder, { shippingOverride: override, sellerPhone });
+          const { sellerQuoteUrl, sellerWhatsAppUrl } = buildSellerQuoteLinkBundle(req, normalizedLegacy, { sellerPhone });
+          dispatchSellerWhatsAppIfConfigured({ sellerPhone, order: normalizedLegacy, quoteUrl: sellerQuoteUrl });
+          const legacyResponse = {
+            order: normalizedLegacy,
+            sellerQuoteUrl,
+            sellerWhatsAppUrl
+          };
+          res.status(201).json(legacyResponse);
           if (idempotencyKey && verifiedBuyerId) {
             const cacheKey = `${verifiedBuyerId}:${idempotencyKey}`;
             orderIdempotencyCache.set(cacheKey, {
-              response: { order: normalizeOrderForApi(legacyOrder, { shippingOverride: override, sellerPhone }) },
+              response: legacyResponse,
               expiresAt: Date.now() + ORDER_IDEMPOTENCY_TTL_MS
             });
           }
@@ -5776,13 +5868,19 @@ export function createApp({
         { logger }
       );
 
-      res.status(201).json({
-        order: normalizeOrderForApi(fallbackRecord, { sellerPhone })
-      });
+      const normalizedFallback = normalizeOrderForApi(fallbackRecord, { sellerPhone });
+      const { sellerQuoteUrl, sellerWhatsAppUrl } = buildSellerQuoteLinkBundle(req, normalizedFallback, { sellerPhone });
+      dispatchSellerWhatsAppIfConfigured({ sellerPhone, order: normalizedFallback, quoteUrl: sellerQuoteUrl });
+      const fallbackResponse = {
+        order: normalizedFallback,
+        sellerQuoteUrl,
+        sellerWhatsAppUrl
+      };
+      res.status(201).json(fallbackResponse);
       if (idempotencyKey && verifiedBuyerId) {
         const cacheKey = `${verifiedBuyerId}:${idempotencyKey}`;
         orderIdempotencyCache.set(cacheKey, {
-          response: { order: normalizeOrderForApi(fallbackRecord, { sellerPhone }) },
+          response: fallbackResponse,
           expiresAt: Date.now() + ORDER_IDEMPOTENCY_TTL_MS
         });
       }
@@ -6165,13 +6263,14 @@ export function createApp({
 
   async function persistOrderVisualProofUpdate(adminClient, orderId, existingCtx, patch, auditActor = {}) {
     const nowIso = patch.updated_at || new Date().toISOString();
+    const { package_size: requestedPackageSize, ...dbSafePatch } = patch;
     let persistedInOrdersTable = false;
     let updatedRow = { ...existingCtx.rawOrder };
 
     if (existingCtx.dbOrder && adminClient) {
       const { data: updatedDb, error: updateErr } = await adminClient
         .from('orders')
-        .update(patch)
+        .update(dbSafePatch)
         .eq('id', orderId)
         .select('*')
         .single();
@@ -6182,34 +6281,53 @@ export function createApp({
       } else if (updateErr && !isMissingOrderShippingSchemaError(updateErr)) {
         throw updateErr;
       }
+
+      if (persistedInOrdersTable && requestedPackageSize) {
+        try {
+          const { data: pkgDb, error: pkgErr } = await adminClient
+            .from('orders')
+            .update({ package_size: requestedPackageSize })
+            .eq('id', orderId)
+            .select('*')
+            .single();
+          if (!pkgErr && pkgDb) {
+            updatedRow = pkgDb;
+          }
+        } catch {
+          // Migration 032 may not be applied yet; store packageSize in fallback visual override below
+        }
+      }
     }
 
     const prevVisual = existingCtx.visualOverride || {};
     const visualDetails = {
       ...prevVisual,
-      ...(patch.visual_status !== undefined ? { visualStatus: patch.visual_status } : {}),
-      ...(patch.inspection_photos !== undefined ? { inspectionPhotos: patch.inspection_photos } : {}),
-      ...(patch.inspection_video_url !== undefined ? { inspectionVideoUrl: patch.inspection_video_url } : {}),
-      ...(patch.worker_name !== undefined ? { workerName: patch.worker_name } : {}),
-      ...(patch.visual_updated_at !== undefined ? { visualUpdatedAt: patch.visual_updated_at } : {}),
-      ...(patch.buyer_decision_at !== undefined ? { buyerDecisionAt: patch.buyer_decision_at } : {}),
+      ...(dbSafePatch.visual_status !== undefined ? { visualStatus: dbSafePatch.visual_status } : {}),
+      ...(dbSafePatch.inspection_photos !== undefined ? { inspectionPhotos: dbSafePatch.inspection_photos } : {}),
+      ...(dbSafePatch.inspection_video_url !== undefined ? { inspectionVideoUrl: dbSafePatch.inspection_video_url } : {}),
+      ...(dbSafePatch.worker_name !== undefined ? { workerName: dbSafePatch.worker_name } : {}),
+      ...(dbSafePatch.visual_updated_at !== undefined ? { visualUpdatedAt: dbSafePatch.visual_updated_at } : {}),
+      ...(dbSafePatch.buyer_decision_at !== undefined ? { buyerDecisionAt: dbSafePatch.buyer_decision_at } : {}),
+      ...(requestedPackageSize ? { packageSize: requestedPackageSize } : {}),
       updatedAt: nowIso
     };
 
-    if (!persistedInOrdersTable) {
+    const needsFallbackAudit = !persistedInOrdersTable || (requestedPackageSize && !updatedRow.package_size);
+    if (needsFallbackAudit) {
       fallbackVisualOverridesMemory.set(orderId, visualDetails);
       if (fallbackGuestOrdersMemory.has(orderId)) {
         fallbackGuestOrdersMemory.set(orderId, {
           ...fallbackGuestOrdersMemory.get(orderId),
-          ...patch,
+          ...dbSafePatch,
+          ...(requestedPackageSize ? { package_size: requestedPackageSize } : {}),
           updated_at: nowIso
         });
       }
-      if (patch.shipping_status !== undefined) {
+      if (dbSafePatch.shipping_status !== undefined) {
         const prevShip = existingCtx.shippingOverride || {};
         fallbackShippingOverridesMemory.set(orderId, {
           ...prevShip,
-          shippingStatus: patch.shipping_status,
+          shippingStatus: dbSafePatch.shipping_status,
           updatedAt: nowIso
         });
       }
@@ -6232,12 +6350,13 @@ export function createApp({
     return normalizeOrderForApi(updatedRow, {
       shippingOverride: persistedInOrdersTable
         ? null
-        : (patch.shipping_status !== undefined
-            ? { ...(existingCtx.shippingOverride || {}), shippingStatus: patch.shipping_status, updatedAt: nowIso }
+        : (dbSafePatch.shipping_status !== undefined
+            ? { ...(existingCtx.shippingOverride || {}), shippingStatus: dbSafePatch.shipping_status, updatedAt: nowIso }
             : existingCtx.shippingOverride),
-      visualOverride: persistedInOrdersTable ? null : visualDetails,
+      visualOverride: (!persistedInOrdersTable || (requestedPackageSize && !updatedRow.package_size)) ? visualDetails : null,
       claimedBuyerId: existingCtx.claimedBuyerId,
-      listingPosition: existingCtx.listingPosition
+      listingPosition: existingCtx.listingPosition,
+      directCheckout: existingCtx.directCheckout
     });
   }
 
@@ -6675,6 +6794,10 @@ export function createApp({
       const workerCaptureUrl = `${origin}/order_capture?token=${encodeURIComponent(workerToken)}`;
       const buyerProofUrl = `${origin}/order_proof?token=${encodeURIComponent(buyerToken)}`;
       const lang = String(req.body?.lang || 'ar').toLowerCase() === 'en' ? 'en' : 'ar';
+      const { sellerQuoteUrl, sellerWhatsAppUrl } = buildSellerQuoteLinkBundle(req, normalizedOrder, {
+        sellerPhone: normalizedOrder.sellerPhone,
+        lang
+      });
 
       res.status(200).json({
         orderId,
@@ -6683,6 +6806,8 @@ export function createApp({
         demo: demoCheckoutEnabled ? await demoCheckoutState(adminClient, normalizedOrder) : null,
         workerToken,
         workerCaptureUrl,
+        sellerQuoteUrl,
+        sellerWhatsAppUrl,
         buyerProofUrl,
         workerWhatsAppUrl: buildWorkerWhatsAppShareUrl({
           order: normalizedOrder,
@@ -6800,18 +6925,20 @@ export function createApp({
     }
   }));
 
-// GET /api/order-capture?token=... — Passwordless warehouse worker order read (strictly PII-redacted)
+// GET /api/order-capture?token=... — Passwordless worker capture or seller instant quote read
   instance.get('/api/order-capture', asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const token = String(req.query.token || '').trim();
     const verified = verifyOrderCapabilityToken(token, {
-      expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+      expectedPurposes: [PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, PROOF_TOKEN_PURPOSES.SELLER_QUOTE],
       env
     });
     if (!verified.valid) {
       res.status(401).json({ error: 'رابط التصوير غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا من التاجر.' });
       return;
     }
+
+    const isSellerQuote = verified.payload.purpose === PROOF_TOKEN_PURPOSES.SELLER_QUOTE;
 
     let adminClient = null;
     try {
@@ -6835,14 +6962,24 @@ export function createApp({
         directCheckout: found.directCheckout
       });
 
+      const demoState = demoCheckoutEnabled ? await demoCheckoutState(adminClient, order) : null;
+      const effectivePackageSize = normalizePackageSize(demoState?.packageSize || order.packageSize || '') || null;
+
       const safeOrder = buildOrderProofSafePayload(order);
-      // Remove buyer governorate too from worker screen — worker only needs exact part specs to pull from shelf
-      delete safeOrder.governorate;
-      delete safeOrder.listingPrice;
+      if (!isSellerQuote) {
+        // Remove buyer governorate & listing price from worker screen — worker only needs exact part specs to pull from shelf
+        delete safeOrder.governorate;
+        delete safeOrder.listingPrice;
+      } else {
+        safeOrder.packageSize = effectivePackageSize;
+      }
 
       res.status(200).json({
         order: safeOrder,
-        demo: demoCheckoutEnabled ? { enabled: true, packageSize: (await demoCheckoutState(adminClient, order)).packageSize } : null,
+        quoteMode: isSellerQuote,
+        ...(isSellerQuote ? { priceMissing: !(Number(order.listingPrice || 0) > 0) } : {}),
+        packageSize: effectivePackageSize,
+        demo: demoCheckoutEnabled ? { enabled: true, packageSize: effectivePackageSize } : null,
         mediaConfig: {
           provider: mediaStorageConfig.provider,
           presignEndpoint: '/api/order-capture/presign',
@@ -6869,7 +7006,7 @@ export function createApp({
     }
   }));
 
-  // POST /api/order-capture/presign — Scoped capability-token presigned PUT URL for worker inspection media
+  // POST /api/order-capture/presign — Scoped capability-token presigned PUT URL for worker or seller quote media
   instance.post('/api/order-capture/presign', asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!isAllowedRequestOrigin(req, env)) {
@@ -6879,7 +7016,7 @@ export function createApp({
 
     const token = String(req.body?.token || req.headers['x-order-capture-token'] || '').trim();
     const verified = verifyOrderCapabilityToken(token, {
-      expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+      expectedPurposes: [PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, PROOF_TOKEN_PURPOSES.SELLER_QUOTE],
       env
     });
     if (!verified.valid) {
@@ -6971,7 +7108,7 @@ export function createApp({
     res.status(503).json({ error: 'التخزين السحابي المباشر غير متاح حاليًا.' });
   }));
 
-  // POST /api/order-capture/submit — Worker (or tokenized capture page) submits unit photos/video
+  // POST /api/order-capture/submit — Worker capture or Seller instant quote submission
   instance.post('/api/order-capture/submit', listingWriteLimiter, asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!isAllowedRequestOrigin(req, env)) {
@@ -6981,11 +7118,21 @@ export function createApp({
 
     const token = String(req.body?.token || req.headers['x-order-capture-token'] || '').trim();
     const verified = verifyOrderCapabilityToken(token, {
-      expectedPurpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+      expectedPurposes: [PROOF_TOKEN_PURPOSES.WORKER_CAPTURE, PROOF_TOKEN_PURPOSES.SELLER_QUOTE],
       env
     });
     if (!verified.valid) {
       res.status(401).json({ error: 'رابط التصوير غير صالح أو منتهي الصلاحية.' });
+      return;
+    }
+
+    const isSellerQuote = verified.payload.purpose === PROOF_TOKEN_PURPOSES.SELLER_QUOTE;
+
+    const rawOrderPrice = req.body?.orderPrice;
+    const hasSubmittedPrice = rawOrderPrice !== undefined && rawOrderPrice !== null && String(rawOrderPrice).trim() !== '';
+    const parsedOrderPrice = hasSubmittedPrice ? Number(rawOrderPrice) : null;
+    if (hasSubmittedPrice && (!Number.isFinite(parsedOrderPrice) || parsedOrderPrice <= 0 || parsedOrderPrice > 100000000)) {
+      res.status(400).json({ error: 'أدخل سعرًا صحيحًا للقطعة أكبر من صفر.' });
       return;
     }
 
@@ -7015,31 +7162,67 @@ export function createApp({
         return;
       }
 
+      const existingPrice = Number(found.rawOrder.listing_price ?? found.rawOrder.listingPrice ?? 0) || 0;
+      if (isSellerQuote && existingPrice <= 0 && !hasSubmittedPrice) {
+        res.status(400).json({ error: 'يرجى إدخال سعر القطعة أولاً.' });
+        return;
+      }
+
+      const requestedPackageSize = normalizePackageSize(req.body?.packageSize);
+
       if (demoCheckoutEnabled) {
         if (!found.dbOrder || !adminClient) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
-        const effectiveSize = demoPackageSizes.has(req.body?.packageSize)
-          ? req.body.packageSize
-          : (found.directCheckout ? 'small' : '');
+        const effectiveSize = requestedPackageSize || (found.directCheckout ? 'small' : '');
         if (!effectiveSize) return res.status(400).json({ error: 'اختر حجم الطرد للشحن.' });
-        const parsedOrderPrice = Number(req.body?.orderPrice);
         const { error } = await adminClient.rpc('demo_submit_proof', {
           p_order_id: orderId, p_package_size: effectiveSize, p_photos: validation.value.photos,
           p_video: validation.value.videoUrl, p_worker: validation.value.workerName,
-          p_order_price: Number.isFinite(parsedOrderPrice) && parsedOrderPrice >= 0 ? parsedOrderPrice : null,
+          p_order_price: parsedOrderPrice,
           ...(found.directCheckout ? { p_keep_buyer_approved: true } : {})
         });
         if (error) return demoRpcError(res, error, 'تعذر حفظ الصور وحجم الطرد. تحقق من حالة الطلب.');
         const refreshed = await findOrderWithVisualContext(adminClient, orderId);
-        const safeOrder = buildOrderProofSafePayload(normalizeOrderForApi(refreshed.rawOrder, { listingPosition: found.listingPosition, directCheckout: found.directCheckout }));
-        delete safeOrder.governorate;
-        delete safeOrder.listingPrice;
-        return res.json({ order: safeOrder, demo: { enabled: true, packageSize: effectiveSize },
-          message: 'تم حفظ الصور وحجم الطرد والسعر.' });
+        const normalizedRefreshed = normalizeOrderForApi(refreshed.rawOrder, {
+          listingPosition: found.listingPosition,
+          directCheckout: found.directCheckout
+        });
+        normalizedRefreshed.packageSize = effectiveSize;
+        const safeOrder = buildOrderProofSafePayload(normalizedRefreshed);
+        if (!isSellerQuote) {
+          delete safeOrder.governorate;
+          delete safeOrder.listingPrice;
+        } else {
+          safeOrder.packageSize = effectiveSize;
+        }
+        const buyerProofToken = isSellerQuote
+          ? signOrderCapabilityToken({
+              orderId,
+              sellerId: String(found.rawOrder.seller_id || ''),
+              purpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+              env
+            })
+          : '';
+        const buyerProofUrl = buyerProofToken
+          ? `${resolveSiteOrigin(req, env)}/order_proof?token=${encodeURIComponent(buyerProofToken)}`
+          : '';
+        return res.json({
+          order: safeOrder,
+          quoteMode: isSellerQuote,
+          packageSize: effectiveSize,
+          demo: { enabled: true, packageSize: effectiveSize },
+          ...(buyerProofUrl ? { buyerProofUrl } : {}),
+          message: 'تم حفظ السعر والصور وحجم الطرد بنجاح.'
+        });
+      }
+
+      if (isSellerQuote && !requestedPackageSize) {
+        res.status(400).json({ error: 'اختر حجم الطرد للشحن (صغير / متوسط / كبير).' });
+        return;
       }
 
       const nowIso = new Date().toISOString();
-      const parsedOrderPrice = Number(req.body?.orderPrice);
-      const orderPricePatch = Number.isFinite(parsedOrderPrice) && parsedOrderPrice >= 0 ? { listing_price: parsedOrderPrice } : {};
+      const orderPricePatch = parsedOrderPrice !== null ? { listing_price: parsedOrderPrice } : {};
+      const packageSizePatch = requestedPackageSize ? { package_size: requestedPackageSize } : {};
       const updatedOrder = await persistOrderVisualProofUpdate(
         adminClient,
         orderId,
@@ -7051,22 +7234,44 @@ export function createApp({
           worker_name: validation.value.workerName,
           visual_updated_at: nowIso,
           updated_at: nowIso,
-          ...orderPricePatch
+          ...orderPricePatch,
+          ...packageSizePatch
         },
         {
           id: found.rawOrder.seller_id,
-          email: 'worker-capture@souqalasli.com',
-          action: 'order.worker_capture_submit'
+          email: isSellerQuote ? 'seller-quote@souqalasli.com' : 'worker-capture@souqalasli.com',
+          action: isSellerQuote ? 'order.seller_quote_submit' : 'order.worker_capture_submit'
         }
       );
 
       const safeOrder = buildOrderProofSafePayload(updatedOrder);
-      delete safeOrder.governorate;
-      delete safeOrder.listingPrice;
+      if (!isSellerQuote) {
+        delete safeOrder.governorate;
+        delete safeOrder.listingPrice;
+      } else {
+        safeOrder.packageSize = updatedOrder.packageSize || requestedPackageSize || null;
+      }
+
+      const buyerProofToken = isSellerQuote
+        ? signOrderCapabilityToken({
+            orderId,
+            sellerId: String(found.rawOrder.seller_id || ''),
+            purpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+            env
+          })
+        : '';
+      const buyerProofUrl = buyerProofToken
+        ? `${resolveSiteOrigin(req, env)}/order_proof?token=${encodeURIComponent(buyerProofToken)}`
+        : '';
 
       res.status(200).json({
         order: safeOrder,
-        message: 'تم إرسال صور المعاينة بنجاح وهي جاهزة لإرسالها للمشتري.'
+        quoteMode: isSellerQuote,
+        packageSize: updatedOrder.packageSize || requestedPackageSize || null,
+        ...(buyerProofUrl ? { buyerProofUrl } : {}),
+        message: isSellerQuote
+          ? 'تم حفظ السعر والصور وحجم الطرد بنجاح وإتاحة المعاينة للمشتري.'
+          : 'تم إرسال صور المعاينة بنجاح وهي جاهزة لإرسالها للمشتري.'
       });
     } catch (err) {
       logger?.error?.(JSON.stringify({
@@ -7694,6 +7899,7 @@ export function createApp({
       'Disallow: /seller_product_creation',
       'Disallow: /seller_product_import',
       'Disallow: /order_capture',
+      'Disallow: /seller_quote',
       'Disallow: /order_proof',
       '',
       `Sitemap: ${origin}/sitemap.xml`,
@@ -7818,7 +8024,7 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'seller_product_import', 'code.html'), next);
   });
 
-  instance.get(['/order_capture', '/order_capture/', '/capture_order', '/capture_order/'], (req, res, next) => {
+  instance.get(['/order_capture', '/order_capture/', '/capture_order', '/capture_order/', '/seller_quote', '/seller_quote/'], (req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'order_capture', 'code.html'), next);
   });
@@ -7934,6 +8140,18 @@ export function createApp({
       return;
     }
     sendStaticFile(res, path.join(__dirname, 'public', 'diagrams', filename), next);
+  });
+
+  const ALLOWED_AISTUDIO_ASSETS = new Set([
+    'Screenshot_2026-12-14_at_12.36.48_AM_a65f706b.png'
+  ]);
+  instance.get('/assets/aistudio/:filename', (req, res, next) => {
+    const filename = String(req.params.filename || '').trim();
+    if (!ALLOWED_AISTUDIO_ASSETS.has(filename)) {
+      res.status(404).type('text/plain').send('Not Found');
+      return;
+    }
+    sendStaticFile(res, path.join(__dirname, 'public', 'assets', 'aistudio', filename), next);
   });
 
   instance.get('/src/lib/product-card.js', (req, res, next) => {

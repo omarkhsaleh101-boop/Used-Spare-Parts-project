@@ -291,6 +291,60 @@ export function buildBuyerProofWhatsAppShareUrl({ order = {}, proofUrl = '', buy
   return `${baseWa}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
+export const PACKAGE_SIZES = Object.freeze(['small', 'medium', 'large']);
+
+export function normalizePackageSize(raw) {
+  const candidate = String(raw || '').trim().toLowerCase();
+  return PACKAGE_SIZES.includes(candidate) ? candidate : '';
+}
+
+export function formatSellerQuoteWhatsAppMessage({ order = {}, quoteUrl = '', lang = 'ar' } = {}) {
+  const cleanQuoteUrl = String(quoteUrl || '').trim();
+  if (!cleanQuoteUrl) return '';
+  const orderNumber = String(order.orderNumber || '').trim() || '—';
+  const partName = String(order.partName || 'قطعة غيار').trim();
+  const vehicle = formatCompactVehicleContext(order, lang);
+  const qty = Math.max(1, Number(order.quantity || 1));
+  const position = String(order.listingPosition || order.position || '').trim();
+  const governorate = String(order.governorate || '').trim();
+  const unitPrice = Number(order.listingPrice || 0);
+
+  const lines = lang === 'en'
+    ? [
+        `New Order #${orderNumber} — Instant Quote Link`,
+        `Part: ${partName}${vehicle ? ` (${vehicle})` : ''}`,
+        ...(position ? [`Position: ${position}`] : []),
+        `Qty: ${qty}`,
+        ...(governorate ? [`Delivery Governorate: ${governorate}`] : []),
+        unitPrice > 0 ? `Listed Price: ${unitPrice.toLocaleString('en-US')} EGP` : 'Price: Needs quote',
+        '',
+        'Tap once to open this request directly (no login required), confirm/enter price, add photos & size, and submit:',
+        cleanQuoteUrl
+      ]
+    : [
+        `🔔 طلب شراء جديد #${orderNumber} — تسعير وتصوير فوري`,
+        `القطعة: ${partName}${vehicle ? ` (${vehicle})` : ''}`,
+        ...(position ? [`الجهة/الموضع: ${position}`] : []),
+        `الكمية: ${qty}`,
+        ...(governorate ? [`محافظة الشحن: ${governorate}`] : []),
+        unitPrice > 0 ? `السعر المسجل: ${unitPrice.toLocaleString('en-US')} ج.م` : 'السعر: غير محدد (مطلوب تحديد السعر)',
+        '',
+        'افتح الرابط مباشرة بدون تسجيل دخول لتحديد/تأكيد السعر والتصوير واختيار الحجم بضغطة واحدة:',
+        cleanQuoteUrl
+      ];
+
+  return lines.join('\n');
+}
+
+export function buildSellerQuoteWhatsAppShareUrl({ order = {}, quoteUrl = '', sellerPhone = '', lang = 'ar' } = {}) {
+  const message = formatSellerQuoteWhatsAppMessage({ order, quoteUrl, lang });
+  if (!message) return '';
+  const normPhone = normalizeEgyptianPhone(sellerPhone || order.sellerPhone || order.sellerContact || '');
+  const waDigits = /^01[0125]\d{8}$/.test(normPhone) ? `2${normPhone}` : '';
+  const baseWa = waDigits ? `https://wa.me/${waDigits}` : 'https://wa.me/';
+  return `${baseWa}?text=${encodeURIComponent(message)}`;
+}
+
 export const MAX_LISTING_PHOTOS = 5;
 
 function normField(value) {

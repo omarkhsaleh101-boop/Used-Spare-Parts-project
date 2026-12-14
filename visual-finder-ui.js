@@ -655,8 +655,10 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
     `;
   }).join('');
 
+  const showCalloutLabels = !diagram.hideCalloutLabels;
+
   // Desktop/Tablet SVG crisp dark-ink leader lines connecting (pinX, pinY) -> (labelX, labelY)
-  const svgLinesHtml = pins.map((pin) => `
+  const svgLinesHtml = showCalloutLabels ? pins.map((pin) => `
     <line
       data-vpf-leader-line="${escapeHtml(pin.id)}"
       x1="${pin.pinX}"
@@ -666,7 +668,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
       vector-effect="non-scaling-stroke"
       class="vpf-leader-line"
     />
-  `).join('');
+  `).join('') : '';
 
   // Pinpoint steel-blue dots at (pinX, pinY) — unified web & mobile blueprint layout
   const desktopDotsHtml = pins.map((pin) => {
@@ -692,7 +694,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
   }).join('');
 
   // Clean boxed callout labels in the open margins at (labelX, labelY) — unified web & mobile layout
-  const desktopLabelsHtml = pins.map((pin) => {
+  const desktopLabelsHtml = showCalloutLabels ? pins.map((pin) => {
     const labelText = getPinLabel(pin);
     const count = getPinCount(pin);
     const targetAttr = pin.targetType === 'category'
@@ -716,6 +718,24 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         </span>
         ${hasSubDiagram ? `<span class="w-1.5 h-1.5 rounded-full bg-[#2B6CB0] shrink-0 hidden sm:inline-block" title="${en ? 'Exploded diagram available' : 'يحتوي على مخطط تفصيلي'}"></span>` : ''}
       </button>
+    `;
+  }).join('') : pins.filter((pin) => pin.cardBox).map((pin) => {
+    const labelText = getPinLabel(pin);
+    const count = getPinCount(pin);
+    const targetAttr = pin.targetType === 'category'
+      ? `data-vpf-open-category="${escapeHtml(pin.categoryId)}"`
+      : `data-vpf-open-part="${escapeHtml(pin.partId)}"`;
+    const { x, y, w, h } = pin.cardBox;
+    return `
+      <button
+        type="button"
+        data-vpf-pin-card="${escapeHtml(pin.id)}"
+        ${targetAttr}
+        class="absolute z-20 rounded-lg bg-transparent border-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+        style="left: ${x}%; top: ${y}%; width: ${w}%; height: ${h}%;"
+        aria-label="${escapeHtml(labelText)} (${count})"
+        title="${escapeHtml(labelText)}"
+      ></button>
     `;
   }).join('');
 
@@ -848,9 +868,10 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
           </div>
         </div>
 
-        <!-- Responsive 16:9 Cutaway Illustration + SVG Hit-Zones & Leader-Line Overlay (Web & Mobile Parity) -->
+        <!-- Responsive Cutaway Illustration + SVG Hit-Zones & Leader-Line Overlay (Web & Mobile Parity) -->
         <div
           class="vpf-diagram-frame"
+          ${diagram.aspectRatio ? `style="aspect-ratio: ${escapeHtml(diagram.aspectRatio)};"` : ''}
           data-vpf-diagram-frame
           data-has-active-pin="false"
           data-rotate-dismissed="${finderState.portraitPromptDismissed ? 'true' : 'false'}"
@@ -966,11 +987,12 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
 
   container.querySelectorAll('[data-vpf-pin-dot]').forEach((el) => bindPinHover(el, el.dataset.vpfPinDot));
   container.querySelectorAll('[data-vpf-pin-label]').forEach((el) => bindPinHover(el, el.dataset.vpfPinLabel));
+  container.querySelectorAll('[data-vpf-pin-card]').forEach((el) => bindPinHover(el, el.dataset.vpfPinCard));
   container.querySelectorAll('[data-vpf-hit-zone]').forEach((zoneEl) => {
     const pinId = zoneEl.dataset.vpfHitZone;
     const subLabel = zoneEl.dataset.vpfSublabel || '';
     const parentLabel = zoneEl.dataset.vpfParentLabel || '';
-    bindPinHover(zoneEl, pinId, zoneEl);
+    bindPinHover(zoneEl, pinId, subLabel ? zoneEl : null);
     if (subLabel) {
       zoneEl.addEventListener('mouseenter', (event) => {
         showSubLabelTooltip(subLabel, parentLabel, event.clientX, event.clientY);

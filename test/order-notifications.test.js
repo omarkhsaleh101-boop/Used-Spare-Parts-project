@@ -120,3 +120,39 @@ test('buildInAppOrderNotificationPayload formats single and batch orders correct
   assert.equal(multiple.title, '2 طلبات شراء جديدة');
   assert.match(multiple.body, /2 طلبات جديدة/);
 });
+
+test('formatOrderWhatsAppMessage and buildSellerWhatsAppNotificationUrl include instant quoteUrl when provided', () => {
+  const order = {
+    orderNumber: 'ORD-QUOTE-100',
+    partName: 'كشاف أمامي يمين',
+    quantity: 1,
+    listingMake: 'Kia',
+    listingModel: 'Cerato',
+    listingYear: '2020',
+    listingPrice: 0,
+    buyerName: 'سعيد حسن',
+    buyerContact: '01022233344',
+    governorate: 'الجيزة'
+  };
+  const quoteUrl = 'https://souqalasli.example/order_capture?token=magic123';
+
+  const msgAr = formatOrderWhatsAppMessage({ order, language: 'ar', quoteUrl });
+  assert.match(msgAr, /ORD-QUOTE-100/);
+  assert.match(msgAr, /مطلوب تسعير القطعة/);
+  assert.match(msgAr, /https:\/\/souqalasli\.example\/order_capture\?token=magic123/);
+
+  const msgEn = formatOrderWhatsAppMessage({ order, language: 'en', quoteUrl });
+  assert.match(msgEn, /Instant Quote & Capture Link/);
+  assert.match(msgEn, /https:\/\/souqalasli\.example\/order_capture\?token=magic123/);
+
+  const waUrl = buildSellerWhatsAppNotificationUrl({
+    order,
+    sellerPhone: '01099988877',
+    language: 'ar',
+    quoteUrl
+  });
+  assert.ok(waUrl.startsWith('https://wa.me/201099988877?text='));
+  const decoded = decodeURIComponent(waUrl.split('text=')[1]);
+  assert.ok(decoded.includes(quoteUrl));
+});
+

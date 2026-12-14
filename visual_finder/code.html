@@ -47,7 +47,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261206-vpftrans1">
+  <link rel="stylesheet" href="/app.css?v=20261213-vpf4">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -74,7 +74,7 @@
     .vpf-diagram-frame {
       position: relative;
       width: 100%;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: var(--vpf-aspect-ratio, 16 / 9);
       background-color: #F7F3E9;
       overflow: hidden;
     }
@@ -85,7 +85,8 @@
       transition: opacity 180ms ease, stroke 180ms ease, stroke-width 180ms ease;
     }
     .vpf-pin-dot,
-    .vpf-label-box {
+    .vpf-label-box,
+    .vpf-board-badge {
       transition: opacity 180ms ease, transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
     }
     .vpf-pin-dot {
@@ -93,13 +94,15 @@
       transform-origin: center center;
       -webkit-tap-highlight-color: transparent;
     }
-    .vpf-label-box {
+    .vpf-label-box,
+    .vpf-board-badge {
       transform: translate(-50%, -50%) scale(var(--vpf-label-scale, 1));
       transform-origin: center center;
       -webkit-tap-highlight-color: transparent;
     }
     .vpf-mobile-pan-wrap.is-gesturing .vpf-pin-dot,
-    .vpf-mobile-pan-wrap.is-gesturing .vpf-label-box {
+    .vpf-mobile-pan-wrap.is-gesturing .vpf-label-box,
+    .vpf-mobile-pan-wrap.is-gesturing .vpf-board-badge {
       transition: none;
     }
     /* Responsive compact web-style labels & pins on phone landscape / narrow screens */
@@ -112,6 +115,11 @@
       }
       .vpf-label-box .vpf-label-count {
         font-size: 9px;
+      }
+      .vpf-board-badge {
+        padding: 1px 5px;
+        font-size: 9px;
+        min-width: 20px;
       }
       .vpf-pin-dot {
         width: 20px;
@@ -132,6 +140,11 @@
       }
       .vpf-label-box .vpf-label-count {
         font-size: 7.5px;
+      }
+      .vpf-board-badge {
+        padding: 0.5px 4px;
+        font-size: 7.5px;
+        min-width: 16px;
       }
       .vpf-pin-dot {
         width: 16px;
@@ -164,7 +177,7 @@
       45%, 65% { transform: rotate(-90deg); }
       90%, 100% { transform: rotate(0deg); }
     }
-    /* Ultra-clean landscape phone workspace so the full 16:9 blueprint fills the screen */
+    /* Ultra-clean landscape phone workspace so the full blueprint fills the screen */
     @media (max-height: 520px) and (orientation: landscape) {
       .vpf-diagram-header-bar {
         padding-top: 0.45rem;
@@ -184,8 +197,18 @@
       pointer-events: auto;
       transition: fill 160ms ease, stroke 160ms ease, opacity 160ms ease;
     }
+    .vpf-hit-zone--board {
+      stroke: rgba(30, 41, 59, 0.08);
+      stroke-width: 1.25;
+      fill: rgba(255, 253, 247, 0.01);
+    }
+    .vpf-hit-zone--board:hover {
+      fill: rgba(43, 108, 176, 0.09);
+      stroke: #2B6CB0;
+      stroke-width: 2;
+    }
     .vpf-hit-zone.is-active {
-      fill: rgba(220, 38, 38, 0.22);
+      fill: rgba(220, 38, 38, 0.16);
       stroke: #DC2626;
       stroke-width: 2.25;
     }
@@ -210,7 +233,7 @@
     .vpf-sublabel-tooltip.hidden {
       display: none;
     }
-    /* Dim sibling lines & labels gently when any pin or part zone is hovered or selected */
+    /* Dim sibling lines & badges gently when any pin or part zone is hovered or selected */
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-leader-line {
       opacity: 0.25;
     }
@@ -219,6 +242,9 @@
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot {
       opacity: 0.45;
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-board-badge {
+      opacity: 0.55;
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-leader-line.is-active {
       opacity: 1;
@@ -231,6 +257,14 @@
       border-color: #DC2626;
       background-color: #FEF2F2;
       box-shadow: 0 6px 18px -4px rgba(220, 38, 38, 0.30);
+    }
+    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-board-badge.is-active {
+      opacity: 1;
+      z-index: 40;
+      border-color: #DC2626;
+      background-color: #DC2626;
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px -2px rgba(220, 38, 38, 0.38);
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot.is-active {
       opacity: 1;
@@ -585,7 +619,7 @@
     </div>
   </aside>
 
-  <script type="module" src="/visual-finder-ui.js?v=20261206-cc4"></script>
+  <script type="module" src="/visual-finder-ui.js?v=20261213-vpf4"></script>
   <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
   <script type="module" src="/platform-settings-ui.js"></script>
   <script src="/seller-locale.js?v=20261205-header1"></script>

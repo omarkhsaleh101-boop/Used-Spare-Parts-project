@@ -35,7 +35,7 @@
 </script>
   <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
   <meta name="robots" content="noindex, nofollow"/>
-  <title>تصوير قطعة الطلب للمخزن | سوق الأصلي</title>
+  <title>تسعير وتصوير الطلب الفوري | سوق الأصلي</title>
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"/>
@@ -99,17 +99,17 @@
 </head>
 <body class="min-h-screen bg-slate-50 font-[Tajawal] text-slate-900 pb-28 sm:pb-12">
   <header class="bg-white border-b border-zinc-200 sticky top-0 z-40">
-    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-3xl mx-auto px-4 h-14 sm:h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <span class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
           <span class="material-symbols-outlined text-[20px]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">photo_camera</span>
         </span>
         <div class="min-w-0">
-          <p class="font-extrabold text-sm sm:text-base text-zinc-900 truncate" style="font-family: Cairo, sans-serif;">تصوير قطعة الطلب من المخزن</p>
-          <p class="text-[11px] text-zinc-500 truncate">رابط سريع للعامل — بدون تسجيل دخول</p>
+          <p id="capture-header-title" class="font-extrabold text-sm sm:text-base text-zinc-900 truncate" style="font-family: Cairo, sans-serif;">تصوير قطعة الطلب من المخزن</p>
+          <p id="capture-header-subtitle" class="text-[11px] text-zinc-500 truncate">رابط سريع للعامل — بدون تسجيل دخول</p>
         </div>
       </div>
-      <span id="capture-header-order-num" dir="ltr" class="hidden rounded-lg bg-zinc-100 border border-zinc-200 px-2.5 py-1 font-mono text-xs font-bold text-zinc-800 shrink-0">#—</span>
+      <span id="capture-header-order-num" dir="ltr" class="hidden rounded-lg bg-zinc-100 border border-zinc-200 px-2.5 py-1 font-mono text-xs font-bold text-zinc-800 tabular-nums shrink-0">#—</span>
     </div>
   </header>
 
@@ -136,21 +136,22 @@
       <div class="mx-auto w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
         <span class="material-symbols-outlined text-3xl" aria-hidden="true">link_off</span>
       </div>
-      <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">تعذر فتح رابط التصوير</h1>
-      <p id="capture-error-message" class="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">الرابط غير صالح أو انتهت صلاحيته. اطلب من التاجر إرسال رابط تصوير جديد عبر واتساب.</p>
+      <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">تعذر فتح رابط الطلب</h1>
+      <p id="capture-error-message" class="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">الرابط غير صالح أو انتهت صلاحيته. اطلب من التاجر أو المنصة رابطًا جديدًا.</p>
     </section>
 
-    <!-- Active Capture Workspace -->
+    <!-- Active Capture / Quote Workspace -->
     <div id="capture-workspace" class="hidden space-y-5">
-      <!-- Picking Context Banner / Status -->
+      <!-- Single Part Request Summary (Zero Buyer Contact PII) -->
       <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
         <div class="flex items-start justify-between gap-3 flex-wrap">
           <div class="space-y-1 min-w-0 flex-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="inline-flex items-center gap-1 rounded-md bg-zinc-900 text-white px-2.5 py-0.5 text-xs font-mono font-bold" dir="ltr">
+            <div class="flex items-center gap-2.5 flex-wrap text-xs">
+              <span class="font-mono font-bold text-zinc-900 tabular-nums" dir="ltr">
                 #<span id="order-number-value">—</span>
               </span>
-              <span id="order-visual-status-badge" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold bg-amber-50 text-amber-800 border-amber-200">
+              <span class="text-slate-300" aria-hidden="true">·</span>
+              <span id="order-visual-status-badge" class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold bg-amber-50 text-amber-800 border-amber-200">
                 <span class="material-symbols-outlined text-[14px]" aria-hidden="true">photo_camera</span>
                 <span id="order-visual-status-text">بانتظار التصوير</span>
               </span>
@@ -160,7 +161,7 @@
           </div>
         </div>
 
-        <!-- High-contrast Shelf Picking Grid (Zero buyer PII) -->
+        <!-- High-contrast Shelf Picking Grid -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
           <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
             <span class="text-[11px] font-bold text-slate-500 block">السيارة والموديل</span>
@@ -180,13 +181,18 @@
           </div>
         </div>
 
+        <div id="order-governorate-row" class="hidden rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-slate-600">محافظة الشحن المطلوبة</span>
+          <span id="order-governorate-value" class="font-extrabold text-slate-900"></span>
+        </div>
+
         <div id="order-part-number-row" class="hidden rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
           <span class="font-bold text-slate-600">رقم القطعة (OEM)</span>
           <span id="order-part-number-value" dir="ltr" class="font-mono font-bold text-slate-900"></span>
         </div>
       </section>
 
-      <!-- Already Approved Notice (read-only or re-confirm) -->
+      <!-- Already Approved Notice -->
       <section id="capture-already-approved-banner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex items-start gap-3">
         <span class="material-symbols-outlined text-emerald-700 text-2xl shrink-0" style="font-variation-settings:'FILL' 1;" aria-hidden="true">verified</span>
         <div class="space-y-1">
@@ -205,12 +211,58 @@
       </section>
 
       <!-- Submission Success Banner -->
-      <section id="capture-success-banner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5 space-y-2 shadow-sm" role="status" aria-live="polite">
+      <section id="capture-success-banner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5 space-y-3 shadow-sm" role="status" aria-live="polite">
         <div class="flex items-start gap-3">
           <span class="material-symbols-outlined text-emerald-700 text-2xl shrink-0" style="font-variation-settings:'FILL' 1;" aria-hidden="true">check_circle</span>
-          <div class="space-y-1">
-            <h2 class="text-sm sm:text-base font-extrabold text-emerald-950">تم حفظ الصور بنجاح!</h2>
-            <p class="text-xs sm:text-sm text-emerald-800 leading-relaxed">تم ربط الصور بالطلب وإتاحتها فورًا للتاجر في لوحة التحكم لإرسالها للمشتري عبر واتساب قبل الشحن.</p>
+          <div class="space-y-1 flex-1 min-w-0">
+            <h2 id="capture-success-title" class="text-sm sm:text-base font-extrabold text-emerald-950">تم حفظ الصور بنجاح!</h2>
+            <p id="capture-success-body" class="text-xs sm:text-sm text-emerald-800 leading-relaxed">تم ربط الصور بالطلب وإتاحتها فورًا للتاجر في لوحة التحكم لإرسالها للمشتري عبر واتساب قبل الشحن.</p>
+          </div>
+        </div>
+        <div id="capture-buyer-proof-actions" class="hidden flex flex-col sm:flex-row gap-2 pt-1">
+          <a id="capture-buyer-proof-link" href="#" class="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+            <span>فتح رابط المعاينة للمشتري</span>
+          </a>
+          <button id="btn-copy-buyer-proof" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-100 text-emerald-900 px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+            <span id="btn-copy-buyer-proof-label">نسخ رابط المعاينة</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 1-Tap Instant Price Entry / Confirmation (Seller Quote Mode Only) -->
+      <section id="capture-price-section" class="hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] text-zinc-900" aria-hidden="true">payments</span>
+              <span>سعر القطعة (ج.م)</span>
+            </h2>
+            <p id="capture-price-missing-note" class="hidden text-xs font-bold text-amber-800 mt-0.5">هذا الطلب غير مسعّر — أدخل سعر القطعة بضغطة واحدة قبل الإرسال.</p>
+          </div>
+        </div>
+
+        <!-- Existing price display + 1-tap Edit Price button -->
+        <div id="capture-price-existing-box" class="hidden rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <span class="text-[11px] font-bold text-slate-500 block">السعر المسجل للقطعة</span>
+            <strong id="capture-price-existing-value" dir="ltr" class="font-mono text-lg font-extrabold text-slate-900 tabular-nums">—</strong>
+          </div>
+          <button id="btn-edit-price" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-4 py-2 text-xs sm:text-sm font-extrabold text-slate-900 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+            <span>تعديل السعر</span>
+          </button>
+        </div>
+
+        <!-- Immediate 1-tap price input -->
+        <div id="capture-price-input-wrap" class="hidden space-y-2">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input id="capture-price-input" type="number" inputmode="decimal" min="1" step="any" dir="ltr" placeholder="مثال: 1500" aria-label="سعر القطعة بالجنيه المصري" class="w-full min-h-[52px] rounded-xl border border-slate-300 bg-white pl-14 pr-4 py-2.5 text-left font-mono text-lg font-extrabold text-slate-900 tabular-nums focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"/>
+              <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-extrabold text-slate-500">ج.م</span>
+            </div>
+            <button id="btn-cancel-edit-price" type="button" class="hidden min-h-[52px] shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 cursor-pointer">إلغاء</button>
           </div>
         </div>
       </section>
@@ -225,7 +277,7 @@
             </h2>
             <p class="text-xs text-slate-600 mt-0.5">صوّر <strong>صورتين على الأقل</strong> واضحيْن للقطعة (أو اكتفِ بفيديو قصير).</p>
           </div>
-          <span id="photos-counter-badge" class="rounded-full bg-zinc-100 border border-zinc-200 px-3 py-1 text-xs font-extrabold text-zinc-900 tabular-nums shrink-0">0 / 4 (الحد الأدنى 2)</span>
+          <span id="photos-counter-badge" class="rounded-md bg-zinc-100 border border-zinc-200 px-2.5 py-1 text-xs font-extrabold text-zinc-900 tabular-nums shrink-0">0 / 4 (الحد الأدنى 2)</span>
         </div>
 
         <input id="photo-camera-input" type="file" accept="image/*" capture="environment" class="sr-only"/>
@@ -261,7 +313,7 @@
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">فيديو من 5–15 ثانية يوضح القطعة من جميع الجوانب (بحد أقصى 25 ميجابايت).</p>
           </div>
-          <span id="video-status-badge" class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 shrink-0">اختياري</span>
+          <span id="video-status-badge" class="text-xs font-bold text-slate-500 shrink-0">اختياري</span>
         </div>
 
         <input id="video-camera-input" type="file" accept="video/mp4,video/webm,video/quicktime,video/3gpp" capture="environment" class="sr-only"/>
@@ -290,7 +342,7 @@
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
               <span>تم تجهيز الفيديو</span>
             </span>
-            <button id="btn-remove-video" type="button" class="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
+            <button id="btn-remove-video" type="button" class="min-h-[44px] inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               <span>حذف الفيديو</span>
             </button>
@@ -298,15 +350,37 @@
         </div>
       </section>
 
-      <!-- Optional Worker Name Only -->
-      <section id="capture-demo-package" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-2">
-        <label for="capture-package-size" class="block text-sm font-bold">حجم الطرد للشحن</label>
-        <select id="capture-package-size" class="w-full rounded-lg border border-slate-300 p-2">
-          <option value="">اختر حجم الطرد</option><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option>
+      <!-- 1-Tap Package Size Selector -->
+      <section id="capture-demo-package" class="hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+        <div>
+          <label for="capture-package-size" class="block text-base font-extrabold text-slate-900">حجم الطرد للشحن</label>
+          <p class="text-xs text-slate-600 mt-0.5">اختر الحجم التقديري للقطعة بضغطة واحدة لحساب تكلفة الشحن بدقة.</p>
+        </div>
+        <select id="capture-package-size" class="sr-only" aria-label="حجم الطرد للشحن">
+          <option value="">اختر حجم الطرد</option>
+          <option value="small">صغير</option>
+          <option value="medium">متوسط</option>
+          <option value="large">كبير</option>
         </select>
+        <div id="package-size-buttons" class="grid grid-cols-3 gap-2.5" role="group" aria-label="اختر حجم الطرد للشحن">
+          <button type="button" data-package-size="small" aria-pressed="false" class="min-h-[60px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 px-2.5 py-2.5 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+            <span class="text-sm font-extrabold">صغير</span>
+            <span class="text-[11px] opacity-75 leading-tight">فلاتر · حساسات</span>
+          </button>
+          <button type="button" data-package-size="medium" aria-pressed="false" class="min-h-[60px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 px-2.5 py-2.5 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+            <span class="text-sm font-extrabold">متوسط</span>
+            <span class="text-[11px] opacity-75 leading-tight">فانوس · دينامو</span>
+          </button>
+          <button type="button" data-package-size="large" aria-pressed="false" class="min-h-[60px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 px-2.5 py-2.5 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+            <span class="text-sm font-extrabold">كبير</span>
+            <span class="text-[11px] opacity-75 leading-tight">إكصدام · باب</span>
+          </button>
+        </div>
       </section>
+
+      <!-- Optional Worker / Seller Name -->
       <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-2">
-        <label for="worker-name-input" class="block text-sm font-extrabold text-slate-900">اسم العامل أو مسؤول المخزن <span class="text-xs font-normal text-slate-500">(اختياري)</span></label>
+        <label id="worker-name-label" for="worker-name-input" class="block text-sm font-extrabold text-slate-900">اسم العامل أو مسؤول المخزن <span class="text-xs font-normal text-slate-500">(اختياري)</span></label>
         <input id="worker-name-input" type="text" maxlength="60" placeholder="مثال: محمد / أحمد" class="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base md:text-sm text-slate-900 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"/>
       </section>
 
@@ -316,23 +390,23 @@
       <div class="hidden sm:block">
         <button id="btn-submit-desktop" type="button" class="w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-3.5 text-base font-extrabold shadow-sm transition-all cursor-pointer">
           <span class="material-symbols-outlined text-[22px]" aria-hidden="true">cloud_done</span>
-          <span>حفظ وإرسال الصور للتاجر والمشتري</span>
+          <span id="btn-submit-desktop-label">حفظ وإرسال الصور للتاجر والمشتري</span>
         </button>
       </div>
     </div>
   </main>
 
-  <!-- Mobile Sticky Bottom Primary CTA -->
-  <div id="capture-sticky-bar" class="hidden fixed inset-x-0 bottom-0 z-40 sm:hidden bg-white/95 backdrop-blur border-t border-slate-200 px-4 pt-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
-    <button id="btn-submit-mobile" type="button" class="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-3 text-sm font-extrabold shadow-sm active:scale-[0.99] transition-all cursor-pointer">
+  <!-- Mobile Sticky Bottom Primary CTA (compact height <= 15% aggregate with header) -->
+  <div id="capture-sticky-bar" class="hidden fixed inset-x-0 bottom-0 z-40 sm:hidden bg-white/95 backdrop-blur border-t border-slate-200 px-4 pt-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]" style="padding-bottom: max(0.65rem, env(safe-area-inset-bottom));">
+    <button id="btn-submit-mobile" type="button" class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2.5 text-sm font-extrabold shadow-sm active:scale-[0.99] transition-all cursor-pointer">
       <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cloud_done</span>
-      <span>حفظ وإرسال الصور للتاجر والمشتري</span>
+      <span id="btn-submit-mobile-label">حفظ وإرسال الصور للتاجر والمشتري</span>
     </button>
   </div>
 
   <script type="module">
     import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
-  import { apiUrl } from '/api-client.js';
+    import { apiUrl } from '/api-client.js';
     import { openCameraCaptureModal, supportsLiveCamera } from '/camera-capture.js';
     import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
     import {
@@ -341,6 +415,7 @@
       MAX_INSPECTION_PHOTO_DATA_URL_LENGTH,
       MAX_INSPECTION_VIDEO_BYTES,
       getVisualStatusMeta,
+      normalizePackageSize,
       sanitizeInspectionMediaUrl
     } from '/src/lib/order-visual-proof.js';
 
@@ -353,6 +428,8 @@
     const workspaceEl = document.getElementById('capture-workspace');
     const stickyBarEl = document.getElementById('capture-sticky-bar');
     const headerOrderNumEl = document.getElementById('capture-header-order-num');
+    const headerTitleEl = document.getElementById('capture-header-title');
+    const headerSubtitleEl = document.getElementById('capture-header-subtitle');
 
     const photosPreviewGrid = document.getElementById('photos-preview-grid');
     const photosCounterBadge = document.getElementById('photos-counter-badge');
@@ -364,26 +441,61 @@
     const videoPreviewPlayer = document.getElementById('video-preview-player');
     const videoStatusBadge = document.getElementById('video-status-badge');
 
+    const priceSectionEl = document.getElementById('capture-price-section');
+    const priceMissingNoteEl = document.getElementById('capture-price-missing-note');
+    const priceExistingBoxEl = document.getElementById('capture-price-existing-box');
+    const priceExistingValueEl = document.getElementById('capture-price-existing-value');
+    const btnEditPriceEl = document.getElementById('btn-edit-price');
+    const priceInputWrapEl = document.getElementById('capture-price-input-wrap');
+    const priceInputEl = document.getElementById('capture-price-input');
+    const btnCancelEditPriceEl = document.getElementById('btn-cancel-edit-price');
+
+    const packageSectionEl = document.getElementById('capture-demo-package');
+    const packageSizeSelectEl = document.getElementById('capture-package-size');
+    const packageSizeButtons = Array.from(document.querySelectorAll('#package-size-buttons button[data-package-size]'));
+
     const photoCameraInput = document.getElementById('photo-camera-input');
     const photoGalleryInput = document.getElementById('photo-gallery-input');
     const videoCameraInput = document.getElementById('video-camera-input');
     const videoGalleryInput = document.getElementById('video-gallery-input');
     const workerNameInput = document.getElementById('worker-name-input');
+    const workerNameLabel = document.getElementById('worker-name-label');
     const submitFeedbackEl = document.getElementById('capture-submit-feedback');
     const submitDesktopBtn = document.getElementById('btn-submit-desktop');
     const submitMobileBtn = document.getElementById('btn-submit-mobile');
+    const submitDesktopLabelEl = document.getElementById('btn-submit-desktop-label');
+    const submitMobileLabelEl = document.getElementById('btn-submit-mobile-label');
+
+    const successTitleEl = document.getElementById('capture-success-title');
+    const successBodyEl = document.getElementById('capture-success-body');
+    const buyerProofActionsEl = document.getElementById('capture-buyer-proof-actions');
+    const buyerProofLinkEl = document.getElementById('capture-buyer-proof-link');
+    const btnCopyBuyerProofEl = document.getElementById('btn-copy-buyer-proof');
+    const btnCopyBuyerProofLabelEl = document.getElementById('btn-copy-buyer-proof-label');
+
+    const PACKAGE_SIZE_LABELS_AR = { small: 'صغير', medium: 'متوسط', large: 'كبير' };
 
     let mediaConfig = null;
     let capturedPhotos = [];
     let capturedVideoUrl = '';
     let isUploadingMedia = false;
     let isSubmitting = false;
+    let isQuoteMode = false;
+    let isPriceMissing = false;
+    let isEditingPrice = false;
+    let existingListingPrice = 0;
+    let packageSectionRequired = false;
+    let latestBuyerProofUrl = '';
+
+    function getDefaultSubmitLabel() {
+      return isQuoteMode ? 'حفظ السعر والصور وإرسال العرض' : 'حفظ وإرسال الصور للتاجر والمشتري';
+    }
 
     function showFatalError(message) {
       loadingEl.classList.add('hidden');
       workspaceEl.classList.add('hidden');
       stickyBarEl.classList.add('hidden');
-      errorMessageEl.textContent = message || 'رابط التصوير غير صالح أو منتهي الصلاحية.';
+      errorMessageEl.textContent = message || 'رابط الطلب غير صالح أو منتهي الصلاحية.';
       errorStateEl.classList.remove('hidden');
     }
 
@@ -401,11 +513,83 @@
     }
 
     function syncSubmitState() {
-      const hasEnoughProof = Boolean(capturedVideoUrl) || capturedPhotos.length >= MIN_INSPECTION_PHOTOS;
-      const disabled = isUploadingMedia || isSubmitting || !hasEnoughProof;
-      if (submitDesktopBtn) submitDesktopBtn.disabled = disabled;
-      if (submitMobileBtn) submitMobileBtn.disabled = disabled;
+      const busy = isUploadingMedia || isSubmitting;
+      if (submitDesktopBtn) submitDesktopBtn.disabled = busy;
+      if (submitMobileBtn) submitMobileBtn.disabled = busy;
     }
+
+    function selectPackageSize(sizeValue) {
+      const normalized = normalizePackageSize(sizeValue);
+      if (packageSizeSelectEl) {
+        packageSizeSelectEl.value = normalized;
+      }
+      packageSizeButtons.forEach((btn) => {
+        const isSelected = btn.getAttribute('data-package-size') === normalized;
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        btn.className = isSelected
+          ? 'min-h-[60px] rounded-xl border-2 border-zinc-900 bg-zinc-900 text-white px-2.5 py-2.5 text-center shadow-sm transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5'
+          : 'min-h-[60px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 px-2.5 py-2.5 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5';
+      });
+    }
+
+    packageSizeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hideFeedback();
+        selectPackageSize(btn.getAttribute('data-package-size'));
+      });
+    });
+
+    packageSizeSelectEl?.addEventListener('change', (e) => {
+      selectPackageSize(e.target.value);
+    });
+
+    function syncPriceUi() {
+      if (!priceSectionEl) return;
+      if (!isQuoteMode) {
+        priceSectionEl.classList.add('hidden');
+        return;
+      }
+      priceSectionEl.classList.remove('hidden');
+
+      if (isPriceMissing) {
+        priceMissingNoteEl?.classList.remove('hidden');
+        priceExistingBoxEl?.classList.add('hidden');
+        priceInputWrapEl?.classList.remove('hidden');
+        btnCancelEditPriceEl?.classList.add('hidden');
+      } else if (isEditingPrice) {
+        priceMissingNoteEl?.classList.add('hidden');
+        priceExistingBoxEl?.classList.add('hidden');
+        priceInputWrapEl?.classList.remove('hidden');
+        btnCancelEditPriceEl?.classList.remove('hidden');
+      } else {
+        priceMissingNoteEl?.classList.add('hidden');
+        priceExistingBoxEl?.classList.remove('hidden');
+        priceInputWrapEl?.classList.add('hidden');
+        if (priceExistingValueEl) {
+          priceExistingValueEl.textContent = `${Number(existingListingPrice).toLocaleString('en-US')} ج.م`;
+        }
+      }
+    }
+
+    btnEditPriceEl?.addEventListener('click', () => {
+      hideFeedback();
+      isEditingPrice = true;
+      if (priceInputEl && existingListingPrice > 0) {
+        priceInputEl.value = String(existingListingPrice);
+      }
+      syncPriceUi();
+      priceInputEl?.focus();
+      priceInputEl?.select();
+    });
+
+    btnCancelEditPriceEl?.addEventListener('click', () => {
+      hideFeedback();
+      isEditingPrice = false;
+      if (priceInputEl) {
+        priceInputEl.value = existingListingPrice > 0 ? String(existingListingPrice) : '';
+      }
+      syncPriceUi();
+    });
 
     function renderPhotosGrid() {
       photosCounterBadge.textContent = `${capturedPhotos.length} / ${MAX_INSPECTION_PHOTOS} (الحد الأدنى ${MIN_INSPECTION_PHOTOS})`;
@@ -431,13 +615,13 @@
         videoPreviewPlayer.src = safeVideo;
         videoPreviewWrap.classList.remove('hidden');
         videoStatusBadge.textContent = 'مرفق';
-        videoStatusBadge.className = 'rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800 shrink-0';
+        videoStatusBadge.className = 'text-xs font-bold text-emerald-700 shrink-0';
       } else {
         videoPreviewPlayer.removeAttribute('src');
         videoPreviewPlayer.load();
         videoPreviewWrap.classList.add('hidden');
         videoStatusBadge.textContent = 'اختياري';
-        videoStatusBadge.className = 'rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 shrink-0';
+        videoStatusBadge.className = 'text-xs font-bold text-slate-500 shrink-0';
       }
       syncSubmitState();
     }
@@ -455,6 +639,21 @@
     document.getElementById('btn-remove-video')?.addEventListener('click', () => {
       capturedVideoUrl = '';
       renderVideoPreview();
+    });
+
+    btnCopyBuyerProofEl?.addEventListener('click', async () => {
+      if (!latestBuyerProofUrl) return;
+      try {
+        await navigator.clipboard.writeText(latestBuyerProofUrl);
+        if (btnCopyBuyerProofLabelEl) {
+          btnCopyBuyerProofLabelEl.textContent = 'تم النسخ ✓';
+          setTimeout(() => {
+            btnCopyBuyerProofLabelEl.textContent = 'نسخ رابط المعاينة';
+          }, 2200);
+        }
+      } catch {
+        showFeedback('تعذر نسخ الرابط تلقائيًا. اضغط على فتح رابط المعاينة.', 'error');
+      }
     });
 
     async function compressPhotoForWorker(file) {
@@ -477,7 +676,6 @@
             const blob = await new Promise((res) => canvas.toBlob((b) => res(b), 'image/jpeg', 0.8));
             if (!blob) throw new Error('تعذر تحويل الصورة.');
 
-            // Also build a strict <= 240 KB dataUrl for offline/dev fallback if cloud storage is not configured
             let dataUrl = canvas.toDataURL('image/jpeg', 0.72);
             if (dataUrl.length > MAX_INSPECTION_PHOTO_DATA_URL_LENGTH - 15000) {
               const smallCanvas = document.createElement('canvas');
@@ -527,7 +725,6 @@
     async function uploadInspectionImage(file) {
       const { blob, dataUrl } = await compressPhotoForWorker(file);
 
-      // 1. Try direct S3 / R2 / Supabase Storage presigned upload
       try {
         const presign = await requestWorkerPresignedUpload('image/jpeg', blob.size);
         if (presign?.uploadUrl && presign?.publicUrl) {
@@ -546,7 +743,6 @@
         }
       }
 
-      // 2. Try Cloudinary unsigned upload if configured on server
       if (mediaConfig?.provider === 'cloudinary' && mediaConfig?.cloudinary?.cloudName && mediaConfig?.cloudinary?.uploadPreset) {
         const formData = new FormData();
         formData.append('file', blob, 'order-inspection.jpg');
@@ -562,7 +758,6 @@
         }
       }
 
-      // 3. Compressed inline JPEG fallback
       if (dataUrl && dataUrl.length <= MAX_INSPECTION_PHOTO_DATA_URL_LENGTH) {
         return dataUrl;
       }
@@ -722,20 +917,40 @@
     async function submitCapturedProof() {
       if (isSubmitting || isUploadingMedia) return;
       hideFeedback();
+
+      let orderPriceToSend;
+      if (isQuoteMode) {
+        if (isPriceMissing || isEditingPrice) {
+          const parsed = Number(priceInputEl?.value);
+          if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 100000000) {
+            showFeedback('أدخل سعر القطعة بالجنيه المصري (أكبر من صفر) أولاً.');
+            priceSectionEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            priceInputEl?.focus();
+            return;
+          }
+          orderPriceToSend = parsed;
+        }
+      }
+
       if (!capturedVideoUrl && capturedPhotos.length < MIN_INSPECTION_PHOTOS) {
         showFeedback(`صوّر على الأقل ${MIN_INSPECTION_PHOTOS} صور للقطعة، أو ارفع فيديو قصير (أو الاتنين).`);
+        photosPreviewGrid?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      const selectedPackageSize = normalizePackageSize(packageSizeSelectEl?.value || '');
+      if (packageSectionRequired && !selectedPackageSize) {
+        showFeedback('اختر حجم الطرد للشحن (صغير / متوسط / كبير) بضغطة واحدة.');
+        packageSectionEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
 
       isSubmitting = true;
       syncSubmitState();
+      const defaultLabel = getDefaultSubmitLabel();
       const setBtnBusy = (busy) => {
-        [submitDesktopBtn, submitMobileBtn].forEach((btn) => {
-          if (!btn) return;
-          btn.querySelector('span:last-child').textContent = busy
-            ? 'جارٍ الحفظ والإرسال...'
-            : 'حفظ وإرسال الصور للتاجر والمشتري';
-        });
+        if (submitDesktopLabelEl) submitDesktopLabelEl.textContent = busy ? 'جارٍ الحفظ والإرسال...' : defaultLabel;
+        if (submitMobileLabelEl) submitMobileLabelEl.textContent = busy ? 'جارٍ الحفظ والإرسال...' : defaultLabel;
       };
       setBtnBusy(true);
 
@@ -748,20 +963,44 @@
             photos: capturedPhotos,
             videoUrl: capturedVideoUrl,
             workerName: String(workerNameInput?.value || '').trim(),
-            packageSize: document.getElementById('capture-package-size').value
+            packageSize: selectedPackageSize,
+            ...(orderPriceToSend !== undefined ? { orderPrice: orderPriceToSend } : {})
           })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(data?.error || 'تعذر حفظ الصور الآن.');
+          throw new Error(data?.error || 'تعذر حفظ البيانات الآن.');
         }
 
         const updated = data?.order || {};
         const statusMeta = getVisualStatusMeta(updated.visualStatus || 'pending_buyer_approval');
         const badgeEl = document.getElementById('order-visual-status-badge');
         const textEl = document.getElementById('order-visual-status-text');
-        if (badgeEl) badgeEl.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold ${statusMeta.badgeClass}`;
+        if (badgeEl) badgeEl.className = `inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold ${statusMeta.badgeClass}`;
         if (textEl) textEl.textContent = statusMeta.shortAr;
+
+        if (isQuoteMode) {
+          const finalPrice = Number(updated.listingPrice ?? orderPriceToSend ?? existingListingPrice) || 0;
+          if (finalPrice > 0) {
+            existingListingPrice = finalPrice;
+            isPriceMissing = false;
+            isEditingPrice = false;
+            syncPriceUi();
+          }
+          const finalSize = normalizePackageSize(data.packageSize || updated.packageSize || selectedPackageSize);
+          const sizeLabel = PACKAGE_SIZE_LABELS_AR[finalSize] || 'محدد';
+          if (successTitleEl) successTitleEl.textContent = 'تم حفظ السعر والصور وحجم الطرد بنجاح!';
+          if (successBodyEl) {
+            const priceText = finalPrice > 0 ? `السعر: ${finalPrice.toLocaleString('en-US')} ج.م · ` : '';
+            successBodyEl.textContent = `${priceText}الحجم: ${sizeLabel} · تم إرسال العرض والمعاينة للمشتري فورًا.`;
+          }
+          const safeProofUrl = sanitizeInspectionMediaUrl(data?.buyerProofUrl || '');
+          if (safeProofUrl && buyerProofActionsEl && buyerProofLinkEl) {
+            latestBuyerProofUrl = safeProofUrl;
+            buyerProofLinkEl.href = safeProofUrl;
+            buyerProofActionsEl.classList.remove('hidden');
+          }
+        }
 
         document.getElementById('capture-reshoot-banner')?.classList.add('hidden');
         document.getElementById('capture-success-banner')?.classList.remove('hidden');
@@ -780,7 +1019,7 @@
 
     async function initCapturePage() {
       if (!token) {
-        showFatalError('الرابط غير مكتمل. اطلب من التاجر إرسال رابط تصوير الطلب عبر واتساب.');
+        showFatalError('الرابط غير مكتمل. اطلب رابطًا صحيحًا للطلب عبر واتساب.');
         return;
       }
 
@@ -790,15 +1029,35 @@
           headers: { Accept: 'application/json' }
         });
         const data = await res.json().catch(() => ({}));
-        document.getElementById('capture-demo-package').classList.toggle('hidden', !data?.demo?.enabled);
-        document.getElementById('capture-package-size').value = data?.demo?.packageSize || '';
         if (!res.ok || !data?.order) {
-          showFatalError(data?.error || 'رابط التصوير غير صالح أو منتهي الصلاحية.');
+          showFatalError(data?.error || 'رابط الطلب غير صالح أو منتهي الصلاحية.');
           return;
         }
 
         mediaConfig = data.mediaConfig || null;
         const order = data.order;
+        isQuoteMode = Boolean(data.quoteMode);
+        existingListingPrice = Number(order.listingPrice || 0) || 0;
+        isPriceMissing = isQuoteMode && (Boolean(data.priceMissing) || existingListingPrice <= 0);
+        isEditingPrice = false;
+        packageSectionRequired = Boolean(isQuoteMode || data?.demo?.enabled);
+
+        if (isQuoteMode) {
+          document.title = 'تسعير وتصوير الطلب الفوري | سوق الأصلي';
+          if (headerTitleEl) headerTitleEl.textContent = 'تسعير وتصوير الطلب الفوري';
+          if (headerSubtitleEl) headerSubtitleEl.textContent = 'رابط مباشر للتاجر — بدون تسجيل دخول';
+          if (workerNameLabel) {
+            workerNameLabel.innerHTML = 'اسم التاجر أو مسؤول المخزن <span class="text-xs font-normal text-slate-500">(اختياري)</span>';
+          }
+          if (submitDesktopLabelEl) submitDesktopLabelEl.textContent = getDefaultSubmitLabel();
+          if (submitMobileLabelEl) submitMobileLabelEl.textContent = getDefaultSubmitLabel();
+        }
+
+        syncPriceUi();
+
+        packageSectionEl?.classList.toggle('hidden', !packageSectionRequired);
+        const initialSize = normalizePackageSize(data.packageSize || order.packageSize || data?.demo?.packageSize || '');
+        selectPackageSize(initialSize);
 
         document.getElementById('order-number-value').textContent = order.orderNumber || '—';
         headerOrderNumEl.textContent = `#${order.orderNumber || '—'}`;
@@ -820,6 +1079,13 @@
         document.getElementById('order-position-value').textContent = order.listingPosition || 'غير محدد';
         document.getElementById('order-quantity-value').textContent = `${Math.max(1, Number(order.quantity || 1))} قطعة`;
 
+        if (isQuoteMode && order.governorate) {
+          const govRow = document.getElementById('order-governorate-row');
+          const govVal = document.getElementById('order-governorate-value');
+          if (govVal) govVal.textContent = order.governorate;
+          govRow?.classList.remove('hidden');
+        }
+
         if (order.partNumber) {
           document.getElementById('order-part-number-value').textContent = order.partNumber;
           document.getElementById('order-part-number-row')?.classList.remove('hidden');
@@ -828,7 +1094,7 @@
         const statusMeta = getVisualStatusMeta(order.visualStatus);
         const badgeEl = document.getElementById('order-visual-status-badge');
         const textEl = document.getElementById('order-visual-status-text');
-        if (badgeEl) badgeEl.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold ${statusMeta.badgeClass}`;
+        if (badgeEl) badgeEl.className = `inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold ${statusMeta.badgeClass}`;
         if (textEl) textEl.textContent = statusMeta.shortAr;
 
         if (order.visualStatus === 'buyer_approved') {

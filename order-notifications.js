@@ -23,7 +23,7 @@ export function normalizePhoneForWhatsApp(phone) {
  * @param {string} [options.language='ar'] - Language code ('ar' or 'en')
  * @returns {string} The text message
  */
-export function formatOrderWhatsAppMessage({ order, language = 'ar' }) {
+export function formatOrderWhatsAppMessage({ order, language = 'ar', quoteUrl = '' }) {
   if (!order) return '';
 
   const partName = order.partName || '';
@@ -33,6 +33,7 @@ export function formatOrderWhatsAppMessage({ order, language = 'ar' }) {
   const buyerContact = order.buyerContact || '';
   const price = Number(order.listingPrice) || 0;
   const orderNumber = order.orderNumber || (order.id ? `#${order.id.slice(-6).toUpperCase()}` : '');
+  const cleanQuoteUrl = String(quoteUrl || '').trim();
 
   if (language === 'en') {
     const lines = [
@@ -41,11 +42,13 @@ export function formatOrderWhatsAppMessage({ order, language = 'ar' }) {
       `Part: ${partName}`,
       vehicle ? `Vehicle: ${vehicle}` : '',
       `Quantity: ${quantity}`,
-      price > 0 ? `Price per unit: ${price.toLocaleString()} EGP` : '',
+      price > 0 ? `Price per unit: ${price.toLocaleString()} EGP` : 'Price: Needs quote',
       `Buyer: ${buyerName}`,
       `Buyer Phone: ${buyerContact}`,
       '',
-      'Please open your Seller Dashboard to accept or respond to the order: https://souqalasli.com/seller_dashboard'
+      cleanQuoteUrl
+        ? `Open this instant link (no login needed) to set price, add photos & size, and submit:\n${cleanQuoteUrl}`
+        : 'Please open your Seller Dashboard to accept or respond to the order: https://souqalasli.com/seller_dashboard'
     ].filter(Boolean);
     return lines.join('\n');
   }
@@ -56,11 +59,13 @@ export function formatOrderWhatsAppMessage({ order, language = 'ar' }) {
     `القطعة: ${partName}`,
     vehicle ? `السيارة: ${vehicle}` : '',
     `الكمية: ${quantity} قطعة`,
-    price > 0 ? `السعر: ${price.toLocaleString()} ج.م` : '',
+    price > 0 ? `السعر: ${price.toLocaleString()} ج.م` : 'السعر: مطلوب تسعير القطعة',
     `المشتري: ${buyerName}`,
     `رقم هاتف المشتري: ${buyerContact}`,
     '',
-    'يرجى فتح لوحة التاجر لمتابعة وقبول الطلب:'
+    cleanQuoteUrl
+      ? `افتح الرابط المباشر بدون تسجيل دخول لتسعير الطلب وتصوير القطعة واختيار الحجم:\n${cleanQuoteUrl}`
+      : 'يرجى فتح لوحة التاجر لمتابعة وقبول الطلب:'
   ].filter(Boolean);
   return lines.join('\n');
 }
@@ -71,11 +76,12 @@ export function formatOrderWhatsAppMessage({ order, language = 'ar' }) {
  * @param {Object} options.order
  * @param {string} options.sellerPhone
  * @param {string} [options.language='ar']
+ * @param {string} [options.quoteUrl='']
  * @returns {string} wa.me URL
  */
-export function buildSellerWhatsAppNotificationUrl({ order, sellerPhone, language = 'ar' }) {
-  const normalizedPhone = normalizePhoneForWhatsApp(sellerPhone || order?.sellerContact);
-  const message = formatOrderWhatsAppMessage({ order, language });
+export function buildSellerWhatsAppNotificationUrl({ order, sellerPhone, language = 'ar', quoteUrl = '' }) {
+  const normalizedPhone = normalizePhoneForWhatsApp(sellerPhone || order?.sellerContact || order?.sellerPhone);
+  const message = formatOrderWhatsAppMessage({ order, language, quoteUrl });
   if (!normalizedPhone) return '';
   return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
 }

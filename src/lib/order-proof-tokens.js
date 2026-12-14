@@ -7,8 +7,11 @@ import { isValidUuid } from './order-leads-shipping.js';
 
 export const PROOF_TOKEN_PURPOSES = Object.freeze({
   WORKER_CAPTURE: 'worker_capture',
+  SELLER_QUOTE: 'seller_quote',
   BUYER_PROOF: 'buyer_proof'
 });
+
+const ALLOWED_TOKEN_PURPOSES = new Set(Object.values(PROOF_TOKEN_PURPOSES));
 
 export const DEFAULT_PROOF_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -43,10 +46,7 @@ export function signOrderCapabilityToken({
   if (!isValidUuid(cleanOrderId)) {
     throw new Error('Invalid orderId for capability token.');
   }
-  if (
-    cleanPurpose !== PROOF_TOKEN_PURPOSES.WORKER_CAPTURE &&
-    cleanPurpose !== PROOF_TOKEN_PURPOSES.BUYER_PROOF
-  ) {
+  if (!ALLOWED_TOKEN_PURPOSES.has(cleanPurpose)) {
     throw new Error('Invalid capability token purpose.');
   }
 
@@ -72,7 +72,7 @@ export function signOrderCapabilityToken({
 
 export function verifyOrderCapabilityToken(
   token,
-  { expectedPurpose, now = Date.now(), env = process.env } = {}
+  { expectedPurpose, expectedPurposes, now = Date.now(), env = process.env } = {}
 ) {
   const raw = String(token || '').trim();
   if (!raw || raw.length > 2048 || !raw.includes('.')) {
@@ -108,7 +108,12 @@ export function verifyOrderCapabilityToken(
   if (!parsed || typeof parsed !== 'object' || parsed.v !== 1) {
     return { valid: false, reason: 'invalid_version' };
   }
-  if (expectedPurpose && parsed.purpose !== expectedPurpose) {
+  const allowedList = Array.isArray(expectedPurposes)
+    ? expectedPurposes
+    : expectedPurpose
+      ? (Array.isArray(expectedPurpose) ? expectedPurpose : [expectedPurpose])
+      : null;
+  if (allowedList && !allowedList.includes(parsed.purpose)) {
     return { valid: false, reason: 'wrong_purpose' };
   }
   if (!isValidUuid(parsed.orderId)) {

@@ -1734,20 +1734,42 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
     id: 'fuel_filters',
     level: 2,
     categoryId: 'fuel_filters',
-    imageUrl: '/diagrams/fuel.jpg',
+    imageUrl: '/assets/aistudio/Screenshot_2026-12-14_at_12.36.48_AM_a65f706b.png',
+    aspectRatio: '2408 / 740',
+    hideCalloutLabels: true,
     pins: Object.freeze([
+      Object.freeze({
+        id: 'fuel_tank',
+        targetType: 'part',
+        categoryId: 'fuel_filters',
+        partId: 'fuel_tank',
+        pinX: 13.4,
+        pinY: 49.0,
+        labelX: 12.5,
+        labelY: 88.5,
+        cardBox: Object.freeze({ x: 8.1, y: 81.6, w: 8.8, h: 13.8 }),
+        hitLayer: 3,
+        hitZones: Object.freeze([
+          Object.freeze({
+            points: '24.0,14.9 25.4,19.2 24.3,23.5 22.8,27.8 22.3,32.2 21.3,36.5 22.6,40.8 24.1,45.4 22.9,49.7 22.5,54.1 20.8,58.4 18.4,62.7 15.9,67.0 13.0,71.4 10.3,75.9 9.2,75.9 6.4,71.4 5.0,67.0 2.5,62.7 2.2,58.4 0.7,54.1 2.2,49.7 3.1,45.4 4.8,40.8 8.1,36.5 11.4,32.2 14.2,27.8 21.0,23.5 21.8,19.2 23.6,14.9'
+          })
+        ])
+      }),
       Object.freeze({
         id: 'fuel_pump',
         targetType: 'part',
         categoryId: 'fuel_filters',
         partId: 'fuel_pump',
-        pinX: 17.5,
-        pinY: 50,
-        labelX: 17,
-        labelY: 9,
+        pinX: 35.0,
+        pinY: 46.5,
+        labelX: 34.5,
+        labelY: 88.5,
+        cardBox: Object.freeze({ x: 29.9, y: 81.6, w: 9.3, h: 13.8 }),
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '9.5,21 17,12.5 25.5,21 24,84 17,86 11,83 11,30' })
+          Object.freeze({
+            points: '40.9,14.3 42.2,18.6 38.0,23.2 38.7,27.6 38.7,32.2 37.7,36.5 37.5,41.1 37.6,45.4 37.9,50.0 37.9,54.3 37.8,58.9 37.8,63.2 37.4,67.8 35.0,72.2 32.6,76.8 32.2,76.8 30.1,72.2 27.9,67.8 29.0,63.2 32.8,58.9 32.8,54.3 32.8,50.0 33.0,45.4 33.2,41.1 33.0,36.5 31.9,32.2 31.9,27.6 34.1,23.2 38.9,18.6 40.9,14.3'
+          })
         ])
       }),
       Object.freeze({
@@ -1755,55 +1777,56 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'part',
         categoryId: 'fuel_filters',
         partId: 'fuel_level_sender',
-        pinX: 36,
-        pinY: 48,
-        labelX: 37,
-        labelY: 12,
+        pinX: 54.6,
+        pinY: 43.0,
+        labelX: 52.3,
+        labelY: 88.5,
+        cardBox: Object.freeze({ x: 46.0, y: 81.6, w: 12.5, h: 13.8 }),
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '29.5,22 36,20.5 38.5,33 38,67 45,73 44,79 38,82.5 36,75 34,42 30.5,33' })
+          Object.freeze({
+            points: '55.8,18.4 57.5,22.2 57.6,26.2 56.6,30.3 55.0,34.3 56.5,38.4 56.6,42.4 56.6,46.5 55.8,50.5 54.0,54.6 53.2,58.6 52.2,62.7 51.3,66.8 50.4,70.8 48.8,74.9 48.4,74.9 46.2,70.8 45.0,66.8 46.3,62.7 52.6,58.6 53.5,54.6 53.4,50.5 53.0,46.5 53.0,42.4 53.3,38.4 53.3,34.3 52.7,30.3 51.7,26.2 51.8,22.2 55.6,18.4'
+          })
         ])
       }),
       Object.freeze({
-        id: 'fuel_filter',
+        id: 'fuel_rail',
         targetType: 'part',
         categoryId: 'fuel_filters',
-        partId: 'fuel_filter',
-        pinX: 50,
-        pinY: 50,
-        labelX: 50,
-        labelY: 16,
+        partId: 'fuel_rail',
+        pinX: 71.2,
+        pinY: 47.0,
+        labelX: 70.8,
+        labelY: 88.5,
+        cardBox: Object.freeze({ x: 65.4, y: 81.6, w: 10.7, h: 13.8 }),
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '48.5,29.5 51.5,29.5 55,39 54.5,61 51,70.5 48.5,70 45.5,61 45,39' })
+          Object.freeze({
+            points: '76.9,22.7 77.5,25.9 77.8,29.2 80.2,32.4 79.3,35.9 78.2,39.2 78.3,42.4 77.6,45.9 74.7,49.2 73.8,52.4 70.6,55.7 69.6,59.2 66.4,62.4 65.7,65.7 65.1,69.2 64.5,69.2 62.0,65.7 61.6,62.4 62.5,59.2 64.7,55.7 65.3,52.4 65.5,49.2 69.9,45.9 71.8,42.4 73.0,39.2 73.3,35.9 74.0,32.4 75.1,29.2 75.4,25.9 76.1,22.7'
+          })
         ])
       }),
       Object.freeze({
-        id: 'fuel_oil_filter',
+        id: 'fuel_injectors',
         targetType: 'part',
         categoryId: 'fuel_filters',
-        partId: 'oil_filter',
-        pinX: 65,
-        pinY: 52,
-        labelX: 65,
-        labelY: 18,
+        partId: 'fuel_injectors',
+        pinX: 89.5,
+        pinY: 52.5,
+        labelX: 89.7,
+        labelY: 88.5,
+        cardBox: Object.freeze({ x: 84.4, y: 81.6, w: 10.6, h: 13.8 }),
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '58.5,35 65,31 71.5,35 71,70 65,74 58.5,70' })
-        ])
-      }),
-      Object.freeze({
-        id: 'fuel_air_filter',
-        targetType: 'part',
-        categoryId: 'fuel_filters',
-        partId: 'air_filter',
-        pinX: 84,
-        pinY: 51,
-        labelX: 84,
-        labelY: 11,
-        hitLayer: 3,
-        hitZones: Object.freeze([
-          Object.freeze({ points: '75,30 89,21.5 92.5,25 92,70 78,81 75,76' })
+          Object.freeze({
+            points: '88.1,34.3 89.0,38.1 88.0,41.9 87.2,45.7 86.2,49.5 84.7,53.2 82.9,57.0 82.8,57.3 82.6,57.3 82.3,57.0 82.0,53.2 82.7,49.5 83.4,45.7 84.5,41.9 84.1,38.1 88.0,34.3'
+          }),
+          Object.freeze({
+            points: '92.4,41.4 92.9,45.1 92.1,48.9 91.3,52.7 90.2,56.5 88.7,60.3 87.0,64.1 86.8,64.3 86.7,64.3 86.5,64.1 86.0,60.3 86.8,56.5 87.5,52.7 88.5,48.9 88.2,45.1 91.9,41.4'
+          }),
+          Object.freeze({
+            points: '96.3,48.1 97.0,51.9 96.2,55.7 95.3,59.5 94.3,63.2 92.8,67.0 91.1,70.8 90.9,71.1 90.6,71.1 90.4,70.8 90.1,67.0 90.8,63.2 91.5,59.5 92.6,55.7 92.3,51.9 96.0,48.1'
+          })
         ])
       })
     ])
