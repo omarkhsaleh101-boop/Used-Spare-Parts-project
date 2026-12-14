@@ -84,6 +84,13 @@ test('seller proof save preserves package drafts, restores saved size, and repor
   assert.match(element('seller-visual-links-feedback').textContent, /اختر حجم الطرد/);
   assert.ok(element('seller-visual-links-feedback').scrolls > 0);
 
+  const priceHandlers = html.match(/  const handleSellerOrderPriceChange =[\s\S]*?addEventListener\('change', handleSellerOrderPriceChange\);/)?.[0];
+  assert.ok(priceHandlers, 'price change listeners exist');
+  assert.match(html, /<details id="seller-visual-media-section"[\s\S]*?<h4[^>]*>صور القطعة وابعتها للمشتري<\/h4>[\s\S]*?id="seller-visual-save-btn"[\s\S]*?<\/details>[\s\S]*?id="seller-visual-links-feedback"[\s\S]*?id="seller-visual-buyer-section"/, 'buyer send section and feedback sit outside collapsible capture details');
+
+  element('seller-visual-media-section').open = true;
+  runInNewContext(priceHandlers, ctx);
+
   element('seller-demo-package-size').handlers.change({ target: { value: 'medium' } });
   runInNewContext('renderVisualLinksDialogContent(sellerOrders[0], activeVisualLinksData, { preserveDraft: true });', ctx);
   assert.equal(element('seller-demo-package-size').value, 'medium', 'refresh must not discard the selected size');
@@ -93,22 +100,57 @@ test('seller proof save preserves package drafts, restores saved size, and repor
   assert.equal(element('seller-demo-package-size').value, 'medium', 'successful save must not restore stale size');
   assert.equal(element('seller-demo-package-size').disabled, false);
   assert.equal(ctx.modalHasUnsavedChanges, false);
+  assert.equal(element('seller-visual-media-section').open, false, 'capture section collapses immediately after successful save');
+  assert.equal(element('save').disabled, true, 'save button becomes inactive immediately after successful save');
   assert.deepEqual(Array.from(ctx.modalSavedPhotosSet), photos);
   ctx.modalDraftPackageSize = '';
   runInNewContext('renderVisualLinksDialogContent(sellerOrders[0], activeVisualLinksData);', ctx);
   assert.equal(element('seller-demo-package-size').value, 'medium', 'reopen restores saved size');
+  assert.equal(element('save').disabled, true, 'save button stays inactive when nothing changed');
 
+  // Re-expanding capture section keeps save disabled until images, price, or package change
+  element('seller-visual-media-section').open = true;
+  element('seller-order-price-input').value = '1750';
+  element('seller-order-price-input').handlers.input();
+  assert.equal(element('save').disabled, false, 'changing order price enables save button');
+  element('seller-order-price-input').value = '';
+  element('seller-order-price-input').handlers.input();
+  assert.equal(element('save').disabled, true, 'clearing unsaved price disables save button again');
+
+  element('seller-order-price-input').value = '1750';
+  element('seller-order-price-input').handlers.input();
+  assert.equal(element('save').disabled, false);
+  await element('save').handlers.click();
+  assert.equal(element('seller-visual-media-section').open, false, 'saving new price collapses capture section again');
+  assert.equal(element('save').disabled, true, 'saving new price disables save button again');
+  assert.equal(order.listingPrice, 1750);
+
+  // Changing back to same saved price keeps save inactive; changing images activates save
+  element('seller-order-price-input').value = '1750';
+  element('seller-order-price-input').handlers.input();
+  assert.equal(element('save').disabled, true);
+  ctx.modalDraftPhotos.push('https://example.test/three.jpg');
+  runInNewContext('syncSellerVisualSaveState();', ctx);
+  assert.equal(element('save').disabled, false, 'adding an image enables save button');
+  ctx.modalDraftPhotos.pop();
+  runInNewContext('syncSellerVisualSaveState();', ctx);
+  assert.equal(element('save').disabled, true, 'reverting image edit disables save button again');
+
+  element('seller-visual-media-section').open = true;
   element('seller-demo-package-size').handlers.change({ target: { value: 'large' } });
   assert.equal(element('save').disabled, false, 'package-only changes enable save');
   fail = true;
   await element('save').handlers.click();
   assert.equal(ctx.modalHasUnsavedChanges, true, 'failed saves retain drafts for retry');
   assert.equal(ctx.modalDraftPackageSize, 'large');
+  assert.equal(element('seller-visual-media-section').open, true, 'failed saves do not collapse capture section');
   assert.match(element('seller-visual-links-feedback').textContent, /تعذر حفظ المعاينة/);
   fail = false;
   await element('save').handlers.click();
   assert.equal(ctx.activeVisualLinksData.demo.packageSize, 'large');
   assert.equal(ctx.modalHasUnsavedChanges, false);
+  assert.equal(element('seller-visual-media-section').open, false, 'retry success collapses capture section');
+  assert.equal(element('save').disabled, true, 'retry success deactivates save button');
 });
 
 test('media queue shows actionable requests newest first and escapes order details', () => {
@@ -564,6 +606,19 @@ test('renderOrders renders responsive mobile cards and desktop table with full d
   orders[1].manualCheckout.shipmentStartedAt = '2026-12-08T12:01:00Z';
   runInNewContext('renderOrders();', ctx);
   assert.match(elements['seller-orders-list'].innerHTML, /تم الشحن/);
+
+  // Once seller captures photos/price/package and sends to buyer, remove green قبول وتصوير and show sent summary
+  orders[0].inspectionPhotos = ['https://example.test/p1.jpg', 'https://example.test/p2.jpg'];
+  orders[0].listingPrice = 1450;
+  orders[0].packageSize = 'medium';
+  orders[0].visualStatus = 'pending_buyer_approval';
+  runInNewContext('renderOrders();', ctx);
+  const sentHtml = elements['seller-orders-list'].innerHTML;
+  assert.equal(sentHtml.includes('data-order-action="accepted" data-id="ord-pending"'), false, 'must remove misleading accept-and-capture button once proof is sent');
+  assert.equal(sentHtml.includes('قبول وتصوير'), false, 'must remove قبول وتصوير text once proof is sent');
+  assert.ok(sentHtml.includes('photo_library'), 'renders icon showing media was sent');
+  assert.ok(sentHtml.includes('تم الإرسال: صورتين · 1,450 ج.م · طرد متوسط'), 'renders text summary of what seller sent to buyer');
+  assert.ok(sentHtml.includes('data-open-visual-links="ord-pending"'), 'allows seller to click summary to view sent proof');
 });
 
 test('per-seller inventory tracking can be disabled (default) or enabled per seller', async () => {

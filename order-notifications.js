@@ -87,6 +87,40 @@ export function buildSellerWhatsAppNotificationUrl({ order, sellerPhone, languag
 }
 
 /**
+ * Generates a polite WhatsApp reminder link for a buyer to follow up with a seller
+ * regarding a pending order without requiring any seller private capability tokens.
+ */
+export function buildBuyerOrderReminderWhatsAppUrl({ order, sellerPhone, vehicleLabel = '', language = 'ar' } = {}) {
+  const normalizedPhone = normalizePhoneForWhatsApp(sellerPhone || order?.sellerPhone || order?.sellerContact);
+  if (!normalizedPhone || !order) return '';
+  const isEn = String(language || 'ar').toLowerCase().startsWith('en');
+  const orderNumber = String(order.orderNumber || '').trim() || (order.id ? `ORD-${String(order.id).slice(-6).toUpperCase()}` : '');
+  const partName = String(order.partName || '').trim() || (isEn ? 'Auto Part' : 'قطعة غيار');
+  const qty = Math.max(1, Number(order.quantity || 1));
+  const vehicle = String(vehicleLabel || [order.listingMake, order.listingModel, order.listingYear].filter(Boolean).join(' ')).trim();
+
+  const lines = isEn
+    ? [
+        'Hello, following up on my order on Souq Al-Asli:',
+        orderNumber ? `Order ID: #${orderNumber}` : '',
+        `Part: ${partName}`,
+        vehicle ? `Vehicle: ${vehicle}` : '',
+        `Quantity: ${qty}`,
+        'Could you please confirm availability and respond to the order when ready? Thank you.'
+      ]
+    : [
+        'السلام عليكم، متابعة بخصوص طلبي على سوق الأصلي:',
+        orderNumber ? `رقم الطلب: #${orderNumber}` : '',
+        `القطعة: ${partName}`,
+        vehicle ? `السيارة: ${vehicle}` : '',
+        `الكمية: ${qty} قطعة`,
+        'برجاء تأكيد توفر القطعة والرد على الطلب عند الجاهزية. شكراً لك.'
+      ];
+
+  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(lines.filter(Boolean).join('\n'))}`;
+}
+
+/**
  * Formats in-app notification payload for new orders.
  * @param {Object} options
  * @param {Array|Object} options.orders

@@ -792,15 +792,76 @@ export function getModelLabel(makeInput, modelInput, lang) {
   return titleCaseFallback(raw);
 }
 
+function normalizeAsciiDigits(value) {
+  return String(value ?? '').replace(/[٠-٩۰-۹]/g, ch => ARABIC_DIGIT_MAP[ch] || ch).trim();
+}
+
+function extractEmbeddedYearSpan(label) {
+  const clean = normalizeAsciiDigits(label);
+  const rangeMatch = clean.match(/\b(19\d{2}|20\d{2})\s*[-–]\s*(19\d{2}|20\d{2})\b/);
+  if (rangeMatch) {
+    const min = Number(rangeMatch[1]);
+    const max = Number(rangeMatch[2]);
+    return { min: Math.min(min, max), max: Math.max(min, max), text: rangeMatch[0] };
+  }
+  const plusMatch = clean.match(/\b(19\d{2}|20\d{2})\s*\+/);
+  if (plusMatch) {
+    return { min: Number(plusMatch[1]), max: 9999, text: plusMatch[0] };
+  }
+  return null;
+}
+
 /**
  * Formats a full vehicle label (Make + Model + optional Year) in the active language.
+ * Deduplicates and suppresses conflicting year ranges when the model already specifies a generation span.
  */
 export function formatVehicleDisplay({ make = '', model = '', year = '', lang: optLang } = {}, lang) {
   const effectiveLang = lang ?? optLang;
   const makeLabel = getMakeLabel(make, effectiveLang);
-  const modelLabel = getModelLabel(make, model, effectiveLang);
-  const yearLabel = String(year ?? '').trim();
-  return [makeLabel, modelLabel, yearLabel && yearLabel.toLowerCase() !== 'all' ? yearLabel : '']
+  let modelLabel = getModelLabel(make, model, effectiveLang);
+  let yearLabel = normalizeAsciiDigits(year);
+  if (yearLabel.toLowerCase() === 'all') yearLabel = '';
+
+  // Clean accidental duplicate parenthesized year ranges inside raw model strings
+  const allYearSpans = [...normalizeAsciiDigits(modelLabel).matchAll(/\(\s*(?:[^)]*?\b)?((?:19|20)\d{2}\s*(?:[-–]\s*(?:19|20)\d{2}|\+))\s*\)/g)];
+  if (allYearSpans.length > 1) {
+    const seen = new Set();
+    let idx = 0;
+    modelLabel = modelLabel.replace(/\(\s*(?:[^)]*?\b)?((?:[12٠-٩۰-۹][0-9٠-٩۰-۹]{3})\s*(?:[-–]\s*(?:[12٠-٩۰-۹][0-9٠-٩۰-۹]{3})|\+))\s*\)/g, full => {
+      idx += 1;
+      const key = normalizeAsciiDigits(full);
+      if (idx === 1 && !seen.has(key)) {
+        seen.add(key);
+        return full;
+      }
+      return '';
+    }).replace(/\s{2,}/g, ' ').trim();
+  }
+
+  let effectiveYear = yearLabel;
+  if (effectiveYear && modelLabel) {
+    const modelSpan = extractEmbeddedYearSpan(modelLabel);
+    const normModel = normalizeVehicleSearchText(modelLabel);
+    const normYear = normalizeVehicleSearchText(effectiveYear);
+    if (normYear && normModel.includes(normYear)) {
+      effectiveYear = '';
+    } else if (modelSpan) {
+      const yearIsRangeOrList = /[-–+,،/]/.test(effectiveYear) || /\b(?:19|20)\d{2}\b.*\b(?:19|20)\d{2}\b/.test(effectiveYear);
+      if (yearIsRangeOrList) {
+        effectiveYear = '';
+      } else {
+        const singleYearMatch = effectiveYear.match(/^(19\d{2}|20\d{2})$/);
+        if (singleYearMatch) {
+          const yr = Number(singleYearMatch[1]);
+          if (yr < modelSpan.min || yr > modelSpan.max) {
+            effectiveYear = '';
+          }
+        }
+      }
+    }
+  }
+
+  return [makeLabel, modelLabel, effectiveYear]
     .filter(Boolean)
     .join(' ');
 }

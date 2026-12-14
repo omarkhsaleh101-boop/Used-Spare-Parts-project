@@ -872,6 +872,7 @@ export function createApp({
   getAdminClient = getSupabaseAdminClient,
   sendAdminOtp = requestSupabaseEmailOtp,
   geocodeFetcher = fetch,
+  whatsappFetcher = fetch,
   scanHandwrittenSheet = scanHandwrittenSheetWithGemini,
   classifyPhotos = classifyBatchPhotos,
   errorMonitor = createErrorMonitor({ env, logger })
@@ -2517,7 +2518,7 @@ export function createApp({
 
     const { data: primaryRequest, error: reqLookupErr } = await adminClient
       .from('custom_requests')
-      .select('id, car_details, status, assigned_seller_id')
+      .select('id, car_details, part_description, vin, status, assigned_seller_id')
       .eq('id', requestId)
       .maybeSingle();
 
@@ -2553,7 +2554,7 @@ export function createApp({
     if (sellerId) {
       const { data: sellerRow, error: sellerLookupErr } = await adminClient
         .from('seller_profiles')
-        .select('id, store_name, seller_name, is_suspended')
+        .select('id, store_name, seller_name, phone, is_suspended')
         .eq('id', sellerId)
         .maybeSingle();
 
@@ -2652,6 +2653,48 @@ export function createApp({
       };
     }
 
+    let sellerWhatsAppUrl = '';
+    let whatsappNotification = null;
+    if (sellerId && targetSeller) {
+      const sellerPhone = await resolveSellerPhoneFromAuth(adminClient, sellerId, targetSeller.phone || '');
+      const siteOrigin = resolveSiteOrigin(req, env);
+      const sellerDashUrl = `${siteOrigin}/seller_dashboard#requests`;
+      const customReqLines = [
+        '🔔 *طلب قطعة خاص جديد مُعيّن لك - سوق الأصلي*',
+        existingRequest.car_details ? `السيارة: ${existingRequest.car_details}` : '',
+        existingRequest.part_description ? `القطعة المطلوبة: ${existingRequest.part_description}` : '',
+        existingRequest.vin ? `رقم الشاسيه (VIN): ${existingRequest.vin}` : '',
+        '',
+        'افتح لوحة التاجر للرد بتوفر القطعة والسعر:',
+        sellerDashUrl
+      ].filter(Boolean);
+      const customReqMessage = customReqLines.join('\n');
+      const toDigits = resolveWhatsAppRecipientDigits(sellerPhone);
+      sellerWhatsAppUrl = toDigits
+        ? `https://wa.me/${toDigits}?text=${encodeURIComponent(customReqMessage)}`
+        : `https://wa.me/?text=${encodeURIComponent(customReqMessage)}`;
+
+      whatsappNotification = await dispatchSellerWhatsAppIfConfigured({
+        sellerPhone,
+        customMessage: customReqMessage,
+        whatsappShareUrl: sellerWhatsAppUrl,
+        event: 'seller_custom_request_assigned',
+        order: {
+          id: requestId,
+          orderNumber: `REQ-${requestId.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
+          partName: existingRequest.part_description || '',
+          listingMake: existingRequest.car_details || ''
+        },
+        templateParams: [
+          `REQ-${requestId.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
+          existingRequest.part_description || 'قطعة غيار مطلوبة',
+          existingRequest.car_details || 'غير محدد',
+          'حسب الطلب',
+          sellerDashUrl
+        ]
+      });
+    }
+
     if (req.timedOut || res.headersSent) return;
     res.status(200).json({
       request: updatedRequest,
@@ -2661,7 +2704,8 @@ export function createApp({
             storeName: targetSeller.store_name || '',
             sellerName: targetSeller.seller_name || ''
           }
-        : null
+        : null,
+      ...(sellerId ? { sellerWhatsAppUrl, whatsappNotification } : {})
     });
   }));
 
@@ -4019,8 +4063,16 @@ export function createApp({
       res.status(403).json({ error: 'يمكن لصاحب الطلب فقط تقييم هذا التاجر.' });
       return;
     }
-    if (!isOrderEligibleForRating(order)) {
-      res.status(400).json({ error: 'لا يمكن تقييم التاجر إلا بعد اكتمال الطلب وتسليم القطعة.' });
+    let ratingEligible = isOrderEligibleForRating(order);
+    if (!ratingEligible && demoCheckoutEnabled) {
+      const manualMap = await loadManualCheckoutSummaries(ctx.adminClient, [order.id]);
+      const manualSummary = manualMap.get(order.id) || null;
+      if (manualSummary) {
+        ratingEligible = isOrderEligibleForRating({ ...order, manualCheckout: manualSummary });
+      }
+    }
+    if (!ratingEligible) {
+      res.status(400).json({ error: 'لا يمكن تقييم التاجر إلا بعد الدفع أو اكتمال الطلب وتسليم القطعة.' });
       return;
     }
     if (!order.seller_id || !ADMIN_UUID_REGEX.test(String(order.seller_id))) {
@@ -5297,6 +5349,67 @@ export function createApp({
     return map;
   }
 
+  async function loadBuyerOrderEnrichmentMap(adminClient, rows = []) {
+    const map = new Map();
+    const listingIds = [...new Set(rows.map(r => r.listing_id || r.listingId).filter(Boolean))];
+    const sellerIds = [...new Set(rows.map(r => r.seller_id || r.sellerId).filter(Boolean))];
+    const listingById = new Map();
+    const sellerPhoneById = new Map();
+    if (adminClient && listingIds.length > 0) {
+      try {
+        for (let offset = 0; offset < listingIds.length; offset += 100) {
+          const { data } = await adminClient
+            .from('listings')
+            .select('id, part_type, condition, category, part_name, seller_contact')
+            .in('id', listingIds.slice(offset, offset + 100));
+          for (const item of Array.isArray(data) ? data : []) {
+            listingById.set(item.id, item);
+          }
+        }
+      } catch {
+        // Ignore listing lookup fallback errors
+      }
+    }
+    if (adminClient && sellerIds.length > 0) {
+      try {
+        for (let offset = 0; offset < sellerIds.length; offset += 100) {
+          const { data } = await adminClient
+            .from('seller_profiles')
+            .select('id, phone')
+            .in('id', sellerIds.slice(offset, offset + 100));
+          for (const sp of Array.isArray(data) ? data : []) {
+            const cleanPhone = String(sp?.phone || '').trim();
+            if (sp?.id && cleanPhone) sellerPhoneById.set(String(sp.id), cleanPhone);
+          }
+        }
+      } catch {
+        // Ignore seller profile phone fallback errors
+      }
+    }
+    for (const row of rows) {
+      const id = row.id;
+      const listing = listingById.get(row.listing_id || row.listingId) || null;
+      const { partType } = listing ? parsePartCondition(listing) : { partType: 'used' };
+      const category = String(listing?.category || '').trim();
+      const partName = String(row.partName ?? row.part_name ?? listing?.part_name ?? '').trim();
+      const isConsumable = Boolean(listing?.is_consumable ?? listing?.isConsumable) || isConsumablePart(partName, category);
+      const isDirect = listing ? isDirectCheckoutListing(listing) : isConsumable;
+      const sellerId = String(row.sellerId ?? row.seller_id ?? '').trim();
+      const sellerPhone = String(
+        row.sellerPhone || row.seller_phone || listing?.seller_contact || sellerPhoneById.get(sellerId) || ''
+      ).trim();
+      map.set(id, {
+        directCheckout: isDirect,
+        listingPartType: partType,
+        listingCondition: String(listing?.condition || '').trim(),
+        listingCategory: category,
+        isConsumable,
+        sellerPhone
+      });
+    }
+    return map;
+  }
+
   function normalizeOrderForApi(row = {}, { shippingOverride = null, visualOverride = null, claimedBuyerId = null, sellerPhone = '', listingPosition = '', directCheckout = null } = {}) {
     const orderStatus = String(row.status || 'pending').trim().toLowerCase() || 'pending';
     const mergedBuyerId = claimedBuyerId || row.buyer_id || row.buyerId || null;
@@ -5399,39 +5512,200 @@ export function createApp({
     return { sellerQuoteToken, sellerQuoteUrl, sellerWhatsAppUrl };
   }
 
-  function dispatchSellerWhatsAppIfConfigured({ sellerPhone = '', order = {}, quoteUrl = '', lang = 'ar' } = {}) {
+  function resolveWhatsAppRecipientDigits(rawPhone) {
+    const raw = String(rawPhone || '').trim();
+    if (!raw) return '';
+    const normEg = normalizeEgyptianPhone(raw);
+    if (/^01[0125]\d{8}$/.test(normEg)) {
+      return `2${normEg}`;
+    }
+    const asciiDigits = raw
+      .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+      .replace(/\D/g, '')
+      .replace(/^00/, '');
+    if (asciiDigits.length >= 10 && asciiDigits.length <= 15 && !asciiDigits.startsWith('0')) {
+      return asciiDigits;
+    }
+    return '';
+  }
+
+  function isSafeHttpsWebhookUrl(rawUrl) {
+    const trimmed = String(rawUrl || '').trim();
+    if (!trimmed) return '';
+    let parsed;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      return '';
+    }
+    if (parsed.protocol !== 'https:') return '';
+    if (parsed.username || parsed.password) return '';
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host) return '';
+    if (
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal')
+    ) {
+      return '';
+    }
+    if (/^(?:\d+|0x[0-9a-f]+)$/i.test(host)) return '';
+    const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4Match) {
+      const octets = ipv4Match.slice(1).map(Number);
+      if (octets.some(o => Number.isNaN(o) || o < 0 || o > 255)) return '';
+      const [a, b] = octets;
+      if (
+        a === 0 ||
+        a === 10 ||
+        a === 127 ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        (a === 100 && b >= 64 && b <= 127) ||
+        a >= 224
+      ) {
+        return '';
+      }
+    }
+    if (host.includes(':')) {
+      const lowerHex = host.toLowerCase();
+      if (
+        lowerHex === '::' ||
+        lowerHex === '::1' ||
+        lowerHex.startsWith('::ffff:') ||
+        lowerHex.startsWith('fe80:') ||
+        lowerHex.startsWith('fc') ||
+        lowerHex.startsWith('fd')
+      ) {
+        return '';
+      }
+    }
+    return parsed.href;
+  }
+
+  async function resolveSellerPhoneFromAuth(adminClient, sellerId, primaryPhone = '') {
+    const direct = String(primaryPhone || '').trim();
+    if (resolveWhatsAppRecipientDigits(direct)) return direct;
+    if (!sellerId || typeof adminClient?.auth?.admin?.getUserById !== 'function') {
+      return direct;
+    }
+    try {
+      const { data } = await adminClient.auth.admin.getUserById(sellerId);
+      const user = data?.user;
+      const candidate = String(
+        user?.phone ||
+        user?.user_metadata?.phone ||
+        user?.user_metadata?.whatsapp_phone ||
+        user?.user_metadata?.contact_phone ||
+        ''
+      ).trim();
+      if (resolveWhatsAppRecipientDigits(candidate)) return candidate;
+    } catch {
+      // Ignore auth user lookup errors
+    }
+    return direct;
+  }
+
+  async function dispatchSellerWhatsAppIfConfigured({
+    sellerPhone = '',
+    order = {},
+    quoteUrl = '',
+    whatsappShareUrl = '',
+    customMessage = '',
+    event = 'seller_instant_quote_request',
+    lang = 'ar',
+    templateParams = null
+  } = {}) {
+    const bodyText = String(
+      customMessage || (quoteUrl ? formatSellerQuoteWhatsAppMessage({ order, quoteUrl, lang }) : '')
+    ).trim();
+    const toDigits = resolveWhatsAppRecipientDigits(
+      sellerPhone || order?.sellerPhone || order?.sellerContact || ''
+    );
+    const hasSellerPhone = Boolean(toDigits);
+
+    if (!bodyText) {
+      return { attempted: false, sent: false, provider: 'none', reason: 'empty_message', hasSellerPhone };
+    }
+    if (!toDigits) {
+      logger?.warn?.(JSON.stringify({
+        level: 'warn',
+        event: 'whatsapp_missing_seller_phone',
+        orderId: order?.id || null
+      }));
+      return { attempted: false, sent: false, provider: 'none', reason: 'missing_seller_phone', hasSellerPhone: false };
+    }
+
+    const timeoutSignal = () => (
+      typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(2500)
+        : undefined
+    );
+
     const apiToken = String(env.WHATSAPP_CLOUD_API_TOKEN || '').trim();
     const phoneNumberId = String(env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
-    if (!apiToken || !phoneNumberId || !quoteUrl) return;
+    if (apiToken && phoneNumberId) {
+      const templateName = String(env.WHATSAPP_CLOUD_TEMPLATE_NAME || '').trim();
+      const templateLang = String(env.WHATSAPP_CLOUD_TEMPLATE_LANG || 'ar').trim() || 'ar';
+      const endpoint = `https://graph.facebook.com/v20.0/${encodeURIComponent(phoneNumberId)}/messages`;
 
-    const normPhone = normalizeEgyptianPhone(sellerPhone || order?.sellerPhone || order?.sellerContact || '');
-    if (!/^01[0125]\d{8}$/.test(normPhone)) return;
-    const toDigits = `2${normPhone}`;
-    const bodyText = formatSellerQuoteWhatsAppMessage({ order, quoteUrl, lang });
-    if (!bodyText) return;
+      let payload;
+      if (templateName) {
+        const vehicleText = [order?.listingMake, order?.listingModel, order?.listingYear].filter(Boolean).join(' ') || 'غير محدد';
+        const priceNum = Number(order?.listingPrice || 0) || 0;
+        const priceText = priceNum > 0 ? `${priceNum.toLocaleString('en-US')} ج.م` : 'مطلوب تسعير';
+        const paramsList = Array.isArray(templateParams) && templateParams.length > 0
+          ? templateParams
+          : [
+              order?.orderNumber || '—',
+              order?.partName || 'قطعة غيار',
+              vehicleText,
+              priceText,
+              quoteUrl || 'https://souqalasli.com/seller_dashboard'
+            ];
+        payload = {
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: toDigits,
+          type: 'template',
+          template: {
+            name: templateName,
+            language: { code: templateLang },
+            components: [{
+              type: 'body',
+              parameters: paramsList.map(v => ({ type: 'text', text: String(v || '—').slice(0, 500) }))
+            }]
+          }
+        };
+      } else {
+        payload = {
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: toDigits,
+          type: 'text',
+          text: {
+            preview_url: true,
+            body: bodyText
+          }
+        };
+      }
 
-    const endpoint = `https://graph.facebook.com/v20.0/${encodeURIComponent(phoneNumberId)}/messages`;
-    fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiToken}`
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        to: toDigits,
-        type: 'text',
-        text: {
-          preview_url: true,
-          body: bodyText
+      try {
+        const waRes = await whatsappFetcher(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiToken}`
+          },
+          body: JSON.stringify(payload),
+          signal: timeoutSignal()
+        });
+        if (waRes.ok) {
+          return { attempted: true, sent: true, provider: 'meta_cloud', reason: 'sent', hasSellerPhone: true };
         }
-      }),
-      signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-        ? AbortSignal.timeout(4000)
-        : undefined
-    }).then(async (waRes) => {
-      if (!waRes.ok) {
         const errText = await waRes.text().catch(() => '');
         logger?.warn?.(JSON.stringify({
           level: 'warn',
@@ -5440,15 +5714,137 @@ export function createApp({
           orderId: order?.id || null,
           detail: errText.slice(0, 200)
         }));
+        return { attempted: true, sent: false, provider: 'meta_cloud', reason: 'provider_error', hasSellerPhone: true };
+      } catch (err) {
+        logger?.warn?.(JSON.stringify({
+          level: 'warn',
+          event: 'whatsapp_cloud_dispatch_error',
+          orderId: order?.id || null,
+          error: err?.message || String(err)
+        }));
+        return { attempted: true, sent: false, provider: 'meta_cloud', reason: 'provider_error', hasSellerPhone: true };
       }
-    }).catch((err) => {
-      logger?.warn?.(JSON.stringify({
-        level: 'warn',
-        event: 'whatsapp_cloud_dispatch_error',
-        orderId: order?.id || null,
-        error: err?.message || String(err)
-      }));
-    });
+    }
+
+    const twilioSid = String(env.TWILIO_ACCOUNT_SID || '').trim();
+    const twilioToken = String(env.TWILIO_AUTH_TOKEN || '').trim();
+    const twilioFromRaw = String(env.TWILIO_WHATSAPP_FROM || '').trim();
+    if (twilioSid && twilioToken && twilioFromRaw) {
+      const fromValue = twilioFromRaw.startsWith('whatsapp:')
+        ? twilioFromRaw
+        : `whatsapp:+${twilioFromRaw.replace(/^\+/, '')}`;
+      const endpoint = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(twilioSid)}/Messages.json`;
+      const formBody = new URLSearchParams({
+        From: fromValue,
+        To: `whatsapp:+${toDigits}`,
+        Body: bodyText
+      }).toString();
+      const basicAuth = Buffer.from(`${twilioSid}:${twilioToken}`).toString('base64');
+
+      try {
+        const waRes = await whatsappFetcher(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            Authorization: `Basic ${basicAuth}`
+          },
+          body: formBody,
+          signal: timeoutSignal()
+        });
+        if (waRes.ok) {
+          return { attempted: true, sent: true, provider: 'twilio', reason: 'sent', hasSellerPhone: true };
+        }
+        const errText = await waRes.text().catch(() => '');
+        logger?.warn?.(JSON.stringify({
+          level: 'warn',
+          event: 'whatsapp_twilio_dispatch_failed',
+          status: waRes.status,
+          orderId: order?.id || null,
+          detail: errText.slice(0, 200)
+        }));
+        return { attempted: true, sent: false, provider: 'twilio', reason: 'provider_error', hasSellerPhone: true };
+      } catch (err) {
+        logger?.warn?.(JSON.stringify({
+          level: 'warn',
+          event: 'whatsapp_twilio_dispatch_error',
+          orderId: order?.id || null,
+          error: err?.message || String(err)
+        }));
+        return { attempted: true, sent: false, provider: 'twilio', reason: 'provider_error', hasSellerPhone: true };
+      }
+    }
+
+    const rawWebhookUrl = String(env.WHATSAPP_WEBHOOK_URL || '').trim();
+    if (rawWebhookUrl) {
+      const safeWebhookUrl = isSafeHttpsWebhookUrl(rawWebhookUrl);
+      if (!safeWebhookUrl) {
+        logger?.warn?.(JSON.stringify({
+          level: 'warn',
+          event: 'whatsapp_webhook_unsafe_url',
+          orderId: order?.id || null
+        }));
+        return { attempted: false, sent: false, provider: 'webhook', reason: 'unsafe_webhook_url', hasSellerPhone: true };
+      }
+      const webhookToken = String(env.WHATSAPP_WEBHOOK_TOKEN || '').trim();
+      const headers = { 'Content-Type': 'application/json' };
+      if (webhookToken) headers.Authorization = `Bearer ${webhookToken}`;
+
+      try {
+        const waRes = await whatsappFetcher(safeWebhookUrl, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            event,
+            to: `+${toDigits}`,
+            toDigits,
+            orderNumber: order?.orderNumber || '',
+            partName: order?.partName || '',
+            quoteUrl: quoteUrl || '',
+            whatsappShareUrl: whatsappShareUrl || '',
+            message: bodyText,
+            order: {
+              id: order?.id || null,
+              orderNumber: order?.orderNumber || '',
+              partName: order?.partName || '',
+              listingMake: order?.listingMake || '',
+              listingModel: order?.listingModel || '',
+              listingYear: order?.listingYear || '',
+              quantity: Number(order?.quantity || 1) || 1,
+              governorate: order?.governorate || '',
+              listingPrice: Number(order?.listingPrice || 0) || 0
+            }
+          }),
+          signal: timeoutSignal()
+        });
+        if (waRes.ok) {
+          return { attempted: true, sent: true, provider: 'webhook', reason: 'sent', hasSellerPhone: true };
+        }
+        const errText = await waRes.text().catch(() => '');
+        logger?.warn?.(JSON.stringify({
+          level: 'warn',
+          event: 'whatsapp_webhook_dispatch_failed',
+          status: waRes.status,
+          orderId: order?.id || null,
+          detail: errText.slice(0, 200)
+        }));
+        return { attempted: true, sent: false, provider: 'webhook', reason: 'provider_error', hasSellerPhone: true };
+      } catch (err) {
+        logger?.warn?.(JSON.stringify({
+          level: 'warn',
+          event: 'whatsapp_webhook_dispatch_error',
+          orderId: order?.id || null,
+          error: err?.message || String(err)
+        }));
+        return { attempted: true, sent: false, provider: 'webhook', reason: 'provider_error', hasSellerPhone: true };
+      }
+    }
+
+    logger?.info?.(JSON.stringify({
+      level: 'info',
+      event: 'whatsapp_provider_unconfigured',
+      orderId: order?.id || null
+    }));
+    return { attempted: false, sent: false, provider: 'none', reason: 'provider_not_configured', hasSellerPhone: true };
   }
 
   async function resolveVerifiedBuyerPhones(claims, adminClient) {
@@ -5652,7 +6048,11 @@ export function createApp({
       const nowIso = new Date().toISOString();
       const orderNumber = generateOrderNumber(listing.seller_id);
       const sellerName = String(listing.seller_name || sellerProfile?.store_name || 'تاجر معتمد').trim();
-      const sellerPhone = String(listing.seller_contact || sellerProfile?.phone || '').trim();
+      const sellerPhone = await resolveSellerPhoneFromAuth(
+        adminClient,
+        listing.seller_id,
+        String(listing.seller_contact || sellerProfile?.phone || '').trim()
+      );
 
       const hasUnitPrice = (Number(listing.price || 0) || 0) > 0;
       const directCheckout = hasUnitPrice && isDirectCheckoutListing(listing);
@@ -5753,11 +6153,17 @@ export function createApp({
           directCheckout
         });
         const { sellerQuoteUrl, sellerWhatsAppUrl } = buildSellerQuoteLinkBundle(req, normalizedOrder, { sellerPhone });
-        dispatchSellerWhatsAppIfConfigured({ sellerPhone, order: normalizedOrder, quoteUrl: sellerQuoteUrl });
+        const whatsappNotification = await dispatchSellerWhatsAppIfConfigured({
+          sellerPhone,
+          order: normalizedOrder,
+          quoteUrl: sellerQuoteUrl,
+          whatsappShareUrl: sellerWhatsAppUrl
+        });
         const orderResponse = {
           order: normalizedOrder,
           sellerQuoteUrl,
           sellerWhatsAppUrl,
+          whatsappNotification,
           ...(directCheckout ? { proofUrl: `/order_proof?orderId=${encodeURIComponent(insertedOrder.id)}` } : {})
         };
         if (idempotencyKey && verifiedBuyerId) {
@@ -5825,11 +6231,17 @@ export function createApp({
           );
           const normalizedLegacy = normalizeOrderForApi(legacyOrder, { shippingOverride: override, sellerPhone });
           const { sellerQuoteUrl, sellerWhatsAppUrl } = buildSellerQuoteLinkBundle(req, normalizedLegacy, { sellerPhone });
-          dispatchSellerWhatsAppIfConfigured({ sellerPhone, order: normalizedLegacy, quoteUrl: sellerQuoteUrl });
+          const whatsappNotification = await dispatchSellerWhatsAppIfConfigured({
+            sellerPhone,
+            order: normalizedLegacy,
+            quoteUrl: sellerQuoteUrl,
+            whatsappShareUrl: sellerWhatsAppUrl
+          });
           const legacyResponse = {
             order: normalizedLegacy,
             sellerQuoteUrl,
-            sellerWhatsAppUrl
+            sellerWhatsAppUrl,
+            whatsappNotification
           };
           res.status(201).json(legacyResponse);
           if (idempotencyKey && verifiedBuyerId) {
@@ -5869,11 +6281,17 @@ export function createApp({
 
       const normalizedFallback = normalizeOrderForApi(fallbackRecord, { sellerPhone });
       const { sellerQuoteUrl, sellerWhatsAppUrl } = buildSellerQuoteLinkBundle(req, normalizedFallback, { sellerPhone });
-      dispatchSellerWhatsAppIfConfigured({ sellerPhone, order: normalizedFallback, quoteUrl: sellerQuoteUrl });
+      const whatsappNotification = await dispatchSellerWhatsAppIfConfigured({
+        sellerPhone,
+        order: normalizedFallback,
+        quoteUrl: sellerQuoteUrl,
+        whatsappShareUrl: sellerWhatsAppUrl
+      });
       const fallbackResponse = {
         order: normalizedFallback,
         sellerQuoteUrl,
-        sellerWhatsAppUrl
+        sellerWhatsAppUrl,
+        whatsappNotification
       };
       res.status(201).json(fallbackResponse);
       if (idempotencyKey && verifiedBuyerId) {
@@ -6049,8 +6467,19 @@ export function createApp({
         const tb = new Date(b.createdAt || 0).getTime();
         return tb - ta;
       });
-      const directCheckoutMap = await loadDirectCheckoutOrderMap(adminClient, merged);
-      merged.forEach(order => { order.directCheckout = Boolean(directCheckoutMap.get(order.id)); });
+      const enrichmentMap = await loadBuyerOrderEnrichmentMap(adminClient, merged);
+      merged.forEach(order => {
+        const meta = enrichmentMap.get(order.id);
+        if (!meta) return;
+        order.directCheckout = Boolean(meta.directCheckout);
+        order.listingPartType = meta.listingPartType;
+        order.listingCondition = meta.listingCondition;
+        order.listingCategory = meta.listingCategory;
+        order.isConsumable = Boolean(meta.isConsumable);
+        if (meta.sellerPhone && !order.sellerPhone) {
+          order.sellerPhone = meta.sellerPhone;
+        }
+      });
       if (demoCheckoutEnabled) {
         const manualCheckout = await loadManualCheckoutSummaries(adminClient, merged.map(order => order.id));
         merged.forEach(order => { order.manualCheckout = manualCheckout.get(order.id) || null; });
@@ -7178,12 +7607,20 @@ export function createApp({
         if (!found.dbOrder || !adminClient) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
         const effectiveSize = requestedPackageSize || (found.directCheckout ? 'small' : '');
         if (!effectiveSize) return res.status(400).json({ error: 'اختر حجم الطرد للشحن.' });
-        const { error } = await adminClient.rpc('demo_submit_proof', {
-          p_order_id: orderId, p_package_size: effectiveSize, p_photos: validation.value.photos,
-          p_video: validation.value.videoUrl, p_worker: validation.value.workerName,
+        const rpcArgs = {
+          p_order_id: orderId,
+          p_package_size: effectiveSize,
+          p_photos: validation.value.photos,
+          p_video: validation.value.videoUrl,
+          p_worker: validation.value.workerName,
           p_order_price: parsedOrderPrice,
-          ...(!requiresBuyerApproval ? { p_keep_buyer_approved: true } : {})
-        });
+          p_keep_buyer_approved: !requiresBuyerApproval
+        };
+        let { error } = await adminClient.rpc('demo_submit_proof', rpcArgs);
+        if (error?.code === 'PGRST202' && requiresBuyerApproval) {
+          const { p_keep_buyer_approved: _omitted, ...legacyRpcArgs } = rpcArgs;
+          ({ error } = await adminClient.rpc('demo_submit_proof', legacyRpcArgs));
+        }
         if (error) return demoRpcError(res, error, 'تعذر حفظ الصور وحجم الطرد. تحقق من حالة الطلب.');
         const refreshed = await findOrderWithVisualContext(adminClient, orderId);
         const normalizedRefreshed = normalizeOrderForApi(refreshed.rawOrder, {

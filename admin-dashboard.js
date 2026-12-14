@@ -1422,6 +1422,12 @@ function renderCustomRequestsTable() {
               <span class="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold ${responseMeta.classes}">${escapeHtml(responseMeta.label)}</span>
               ${req.assigned_at ? `<span class="text-[10px] text-neutral-400 font-mono">${escapeHtml(formatAdminTimestamp(req.assigned_at))}</span>` : ''}
             </div>
+            ${req._sellerWhatsAppUrl ? `
+              <a href="${escapeHtml(req._sellerWhatsAppUrl)}" target="_blank" rel="noopener noreferrer" class="mt-1.5 inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-md bg-emerald-700 text-white text-[11px] font-semibold hover:bg-emerald-800 transition-colors">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chat</span>
+                <span>Notify Seller (WhatsApp)</span>
+              </a>
+            ` : ''}
             ${req.seller_response_note ? `<p class="mt-1 text-[11px] text-neutral-600 break-words">Seller note: ${escapeHtml(req.seller_response_note)}</p>` : ''}
           ` : ''}
         </td>
@@ -2947,12 +2953,16 @@ async function assignCustomRequestToSeller(requestId, sellerId) {
 
   try {
     let updatedRequest = null;
+    let sellerWhatsAppUrl = '';
+    let whatsappNotification = null;
     if (state.usersApiAvailable) {
       const result = await adminApiFetch(`/api/admin/custom-requests/${encodeURIComponent(requestId)}/assign`, {
         method: 'POST',
         body: { sellerId: normalizedSellerId }
       });
       updatedRequest = result?.request || null;
+      sellerWhatsAppUrl = String(result?.sellerWhatsAppUrl || '');
+      whatsappNotification = result?.whatsappNotification || null;
     } else {
       const nowIso = new Date().toISOString();
       const patch = {
@@ -2997,6 +3007,9 @@ async function assignCustomRequestToSeller(requestId, sellerId) {
       target.seller_response_status = 'new';
       target.seller_response_note = null;
     }
+    if (target) {
+      target._sellerWhatsAppUrl = normalizedSellerId ? sellerWhatsAppUrl : '';
+    }
 
     renderCustomRequestsTable();
     await loadAuditLogs();
@@ -3004,12 +3017,17 @@ async function assignCustomRequestToSeller(requestId, sellerId) {
 
     const sellerObj = normalizedSellerId ? state.sellers.find(s => s.id === normalizedSellerId) : null;
     const sellerLabel = sellerObj ? (sellerObj.storeName || sellerObj.sellerName || 'seller') : '';
-    showToast(
-      normalizedSellerId
-        ? `Assigned to ${sellerLabel} — it now appears as a new request in their dashboard.`
-        : 'Seller assignment removed.',
-      'success'
-    );
+    let assignToast = 'Seller assignment removed.';
+    if (normalizedSellerId) {
+      if (whatsappNotification?.sent) {
+        assignToast = `Assigned to ${sellerLabel} — WhatsApp notification sent automatically.`;
+      } else if (sellerWhatsAppUrl) {
+        assignToast = `Assigned to ${sellerLabel} — click "Notify Seller (WhatsApp)" to send alert.`;
+      } else {
+        assignToast = `Assigned to ${sellerLabel} — it now appears as a new request in their dashboard.`;
+      }
+    }
+    showToast(assignToast, 'success');
   } catch (err) {
     showToast(err?.message || 'Failed to assign custom request.', 'error');
     renderCustomRequestsTable();

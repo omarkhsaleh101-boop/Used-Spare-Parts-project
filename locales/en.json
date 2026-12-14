@@ -1624,5 +1624,14 @@
   "اسم القطعة المخصص": "Custom Part Name",
   "اكتب اسم القطعة بالتفصيل...": "Write the exact part name in detail...",
   "يرجى كتابة اسم القطعة المخصص.": "Please enter the custom part name.",
-  "سيظهر هذا الاسم كعنوان للإعلان للعملاء مع إبقاء التصنيف قابلاً للفلترة تحت «أخرى».": "This name will appear as the listing title while keeping its filterable category mapped to Other."
+  "سيظهر هذا الاسم كعنوان للإعلان للعملاء مع إبقاء التصنيف قابلاً للفلترة تحت «أخرى».": "This name will appear as the listing title while keeping its filterable category mapped to Other.",
+  "تابع حالة الطلب، تواصل مع التاجر، وقيّم تجربتك بسهولة.": "Track order status, contact the seller, and rate your experience easily.",
+  "0 طلب إجمالاً": "0 total orders",
+  "الطلبات النشطة الحالية المطابقة لشارة الشريط العلوي": "Current active orders matching the top navbar badge",
+  "تصفية الطلبات حسب الحالة": "Filter orders by status",
+  "مدفوع / نشط": "Paid / Active",
+  "ابحث برقم الطلب، اسم القطعة، أو موديل السيارة...": "Search by Order ID (#ORD...), part name, or car model...",
+  "ابحث في طلباتك": "Search your orders",
+  "مسح البحث": "Clear search",
+  "جارٍ التحقق من الجلسة...": "Checking your session..."
 }

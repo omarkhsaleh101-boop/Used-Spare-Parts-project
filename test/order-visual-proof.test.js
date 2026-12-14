@@ -1165,3 +1165,108 @@ test('resolveSiteOrigin: prioritizes public/shared origins and allows non-dev pu
     'https://ais-dev-yci25.europe-west3.run.app'
   );
 });
+
+test('demo_submit_proof RPC always sends explicit p_keep_buyer_approved to avoid PostgreSQL overload ambiguity and falls back safely on PGRST202', async () => {
+  const orderId = 'bbbbbbbb-bbbb-4bbb-8bbb-111111111111';
+  const env = { NODE_ENV: 'production', PROTOTYPE_CHECKOUT_ENABLED: 'true', ORDER_TOKEN_SECRET: 'unit-test-overload-secret-32chars' };
+  const rpcCalls = [];
+  let simulateUnmigrated6ArgDb = false;
+
+  const mock = createMockSupabaseAdmin({
+    listings: [{
+      id: LISTING_ID,
+      seller_id: SELLER_ID,
+      part_name: 'فانوس أمامي',
+      part_type: 'used',
+      condition: 'مستعمل',
+      price: 900,
+      status: 'approved',
+      is_available: true
+    }],
+    orders: [{
+      id: orderId,
+      listing_id: LISTING_ID,
+      seller_id: SELLER_ID,
+      buyer_id: BUYER_A_ID,
+      status: 'pending',
+      visual_status: 'awaiting_capture',
+      shipping_status: 'pending_confirmation',
+      governorate: 'القاهرة',
+      listing_price: 900,
+      quantity: 1,
+      inspection_photos: [],
+      inspection_video_url: ''
+    }]
+  });
+  mock.db.demo_checkout_orders = [];
+  mock.rpc = async (name, args) => {
+    rpcCalls.push({ name, args: { ...args } });
+    if (name === 'demo_submit_proof') {
+      if (simulateUnmigrated6ArgDb && Object.prototype.hasOwnProperty.call(args, 'p_keep_buyer_approved')) {
+        return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.demo_submit_proof(..., p_keep_buyer_approved)' } };
+      }
+      const order = mock.db.orders[0];
+      order.visual_status = args.p_keep_buyer_approved ? 'buyer_approved' : 'pending_buyer_approval';
+      order.inspection_photos = args.p_photos;
+      order.inspection_video_url = args.p_video;
+      return { data: null, error: null };
+    }
+    return { data: null, error: null };
+  };
+
+  const app = createApp({
+    env,
+    getAdminClient: () => mock,
+    verifyIdToken: async token => ({ uid: token }),
+    resolveAdmin: async () => ({ isAdmin: false, role: null }),
+    logger: { error() {}, warn() {}, info() {} }
+  });
+  const { baseUrl, close } = await startTestServer(app);
+  const sellerQuote = signOrderCapabilityToken({ orderId, sellerId: SELLER_ID, purpose: PROOF_TOKEN_PURPOSES.SELLER_QUOTE, env });
+
+  try {
+    // 1. Used part requires buyer approval: MUST still pass explicit p_keep_buyer_approved: false (7 args)
+    const res1 = await fetch(`${baseUrl}/api/order-capture/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: sellerQuote,
+        packageSize: 'medium',
+        photos: ['https://example.test/p1.jpg', 'https://example.test/p2.jpg'],
+        workerName: 'التاجر'
+      })
+    });
+    assert.equal(res1.status, 200);
+    assert.equal(rpcCalls.length, 1);
+    assert.equal(Object.prototype.hasOwnProperty.call(rpcCalls[0].args, 'p_keep_buyer_approved'), true);
+    assert.strictEqual(rpcCalls[0].args.p_keep_buyer_approved, false);
+
+    // 2. Unmigrated 6-arg DB returning PGRST202 falls back cleanly by omitting p_keep_buyer_approved
+    simulateUnmigrated6ArgDb = true;
+    const res2 = await fetch(`${baseUrl}/api/order-capture/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: sellerQuote,
+        packageSize: 'medium',
+        photos: ['https://example.test/p1.jpg', 'https://example.test/p2.jpg'],
+        workerName: 'التاجر'
+      })
+    });
+    assert.equal(res2.status, 200);
+    assert.equal(rpcCalls.length, 3);
+    assert.strictEqual(rpcCalls[1].args.p_keep_buyer_approved, false);
+    assert.equal(Object.prototype.hasOwnProperty.call(rpcCalls[2].args, 'p_keep_buyer_approved'), false);
+
+    // 3. Migration 033 drops legacy 5-arg and 6-arg overloads of public.demo_submit_proof
+    const migrationSql = fs.readFileSync(
+      path.join(ROOT_DIR, 'supabase', 'migrations', '033_drop_legacy_demo_submit_proof_overloads.sql'),
+      'utf8'
+    );
+    assert.match(migrationSql, /DROP FUNCTION IF EXISTS public\.demo_submit_proof\(UUID,\s*TEXT,\s*JSONB,\s*TEXT,\s*TEXT\);/i);
+    assert.match(migrationSql, /DROP FUNCTION IF EXISTS public\.demo_submit_proof\(UUID,\s*TEXT,\s*JSONB,\s*TEXT,\s*TEXT,\s*NUMERIC\);/i);
+  } finally {
+    await close();
+  }
+});
+

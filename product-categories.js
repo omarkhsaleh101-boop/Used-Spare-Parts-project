@@ -1022,7 +1022,15 @@ export function isValidSubcategory(category, subcategory, { includeConsumables =
 
 export function isConsumablePart(partIdOrName, categoryIdOrName = '') {
   const part = getPartRecord(partIdOrName, categoryIdOrName);
-  return Boolean(part?.is_consumable);
+  if (part) return Boolean(part.is_consumable);
+  const norm = normalizeLookup(partIdOrName);
+  if (!norm) return false;
+  for (const entry of PART_TEXT_MATCHERS_BY_LENGTH) {
+    if (norm === entry.term || norm.includes(entry.term)) {
+      return Boolean(entry.part.is_consumable);
+    }
+  }
+  return false;
 }
 
 const PART_TEXT_MATCHERS_BY_LENGTH = Object.freeze(

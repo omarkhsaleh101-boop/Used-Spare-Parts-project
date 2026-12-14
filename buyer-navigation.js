@@ -18,7 +18,7 @@ const sellerDashboardLinks = queryAll('[data-seller-dashboard-link]');
 const accountMenuRoots = queryAll('[data-account-menu-root]');
 const signOutButtons = queryAll('[data-buyer-signout]');
 
-const ACTIVE_BUYER_STATUSES = new Set(['pending', 'confirmed', 'ready_for_pickup', 'shipped', 'in_transit']);
+const ACTIVE_BUYER_STATUSES = new Set(['pending', 'accepted', 'confirmed', 'paid', 'ready_for_pickup', 'shipped', 'in_transit']);
 const PENDING_SELLER_STATUSES = new Set(['pending', 'confirmed', 'ready_for_pickup']);
 
 let currentState = {
@@ -211,9 +211,11 @@ function applyNavigationState(state) {
 
   buyerOrdersQuickLinks.forEach(link => {
     toggleHidden(link, !isBuyer, 'inline-flex');
+    link.setAttribute?.('title', t('الطلبات النشطة الحالية (بانتظار التأكيد أو المدفوعة أو قيد الشحن)', 'Current active orders (pending, paid, or in transit)'));
     const countPill = link.querySelector?.('[data-buyer-active-orders-badge]');
     if (countPill) {
-      countPill.textContent = String(activeCount);
+      countPill.textContent = t(`${activeCount} نشط`, `${activeCount} active`);
+      countPill.setAttribute?.('title', t('عدد الطلبات النشطة فقط', 'Active orders count'));
       countPill.classList.toggle('hidden', activeCount <= 0);
       countPill.classList.toggle('inline-flex', activeCount > 0);
     }

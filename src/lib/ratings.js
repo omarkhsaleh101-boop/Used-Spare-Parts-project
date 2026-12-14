@@ -25,11 +25,26 @@ export const COMPLETED_ORDER_STATUSES = Object.freeze([
   'completed'
 ]);
 
+export const PAID_ORDER_STATUSES = Object.freeze([
+  'paid'
+]);
+
 export function isOrderEligibleForRating(orderOrStatus) {
-  const status = typeof orderOrStatus === 'string'
+  if (!orderOrStatus) return false;
+  const status = (typeof orderOrStatus === 'string'
     ? orderOrStatus
-    : String(orderOrStatus?.status || '');
-  return COMPLETED_ORDER_STATUSES.includes(status.trim().toLowerCase());
+    : String(orderOrStatus?.status || '')).trim().toLowerCase();
+  if (COMPLETED_ORDER_STATUSES.includes(status) || PAID_ORDER_STATUSES.includes(status)) {
+    return true;
+  }
+  if (typeof orderOrStatus === 'object' && status !== 'cancelled' && status !== 'declined') {
+    if (Boolean(orderOrStatus?.manualCheckout?.paidAt) || Boolean(orderOrStatus?.isPaid)) {
+      return true;
+    }
+    const paymentStatus = String(orderOrStatus?.paymentStatus || '').trim().toLowerCase();
+    if (paymentStatus === 'paid') return true;
+  }
+  return false;
 }
 
 export function validateRatingScore(rawScore) {

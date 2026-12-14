@@ -47,6 +47,7 @@ import { getRealProductPhotos, prioritizeListingsWithUploadedPhotos } from './sr
 import {
   POSITION_TYPES,
   getPartPositionType,
+  isConsumablePart,
   normalizePositionValue
 } from './product-categories.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
@@ -704,8 +705,13 @@ export function mapOrderRowToClient(row) {
     listingEngineCC: normalizeEngineCC(row.listing_engine_cc ?? row.listingEngineCC ?? joinedListing?.engine_cc ?? '') || null,
     listingPosition: row.listing_position || row.listingPosition || joinedListing?.position || '',
     listingPrice: Number(row.listing_price ?? joinedListing?.price ?? 0),
+    listingPartType: String(row.listingPartType || joinedListing?.part_type || '').trim(),
+    listingCondition: String(row.listingCondition || joinedListing?.condition || '').trim(),
+    listingCategory: String(row.listingCategory || joinedListing?.category || '').trim(),
+    isConsumable: Boolean(row.isConsumable ?? isConsumablePart(row.part_name || joinedListing?.part_name || '', joinedListing?.category || '')),
     sellerName: row.seller_name || joinedListing?.seller_name || '',
     sellerContact: joinedListing?.seller_contact || '',
+    sellerPhone: String(row.seller_phone || joinedListing?.seller_contact || '').trim(),
     quantity: Number(row.quantity ?? 1),
     buyerName: row.buyer_name || '',
     buyerContact: row.buyer_contact || '',
@@ -2369,6 +2375,9 @@ const ORDER_WITH_LISTING_SELECT = `
   listing:listings (
     part_name,
     part_number,
+    part_type,
+    condition,
+    category,
     make,
     model,
     year,

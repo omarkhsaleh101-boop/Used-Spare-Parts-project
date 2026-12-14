@@ -306,7 +306,24 @@
   </header>
 
   <main class="mx-auto max-w-5xl space-y-6 px-4 py-8">
-    <div id="buyer-auth-entry">
+    <div id="buyer-auth-loading" class="space-y-6" aria-busy="true" role="status">
+      <span class="sr-only">جارٍ التحقق من الجلسة...</span>
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm animate-pulse">
+        <div class="h-7 w-48 rounded bg-slate-200"></div>
+      </div>
+      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm animate-pulse">
+        <div class="flex items-center justify-between border-b border-slate-200 px-4 py-5 sm:px-6">
+          <div class="space-y-2"><div class="h-5 w-28 rounded bg-slate-200"></div><div class="h-3.5 w-56 rounded bg-slate-100"></div></div>
+          <div class="h-6 w-24 rounded-lg bg-slate-100"></div>
+        </div>
+        <div class="divide-y divide-slate-200">
+          <div class="p-4 sm:px-6 space-y-2.5"><div class="h-4 w-64 rounded bg-slate-200"></div><div class="h-3.5 w-40 rounded bg-slate-100"></div></div>
+          <div class="p-4 sm:px-6 space-y-2.5"><div class="h-4 w-52 rounded bg-slate-200"></div><div class="h-3.5 w-36 rounded bg-slate-100"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="buyer-auth-entry" class="hidden">
     <section id="buyer-auth-panel" class="max-w-md mx-auto bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 shadow-sm">
       <h1 class="text-2xl font-extrabold">مرحباً بك في سوق الأصلي</h1>
       <p id="buyer-auth-subtitle" class="mt-2 text-sm text-slate-600">اطلب صور وفيديو للقطعة الفعلية من التاجر، احفظ سياراتك، وتابع طلباتك.</p>
@@ -386,24 +403,58 @@
     <section id="buyer-account-panel" class="hidden space-y-6">
       <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p class="text-sm text-slate-500">مرحبًا</p>
-          <h1 id="buyer-account-heading" class="text-2xl font-extrabold">حساب المشتري</h1>
+          <h1 id="buyer-account-heading" class="text-2xl font-extrabold text-slate-900">حساب المشتري</h1>
         </div>
-        <div id="buyer-reputation-badge" class="hidden inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900">
-          <span class="material-symbols-outlined text-[18px] text-amber-500" style="font-variation-settings:'FILL' 1;" aria-hidden="true">star</span>
+        <div id="buyer-reputation-badge" class="hidden inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-900">
+          <span class="material-symbols-outlined text-[16px] text-amber-500" style="font-variation-settings:'FILL' 1;" aria-hidden="true">star</span>
           <span>تقييمك لدى التجار:</span>
           <strong id="buyer-reputation-score" class="text-sm font-black tabular-nums" dir="ltr">0.0</strong>
-          <span id="buyer-reputation-count" class="text-amber-700 font-semibold">(0)</span>
+          <span id="buyer-reputation-count" class="text-slate-500 font-semibold">(0)</span>
         </div>
       </div>
 
       <section id="buyer-orders-panel" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="flex items-center justify-between gap-3 border-b border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-5 sm:px-6">
           <div>
-            <h2 class="text-lg font-extrabold">طلباتي</h2>
-            <p class="mt-1 text-sm text-slate-600">تابع حالة الطلب وافتح صفحة القطعة التي طلبتها.</p>
+            <h2 id="buyer-orders-heading" class="text-lg font-extrabold text-slate-900">طلباتي</h2>
+            <p id="buyer-orders-subtitle" class="mt-1 text-sm text-slate-600">تابع حالة الطلب، تواصل مع التاجر، وقيّم تجربتك بسهولة.</p>
           </div>
-          <span id="buyer-orders-count" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">0 طلب</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="buyer-orders-count" data-preserve-language class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800 tabular-nums">0 طلب إجمالاً</span>
+            <span id="buyer-orders-active-summary" data-preserve-language class="hidden inline-flex items-center rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-800 tabular-nums" title="الطلبات النشطة الحالية المطابقة لشارة الشريط العلوي"></span>
+          </div>
+        </div>
+        <div id="buyer-orders-toolbar" class="border-b border-slate-200 bg-slate-50/70 px-4 py-3.5 sm:px-6 space-y-3">
+          <div id="buyer-orders-filter-tabs" data-preserve-language role="tablist" aria-label="تصفية الطلبات حسب الحالة" class="flex flex-wrap items-center gap-1.5">
+            <button type="button" role="tab" aria-selected="true" data-order-filter="all" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors cursor-pointer">
+              <span data-filter-label>الكل</span>
+              <span data-filter-count="all" class="inline-flex min-w-[20px] items-center justify-center rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-bold tabular-nums">0</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-order-filter="pending" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+              <span data-filter-label>بانتظار التأكيد</span>
+              <span data-filter-count="pending" class="inline-flex min-w-[20px] items-center justify-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700 tabular-nums">0</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-order-filter="active" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+              <span data-filter-label>مدفوع / نشط</span>
+              <span data-filter-count="active" class="inline-flex min-w-[20px] items-center justify-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700 tabular-nums">0</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-order-filter="completed" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+              <span data-filter-label>مكتمل</span>
+              <span data-filter-count="completed" class="inline-flex min-w-[20px] items-center justify-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700 tabular-nums">0</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-order-filter="cancelled" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+              <span data-filter-label>ملغي</span>
+              <span data-filter-count="cancelled" class="inline-flex min-w-[20px] items-center justify-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700 tabular-nums">0</span>
+            </button>
+          </div>
+          <div class="relative">
+            <span class="material-symbols-outlined pointer-events-none absolute top-1/2 -translate-y-1/2 start-3 text-[18px] text-slate-400" aria-hidden="true">search</span>
+            <input id="buyer-orders-search" data-preserve-language type="search" dir="auto" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="ابحث برقم الطلب، اسم القطعة، أو موديل السيارة..." aria-label="ابحث في طلباتك" class="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white ps-10 pe-10 text-base md:text-sm text-slate-900 placeholder:text-slate-400 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
+            <button id="buyer-orders-search-clear" data-preserve-language type="button" aria-label="مسح البحث" class="hidden absolute top-1/2 -translate-y-1/2 end-2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <div id="buyer-reorder-feedback" data-preserve-language class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-bold" role="status" aria-live="polite"></div>
         </div>
         <div id="buyer-orders-list" class="divide-y divide-slate-200" aria-busy="true">
           <div data-skeleton="orders-buyer" role="status" aria-live="polite">
@@ -458,6 +509,41 @@
       </section>
     </section>
   </main>
+  <script>
+    (function () {
+      var authEntryEl = document.getElementById("buyer-auth-entry");
+      var accountPanelEl = document.getElementById("buyer-account-panel");
+      var loadingEl = document.getElementById("buyer-auth-loading");
+      try {
+        var raw = typeof localStorage !== "undefined" ? localStorage.getItem("souq_alasli_supabase_auth") : null;
+        var parsed = raw ? JSON.parse(raw) : null;
+        var session = parsed && (parsed.user ? parsed : (parsed.currentSession || null));
+        var user = session && session.user ? session.user : null;
+        var email = String((user && user.email) || "").trim().toLowerCase();
+        var accountType = String((user && user.user_metadata && user.user_metadata.account_type) || "").trim().toLowerCase();
+        var isBuyerSession = Boolean(
+          user &&
+          !user.is_anonymous &&
+          (email.endsWith("@buyer-login.souqalasli.com") || accountType === "buyer")
+        );
+        if (isBuyerSession) {
+          if (authEntryEl) authEntryEl.classList.add("hidden");
+          if (loadingEl) loadingEl.classList.add("hidden");
+          if (accountPanelEl) accountPanelEl.classList.remove("hidden");
+        } else if (!user) {
+          if (accountPanelEl) accountPanelEl.classList.add("hidden");
+          if (loadingEl) loadingEl.classList.add("hidden");
+          if (authEntryEl) authEntryEl.classList.remove("hidden");
+        } else {
+          if (authEntryEl) authEntryEl.classList.add("hidden");
+          if (accountPanelEl) accountPanelEl.classList.add("hidden");
+          if (loadingEl) loadingEl.classList.remove("hidden");
+        }
+      } catch (e) {
+        if (loadingEl) loadingEl.classList.remove("hidden");
+      }
+    })();
+  </script>
 
   <!-- Customer -> Seller Post-Sale Rating & Review Modal -->
   <dialog id="buyer-rate-seller-modal" class="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60">
@@ -505,12 +591,16 @@
   </dialog>
 
   <script type="module">
-    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, signInWithGoogle, updateCurrentUserProfile, isAuthenticatedBuyerUser, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer } from "/supabase-client.js?v=20261204-guestorders";
+    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, signInWithGoogle, updateCurrentUserProfile, isAuthenticatedBuyerUser, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer, getAccessToken } from "/supabase-client.js?v=20261204-guestorders";
+    import { apiUrl } from "/api-client.js";
     import { formatOrderDate, formatOrderDeliveredDate } from "/order-date.js?v=20261202-1";
     import { getOrderNumber } from "/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js?v=20261125-pagination";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
-    import { formatVehicleDisplay } from "/src/lib/vehicle-catalog.js";
+    import { formatVehicleDisplay, normalizeVehicleSearchText } from "/src/lib/vehicle-catalog.js";
+    import { parsePartCondition } from "/src/lib/part-condition.js";
+    import { isConsumablePart } from "/product-categories.js";
+    import { buildBuyerOrderReminderWhatsAppUrl } from "/order-notifications.js";
     import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml, MAX_REVIEW_TEXT_LENGTH } from "/src/lib/ratings.js";
     import { getShippingStatusMeta, resolveGovernorate } from "/src/lib/order-leads-shipping.js";
     import { getManualCheckoutStatusMeta, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from "/src/lib/order-visual-proof.js";
@@ -520,6 +610,7 @@
     const authForm = document.getElementById("buyer-auth-form");
     const authMessage = document.getElementById("buyer-auth-message");
     const authEntry = document.getElementById("buyer-auth-entry");
+    const authLoading = document.getElementById("buyer-auth-loading");
     const buyerGoogleBtn = document.getElementById("buyer-google-signin-btn");
     const authRecoveryHint = document.getElementById("buyer-auth-recovery-hint");
     const nameWrap = document.getElementById("buyer-register-name-wrap");
@@ -528,6 +619,11 @@
     const profileMessage = document.getElementById("buyer-profile-message");
     const ordersList = document.getElementById("buyer-orders-list");
     const ordersCount = document.getElementById("buyer-orders-count");
+    const ordersActiveSummary = document.getElementById("buyer-orders-active-summary");
+    const ordersSearchInput = document.getElementById("buyer-orders-search");
+    const ordersSearchClearBtn = document.getElementById("buyer-orders-search-clear");
+    const ordersFilterTabsWrap = document.getElementById("buyer-orders-filter-tabs");
+    const reorderFeedbackEl = document.getElementById("buyer-reorder-feedback");
     const ordersPanel = document.getElementById("buyer-orders-panel");
     const profilePanel = document.getElementById("buyer-profile-panel");
     let authMode = "login";
@@ -538,6 +634,8 @@
     let currentOrders = null;
     let buyerOrdersPage = 1;
     let buyerOrdersPageSize = BUYER_ORDERS_PAGE_SIZE;
+    let activeOrderFilter = "all";
+    let ordersSearchQuery = "";
     let sellerRatingsByOrderId = {};
     let activeRatingOrder = null;
     let selectedStarScore = 0;
@@ -585,14 +683,15 @@
 
     function openBuyerRateModal(order) {
       if (!order || !rateModal) return;
+      const isEn = isEnglishLocale();
       activeRatingOrder = order;
       updateStarButtons(0);
       rateReviewTextEl.value = "";
       rateCharCountEl.textContent = `0 / ${MAX_REVIEW_TEXT_LENGTH}`;
       rateMessageEl.classList.add("hidden");
       rateMessageEl.textContent = "";
-      const sellerLabel = order.sellerName || "التاجر";
-      const partLabel = order.partName || "قطعة غيار";
+      const sellerLabel = order.sellerName || (isEn ? "Seller" : "التاجر");
+      const partLabel = order.partName || (isEn ? "Spare Part" : "قطعة غيار");
       rateContextEl.textContent = `${partLabel} — ${sellerLabel}`;
       rateModal.showModal();
     }
@@ -600,13 +699,14 @@
     rateForm?.addEventListener("submit", async event => {
       event.preventDefault();
       if (!activeRatingOrder) return;
+      const isEn = isEnglishLocale();
       if (selectedStarScore < 1 || selectedStarScore > 5) {
-        rateMessageEl.textContent = "يرجى اختيار عدد النجوم من 1 إلى 5 أولاً.";
+        rateMessageEl.textContent = isEn ? "Please select a star rating from 1 to 5 first." : "يرجى اختيار عدد النجوم من 1 إلى 5 أولاً.";
         rateMessageEl.className = "text-sm font-bold text-red-700";
         return;
       }
       rateSubmitBtn.disabled = true;
-      rateSubmitBtn.textContent = "جارٍ الإرسال...";
+      rateSubmitBtn.textContent = isEn ? "Submitting..." : "جارٍ الإرسال...";
       rateMessageEl.classList.add("hidden");
       try {
         const result = await submitSellerRating({
@@ -620,37 +720,42 @@
         closeBuyerRateModal();
         if (currentOrders) renderOrders(currentOrders);
       } catch (err) {
-        rateMessageEl.textContent = err?.message || "تعذر إرسال التقييم.";
+        rateMessageEl.textContent = err?.message || (isEn ? "Could not submit rating." : "تعذر إرسال التقييم.");
         rateMessageEl.className = "text-sm font-bold text-red-700";
       } finally {
         rateSubmitBtn.disabled = false;
-        rateSubmitBtn.textContent = "إرسال التقييم";
+        rateSubmitBtn.textContent = isEn ? "Submit Rating" : "إرسال التقييم";
       }
     });
 
+    function isEnglishLocale() {
+      return document.documentElement.lang === "en";
+    }
+
     function renderBuyerOrderRatingCell(order) {
+      const isEn = isEnglishLocale();
       const existing = sellerRatingsByOrderId[order.id];
       if (existing) {
         const statusMeta = {
-          pending: { label: "مراجعتك قيد مراجعة الإدارة", cls: "bg-amber-50 text-amber-800 border-amber-200" },
-          approved: { label: "مراجعتك منشورة", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" },
-          rejected: { label: "لم تُنشر المراجعة", cls: "bg-slate-100 text-slate-600 border-slate-200" }
+          pending: { label: isEn ? "Review pending approval" : "مراجعتك قيد مراجعة الإدارة", cls: "bg-slate-100 text-slate-700 border-slate-200" },
+          approved: { label: isEn ? "Review published" : "مراجعتك منشورة", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+          rejected: { label: isEn ? "Review not published" : "لم تُنشر المراجعة", cls: "bg-slate-100 text-slate-600 border-slate-200" }
         }[existing.reviewStatus];
-        return `<div class="inline-flex flex-col gap-1">
+        return `<div class="inline-flex flex-col gap-1" data-preserve-language>
           <div class="inline-flex items-center gap-1.5">
             ${renderStarsHtml(existing.rating, { sizeClass: "text-[15px]" })}
             <span class="text-xs font-extrabold text-slate-800 tabular-nums" dir="ltr">${escapeHtml(existing.rating)}/5</span>
           </div>
-          ${statusMeta ? `<span class="inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${statusMeta.cls}">${statusMeta.label}</span>` : ""}
+          ${statusMeta ? `<span class="inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${statusMeta.cls}">${escapeHtml(statusMeta.label)}</span>` : ""}
         </div>`;
       }
       if (isOrderEligibleForRating(order)) {
-        return `<button type="button" data-open-rate-seller="${escapeHtml(order.id)}" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-amber-600 transition-colors cursor-pointer">
-          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">star</span>
-          <span>قيّم التاجر</span>
+        return `<button type="button" data-open-rate-seller="${escapeHtml(order.id)}" data-preserve-language class="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg bg-white border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[15px] text-amber-500" style="font-variation-settings:'FILL' 1;" aria-hidden="true">star</span>
+          <span>${isEn ? "Rate Seller" : "قيّم التاجر"}</span>
         </button>`;
       }
-      return `<span class="text-xs font-bold text-slate-400" title="التقييم متاح بعد التسليم">—</span>`;
+      return "";
     }
 
     const BUYER_STATUS_META = {
@@ -684,6 +789,87 @@
       if (shipping.id === "ready_for_pickup" || visual === "buyer_approved") return BUYER_STATUS_META.preparing;
       if (raw === "accepted") return BUYER_STATUS_META.accepted;
       return BUYER_STATUS_META.pending;
+    }
+
+    function resolveOrderFilterBucket(order) {
+      const raw = String(order?.status || "pending").trim().toLowerCase();
+      const shipping = String(order?.shippingStatus || "").trim().toLowerCase();
+      if (raw === "cancelled" || raw === "declined") return "cancelled";
+      if (raw === "delivered" || raw === "completed" || shipping === "delivered") return "completed";
+      const isPaid = Boolean(order?.manualCheckout?.paidAt || order?.isPaid || raw === "paid");
+      const visual = String(order?.visualStatus || "").trim().toLowerCase();
+      if (
+        isPaid ||
+        raw === "accepted" ||
+        raw === "confirmed" ||
+        shipping === "ready_for_pickup" ||
+        shipping === "shipped" ||
+        shipping === "in_transit" ||
+        visual === "buyer_approved" ||
+        visual === "pending_buyer_approval" ||
+        visual === "reshoot_requested"
+      ) {
+        return "active";
+      }
+      return "pending";
+    }
+
+    function resolveOrderPartTypeBadge(order, isEn) {
+      const consumable = Boolean(order?.isConsumable) || isConsumablePart(order?.partName || "", order?.listingCategory || "");
+      if (consumable) {
+        return {
+          key: "consumable",
+          label: isEn ? "Consumable" : "استهلاكي",
+          badgeClass: "border-sky-200 bg-sky-50 text-sky-800"
+        };
+      }
+      const { partType } = parsePartCondition({
+        partType: order?.listingPartType || "",
+        condition: order?.listingCondition || ""
+      });
+      if (partType === "new") {
+        return {
+          key: "new",
+          label: isEn ? "New" : "جديد",
+          badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-800"
+        };
+      }
+      return {
+        key: "used",
+        label: isEn ? "Used" : "مستعمل (استيراد)",
+        badgeClass: "border-amber-200 bg-amber-50 text-amber-800"
+      };
+    }
+
+    function formatOrderPrice(rawPrice, isEn) {
+      const price = Number(rawPrice);
+      if (!Number.isFinite(price) || price <= 0) return "—";
+      if (isEn) {
+        return `${price.toLocaleString("en-US")} EGP`;
+      }
+      return `${price.toLocaleString("ar-EG").replace(/\u066C/g, ",")} ج.م`;
+    }
+
+    function orderMatchesSearchQuery(order, query) {
+      const normQuery = normalizeVehicleSearchText(query);
+      if (!normQuery) return true;
+      const orderNum = getOrderNumber(order);
+      const vehicleAr = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear }, "ar");
+      const vehicleEn = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear }, "en");
+      const haystack = normalizeVehicleSearchText([
+        orderNum,
+        `#${orderNum}`,
+        order.id,
+        order.partName,
+        order.partNumber,
+        order.listingMake,
+        order.listingModel,
+        order.listingYear,
+        vehicleAr,
+        vehicleEn,
+        order.sellerName
+      ].filter(Boolean).join(" "));
+      return haystack.includes(normQuery);
     }
 
     async function refreshBuyerRatings() {
@@ -945,16 +1131,206 @@
       }
     });
 
+    function syncOrdersToolbarChrome(allOrders = []) {
+      const isEn = isEnglishLocale();
+      const lang = isEn ? "en" : "ar";
+      const counts = { all: allOrders.length, pending: 0, active: 0, completed: 0, cancelled: 0 };
+      for (const order of allOrders) {
+        const bucket = resolveOrderFilterBucket(order);
+        counts[bucket] += 1;
+      }
+      const activeTotal = counts.pending + counts.active;
+
+      if (ordersCount) {
+        ordersCount.textContent = isEn
+          ? `${allOrders.length} ${allOrders.length === 1 ? "total order" : "total orders"}`
+          : `${allOrders.length} ${allOrders.length === 1 ? "طلب إجمالاً" : "طلبات إجمالاً"}`;
+      }
+      if (ordersActiveSummary) {
+        if (activeTotal > 0) {
+          ordersActiveSummary.textContent = isEn ? `${activeTotal} active` : `${activeTotal} نشط`;
+          ordersActiveSummary.setAttribute("title", isEn ? "Matches the active orders badge in the top bar (pending + paid/in-progress)" : "يطابق عداد الطلبات النشطة في الشريط العلوي (بانتظار التأكيد + المدفوعة/الجارية)");
+          ordersActiveSummary.classList.remove("hidden");
+        } else {
+          ordersActiveSummary.classList.add("hidden");
+        }
+      }
+
+      document.querySelectorAll("[data-buyer-active-orders-badge]").forEach(el => {
+        el.textContent = isEn ? `${activeTotal} active` : `${activeTotal} نشط`;
+        el.classList.toggle("hidden", activeTotal <= 0);
+        el.classList.toggle("inline-flex", activeTotal > 0);
+      });
+      document.querySelectorAll("[data-account-orders-count]").forEach(el => {
+        el.textContent = String(activeTotal);
+        el.classList.toggle("hidden", activeTotal <= 0);
+        el.classList.toggle("inline-flex", activeTotal > 0);
+      });
+
+      const tabLabels = {
+        all: isEn ? "All" : "الكل",
+        pending: isEn ? "Pending" : "بانتظار التأكيد",
+        active: isEn ? "Paid / Active" : "مدفوع / نشط",
+        completed: isEn ? "Completed" : "مكتمل",
+        cancelled: isEn ? "Cancelled" : "ملغي"
+      };
+      ordersFilterTabsWrap?.setAttribute("aria-label", isEn ? "Filter orders by status" : "تصفية الطلبات حسب الحالة");
+      ordersFilterTabsWrap?.querySelectorAll("[data-order-filter]").forEach(tabBtn => {
+        const key = tabBtn.getAttribute("data-order-filter");
+        const isSelected = key === activeOrderFilter;
+        tabBtn.setAttribute("aria-selected", String(isSelected));
+        tabBtn.className = isSelected
+          ? "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors cursor-pointer"
+          : "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer";
+        const labelEl = tabBtn.querySelector("[data-filter-label]");
+        if (labelEl && tabLabels[key]) labelEl.textContent = tabLabels[key];
+        const countEl = tabBtn.querySelector("[data-filter-count]");
+        if (countEl) {
+          countEl.textContent = String(counts[key] ?? 0);
+          countEl.className = isSelected
+            ? "inline-flex min-w-[20px] items-center justify-center rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums"
+            : "inline-flex min-w-[20px] items-center justify-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700 tabular-nums";
+        }
+      });
+
+      if (ordersSearchInput) {
+        ordersSearchInput.placeholder = isEn
+          ? "Search by Order ID (#ORD...), part name, or car model..."
+          : "ابحث برقم الطلب، اسم القطعة، أو موديل السيارة...";
+        ordersSearchInput.setAttribute("aria-label", isEn ? "Search your orders" : "ابحث في طلباتك");
+      }
+      if (ordersSearchClearBtn) {
+        ordersSearchClearBtn.classList.toggle("hidden", !ordersSearchQuery);
+        ordersSearchClearBtn.setAttribute("aria-label", isEn ? "Clear search" : "مسح البحث");
+      }
+      return { lang, isEn, counts };
+    }
+
+    function showReorderFeedback(message, isError = false) {
+      if (!reorderFeedbackEl) return;
+      reorderFeedbackEl.textContent = message;
+      reorderFeedbackEl.className = `rounded-xl border px-3.5 py-2.5 text-xs font-bold ${
+        isError
+          ? "border-rose-200 bg-rose-50 text-rose-800"
+          : "border-emerald-200 bg-emerald-50 text-emerald-900"
+      }`;
+      reorderFeedbackEl.classList.remove("hidden");
+    }
+
+    async function handleOneClickReorder(order, triggerBtn) {
+      const isEn = isEnglishLocale();
+      const qty = Math.max(1, Number(order?.quantity || 1));
+      const fallbackUrl = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}&order=1&qty=${encodeURIComponent(String(qty))}`;
+      const buyerName = String(order?.buyerName || currentProfile?.buyerName || "").trim();
+      const buyerPhone = String(order?.buyerContact || currentProfile?.phone || "").trim();
+      const governorate = String(order?.governorate || "").trim();
+
+      if (!order?.listingId) return;
+      if (!buyerName || !buyerPhone || !governorate) {
+        window.location.assign(fallbackUrl);
+        return;
+      }
+
+      const originalHtml = triggerBtn?.innerHTML || "";
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = isEn ? "Reordering..." : "جارٍ إعادة الطلب...";
+      }
+
+      try {
+        const token = await getAccessToken();
+        if (!token) {
+          window.location.assign(fallbackUrl);
+          return;
+        }
+        const response = await fetch(apiUrl("/api/orders/request"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            listingId: order.listingId,
+            buyerName,
+            buyerPhone,
+            governorate,
+            addressNotes: String(order.addressNotes || "").trim(),
+            quantity: qty,
+            ...(order.listingEngineCC ? { engineCC: order.listingEngineCC } : {})
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data?.order) {
+          window.location.assign(fallbackUrl);
+          return;
+        }
+        if (data.proofUrl || data.order.directCheckout) {
+          window.location.assign(data.proofUrl || `/order_proof?orderId=${encodeURIComponent(data.order.id)}`);
+          return;
+        }
+        if (Array.isArray(currentOrders)) {
+          currentOrders = [data.order, ...currentOrders];
+          buyerOrdersPage = 1;
+          renderOrders(currentOrders);
+        }
+        const newNum = getOrderNumber(data.order);
+        showReorderFeedback(
+          isEn ? `Reorder placed (#${newNum}).` : `تمت إعادة الطلب بنجاح برقم #${newNum}.`,
+          false
+        );
+      } catch {
+        window.location.assign(fallbackUrl);
+      } finally {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.innerHTML = originalHtml;
+        }
+      }
+    }
+
     function renderOrders(orders) {
       currentOrders = orders;
-      ordersCount.textContent = `${orders.length} طلب`;
+      const { lang, isEn } = syncOrdersToolbarChrome(orders);
       const paginationEl = document.getElementById("buyer-orders-pagination");
+
       if (!orders.length) {
         if (paginationEl) {
           paginationEl.classList.add("hidden");
           paginationEl.innerHTML = "";
         }
-        ordersList.innerHTML = '<p class="p-8 text-center text-sm text-slate-500">لم ترسل أي طلبات بعد. تصفح القطع واختر القطعة المناسبة.</p>';
+        ordersList.innerHTML = `<p class="p-8 text-center text-sm text-slate-500" data-preserve-language>${isEn ? "You have not placed any orders yet. Browse spare parts and choose what you need." : "لم ترسل أي طلبات بعد. تصفح القطع واختر القطعة المناسبة."}</p>`;
+        return;
+      }
+
+      const filteredOrders = orders.filter(order => {
+        if (activeOrderFilter !== "all" && resolveOrderFilterBucket(order) !== activeOrderFilter) {
+          return false;
+        }
+        if (ordersSearchQuery && !orderMatchesSearchQuery(order, ordersSearchQuery)) {
+          return false;
+        }
+        return true;
+      });
+
+      if (!filteredOrders.length) {
+        if (paginationEl) {
+          paginationEl.classList.add("hidden");
+          paginationEl.innerHTML = "";
+        }
+        ordersList.innerHTML = `<div class="p-8 text-center space-y-3" data-preserve-language>
+          <p class="text-sm font-medium text-slate-600">${isEn ? "No orders match the selected filter or search query." : "لا توجد طلبات مطابقة للتصفية أو البحث الحالي."}</p>
+          <button type="button" id="buyer-orders-reset-filters" class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">filter_alt_off</span>
+            <span>${isEn ? "Reset Filters" : "إعادة ضبط البحث والفلاتر"}</span>
+          </button>
+        </div>`;
+        document.getElementById("buyer-orders-reset-filters")?.addEventListener("click", () => {
+          activeOrderFilter = "all";
+          ordersSearchQuery = "";
+          if (ordersSearchInput) ordersSearchInput.value = "";
+          buyerOrdersPage = 1;
+          renderOrders(orders);
+        });
         return;
       }
 
@@ -965,12 +1341,12 @@
       const pageSizeOptions = typeof DEFAULT_PAGE_SIZE_OPTIONS !== "undefined" ? DEFAULT_PAGE_SIZE_OPTIONS : [10, 25, 50, 100];
       const pageInfo = typeof renderPaginationControls === "function"
         ? renderPaginationControls(paginationEl, {
-            total: orders.length,
+            total: filteredOrders.length,
             page: requestedPage,
             pageSize,
             pageSizeOptions,
             pageSizeSelectId: "buyer-orders-page-size",
-            lang: document.documentElement.lang || "ar",
+            lang,
             itemLabelAr: "طلب",
             itemLabelEn: "orders",
             summaryId: "buyer-orders-page-summary",
@@ -993,20 +1369,24 @@
             }
           })
         : (typeof getOrderPage === "function"
-            ? getOrderPage(orders.length, requestedPage, pageSize)
-            : { page: 1, pageCount: 1, start: 0, end: orders.length });
+            ? getOrderPage(filteredOrders.length, requestedPage, pageSize)
+            : { page: 1, pageCount: 1, start: 0, end: filteredOrders.length });
       if (typeof buyerOrdersPage === "number") buyerOrdersPage = pageInfo.page;
-      const pageOrders = orders.slice(pageInfo.start, pageInfo.end);
+      const pageOrders = filteredOrders.slice(pageInfo.start, pageInfo.end);
 
-      const mobileCards = pageOrders.map(order => {
+      function buildOrderViewModel(order) {
         const orderNumber = getOrderNumber(order);
-        const vehicle = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear });
-        const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
-        const price = Number(order.listingPrice);
+        const vehicle = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear }, lang);
+        const listingHref = order.listingId ? `/product_info_page?id=${encodeURIComponent(order.listingId)}` : "/listing_page";
+        const priceLabel = formatOrderPrice(order.listingPrice, isEn);
+        const qty = Math.max(1, Number(order.quantity || 1));
+        const unitLabel = isEn ? (qty === 1 ? "pc" : "pcs") : "قطعة";
         const statusMeta = resolveBuyerOrderStatus(order);
-        const statusLabel = document.documentElement.lang === "en" ? statusMeta.en : statusMeta.ar;
-        const deliveredDate = formatOrderDeliveredDate(order, document.documentElement.lang);
+        const statusLabel = isEn ? statusMeta.en : statusMeta.ar;
+        const typeBadge = resolveOrderPartTypeBadge(order, isEn);
+        const deliveredDate = formatOrderDeliveredDate(order, lang);
         const isOrderClosed = order.status === "cancelled" || order.status === "declined";
+        const isPendingConfirmation = resolveOrderFilterBucket(order) === "pending";
         const needsApproval = order.visualStatus === "pending_buyer_approval";
         const canPayDirectly = !isOrderClosed && !deliveredDate && !order.manualCheckout?.paidAt && (Boolean(order.directCheckout) || order.visualStatus === "buyer_approved");
         const inspectionPhotos = sanitizeInspectionPhotoList(order.inspectionPhotos || []);
@@ -1015,115 +1395,197 @@
         const showProofLink = !isOrderClosed && !deliveredDate && (canPayDirectly || needsApproval || hasProofMedia);
         const proofHref = `/order_proof?orderId=${encodeURIComponent(order.id)}`;
         const proofLabel = canPayDirectly
-          ? "ادفع الآن"
+          ? (isEn ? "Pay Now" : "ادفع الآن")
           : needsApproval
-            ? "راجع صور القطعة"
-            : `صور المعاينة${inspectionPhotos.length ? ` (${inspectionPhotos.length}${hasVideo ? "+فيديو" : ""})` : ""}`;
-        const priceLabel = Number.isFinite(price) && price > 0
-          ? `${price.toLocaleString(document.documentElement.lang === "en" ? "en-GB" : "ar-EG")} ج.م`
-          : "—";
-
-        return `<article class="bg-white p-4 space-y-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusMeta.badgeClass}">${escapeHtml(statusLabel)}</span>
-            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400" dir="auto">
-              <span class="material-symbols-outlined text-[13px]">schedule</span>
-              <span>${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span>
-            </span>
-          </div>
-
-          <div>
-            <a class="block text-sm font-extrabold leading-snug text-blue-700 hover:underline" href="${listingHref}" data-preserve-language>${escapeHtml(order.partName || "قطعة غيار")}</a>
-            <p class="mt-0.5 text-[11px] text-slate-500">${vehicle ? `<span data-preserve-language>${escapeHtml(vehicle)}</span>` : "<span>تفاصيل التوافق غير متوفرة</span>"}${order.partNumber ? ` · <span class="font-mono" data-preserve-language>${escapeHtml(order.partNumber)}</span>` : ""}</p>
-            <p class="mt-0.5 font-mono text-[10px] font-bold text-slate-400" dir="ltr">#${escapeHtml(orderNumber)}</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-[11px]">
-            <span><span class="text-slate-500">الكمية:</span> <strong class="text-slate-900">${escapeHtml(order.quantity)} قطعة</strong></span>
-            <span><span class="text-slate-500">سعر القطعة:</span> <strong class="text-slate-900">${priceLabel}</strong></span>
-            <span class="min-w-0"><span class="text-slate-500">التاجر:</span> <strong class="text-slate-900" data-preserve-language>${escapeHtml(order.sellerName || "التاجر")}</strong></span>
-          </div>
-
-          ${order.governorate ? (() => {
-            const isEn = document.documentElement.lang === "en";
-            const govRec = resolveGovernorate(order.governorate);
-            const govLabel = isEn ? (govRec?.en || order.governorate) : (govRec?.ar || order.governorate);
-            return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]">
-              <span class="font-semibold text-slate-600">${isEn ? "Shipping to:" : "الشحن إلى:"} <strong class="text-slate-900">${escapeHtml(govLabel)}</strong>${order.addressNotes ? ` — <span data-preserve-language>${escapeHtml(order.addressNotes)}</span>` : ""}</span>
-              ${order.trackingCode ? `<span class="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700" dir="ltr">${escapeHtml(order.trackingCode)}</span>` : ""}
-            </div>`;
-          })() : ""}
-
-          ${deliveredDate ? `<div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1.5 text-[11px] text-emerald-900">
-            <span class="inline-flex items-center gap-1.5 font-bold text-emerald-800"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">task_alt</span><span>تاريخ ووقت التسليم</span></span>
-            <strong class="font-bold tabular-nums" dir="auto" data-order-delivered-at>${escapeHtml(deliveredDate)}</strong>
-          </div>` : ""}
-
-          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-            ${showProofLink ? `<a href="${proofHref}" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors ${(canPayDirectly || needsApproval) ? "bg-zinc-900 text-white hover:bg-zinc-800" : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"}">
-              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">${canPayDirectly ? "payments" : (hasProofMedia ? "visibility" : "photo_camera")}</span>
-              <span>${escapeHtml(proofLabel)}</span>
-            </a>` : "<span></span>"}
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-semibold text-slate-500">التقييم</span>
-              ${renderBuyerOrderRatingCell(order)}
-            </div>
-          </div>
-        </article>`;
-      }).join("");
-
-      const rows = pageOrders.map(order => {
-        const orderNumber = getOrderNumber(order);
-        const vehicle = formatVehicleDisplay({ make: order.listingMake, model: order.listingModel, year: order.listingYear });
-        const listingHref = `/product_info_page?id=${encodeURIComponent(order.listingId || "")}`;
-        const price = Number(order.listingPrice);
-        const isEn = document.documentElement.lang === "en";
-        const statusMeta = resolveBuyerOrderStatus(order);
-        const statusLabel = isEn ? statusMeta.en : statusMeta.ar;
-        const deliveredDate = formatOrderDeliveredDate(order, document.documentElement.lang);
-        const isOrderClosed = order.status === "cancelled" || order.status === "declined";
-        const needsApproval = order.visualStatus === "pending_buyer_approval";
-        const canPayDirectly = !isOrderClosed && !deliveredDate && !order.manualCheckout?.paidAt && (Boolean(order.directCheckout) || order.visualStatus === "buyer_approved");
-        const inspectionPhotos = sanitizeInspectionPhotoList(order.inspectionPhotos || []);
-        const hasVideo = Boolean(sanitizeInspectionMediaUrl(order.inspectionVideoUrl, { allowVideoDataUrl: true }));
-        const hasProofMedia = inspectionPhotos.length > 0 || hasVideo;
-        const showProofLink = !isOrderClosed && !deliveredDate && (canPayDirectly || needsApproval || hasProofMedia);
-        const proofHref = `/order_proof?orderId=${encodeURIComponent(order.id)}`;
-        const proofLabel = canPayDirectly ? "ادفع الآن" : (needsApproval ? "راجع صور القطعة" : "صور المعاينة");
-        const priceLabel = Number.isFinite(price) && price > 0
-          ? `${price.toLocaleString(isEn ? "en-GB" : "ar-EG")} ج.م`
-          : "—";
+            ? (isEn ? "Review Photos" : "راجع صور القطعة")
+            : (isEn
+                ? `Inspection Photos${inspectionPhotos.length ? ` (${inspectionPhotos.length}${hasVideo ? "+video" : ""})` : ""}`
+                : `صور المعاينة${inspectionPhotos.length ? ` (${inspectionPhotos.length}${hasVideo ? "+فيديو" : ""})` : ""}`);
         const govRecord = order.governorate ? resolveGovernorate(order.governorate) : null;
         const govLabel = order.governorate
           ? (isEn ? (govRecord?.en || order.governorate) : (govRecord?.ar || order.governorate))
           : "";
-        return `<tr class="align-top transition-colors hover:bg-slate-50">
-          <td class="min-w-64 px-4 py-3">
-            <a class="font-extrabold leading-snug text-blue-700 hover:underline" href="${listingHref}" data-preserve-language>${escapeHtml(order.partName || "قطعة غيار")}</a>
-            <p class="mt-0.5 text-[11px] text-slate-500">${vehicle ? `<span data-preserve-language>${escapeHtml(vehicle)}</span>` : "<span>تفاصيل التوافق غير متوفرة</span>"}${order.partNumber ? ` · <span class="font-mono" data-preserve-language>${escapeHtml(order.partNumber)}</span>` : ""}</p>
+        const waReminderUrl = isPendingConfirmation
+          ? buildBuyerOrderReminderWhatsAppUrl({
+              order,
+              sellerPhone: order.sellerPhone || order.sellerContact,
+              vehicleLabel: vehicle,
+              language: lang
+            })
+          : "";
+        const canReorder = Boolean(order.listingId) && (typeBadge.key === "new" || typeBadge.key === "consumable");
+        return {
+          order,
+          orderNumber,
+          vehicle,
+          listingHref,
+          priceLabel,
+          qty,
+          unitLabel,
+          statusMeta,
+          statusLabel,
+          typeBadge,
+          deliveredDate,
+          isPendingConfirmation,
+          needsApproval,
+          canPayDirectly,
+          hasProofMedia,
+          showProofLink,
+          proofHref,
+          proofLabel,
+          govLabel,
+          waReminderUrl,
+          canReorder
+        };
+      }
+
+      const mobileCards = pageOrders.map(rawOrder => {
+        const vm = buildOrderViewModel(rawOrder);
+        const { order } = vm;
+        const existingRating = sellerRatingsByOrderId[order.id];
+        const actionsHtml = [];
+        if (vm.showProofLink) {
+          actionsHtml.push(`<a href="${vm.proofHref}" class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition-colors ${(vm.canPayDirectly || vm.needsApproval) ? "bg-zinc-900 text-white hover:bg-zinc-800" : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"}">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${vm.canPayDirectly ? "payments" : (vm.hasProofMedia ? "visibility" : "photo_camera")}</span>
+            <span>${escapeHtml(vm.proofLabel)}</span>
+          </a>`);
+        }
+        if (vm.waReminderUrl) {
+          actionsHtml.push(`<a href="${escapeHtml(vm.waReminderUrl)}" target="_blank" rel="noopener noreferrer" data-wa-remind="${escapeHtml(order.id)}" class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 transition-colors">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+            <span>${isEn ? "Remind Seller via WhatsApp" : "تذكير التاجر عبر واتساب"}</span>
+          </a>`);
+        } else if (vm.isPendingConfirmation) {
+          actionsHtml.push(`<a href="${vm.listingHref}" class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-50 transition-colors">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+            <span>${isEn ? "View Details" : "عرض التفاصيل"}</span>
+          </a>`);
+        }
+        if (vm.canReorder) {
+          actionsHtml.push(`<button type="button" data-reorder-order="${escapeHtml(order.id)}" class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-extrabold text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">replay</span>
+            <span>${isEn ? "Reorder" : "إعادة الطلب"}</span>
+          </button>`);
+        }
+        if (!existingRating && isOrderEligibleForRating(order)) {
+          actionsHtml.push(`<button type="button" data-open-rate-seller="${escapeHtml(order.id)}" data-preserve-language class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-300 px-3 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[16px] text-amber-500" style="font-variation-settings:'FILL' 1;" aria-hidden="true">star</span>
+            <span>${isEn ? "Rate Seller" : "قيّم التاجر"}</span>
+          </button>`);
+        }
+
+        return `<article class="bg-white p-4 space-y-3" data-preserve-language>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${vm.statusMeta.badgeClass}">${escapeHtml(vm.statusLabel)}</span>
+            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400" dir="auto">
+              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
+              <span>${escapeHtml(formatOrderDate(order.createdAt, lang))}</span>
+            </span>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <a class="text-sm font-extrabold leading-snug text-blue-700 hover:underline" href="${vm.listingHref}">${escapeHtml(order.partName || (isEn ? "Spare Part" : "قطعة غيار"))}</a>
+              <span data-order-part-type-badge="${vm.typeBadge.key}" class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${vm.typeBadge.badgeClass}">${escapeHtml(vm.typeBadge.label)}</span>
+            </div>
+            <p class="text-xs text-slate-500">${vm.vehicle ? `<span>${escapeHtml(vm.vehicle)}</span>` : `<span>${isEn ? "Fitment details unavailable" : "تفاصيل التوافق غير متوفرة"}</span>`}${order.partNumber ? ` · <span class="font-mono" dir="ltr">${escapeHtml(order.partNumber)}</span>` : ""}</p>
+            <p class="font-mono text-[11px] font-bold text-slate-400 tabular-nums" dir="ltr">#${escapeHtml(vm.orderNumber)}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2.5 text-xs">
+            <div>
+              <span class="block text-[11px] text-slate-500">${isEn ? "Quantity & Price" : "الكمية والسعر"}</span>
+              <strong class="font-bold text-slate-900 tabular-nums">${escapeHtml(vm.qty)} ${vm.unitLabel} · ${escapeHtml(vm.priceLabel)}</strong>
+            </div>
+            <div class="min-w-0">
+              <span class="block text-[11px] text-slate-500">${isEn ? "Seller" : "التاجر"}</span>
+              <strong class="block truncate font-bold text-slate-900">${escapeHtml(order.sellerName || (isEn ? "Verified Seller" : "التاجر"))}</strong>
+            </div>
+          </div>
+
+          ${vm.govLabel ? `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px]">
+            <span class="font-semibold text-slate-600">${isEn ? "Shipping to:" : "الشحن إلى:"} <strong class="text-slate-900">${escapeHtml(vm.govLabel)}</strong>${order.addressNotes ? ` — <span>${escapeHtml(order.addressNotes)}</span>` : ""}</span>
+            ${order.trackingCode ? `<span class="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700 tabular-nums" dir="ltr">${escapeHtml(order.trackingCode)}</span>` : ""}
+          </div>` : ""}
+
+          ${vm.deliveredDate ? `<div class="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-2 text-[11px] text-emerald-900">
+            <span class="inline-flex items-center gap-1.5 font-bold text-emerald-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">task_alt</span><span>${isEn ? "Delivered at" : "تاريخ ووقت التسليم"}</span></span>
+            <strong class="font-bold tabular-nums" dir="auto" data-order-delivered-at>${escapeHtml(vm.deliveredDate)}</strong>
+          </div>` : ""}
+
+          ${actionsHtml.length ? `<div class="flex flex-wrap gap-2 border-t border-slate-100 pt-2.5">${actionsHtml.join("")}</div>` : ""}
+
+          ${existingRating ? `<div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+            <span class="text-xs font-semibold text-slate-500">${isEn ? "Your Rating" : "تقييمك"}</span>
+            ${renderBuyerOrderRatingCell(order)}
+          </div>` : ""}
+        </article>`;
+      }).join("");
+
+      const rows = pageOrders.map(rawOrder => {
+        const vm = buildOrderViewModel(rawOrder);
+        const { order } = vm;
+        const stackedActions = [];
+        if (vm.showProofLink) {
+          stackedActions.push(`<a href="${vm.proofHref}" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${(vm.canPayDirectly || vm.needsApproval) ? "bg-zinc-900 text-white hover:bg-zinc-800" : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"}">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">${vm.canPayDirectly ? "payments" : (vm.hasProofMedia ? "visibility" : "photo_camera")}</span>
+            <span>${escapeHtml(vm.proofLabel)}</span>
+          </a>`);
+        }
+        if (vm.waReminderUrl) {
+          stackedActions.push(`<a href="${escapeHtml(vm.waReminderUrl)}" target="_blank" rel="noopener noreferrer" data-wa-remind="${escapeHtml(order.id)}" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100 transition-colors">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chat</span>
+            <span>${isEn ? "Remind Seller via WhatsApp" : "تذكير التاجر عبر واتساب"}</span>
+          </a>`);
+        } else if (vm.isPendingConfirmation) {
+          stackedActions.push(`<a href="${vm.listingHref}" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-50 transition-colors">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+            <span>${isEn ? "View Details" : "عرض التفاصيل"}</span>
+          </a>`);
+        }
+        if (vm.canReorder) {
+          stackedActions.push(`<button type="button" data-reorder-order="${escapeHtml(order.id)}" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">replay</span>
+            <span>${isEn ? "Reorder" : "إعادة الطلب"}</span>
+          </button>`);
+        }
+        const ratingMarkup = renderBuyerOrderRatingCell(order);
+        if (ratingMarkup) {
+          stackedActions.push(ratingMarkup);
+        }
+
+        return `<tr class="align-top transition-colors hover:bg-slate-50" data-preserve-language>
+          <td class="min-w-64 px-4 py-3.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <a class="font-extrabold leading-snug text-blue-700 hover:underline" href="${vm.listingHref}">${escapeHtml(order.partName || (isEn ? "Spare Part" : "قطعة غيار"))}</a>
+              <span data-order-part-type-badge="${vm.typeBadge.key}" class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${vm.typeBadge.badgeClass}">${escapeHtml(vm.typeBadge.label)}</span>
+            </div>
+            <p class="mt-0.5 text-[11px] text-slate-500">${vm.vehicle ? `<span>${escapeHtml(vm.vehicle)}</span>` : `<span>${isEn ? "Fitment details unavailable" : "تفاصيل التوافق غير متوفرة"}</span>`}${order.partNumber ? ` · <span class="font-mono" dir="ltr">${escapeHtml(order.partNumber)}</span>` : ""}</p>
             <p class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-slate-400">
-              <span class="font-mono font-bold text-slate-500" dir="ltr">#${escapeHtml(orderNumber)}</span>
+              <span class="font-mono font-bold text-slate-500 tabular-nums" dir="ltr">#${escapeHtml(vm.orderNumber)}</span>
               <span aria-hidden="true">·</span>
-              <span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, document.documentElement.lang))}</span>
+              <span dir="auto">${escapeHtml(formatOrderDate(order.createdAt, lang))}</span>
             </p>
           </td>
-          <td class="whitespace-nowrap px-4 py-3 text-xs">
-            <div class="font-bold text-slate-900">${escapeHtml(order.quantity)} قطعة</div>
-            <div class="mt-0.5 text-slate-500">${priceLabel}</div>
+          <td class="whitespace-nowrap px-4 py-3.5 text-xs">
+            <div class="font-bold text-slate-900 tabular-nums">${escapeHtml(vm.qty)} ${vm.unitLabel}</div>
+            <div class="mt-0.5 font-semibold text-slate-600 tabular-nums">${escapeHtml(vm.priceLabel)}</div>
           </td>
-          <td class="px-4 py-3 text-xs">
-            <div class="font-semibold text-slate-900" data-preserve-language>${escapeHtml(order.sellerName || "التاجر")}</div>
-            ${govLabel ? `<div class="mt-0.5 text-[11px] text-slate-500">${isEn ? "To:" : "إلى:"} <strong class="font-semibold text-slate-700">${escapeHtml(govLabel)}</strong>${order.trackingCode ? ` · <span class="font-mono text-[10px] font-bold text-slate-600" dir="ltr">${escapeHtml(order.trackingCode)}</span>` : ""}</div>` : ""}
+          <td class="px-4 py-3.5 text-xs">
+            <div class="font-semibold text-slate-900">${escapeHtml(order.sellerName || (isEn ? "Verified Seller" : "التاجر"))}</div>
+            ${vm.govLabel ? `<div class="mt-0.5 text-[11px] text-slate-500">${isEn ? "To:" : "إلى:"} <strong class="font-semibold text-slate-700">${escapeHtml(vm.govLabel)}</strong>${order.trackingCode ? ` · <span class="font-mono text-[10px] font-bold text-slate-600 tabular-nums" dir="ltr">${escapeHtml(order.trackingCode)}</span>` : ""}</div>` : ""}
           </td>
-          <td class="whitespace-nowrap px-4 py-3">
-            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusMeta.badgeClass}">${escapeHtml(statusLabel)}</span>
-            ${deliveredDate ? `<span class="mt-1 flex items-center gap-1 text-[10px] font-medium text-emerald-700 tabular-nums" dir="auto" title="تاريخ ووقت التسليم" data-order-delivered-at><span class="material-symbols-outlined text-[12px]" aria-hidden="true">task_alt</span><span>${escapeHtml(deliveredDate)}</span></span>` : ""}
-            ${showProofLink ? `<a href="${proofHref}" class="mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors ${(canPayDirectly || needsApproval) ? "bg-zinc-900 text-white hover:bg-zinc-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}">
-              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">${canPayDirectly ? "payments" : (hasProofMedia ? "visibility" : "photo_camera")}</span>
-              <span>${escapeHtml(proofLabel)}</span>
-            </a>` : ""}
+          <td class="whitespace-nowrap px-4 py-3.5">
+            <div class="flex flex-col items-start gap-1.5" data-order-status-cell>
+              <span class="inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${vm.statusMeta.badgeClass}">${escapeHtml(vm.statusLabel)}</span>
+              ${vm.deliveredDate ? `<span class="flex items-center gap-1 text-[10px] font-medium text-emerald-700 tabular-nums" dir="auto" title="${isEn ? "Delivered at" : "تاريخ ووقت التسليم"}" data-order-delivered-at><span class="material-symbols-outlined text-[12px]" aria-hidden="true">task_alt</span><span>${escapeHtml(vm.deliveredDate)}</span></span>` : ""}
+            </div>
           </td>
-          <td class="whitespace-nowrap px-4 py-3">${renderBuyerOrderRatingCell(order)}</td>
+          <td class="px-4 py-3.5">
+            <div class="flex flex-col items-start gap-1.5" data-order-actions-cell>
+              ${stackedActions.length ? stackedActions.join("") : `<span class="text-xs font-bold text-slate-400">—</span>`}
+            </div>
+          </td>
         </tr>`;
       }).join("");
 
@@ -1136,11 +1598,11 @@
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full min-w-[760px] text-sm">
             <thead class="bg-slate-50 text-slate-600"><tr class="text-start text-xs font-bold">
-              <th scope="col" class="px-4 py-3 text-start">الطلب</th>
-              <th scope="col" class="px-4 py-3 text-start">الكمية والسعر</th>
-              <th scope="col" class="px-4 py-3 text-start">التاجر والشحن</th>
-              <th scope="col" class="px-4 py-3 text-start">حالة الطلب</th>
-              <th scope="col" class="px-4 py-3 text-start">التقييم</th>
+              <th scope="col" class="px-4 py-3 text-start">${isEn ? "Order" : "الطلب"}</th>
+              <th scope="col" class="px-4 py-3 text-start">${isEn ? "Qty & Price" : "الكمية والسعر"}</th>
+              <th scope="col" class="px-4 py-3 text-start">${isEn ? "Seller & Shipping" : "التاجر والشحن"}</th>
+              <th scope="col" class="px-4 py-3 text-start">${isEn ? "Status" : "حالة الطلب"}</th>
+              <th scope="col" class="px-4 py-3 text-start">${isEn ? "Actions" : "الإجراءات"}</th>
             </tr></thead>
             <tbody class="divide-y divide-slate-200">${rows}</tbody>
           </table>
@@ -1153,15 +1615,57 @@
           if (targetOrder) openBuyerRateModal(targetOrder);
         });
       });
+      ordersList.querySelectorAll("[data-reorder-order]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const orderId = btn.getAttribute("data-reorder-order");
+          const targetOrder = (currentOrders || []).find(o => o.id === orderId);
+          if (targetOrder) handleOneClickReorder(targetOrder, btn);
+        });
+      });
     }
 
-    window.addEventListener("seller-language-changed", () => {
-      document.getElementById("buyer-login-mode").textContent = document.documentElement.lang === "en" ? "Log In" : "تسجيل الدخول";
-      if (currentOrders) renderOrders(currentOrders);
+    ordersFilterTabsWrap?.querySelectorAll("[data-order-filter]").forEach(tabBtn => {
+      tabBtn.addEventListener("click", () => {
+        const nextFilter = tabBtn.getAttribute("data-order-filter") || "all";
+        if (nextFilter === activeOrderFilter) return;
+        activeOrderFilter = nextFilter;
+        buyerOrdersPage = 1;
+        if (currentOrders) renderOrders(currentOrders);
+        else syncOrdersToolbarChrome([]);
+      });
     });
-    document.getElementById("buyer-login-mode").textContent = document.documentElement.lang === "en" ? "Log In" : "تسجيل الدخول";
+
+    ordersSearchInput?.addEventListener("input", () => {
+      ordersSearchQuery = String(ordersSearchInput.value || "").trim();
+      buyerOrdersPage = 1;
+      if (currentOrders) renderOrders(currentOrders);
+      else syncOrdersToolbarChrome([]);
+    });
+
+    ordersSearchClearBtn?.addEventListener("click", () => {
+      if (ordersSearchInput) {
+        ordersSearchInput.value = "";
+        ordersSearchInput.focus();
+      }
+      ordersSearchQuery = "";
+      buyerOrdersPage = 1;
+      if (currentOrders) renderOrders(currentOrders);
+      else syncOrdersToolbarChrome([]);
+    });
+
+    window.addEventListener("seller-language-changed", () => {
+      document.getElementById("buyer-login-mode").textContent = isEnglishLocale() ? "Log In" : "تسجيل الدخول";
+      if (rateSubmitBtn && !rateSubmitBtn.disabled) {
+        rateSubmitBtn.textContent = isEnglishLocale() ? "Submit Rating" : "إرسال التقييم";
+      }
+      if (currentOrders) renderOrders(currentOrders);
+      else syncOrdersToolbarChrome([]);
+    });
+    document.getElementById("buyer-login-mode").textContent = isEnglishLocale() ? "Log In" : "تسجيل الدخول";
+    syncOrdersToolbarChrome([]);
 
     async function showAccount(user, { forceRefresh = false } = {}) {
+      authLoading?.classList.add("hidden");
       authEntry.classList.add("hidden");
       accountPanel.classList.remove("hidden");
       const userChanged = forceRefresh || renderingUserId !== user.uid;
@@ -1242,6 +1746,7 @@
         currentProfile = null;
         currentOrders = null;
         renderingUserId = null;
+        authLoading?.classList.add("hidden");
         accountPanel.classList.add("hidden");
         authEntry.classList.remove("hidden");
         if (user && !user.isAnonymous) {
@@ -1250,6 +1755,9 @@
       }
     }, error => {
       console.error("Buyer auth state failed:", error);
+      authLoading?.classList.add("hidden");
+      accountPanel.classList.add("hidden");
+      authEntry.classList.remove("hidden");
       showAuthMessage(`تعذر التحقق من الحساب: ${error.message}`);
     });
 

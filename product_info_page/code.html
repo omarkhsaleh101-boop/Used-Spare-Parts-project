@@ -1831,14 +1831,23 @@
         return;
       }
 
+      const waNotification = responseData.whatsappNotification || null;
+      const waAutoSent = Boolean(waNotification?.sent);
       const successModalMsg = document.getElementById("buyer-order-success-modal-message");
       const successProofHint = document.getElementById("buyer-order-success-proof-hint");
       const successTrackBtn = document.getElementById("buyer-order-success-track");
+      const successModalWaLabel = successModalWhatsApp?.querySelector("span");
+      const successInlineWaBtn = document.getElementById("buyer-order-whatsapp-notify");
+      const successInlineWaLabel = successInlineWaBtn?.querySelector("span:last-child");
 
       if (successModalMsg) {
-        successModalMsg.textContent = isDirectCheckout
-          ? "تم تأكيد طلبك تلقائيًا (قطعة جديدة / استهلاكية) بدون انتظار موافقة التاجر."
-          : "اضغط إرسال للتاجر عبر واتساب ليصله رابط تسعير وتصوير القطعة بضغطة واحدة بدون تسجيل دخول.";
+        if (isDirectCheckout) {
+          successModalMsg.textContent = "تم تأكيد طلبك تلقائيًا (قطعة جديدة / استهلاكية) بدون انتظار موافقة التاجر.";
+        } else if (waAutoSent) {
+          successModalMsg.textContent = "تم إرسال إشعار واتساب تلقائيًا للتاجر برقم الطلب ورابط التسعير والتصوير الفوري (بدون تسجيل دخول).";
+        } else {
+          successModalMsg.textContent = "تم حفظ طلبك بنجاح — اضغط «إرسال الطلب للتاجر عبر واتساب» أدناه ليصله رابط تسعير وتصوير القطعة فورًا (بدون تسجيل دخول).";
+        }
       }
       if (successProofHint) {
         successProofHint.textContent = isDirectCheckout
@@ -1848,6 +1857,17 @@
       if (successTrackBtn) {
         successTrackBtn.href = isDirectCheckout ? directPayUrl : "/buyer_account#orders";
         successTrackBtn.textContent = isDirectCheckout ? "ادفع الآن" : "متابعة طلباتي";
+      }
+
+      if (successModalWaLabel) {
+        successModalWaLabel.textContent = waAutoSent
+          ? "فتح محادثة واتساب مع التاجر"
+          : "إرسال الطلب للتاجر عبر واتساب (رابط تسعير وتصوير فوري)";
+      }
+      if (successInlineWaLabel) {
+        successInlineWaLabel.textContent = waAutoSent
+          ? "فتح محادثة واتساب مع التاجر"
+          : "إخطار التاجر عبر واتساب بوصول الطلب فوراً";
       }
 
       if (successModalWhatsApp) {
@@ -1874,9 +1894,13 @@
 
       const successText = document.getElementById("buyer-order-success-text");
       if (successText && orderNum) {
-        successText.innerHTML = isDirectCheckout
-          ? `تم تأكيد طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong> وهو جاهز للدفع المباشر.`
-          : `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong>. أرسل رابط الطلب للتاجر عبر واتساب لتسعير وتصوير القطعة فورًا.`;
+        if (isDirectCheckout) {
+          successText.innerHTML = `تم تأكيد طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong> وهو جاهز للدفع المباشر.`;
+        } else if (waAutoSent) {
+          successText.innerHTML = `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong> وإرسال رابط التسعير والتصوير تلقائيًا للتاجر عبر واتساب.`;
+        } else {
+          successText.innerHTML = `تم تسجيل طلبك برقم <strong class="font-mono font-bold" dir="ltr">${escapeHtml(orderNum)}</strong>. أرسل رابط الطلب للتاجر عبر واتساب لتسعير وتصوير القطعة فورًا.`;
+        }
       }
       availabilityMessage?.classList.remove("text-error");
       availabilityMessage?.classList.add("text-emerald-700");
@@ -2532,17 +2556,14 @@
       loadAlternativeOffers(item);
     }
     const params = new URLSearchParams(window.location.search);
+    const prefillQty = Number(params.get("qty"));
     if (params.get("order") === "1") {
       params.delete("order");
+      params.delete("qty");
       const nextSearch = params.toString();
-      window.history.replaceState(
-        {},
-        "",
-        nextSearch
-          ? `${window.location.pathname}?${nextSearch}${window.location.hash}`
-          : `${window.location.pathname}${window.location.hash}`
-      );
+      window.history.replaceState({}, "", `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`);
       if (item) {
+        if (orderQuantity && Number.isInteger(prefillQty) && prefillQty >= 1) orderQuantity.value = String(prefillQty);
         await openOrderModal();
       }
     }

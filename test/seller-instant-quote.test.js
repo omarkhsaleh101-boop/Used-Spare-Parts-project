@@ -524,6 +524,7 @@ test('Static route /seller_quote and UI instant-quote contracts are wired cleanl
 
   assert.ok(productHtml.includes('responseData.sellerWhatsAppUrl'));
   assert.ok(productHtml.includes('responseData.sellerQuoteUrl'));
+  assert.ok(productHtml.includes('responseData.whatsappNotification'));
 
   const app = createApp({
     env: { ORDER_TOKEN_SECRET: 'route-test-secret' },
@@ -535,6 +536,331 @@ test('Static route /seller_quote and UI instant-quote contracts are wired cleanl
     assert.equal(res.status, 200);
     const body = await res.text();
     assert.ok(body.includes('id="capture-price-input"'));
+  } finally {
+    await close();
+  }
+});
+
+test('Server WhatsApp dispatch supports Meta template/text, Twilio, HTTPS webhook, SSRF blocking, and auth phone fallback', async () => {
+  const createOrderFixture = ({ sellerProfilePhone = '01099887766', authUserPhone = '' } = {}) => {
+    const mockAdmin = createMockSupabaseAdmin({
+      listings: [
+        {
+          id: LISTING_UNPRICED_ID,
+          seller_id: SELLER_ID,
+          part_name: 'دينامو أصلي',
+          part_type: 'new',
+          condition: 'جديد',
+          make: 'هيونداي',
+          model: 'إلنترا',
+          year: '2020',
+          price: 0,
+          status: 'approved',
+          is_available: true
+        }
+      ],
+      sellerProfiles: [
+        { id: SELLER_ID, store_name: 'مركز النور', phone: sellerProfilePhone, is_verified: true, is_suspended: false }
+      ],
+      buyerProfiles: [
+        { id: BUYER_ID, buyer_name: 'أحمد', phone: '01055443322' }
+      ]
+    });
+    if (authUserPhone) {
+      mockAdmin.auth = {
+        admin: {
+          async getUserById(uid) {
+            if (uid === SELLER_ID) {
+              return { data: { user: { id: SELLER_ID, phone: authUserPhone, user_metadata: {} } }, error: null };
+            }
+            return { data: { user: null }, error: null };
+          }
+        }
+      };
+    }
+    return mockAdmin;
+  };
+
+  // 1. Unconfigured provider reports clear provider_not_configured status
+  {
+    const mockAdmin = createOrderFixture();
+    const app = createApp({
+      getAdminClient: () => mockAdmin,
+      verifyIdToken: async () => ({ uid: BUYER_ID, email: '01055443322@buyer-login.souqalasli.com' }),
+      resolveAdmin: async () => ({ isAdmin: false, role: null }),
+      env: { ORDER_TOKEN_SECRET: 'wa-status-secret' },
+      logger: { info() {}, warn() {}, error() {} }
+    });
+    const { baseUrl, close } = await startTestServer(app);
+    try {
+      const res = await fetch(`${baseUrl}/api/orders/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer buyer-token' },
+        body: JSON.stringify({
+          listingId: LISTING_UNPRICED_ID,
+          buyerName: 'أحمد',
+          buyerPhone: '01055443322',
+          governorate: 'القاهرة',
+          quantity: 1,
+          engineCC: '1600'
+        })
+      });
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      assert.deepEqual(data.whatsappNotification, {
+        attempted: false,
+        sent: false,
+        provider: 'none',
+        reason: 'provider_not_configured',
+        hasSellerPhone: true
+      });
+    } finally {
+      await close();
+    }
+  }
+
+  // 2. Meta Cloud API Template Mode + auth.admin.getUserById phone fallback
+  {
+    const calls = [];
+    const mockAdmin = createOrderFixture({ sellerProfilePhone: '', authUserPhone: '+201122334455' });
+    const app = createApp({
+      getAdminClient: () => mockAdmin,
+      verifyIdToken: async () => ({ uid: BUYER_ID, email: '01055443322@buyer-login.souqalasli.com' }),
+      resolveAdmin: async () => ({ isAdmin: false, role: null }),
+      whatsappFetcher: async (url, init) => {
+        calls.push({ url, init, body: JSON.parse(init.body) });
+        return new Response(JSON.stringify({ messages: [{ id: 'wamid.test1' }] }), { status: 200 });
+      },
+      env: {
+        ORDER_TOKEN_SECRET: 'wa-meta-secret',
+        WHATSAPP_CLOUD_API_TOKEN: 'meta-token-123',
+        WHATSAPP_PHONE_NUMBER_ID: '9988776655',
+        WHATSAPP_CLOUD_TEMPLATE_NAME: 'seller_instant_quote',
+        WHATSAPP_CLOUD_TEMPLATE_LANG: 'ar'
+      },
+      logger: { info() {}, warn() {}, error() {} }
+    });
+    const { baseUrl, close } = await startTestServer(app);
+    try {
+      const res = await fetch(`${baseUrl}/api/orders/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer buyer-token' },
+        body: JSON.stringify({
+          listingId: LISTING_UNPRICED_ID,
+          buyerName: 'أحمد',
+          buyerPhone: '01055443322',
+          governorate: 'الجيزة',
+          quantity: 1,
+          engineCC: '1600'
+        })
+      });
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      assert.equal(data.whatsappNotification.sent, true);
+      assert.equal(data.whatsappNotification.provider, 'meta_cloud');
+      assert.equal(calls.length, 1);
+      assert.ok(calls[0].url.includes('/9988776655/messages'));
+      assert.equal(calls[0].body.to, '201122334455');
+      assert.equal(calls[0].body.type, 'template');
+      assert.equal(calls[0].body.template.name, 'seller_instant_quote');
+      assert.ok(data.sellerWhatsAppUrl.startsWith('https://wa.me/201122334455?text='));
+    } finally {
+      await close();
+    }
+  }
+
+  // 3. Twilio WhatsApp API dispatch
+  {
+    const calls = [];
+    const mockAdmin = createOrderFixture();
+    const app = createApp({
+      getAdminClient: () => mockAdmin,
+      verifyIdToken: async () => ({ uid: BUYER_ID, email: '01055443322@buyer-login.souqalasli.com' }),
+      resolveAdmin: async () => ({ isAdmin: false, role: null }),
+      whatsappFetcher: async (url, init) => {
+        calls.push({ url, init });
+        return new Response(JSON.stringify({ sid: 'SM123' }), { status: 201 });
+      },
+      env: {
+        ORDER_TOKEN_SECRET: 'wa-twilio-secret',
+        TWILIO_ACCOUNT_SID: 'AC123456',
+        TWILIO_AUTH_TOKEN: 'twilio-secret',
+        TWILIO_WHATSAPP_FROM: 'whatsapp:+14155238886'
+      },
+      logger: { info() {}, warn() {}, error() {} }
+    });
+    const { baseUrl, close } = await startTestServer(app);
+    try {
+      const res = await fetch(`${baseUrl}/api/orders/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer buyer-token' },
+        body: JSON.stringify({
+          listingId: LISTING_UNPRICED_ID,
+          buyerName: 'أحمد',
+          buyerPhone: '01055443322',
+          governorate: 'القاهرة',
+          quantity: 1,
+          engineCC: '1600'
+        })
+      });
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      assert.equal(data.whatsappNotification.sent, true);
+      assert.equal(data.whatsappNotification.provider, 'twilio');
+      assert.equal(calls.length, 1);
+      assert.ok(calls[0].url.includes('/Accounts/AC123456/Messages.json'));
+      const params = new URLSearchParams(calls[0].init.body);
+      assert.equal(params.get('From'), 'whatsapp:+14155238886');
+      assert.equal(params.get('To'), 'whatsapp:+201099887766');
+      assert.ok(params.get('Body').includes(data.sellerQuoteUrl));
+    } finally {
+      await close();
+    }
+  }
+
+  // 4. Custom HTTPS Webhook dispatch AND SSRF blocking of private/non-https URLs
+  for (const unsafeUrl of ['http://hooks.example.com/wa', 'https://127.0.0.1/wa', 'https://169.254.169.254/latest']) {
+    let called = false;
+    const mockAdmin = createOrderFixture();
+    const app = createApp({
+      getAdminClient: () => mockAdmin,
+      verifyIdToken: async () => ({ uid: BUYER_ID, email: '01055443322@buyer-login.souqalasli.com' }),
+      resolveAdmin: async () => ({ isAdmin: false, role: null }),
+      whatsappFetcher: async () => {
+        called = true;
+        return new Response('ok', { status: 200 });
+      },
+      env: {
+        ORDER_TOKEN_SECRET: 'wa-ssrf-secret',
+        WHATSAPP_WEBHOOK_URL: unsafeUrl
+      },
+      logger: { info() {}, warn() {}, error() {} }
+    });
+    const { baseUrl, close } = await startTestServer(app);
+    try {
+      const res = await fetch(`${baseUrl}/api/orders/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer buyer-token' },
+        body: JSON.stringify({
+          listingId: LISTING_UNPRICED_ID,
+          buyerName: 'أحمد',
+          buyerPhone: '01055443322',
+          governorate: 'القاهرة',
+          quantity: 1,
+          engineCC: '1600'
+        })
+      });
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      assert.equal(called, false);
+      assert.equal(data.whatsappNotification.reason, 'unsafe_webhook_url');
+      assert.equal(data.whatsappNotification.sent, false);
+    } finally {
+      await close();
+    }
+  }
+
+  {
+    const calls = [];
+    const mockAdmin = createOrderFixture();
+    const app = createApp({
+      getAdminClient: () => mockAdmin,
+      verifyIdToken: async () => ({ uid: BUYER_ID, email: '01055443322@buyer-login.souqalasli.com' }),
+      resolveAdmin: async () => ({ isAdmin: false, role: null }),
+      whatsappFetcher: async (url, init) => {
+        calls.push({ url, init, body: JSON.parse(init.body) });
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      },
+      env: {
+        ORDER_TOKEN_SECRET: 'wa-webhook-secret',
+        WHATSAPP_WEBHOOK_URL: 'https://hooks.example.com/whatsapp-send',
+        WHATSAPP_WEBHOOK_TOKEN: 'hook-bearer-999'
+      },
+      logger: { info() {}, warn() {}, error() {} }
+    });
+    const { baseUrl, close } = await startTestServer(app);
+    try {
+      const res = await fetch(`${baseUrl}/api/orders/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer buyer-token' },
+        body: JSON.stringify({
+          listingId: LISTING_UNPRICED_ID,
+          buyerName: 'أحمد',
+          buyerPhone: '01055443322',
+          governorate: 'القاهرة',
+          quantity: 1,
+          engineCC: '1600'
+        })
+      });
+      assert.equal(res.status, 201);
+      const data = await res.json();
+      assert.equal(data.whatsappNotification.sent, true);
+      assert.equal(data.whatsappNotification.provider, 'webhook');
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].url, 'https://hooks.example.com/whatsapp-send');
+      assert.equal(calls[0].init.headers.Authorization, 'Bearer hook-bearer-999');
+      assert.equal(calls[0].body.toDigits, '201099887766');
+      assert.equal(calls[0].body.quoteUrl, data.sellerQuoteUrl);
+    } finally {
+      await close();
+    }
+  }
+});
+
+test('Admin assigning a custom request triggers seller WhatsApp dispatch and returns sellerWhatsAppUrl', async () => {
+  const CUSTOM_REQ_ID = '55555555-5555-4555-8555-555555555599';
+  const ADMIN_ID = '66666666-6666-4666-8666-666666666699';
+  const mockAdmin = createMockSupabaseAdmin({
+    sellerProfiles: [
+      { id: SELLER_ID, store_name: 'مركز الفرسان', seller_name: 'خالد', phone: '01099887766', is_verified: true, is_suspended: false }
+    ]
+  });
+  mockAdmin.db.custom_requests = [
+    {
+      id: CUSTOM_REQ_ID,
+      car_details: 'تويوتا كورولا 2021',
+      part_description: 'اكصدام أمامي أصلي',
+      vin: 'JTD123456',
+      status: 'pending',
+      assigned_seller_id: null
+    }
+  ];
+
+  const webhookCalls = [];
+  const app = createApp({
+    getAdminClient: () => mockAdmin,
+    verifyIdToken: async (token) => {
+      if (token === 'admin-token') return { uid: ADMIN_ID, email: 'admin@souqalasli.com' };
+      throw new Error('Unauthorized');
+    },
+    resolveAdmin: async () => ({ isAdmin: true, role: 'super_admin', email: 'admin@souqalasli.com' }),
+    whatsappFetcher: async (url, init) => {
+      webhookCalls.push({ url, body: JSON.parse(init.body) });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    },
+    env: {
+      SUPABASE_SECRET_KEY: 'test-secret',
+      ORDER_TOKEN_SECRET: 'custom-req-wa-secret',
+      WHATSAPP_WEBHOOK_URL: 'https://hooks.example.com/custom-assign'
+    },
+    logger: { info() {}, warn() {}, error() {} }
+  });
+
+  const { baseUrl, close } = await startTestServer(app);
+  try {
+    const res = await fetch(`${baseUrl}/api/admin/custom-requests/${CUSTOM_REQ_ID}/assign`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer admin-token' },
+      body: JSON.stringify({ sellerId: SELLER_ID })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.whatsappNotification.sent, true);
+    assert.equal(data.whatsappNotification.provider, 'webhook');
+    assert.ok(data.sellerWhatsAppUrl.startsWith('https://wa.me/201099887766?text='));
+    assert.equal(webhookCalls.length, 1);
+    assert.equal(webhookCalls[0].body.event, 'seller_custom_request_assigned');
+    assert.match(webhookCalls[0].body.message, /اكصدام أمامي أصلي/);
   } finally {
     await close();
   }
