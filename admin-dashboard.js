@@ -48,7 +48,6 @@ import {
 import {
   CATALOG_CATEGORIES,
   POSITION_TYPES,
-  SHOW_CONSUMABLES,
   formatPartWithPosition,
   getCategoryParts,
   getPartPositionType,

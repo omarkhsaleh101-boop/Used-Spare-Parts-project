@@ -18,7 +18,7 @@ import {
 import { uploadCompressedPhoto } from './media-storage.js';
 import { installClientErrorMonitoring } from './error-reporting-client.js';
 import { filterParts } from './parts-search.js';
-import { generateOrderNumber, getOrderNumber } from './order-number.js';
+import { getOrderNumber } from './order-number.js';
 import { buildCustomRequestPayload } from './custom-requests.js';
 import {
   getMakeQueryVariants,

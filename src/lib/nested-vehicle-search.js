@@ -14,7 +14,6 @@ import {
 import {
   CATALOG_CATEGORIES,
   OTHER_CATEGORY_NAME,
-  OTHER_PART_NAME,
   getCategoryParts,
   getCategoryRecord,
   getPartRecord,
