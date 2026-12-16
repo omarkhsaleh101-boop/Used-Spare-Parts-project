@@ -578,6 +578,15 @@ export async function parseImportWorkbookBuffer(
 
   const parsedRows = [];
   const rowCount = worksheet.rowCount || 0;
+  // Sparse-sheet guard: never iterate an unbounded row range (crafted sheets
+  // can declare ~1M rows). Legit imports are capped at maxRows data rows, so
+  // allow generous blank-row slack and reject anything beyond it up front.
+  if (rowCount > maxRows + 1000) {
+    throw new Error(`عدد الصفوف في ملف Excel يتجاوز الحد الأقصى المسموح به (${maxRows} صف لكل عملية استيراد).`);
+  }
+  if (workbook.worksheets.length > 10) {
+    throw new Error('ملف Excel يحتوي على أوراق عمل كثيرة جداً.');
+  }
   for (let rowIdx = 2; rowIdx <= rowCount; rowIdx += 1) {
     const row = worksheet.getRow(rowIdx);
     const rawObj = {};

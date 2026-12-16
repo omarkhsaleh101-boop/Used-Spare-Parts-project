@@ -226,6 +226,8 @@ test('postProcessSalesOrderScanResult reconciles unit vs total, bracketed bundle
 test('POST /api/scan-handwritten-sheet enforces auth, validates image inputs, blocks server Gemini file, and returns normalized sales_order JSON', async () => {
   const sellerUid = '8d547606-7e10-4cdb-a311-77ef001711d1';
   const app = createApp({
+    getAdminClient: () => ({ from: () => ({ select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: { id: sellerUid, is_suspended: false }, error: null }; } }) }),
+    resolveAdmin: async () => ({ isAdmin: false }),
     verifyIdToken: async (token) => {
       if (token === 'valid-seller-token') return { uid: sellerUid, isAnonymous: false };
       const err = new Error('Invalid token');
@@ -587,6 +589,8 @@ test('scanHandwrittenSheetWithGemini falls back to schema-free JSON mode when sc
   const sellerUid = '8d547606-7e10-4cdb-a311-77ef001711d1';
   let nextErr = null;
   const app = createApp({
+    getAdminClient: () => ({ from: () => ({ select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: { id: sellerUid, is_suspended: false }, error: null }; } }) }),
+    resolveAdmin: async () => ({ isAdmin: false }),
     verifyIdToken: async () => ({ uid: sellerUid, isAnonymous: false }),
     scanHandwrittenSheet: async () => { throw nextErr; }
   });
