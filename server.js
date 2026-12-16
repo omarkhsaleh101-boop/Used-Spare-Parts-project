@@ -154,6 +154,7 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/order-date.js' ||
     cleanPath === '/product-detail-helpers.js' ||
     cleanPath === '/parts-search-ui.js' ||
+    cleanPath === '/home-trusted-sellers.js' ||
     cleanPath === '/csv-import.js' ||
     cleanPath === '/limits-and-guards.js' ||
     cleanPath === '/src/lib/nested-vehicle-search.js' ||
@@ -816,6 +817,7 @@ const PUBLIC_ROOT_FILES = [
   'html-utils.js',
   'parts-search.js',
   'parts-search-ui.js',
+  'home-trusted-sellers.js',
   'search-bar-enhanced.js',
   'camera-capture.js',
   'product-categories.js',

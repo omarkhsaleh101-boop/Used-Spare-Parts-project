@@ -33,13 +33,13 @@
 </script>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
 <title>سوق الأصلي - قطع الغيار المستوردة</title>
-<meta name="description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر من أكثر من 450 تاجر معتمد بضمان تجربة من التاجر ومعاينة بالفيديو قبل الشحن.">
+<meta name="description" content="دوّر على قطع غيار عربيتك الاستيراد في مصر عند تجار معتمدين، وشوف القطعة صورة وفيديو قبل ما تدفع، وبضمان تجربة من التاجر.">
 <link rel="canonical" href="/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="سوق الأصلي">
 <meta property="og:locale" content="ar_EG">
 <meta property="og:title" content="سوق الأصلي - قطع الغيار المستوردة">
-<meta property="og:description" content="سوق ومقارنة أسعار قطع غيار السيارات الاستيراد في مصر من أكثر من 450 تاجر معتمد بضمان تجربة من التاجر ومعاينة بالفيديو قبل الشحن.">
+<meta property="og:description" content="دوّر على قطع غيار عربيتك الاستيراد في مصر عند تجار معتمدين، وشوف القطعة صورة وفيديو قبل ما تدفع، وبضمان تجربة من التاجر.">
 <meta property="og:image" content="/seller-app-icon.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="سوق الأصلي - قطع الغيار المستوردة">
@@ -343,6 +343,26 @@
       .home-trust-item {
         font-size: 12.5px;
       }
+    }
+    /* Real trusted-seller cards (loaded from /api/sellers) */
+    .home-trusted-seller-skeleton {
+      min-height: 13.5rem;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(203, 213, 225, 0.7);
+      background: linear-gradient(100deg, rgba(241,245,249,.9) 40%, rgba(226,232,240,.9) 50%, rgba(241,245,249,.9) 60%);
+      background-size: 200% 100%;
+      animation: home-trusted-seller-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes home-trusted-seller-pulse {
+      0% { background-position: 120% 0; }
+      100% { background-position: -80% 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .home-trusted-seller-skeleton { animation: none; }
+    }
+    .home-trusted-seller-link:focus-visible {
+      outline: 2px solid #DC2626;
+      outline-offset: 2px;
     }
   </style>
 <script>
@@ -824,7 +844,9 @@
 </div>
 </section>
 <!-- Popular Parts Catalog Section (Bento Grid Architecture) -->
-<!-- Verified Scrap Yard Merchants (SideNavBar Anchored Representation) -->
+<!-- Verified merchants: real sellers loaded from /api/sellers by
+     /home-trusted-sellers.js. Section hides itself if the API fails or
+     returns no verified sellers — never show hard-coded merchants. -->
 <section class="py-14 bg-surface-container-lowest border-y border-outline-variant" id="merchants-section">
 <div class="max-w-7xl mx-auto px-4 md:px-6">
 <div class="max-w-2xl mb-8">
@@ -832,135 +854,11 @@
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">تعرّف على تجارنا</h2>
 <p class="font-body-md text-body-md leading-relaxed text-on-surface-variant">كل تاجر مسجّل بسجل تجاري وبطاقة ضريبية، وملتزم بسياسة الضمان والاسترجاع</p>
 </div>
-<!-- Merchants Grid -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-<!-- Merchant 1 -->
-<div class="bg-background border border-outline-variant rounded-lg p-5 flex flex-col justify-between hover:border-secondary transition-colors">
-<div>
-<div class="flex items-center gap-3 mb-4">
-
-<div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">الحاج مصطفى عبد العزيز</h3>
-<span class="text-xs text-on-surface-variant block">القاهرة | تاجر معتمد</span>
-<span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
-<span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> تاجر معتمد منذ 12 عام
-                </span>
-</div>
-</div>
-<div class="space-y-2 text-xs font-body-sm text-on-surface-variant border-t border-surface-container pt-3 mb-4">
-<div class="flex justify-between">
-<span class="">التخصص:</span>
-<span class="font-bold text-on-surface">مواتير وعفشة تويوتا ونيسان</span>
-</div>
-<div class="flex justify-between">
-<span class="">القطع المتاحة:</span>
-<span class="font-bold text-on-surface">184 قطعة بالمخزن</span>
-</div>
-<div class="flex justify-between">
-<span class="">نسبة الالتزام بالضمان:</span>
-<span dir="ltr" class="font-bold text-on-tertiary-container tabular-nums">99.4%</span>
-</div>
-</div>
-</div>
-<a class="w-full min-h-[44px] py-2.5 bg-surface-container-lowest border border-outline-variant hover:border-secondary text-on-surface font-label-md text-label-md rounded text-center flex items-center justify-center transition-colors" href="/listing_page">
-            تصفح مخزن الحاج مصطفى
-          </a>
-</div>
-<!-- Merchant 2 (Shared Component Hero Dealer) -->
-<div class="bg-background border-2 border-secondary rounded-lg p-5 flex flex-col justify-between relative shadow-sm">
-<span class="absolute -top-3 right-4 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs px-2 py-0.5 rounded font-label-sm font-bold shadow-sm inline-flex items-center gap-1"><span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>التاجر الأكثر مبيعاً</span>
-<div>
-<div class="flex items-center gap-3 mb-4">
-
-<div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">مركز الفرسان للاستيراد</h3>
-<span class="text-xs text-on-surface-variant block">القاهرة | تاجر معتمد</span>
-<span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
-<span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> مورد معتمد لمنصة سوق الأصلي
-                </span>
-</div>
-</div>
-<div class="space-y-2 text-xs font-body-sm text-on-surface-variant border-t border-surface-container pt-3 mb-4">
-<div class="flex justify-between">
-<span class="">التخصص:</span>
-<span class="font-bold text-on-surface">هيونداي، كيا، كباسات وديناموهات</span>
-</div>
-<div class="flex justify-between">
-<span class="">القطع المتاحة:</span>
-<span class="font-bold text-on-surface">312 قطعة بالمخزن</span>
-</div>
-<div class="flex justify-between">
-<span class="">نسبة الالتزام بالضمان:</span>
-<span dir="ltr" class="font-bold text-on-tertiary-container tabular-nums">98.9%</span>
-</div>
-</div>
-</div>
-<a class="w-full min-h-[44px] py-2.5 bg-primary text-on-primary font-label-md text-label-md rounded text-center flex items-center justify-center transition-colors hover:bg-inverse-surface" href="/listing_page">تصفح مخزن الفرسان</a>
-</div>
-<!-- Merchant 3 -->
-<div class="bg-background border border-outline-variant rounded-lg p-5 flex flex-col justify-between hover:border-secondary transition-colors">
-<div>
-<div class="flex items-center gap-3 mb-4">
-
-<div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">الأسطى محمد نجم للألماني</h3>
-<span class="text-xs text-on-surface-variant block">الجيزة | تاجر معتمد</span>
-<span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
-<span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> متخصص مرسيدس وبي إم دابليو
-                </span>
-</div>
-</div>
-<div class="space-y-2 text-xs font-body-sm text-on-surface-variant border-t border-surface-container pt-3 mb-4">
-<div class="flex justify-between">
-<span class="">التخصص:</span>
-<span class="font-bold text-on-surface">صاج، فوانيس زينون، وكنترولات</span>
-</div>
-<div class="flex justify-between">
-<span class="">القطع المتاحة:</span>
-<span class="font-bold text-on-surface">145 قطعة نادرة</span>
-</div>
-<div class="flex justify-between">
-<span class="">نسبة الالتزام بالضمان:</span>
-<span dir="ltr" class="font-bold text-on-tertiary-container tabular-nums">99.1%</span>
-</div>
-</div>
-</div>
-<a class="w-full min-h-[44px] py-2.5 bg-surface-container-lowest border border-outline-variant hover:border-secondary text-on-surface font-label-md text-label-md rounded text-center flex items-center justify-center transition-colors" href="/listing_page">
-            تصفح مخزن محمد نجم
-          </a>
-</div>
-<!-- Merchant 4 -->
-<div class="bg-background border border-outline-variant rounded-lg p-5 flex flex-col justify-between hover:border-secondary transition-colors">
-<div>
-<div class="flex items-center gap-3 mb-4">
-
-<div>
-<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">العالمية لقطع تويوتا</h3>
-<span class="text-xs text-on-surface-variant block">الجيزة | تاجر معتمد</span>
-<span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
-<span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> استيراد مباشر من الإمارات
-                </span>
-</div>
-</div>
-<div class="space-y-2 text-xs font-body-sm text-on-surface-variant border-t border-surface-container pt-3 mb-4">
-<div class="flex justify-between">
-<span class="">التخصص:</span>
-<span class="font-bold text-on-surface">نصاف وشاسيهات ومحركات كاملة</span>
-</div>
-<div class="flex justify-between">
-<span class="">القطع المتاحة:</span>
-<span class="font-bold text-on-surface">220 قطعة بالمخزن</span>
-</div>
-<div class="flex justify-between">
-<span class="">نسبة الالتزام بالضمان:</span>
-<span dir="ltr" class="font-bold text-on-tertiary-container tabular-nums">97.8%</span>
-</div>
-</div>
-</div>
-<a class="w-full min-h-[44px] py-2.5 bg-surface-container-lowest border border-outline-variant hover:border-secondary text-on-surface font-label-md text-label-md rounded text-center flex items-center justify-center transition-colors" href="/listing_page">
-            تصفح مخزن العالمية
-          </a>
-</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="home-trusted-sellers-grid" aria-busy="true">
+<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
+<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
+<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
+<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
 </div>
 </div>
 </section>
@@ -1410,6 +1308,10 @@
     if (make) saveLastVehicle({ make, model, year });
     if (make || category) saveRecentSearch({ make, model, year, category, part });
   });
+</script>
+<script type="module">
+  import { initHomeTrustedSellers } from '/home-trusted-sellers.js';
+  initHomeTrustedSellers();
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
