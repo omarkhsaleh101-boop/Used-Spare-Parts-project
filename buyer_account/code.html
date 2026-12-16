@@ -40,7 +40,7 @@
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261205-header3"/>
+  <link rel="stylesheet" href="/app.css"/>
   <style>
     .material-symbols-outlined {
       line-height: 1;
@@ -591,11 +591,11 @@
   </dialog>
 
   <script type="module">
-    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, signInWithGoogle, updateCurrentUserProfile, isAuthenticatedBuyerUser, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer, getAccessToken } from "/supabase-client.js?v=20261204-guestorders";
+    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, signInWithGoogle, updateCurrentUserProfile, isAuthenticatedBuyerUser, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer, getAccessToken } from "/supabase-client.js";
     import { apiUrl } from "/api-client.js";
-    import { formatOrderDate, formatOrderDeliveredDate } from "/order-date.js?v=20261202-1";
+    import { formatOrderDate, formatOrderDeliveredDate } from "/order-date.js";
     import { getOrderNumber } from "/order-number.js";
-    import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js?v=20261125-pagination";
+    import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
     import { formatVehicleDisplay, normalizeVehicleSearchText } from "/src/lib/vehicle-catalog.js";
     import { parsePartCondition } from "/src/lib/part-condition.js";
@@ -1766,8 +1766,8 @@
       unsubscribeOrders = null;
     });
   </script>
-  <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
-  <script src="/seller-locale.js?v=20261208-auth-entry"></script>
+  <script type="module" src="/buyer-navigation.js"></script>
+  <script src="/seller-locale.js"></script>
     <script type="module" src="/seller-app-install.js"></script>
 </body>
 </html>

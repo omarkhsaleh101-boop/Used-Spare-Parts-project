@@ -76,7 +76,7 @@
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css?v=20261216-vpf8"/>
+<link rel="stylesheet" href="/app.css"/>
 <style>
     .material-symbols-outlined {
       font-family: 'Material Symbols Outlined';
@@ -628,7 +628,7 @@
 </div>
 </div>
 <div class="home-vpf-frame" data-home-vpf-preview data-preserve-language>
-<img src="/diagrams/full-car.jpg?v=20261216-vpf8" alt="رسم تفاعلي للسيارة لتحديد قطع الغيار" loading="lazy" decoding="async" class="home-vpf-img">
+<img src="/diagrams/full-car.jpg" alt="رسم تفاعلي للسيارة لتحديد قطع الغيار" loading="lazy" decoding="async" class="home-vpf-img">
 <svg data-home-vpf-svg viewBox="0 0 100 100" preserveAspectRatio="none" class="home-vpf-svg" aria-hidden="true"></svg>
 <div data-home-vpf-pins class="home-vpf-pins-layer" aria-hidden="true"></div>
 </div>
@@ -1312,9 +1312,9 @@
   }
 </script>
 <script type="module">
-  import { fetchApprovedListings } from '/supabase-client.js?v=20261203-cache2';
-  import { sanitizeQueryInput, saveLastVehicle, saveRecentSearch } from '/parts-search.js?v=20261212-rims1';
-  import { attachEnhancedSearchBar } from '/search-bar-enhanced.js?v=20261207-cc2';
+  import { fetchApprovedListings } from '/supabase-client.js';
+  import { sanitizeQueryInput, saveLastVehicle, saveRecentSearch } from '/parts-search.js';
+  import { attachEnhancedSearchBar } from '/search-bar-enhanced.js';
 
   let homeCatalog = [];
   let homeCatalogLoading = false;
@@ -1390,9 +1390,9 @@
     if (make || category) saveRecentSearch({ make, model, year, category, part });
   });
 </script>
-<script type="module" src="/buyer-navigation.js?v=20261207-searchvis1"></script>
+<script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
-<script type="module" src="/parts-search-ui.js?v=20261212-rims1"></script>
-<script src="/seller-locale.js?v=20261205-header1"></script>
+<script type="module" src="/parts-search-ui.js"></script>
+<script src="/seller-locale.js"></script>
   <script type="module" src="/seller-app-install.js"></script>
 </body></html>

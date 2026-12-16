@@ -676,7 +676,7 @@ test('/api/admin/* endpoints enforce JWT auth, admin role, super_admin team cont
     assert.match(adminHtml, /<html dir="ltr" lang="en">/);
     assert.doesNotMatch(adminHtml, /seller-locale\.js/);
     assert.doesNotMatch(adminHtml, /[\u0600-\u06FF]/);
-    assert.match(adminHtml, /href="\/app\.css\?v=/);
+    assert.match(adminHtml, /href="\/app\.css"/);
     assert.match(adminHtml, /id="admin-login-screen"/);
     assert.match(adminHtml, /id="admin-login-form"/);
     assert.match(adminHtml, /id="admin-otp-form"/);
@@ -699,7 +699,7 @@ test('/api/admin/* endpoints enforce JWT auth, admin role, super_admin team cont
 
     const adminJs = await readFile(new URL('../admin-dashboard.js', import.meta.url), 'utf8');
     assert.doesNotMatch(adminJs, /location\.(replace|assign)\(['"]\/login/);
-    assert.match(adminJs, /from ['"]\/admin-helpers\.js\?v=/);
+    assert.match(adminJs, /from ['"]\/admin-helpers\.js['\"]/);
     assert.equal(resolveCacheControl('/admin-dashboard.js'), 'no-cache');
     assert.equal(resolveCacheControl('/admin-helpers.js'), 'no-cache');
 

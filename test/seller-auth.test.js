@@ -109,7 +109,7 @@ test('login page guards phone submission against OAuth listener races and valida
     'registerBuyerAccount must validate phone before consuming client rate-limit attempts');
 
   assert.match(html, /isPhoneAuthSubmitting/, 'login/code.html must prevent onAuthStateChanged race during phone auth submit');
-  assert.match(html, /\/supabase-client\.js\?v=/, 'login/code.html must cache-bust /supabase-client.js');
+  assert.match(html, /\/supabase-client\.js['\"]/, 'login/code.html must load /supabase-client.js at its canonical URL');
 });
 
 test('seller and buyer login/signup pages wire working show/hide password toggles', async () => {

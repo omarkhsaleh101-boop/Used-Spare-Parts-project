@@ -31,6 +31,11 @@ const OTHER_SELLER_ID = '33333333-3333-4333-8333-333333333333';
 const BUYER_A_ID = '44444444-4444-4444-8444-444444444444';
 const BUYER_B_ID = '55555555-5555-4555-8555-555555555555';
 
+// Legitimate inspection-media URL as handed out by /api/order-capture/presign
+// (Supabase Storage public URL bound to the order's object key).
+const proofPhotoUrl = (orderId, name) =>
+  `https://bnmkyitgqwlmndhjxncp.supabase.co/storage/v1/object/public/order-inspection-media/order-proofs/${orderId}/${name}`;
+
 const TINY_JPEG_DATA_URL = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 
 function createMockSupabaseAdmin({ listings = [], sellerProfiles = [], buyerProfiles = [], orders = [], sellerLeads = [] } = {}) {
@@ -277,9 +282,9 @@ test('manual test checkout saves packages, records payment and shipment, and sta
     });
     try {
       assert.equal((await (await fetch(`${baseUrl}/api/demo-checkout/config`)).json()).enabled, true);
-      let res = await post('/api/order-capture/submit', { token: worker, photos: ['https://example.test/1.jpg', 'https://example.test/2.jpg'] });
+      let res = await post('/api/order-capture/submit', { token: worker, photos: [proofPhotoUrl(orderId, '1.jpg'), proofPhotoUrl(orderId, '2.jpg')] });
       assert.equal(res.status, 400);
-      res = await post('/api/order-capture/submit', { token: worker, photos: ['https://example.test/1.jpg', 'https://example.test/2.jpg'], packageSize: 'small' });
+      res = await post('/api/order-capture/submit', { token: worker, photos: [proofPhotoUrl(orderId, '1.jpg'), proofPhotoUrl(orderId, '2.jpg')], packageSize: 'small' });
       assert.equal(res.status, 200);
       const saved = await res.json();
       assert.equal(saved.demo.packageSize, 'small');
@@ -390,18 +395,41 @@ test('helpers: sanitizes media URLs, limits photo count, validates decisions, an
   assert.equal(sanitizeInspectionMediaUrl('javascript:alert(1)'), '');
   assert.equal(sanitizeInspectionMediaUrl('data:image/svg+xml;base64,PHN2Zz4='), '');
 
-  assert.equal(validateInspectionSubmissionPayload({ photos: [], videoUrl: '' }).valid, false);
-  assert.equal(validateInspectionSubmissionPayload({ photos: ['https://cdn.example.com/p1.jpg'], videoUrl: '' }).valid, false);
-  assert.equal(validateInspectionSubmissionPayload({ photos: [], videoUrl: 'https://cdn.example.com/v1.mp4' }).valid, true);
-  assert.equal(validateInspectionSubmissionPayload({ photos: ['https://cdn.example.com/p1.jpg'], videoUrl: 'https://cdn.example.com/v1.mp4' }).valid, true);
+  // Submission media is bound to the app's own upload storage (H4): arbitrary
+  // https hosts are rejected even though the display sanitiser above keeps
+  // rendering previously stored media.
+  const mediaPolicy = {
+    allowedUrlPrefixes: ['https://bnmkyitgqwlmndhjxncp.supabase.co/storage/v1/object/public/order-inspection-media/order-proofs/order-1/'],
+    cloudinary: { cloudName: 'souq-test', folder: 'souq-alasli/listings' }
+  };
+  const storedPhoto = 'https://bnmkyitgqwlmndhjxncp.supabase.co/storage/v1/object/public/order-inspection-media/order-proofs/order-1/p1.jpg';
+  const storedVideo = 'https://bnmkyitgqwlmndhjxncp.supabase.co/storage/v1/object/public/order-inspection-media/order-proofs/order-1/v1.mp4';
+  assert.equal(validateInspectionSubmissionPayload({ photos: [], videoUrl: '' }, mediaPolicy).valid, false);
+  assert.equal(validateInspectionSubmissionPayload({ photos: ['https://cdn.example.com/p1.jpg', 'https://cdn.example.com/p2.jpg'], videoUrl: '' }, mediaPolicy).valid, false, 'arbitrary https host must be rejected');
+  assert.equal(validateInspectionSubmissionPayload({ photos: [], videoUrl: 'https://evil.example.com/v1.mp4' }, mediaPolicy).valid, false);
+  assert.equal(validateInspectionSubmissionPayload({ photos: ['/local/p1.jpg', '/local/p2.jpg'] }, mediaPolicy).valid, false, 'relative paths are not upload storage');
+  assert.equal(validateInspectionSubmissionPayload({ photos: [storedPhoto], videoUrl: '' }, mediaPolicy).valid, false);
+  assert.equal(validateInspectionSubmissionPayload({ photos: [], videoUrl: storedVideo }, mediaPolicy).valid, true);
+  assert.equal(validateInspectionSubmissionPayload({ photos: [storedPhoto], videoUrl: storedVideo }, mediaPolicy).valid, true);
   assert.equal(validateInspectionSubmissionPayload({
-    photos: new Array(MAX_INSPECTION_PHOTOS + 1).fill('https://cdn.example.com/p.jpg')
-  }).valid, false);
+    photos: ['https://res.cloudinary.com/souq-test/image/upload/v123/souq-alasli/listings/abc.jpg', TINY_JPEG_DATA_URL]
+  }, mediaPolicy).valid, true, 'configured Cloudinary cloud+folder is legitimate');
+  assert.equal(validateInspectionSubmissionPayload({
+    photos: ['https://res.cloudinary.com/other-cloud/image/upload/v123/souq-alasli/listings/abc.jpg', TINY_JPEG_DATA_URL]
+  }, mediaPolicy).valid, false, 'a different Cloudinary cloud is not');
+  assert.equal(validateInspectionSubmissionPayload({
+    photos: new Array(MAX_INSPECTION_PHOTOS + 1).fill(storedPhoto)
+  }, mediaPolicy).valid, false);
+  // Already-stored legacy media may be resubmitted unchanged (package-only save).
+  assert.equal(validateInspectionSubmissionPayload(
+    { photos: ['https://legacy.example.com/old1.jpg', 'https://legacy.example.com/old2.jpg'] },
+    { ...mediaPolicy, allowedExactUrls: ['https://legacy.example.com/old1.jpg', 'https://legacy.example.com/old2.jpg'] }
+  ).valid, true);
 
   const validSub = validateInspectionSubmissionPayload({
-    photos: ['https://cdn.example.com/p1.jpg', 'https://cdn.example.com/p2.jpg'],
+    photos: [storedPhoto, TINY_JPEG_DATA_URL],
     workerName: 'محمد المخزن'
-  });
+  }, mediaPolicy);
   assert.equal(validSub.valid, true);
   assert.equal(validSub.value.photos.length, 2);
   assert.equal(validSub.value.workerName, 'محمد المخزن');
@@ -675,7 +703,7 @@ test('API integration: Seller capture link -> PII-redacted worker upload -> Buye
     assert.equal(wrongWorkerRes.status, 401);
 
     // 6. Worker submits real inspection photos + workerName
-    const photoUrl1 = 'https://cdn.example.com/inspections/door-front.jpg';
+    const photoUrl1 = proofPhotoUrl(order.id, 'door-front.jpg');
     const submitRes = await fetch(`${baseUrl}/api/order-capture/submit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1089,7 +1117,7 @@ test('direct checkout: new and consumable parts skip seller confirmation, allow 
       body: JSON.stringify({
         token: workerToken,
         packageSize: 'small',
-        photos: ['https://example.com/p1.jpg', 'https://example.com/p2.jpg'],
+        photos: [proofPhotoUrl(orderId, 'p1.jpg'), proofPhotoUrl(orderId, 'p2.jpg')],
         videoUrl: '',
         workerName: 'كريم'
       })
@@ -1232,7 +1260,7 @@ test('demo_submit_proof RPC always sends explicit p_keep_buyer_approved to avoid
       body: JSON.stringify({
         token: sellerQuote,
         packageSize: 'medium',
-        photos: ['https://example.test/p1.jpg', 'https://example.test/p2.jpg'],
+        photos: [proofPhotoUrl(orderId, 'p1.jpg'), proofPhotoUrl(orderId, 'p2.jpg')],
         workerName: 'التاجر'
       })
     });
@@ -1249,7 +1277,7 @@ test('demo_submit_proof RPC always sends explicit p_keep_buyer_approved to avoid
       body: JSON.stringify({
         token: sellerQuote,
         packageSize: 'medium',
-        photos: ['https://example.test/p1.jpg', 'https://example.test/p2.jpg'],
+        photos: [proofPhotoUrl(orderId, 'p1.jpg'), proofPhotoUrl(orderId, 'p2.jpg')],
         workerName: 'التاجر'
       })
     });

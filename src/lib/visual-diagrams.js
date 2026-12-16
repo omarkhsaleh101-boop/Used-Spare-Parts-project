@@ -17,14 +17,14 @@ import {
   getPositionOptions,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../product-categories.js?v=20261212-rims1';
+} from '../../product-categories.js';
 import {
   clearLastVehicle,
   filterParts,
   loadLastVehicle,
   sanitizeQueryInput,
   saveLastVehicle
-} from '../../parts-search.js?v=20261212-rims1';
+} from '../../parts-search.js';
 import { prioritizeListingsWithUploadedPhotos } from './part-placeholders.js';
 import {
   getMakeBySlug,

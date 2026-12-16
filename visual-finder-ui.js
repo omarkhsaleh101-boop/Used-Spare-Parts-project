@@ -19,7 +19,7 @@ import {
   isAuthenticatedSellerUser,
   onAuthStateChanged
 } from './supabase-client.js';
-import { mountNestedVehicleSearch } from './src/lib/nested-vehicle-search.js?v=20261212-rims1';
+import { mountNestedVehicleSearch } from './src/lib/nested-vehicle-search.js';
 import { renderMarketplaceProductCard } from './src/lib/product-card.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 import {
@@ -705,7 +705,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         type="button"
         data-vpf-pin-label="${escapeHtml(pin.id)}"
         ${targetAttr}
-        class="vpf-label-box inline-flex items-center gap-1.5 absolute z-30 px-2 lg:px-2.5 py-1 rounded-md border-[1.5px] border-[#334155] bg-white/95 text-[#1E293B] text-[10.5px] lg:text-[11.5px] xl:text-xs font-extrabold leading-tight whitespace-nowrap shadow-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B6CB0]"
+        class="vpf-label-box inline-flex items-center gap-1.5 absolute z-30 px-2 lg:px-2.5 py-1 rounded-md border-[1.5px] border-[#334155] bg-white/95 text-[#1E293B] text-[10.5px] lg:text-[11.5px] xl:text-xs font-extrabold leading-tight whitespace-nowrap shadow-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
         style="left: clamp(52px, ${pin.labelX}%, calc(100% - 52px)); top: clamp(12px, ${pin.labelY}%, calc(100% - 12px));"
         aria-label="${escapeHtml(labelText)} (${count})"
       >

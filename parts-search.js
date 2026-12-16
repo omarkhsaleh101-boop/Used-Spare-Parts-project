@@ -1,4 +1,4 @@
-import { matchesYear } from './csv-import.js';
+import { matchesYear } from './year-field.js';
 import {
   CATALOG_CATEGORIES,
   CATALOG_PARTS,
@@ -18,7 +18,7 @@ import {
   isValidSubcategory,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from './product-categories.js?v=20261212-rims1';
+} from './product-categories.js';
 import {
   formatVehicleDisplay,
   getAllMakes,

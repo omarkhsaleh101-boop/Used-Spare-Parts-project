@@ -180,8 +180,8 @@ test('all buyer and seller pages wire the searchable combobox and localized vehi
     readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8')
   ]);
 
-  assert.match(homeHtml, /\/parts-search-ui\.js\?v=\d+/);
-  assert.match(listingHtml, /\/parts-search-ui\.js\?v=\d+/);
+  assert.match(homeHtml, /\/parts-search-ui\.js['\"]/);
+  assert.match(listingHtml, /\/parts-search-ui\.js['\"]/);
   assert.ok(listingHtml.includes('/src/lib/vehicle-catalog.js'));
   assert.ok(listingHtml.includes('#custom-request-section'));
   assert.ok(productHtml.includes('/src/lib/vehicle-catalog.js'));

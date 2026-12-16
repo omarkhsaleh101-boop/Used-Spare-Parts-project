@@ -18,7 +18,7 @@ import {
   getSubcategories,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../product-categories.js?v=20261212-rims1';
+} from '../../product-categories.js';
 import {
   VEHICLE_YEAR_MAX,
   VEHICLE_YEAR_MIN,
@@ -38,7 +38,7 @@ import {
   getTokenVariants,
   normalizeSearchValue,
   tokenizeSearchQuery
-} from '../../parts-search.js?v=20261212-rims1';
+} from '../../parts-search.js';
 import { getPartPlaceholderUrl } from './part-placeholders.js';
 
 export const ENABLE_VIRTUAL_DUMMY_CATALOG = true;

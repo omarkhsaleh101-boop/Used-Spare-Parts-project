@@ -44,8 +44,8 @@ test('product listing screen displays "طلب شراء" instead of "تفاصيل
   );
   assert.match(
     pageHtml,
-    /\/app\.css\?v=\d{8}-[a-z0-9-]+/i,
-    'listing_page/code.html references the cache-busted compiled stylesheet'
+    /\/app\.css"/i,
+    'listing_page/code.html references the compiled stylesheet at its canonical URL'
   );
 });
 

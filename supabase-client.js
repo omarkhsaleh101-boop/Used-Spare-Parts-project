@@ -17,7 +17,6 @@ import {
 } from './network-guards.js';
 import { uploadCompressedPhoto } from './media-storage.js';
 import { installClientErrorMonitoring } from './error-reporting-client.js';
-import { filterParts } from './parts-search.js';
 import { getOrderNumber } from './order-number.js';
 import { buildCustomRequestPayload } from './custom-requests.js';
 import {
@@ -26,12 +25,11 @@ import {
   resolveCanonicalVehicle,
   resolvePartName
 } from './src/lib/vehicle-catalog.js';
-import { getDummyListingById } from './src/lib/dummy-catalog.js';
 import {
   deriveSellerVehiclesFromListings,
   normalizeSellerStockedVehicles
 } from './src/lib/seller-specialties.js';
-import { formatCompactYearField } from './csv-import.js';
+import { formatCompactYearField } from './year-field.js';
 import {
   DEFAULT_WARRANTY_DAYS,
   formatWarrantyLabel,
@@ -58,6 +56,18 @@ import {
 } from './src/lib/order-visual-proof.js';
 
 export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
+
+let filterPartsPromise = null;
+function loadFilterParts() {
+  filterPartsPromise ??= import('./parts-search.js').then(mod => mod.filterParts);
+  return filterPartsPromise;
+}
+
+let dummyCatalogPromise = null;
+function loadDummyCatalog() {
+  dummyCatalogPromise ??= import('./src/lib/dummy-catalog.js');
+  return dummyCatalogPromise;
+}
 
 // Install non-blocking client error monitoring automatically on every page
 installClientErrorMonitoring();
@@ -1656,7 +1666,7 @@ export async function fetchApprovedListings(filters = {}) {
       const cached = clientCache.get('approved_listings');
       const cacheMayBeTruncated = Array.isArray(cached) && cached.length >= DEFAULT_CONNECTION_LIMITS.maxListingsQueryLimit;
       if (Array.isArray(cached) && (!hasSqlFilter || !cacheMayBeTruncated)) {
-        return filterParts(cached, filters);
+        return (await loadFilterParts())(cached, filters);
       }
     } else {
       clientCache.remove('approved_listings');
@@ -1718,7 +1728,7 @@ export async function fetchApprovedListings(filters = {}) {
         return mapped;
       }
       // If targeted query returned 0 rows, verify against demo listings only when the live catalog is empty
-      const demoMatches = filterParts(INITIAL_APPROVED_LISTINGS, filters);
+      const demoMatches = (await loadFilterParts())(INITIAL_APPROVED_LISTINGS, filters);
       if (demoMatches.length > 0) {
         const all = await fetchAllApprovedListingsCached({ forceRefresh });
         return all;
@@ -1726,11 +1736,11 @@ export async function fetchApprovedListings(filters = {}) {
       return [];
     });
 
-    return filterParts(narrowed, filters);
+    return (await loadFilterParts())(narrowed, filters);
   }
 
   const listings = await fetchAllApprovedListingsCached({ forceRefresh });
-  return filterParts(listings, filters);
+  return (await loadFilterParts())(listings, filters);
 }
 
 export async function fetchListingById(id) {
@@ -1744,6 +1754,7 @@ export async function fetchListingById(id) {
   }
 
   if (!isUuid(id)) {
+    const { getDummyListingById } = await loadDummyCatalog();
     const virtualDummy = getDummyListingById(id);
     if (virtualDummy) return virtualDummy;
     const demo = INITIAL_APPROVED_LISTINGS.find(item => item.id === id);

@@ -40,7 +40,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700;800&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css?v=20261205-header3"/>
+<link rel="stylesheet" href="/app.css"/>
 <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
@@ -594,7 +594,7 @@
     signInSellerAccount,
     getSellerProfile,
     isSellerProfileComplete
-  } from "/supabase-client.js?v=20261125-oauth";
+  } from "/supabase-client.js";
   import { sanitizeSafeReturnTo } from "/html-utils.js";
 
   const authMessage = document.getElementById("seller-auth-message");
@@ -778,7 +778,7 @@
     });
   }
 </script>
-<script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
-<script src="/seller-locale.js?v=20261205-header1"></script>
+<script type="module" src="/buyer-navigation.js"></script>
+<script src="/seller-locale.js"></script>
   <script type="module" src="/seller-app-install.js"></script>
 </body></html>

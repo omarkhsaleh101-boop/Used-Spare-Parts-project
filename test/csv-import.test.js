@@ -509,7 +509,7 @@ test('seller_product_import hero uses clean neutral buttons without CSV template
   assert.ok(html.includes('aria-expanded="false"'), 'Accordion toggle starts collapsed (aria-expanded="false")');
   assert.ok(html.includes('id="quick-import-toggle-all-btn"'), 'Modal toolbar includes select/deselect all toggle');
   assert.ok(html.includes('id="quick-import-expand-all-btn"'), 'Modal toolbar includes expand/collapse all toggle');
-  assert.match(html, /\/seller-locale\.js\?v=\d{8}-[a-z0-9-]+/i, 'seller_product_import cache-busts seller-locale.js');
+  assert.match(html, /\/seller-locale\.js['\"]/, 'seller_product_import loads seller-locale.js at its canonical URL');
 });
 
 test('bulk import preserves New partType across CSV header aliases, spelling variants, and country inference', () => {

@@ -79,7 +79,7 @@
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css?v=20261205-header3"/>
+<link rel="stylesheet" href="/app.css"/>
 <!-- Verbatim Tailwind Configuration -->
 <style>
     .material-symbols-outlined {
@@ -978,12 +978,12 @@
 
 
 <script type="module">
-  import { auth, onAuthStateChanged, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity, fetchSellerPublicReviews, checkIsAdmin, getSessionAccessToken as getAccessToken } from "/supabase-client.js?v=20261204-guestorders";
+  import { auth, onAuthStateChanged, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity, fetchSellerPublicReviews, checkIsAdmin, getSessionAccessToken as getAccessToken } from "/supabase-client.js";
   import { buildSellerWhatsAppNotificationUrl } from "/order-notifications.js";
   import { apiUrl } from '/api-client.js';
   import { getSellerSpecialtyEntries } from "/src/lib/seller-specialties.js";
   import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
-  import { formatOemCode, selectAlternativeOffers, buildAlternativeOfferCardData, resolveShippingVideo, buildWhatsAppChatUrl } from "/product-detail-helpers.js?v=20261202-video1";
+  import { formatOemCode, selectAlternativeOffers, buildAlternativeOfferCardData, resolveShippingVideo, buildWhatsAppChatUrl } from "/product-detail-helpers.js";
   import { formatVehicleDisplay, getMakeLabel } from "/src/lib/vehicle-catalog.js";
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
@@ -991,7 +991,7 @@
     normalizeEngineCC,
     populateEngineCCSelect
   } from "/src/data/engineDisplacements.js";
-  import { getSiblingDummyListings } from "/src/lib/dummy-catalog.js?v=20261207-cc2";
+  import { getSiblingDummyListings } from "/src/lib/dummy-catalog.js";
   import { renderStarsHtml } from "/src/lib/ratings.js";
   import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
   import {
@@ -1009,13 +1009,13 @@
     isConsumablePart,
     isListingEngineCCSensitive,
     resolveLegacyCategoryAndPart
-  } from "/product-categories.js?v=20261212-rims1";
+  } from "/product-categories.js";
   import {
     EGYPT_GOVERNORATES,
     buildMarketplaceWhatsAppLeadMessage,
     isValidEgyptianMobilePhone,
     normalizeEgyptianPhone
-  } from "/src/lib/order-leads-shipping.js?v=20261207-cc1";
+  } from "/src/lib/order-leads-shipping.js";
 
   let currentListing = null;
   const orderForm = document.getElementById("buyer-order-form");
@@ -2612,7 +2612,7 @@
     }
   });
 </script>
-<script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
-<script src="/seller-locale.js?v=20261205-header1"></script>
+<script type="module" src="/buyer-navigation.js"></script>
+<script src="/seller-locale.js"></script>
   <script type="module" src="/seller-app-install.js"></script>
 </body></html>

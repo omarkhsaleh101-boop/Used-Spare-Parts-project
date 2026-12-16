@@ -44,7 +44,7 @@ import {
   validateAdminLoginInput,
   validateAdminOtpRequest,
   validateAdminOtpVerify
-} from '/admin-helpers.js?v=20261203-pos1';
+} from '/admin-helpers.js';
 import {
   CATALOG_CATEGORIES,
   POSITION_TYPES,

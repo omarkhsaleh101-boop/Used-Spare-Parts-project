@@ -66,7 +66,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS with Forms and Container Queries -->
-<link rel="stylesheet" href="/app.css?v=20261211-addpartmenu"/>
+<link rel="stylesheet" href="/app.css"/>
 <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -1270,7 +1270,7 @@
         <span class="material-symbols-outlined text-[18px] text-zinc-500" aria-hidden="true">expand_more</span>
       </summary>
       <div class="px-4 pb-4 space-y-2">
-        <p class="text-[11px] text-zinc-600 leading-relaxed">العامل هيفتح الرابط من موبايله ويصوّر القطعة مباشرة (بدون تسجيل دخول، ومن غير ما يشوف سعر أو رقم المشتري).</p>
+        <p class="text-[11px] text-zinc-600 leading-relaxed">العامل هيفتح الرابط من موبايله ويصوّر القطعة مباشرة (بدون تسجيل دخول، ومن غير ما يشوف سعر أو رقم المشتري). الرابط صالح لمدة 48 ساعة.</p>
         <div class="flex flex-col sm:flex-row gap-2">
           <a id="seller-visual-worker-wa" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 px-3 py-2 text-xs font-bold text-zinc-900 transition-colors">
             <span class="material-symbols-outlined text-[16px]">chat</span>
@@ -1285,6 +1285,11 @@
             <span>نسخ</span>
           </button>
         </div>
+        <button id="seller-visual-revoke-links" type="button" class="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 px-3 py-2 text-xs font-extrabold text-red-800 cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">link_off</span>
+          <span>إلغاء الروابط القديمة وإنشاء روابط جديدة</span>
+        </button>
+        <p class="text-[11px] text-zinc-600 leading-relaxed">لو الرابط اتسرّب أو اتبعت لحد غلط، الزر ده بيوقف كل الروابط القديمة فورًا (تصوير وعرض سعر ومعاينة مشتري) وبيعمل روابط جديدة مكانها.</p>
       </div>
     </details>
 
@@ -1334,16 +1339,16 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js?v=20261215-orders1';
+  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js';
   import { apiUrl } from '/api-client.js';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
-  import { formatOrderDate, formatOrderDeliveredDate } from '/order-date.js?v=20261202-1';
+  import { formatOrderDate, formatOrderDeliveredDate } from '/order-date.js';
   import { getOrderNumber } from '/order-number.js';
   import { EGYPT_GOVERNORATES } from '/src/lib/order-leads-shipping.js';
   import { exportListingsToCsv } from '/csv-import.js';
-  import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
+  import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
-  import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js?v=20261124-bulk';
+  import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/bulk-inventory-actions.js';
   import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/lib/vehicle-catalog.js';
   import { mountVehicleCombobox } from '/src/lib/vehicle-combobox.js';
   import { getPartPlaceholderUrl, resolveProductThumbnail, hasUploadedProductPhoto, getRealProductPhotos } from '/src/lib/part-placeholders.js';
@@ -1357,8 +1362,8 @@
     parsePartCondition,
     validatePartCondition
   } from '/src/lib/part-condition.js';
-  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261215-orders1';
-  import { mountBatchCapture } from '/batch-capture.js?v=20261208-batch-rows';
+  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js';
+  import { mountBatchCapture } from '/batch-capture.js';
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
     formatEngineCCLabel,
@@ -4956,6 +4961,35 @@
   document.getElementById('seller-visual-worker-copy')?.addEventListener('click', () => {
     copyVisualUrl(activeVisualLinksData?.workerCaptureUrl, 'رابط التصوير للعامل');
   });
+  document.getElementById('seller-visual-revoke-links')?.addEventListener('click', async () => {
+    const btn = document.getElementById('seller-visual-revoke-links');
+    if (!activeVisualLinksOrderId || btn?.disabled) return;
+    if (btn) btn.disabled = true;
+    try {
+      const sessionRes = await supabase?.auth?.getSession?.();
+      const token = sessionRes?.data?.session?.access_token || '';
+      if (!token) throw new Error('يرجى تسجيل الدخول بحساب التاجر.');
+      const res = await fetch(apiUrl(`/api/seller/orders/${encodeURIComponent(activeVisualLinksOrderId)}/capture-link`), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ lang: document.documentElement.lang === 'en' ? 'en' : 'ar', rotateCaptureToken: true })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'تعذر إلغاء الروابط القديمة.');
+      activeVisualLinksData = data;
+      const latestOrder = sellerOrders.find(item => item.id === activeVisualLinksOrderId);
+      if (latestOrder) renderVisualLinksDialogContent(latestOrder, data, { preserveDraft: modalHasUnsavedChanges });
+      setVisualLinksFeedback('تم إلغاء كل الروابط القديمة وإنشاء روابط جديدة. ابعت الرابط الجديد بس.', false);
+      showToast('تم إلغاء الروابط القديمة', 'success');
+    } catch (err) {
+      setVisualLinksFeedback(err?.message || 'تعذر إلغاء الروابط القديمة.', true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
   document.getElementById('seller-demo-ship')?.addEventListener('click', async () => {
     const btn = document.getElementById('seller-demo-ship');
     btn.disabled = true;
@@ -5535,8 +5569,8 @@
   });
 </script>
 <script type="module" src="/seller-app-install.js"></script>
-<script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
-<script type="module" src="/seller-locale.js?v=20261211-addpartmenu"></script>
+<script type="module" src="/buyer-navigation.js"></script>
+<script type="module" src="/seller-locale.js"></script>
 
 
 
