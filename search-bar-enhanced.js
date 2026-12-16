@@ -1,5 +1,6 @@
 import {
   MAX_SEARCH_QUERY_LENGTH,
+  buildCustomRequestHref,
   buildSearchSuggestions,
   cleanVoiceTranscript,
   clearRecentSearches,
@@ -304,12 +305,28 @@ function renderDropdownContent(dropdownEl, {
     html += `</div></div>`;
   }
 
-  // Fallback footer row to submit full search
+  // No matches: offer full search plus the custom-request handoff,
+  // prefilled with the typed part (and last vehicle when known).
   if (items.length === 0) {
     const idx = items.length;
     items.push({ type: 'query', payload: { queryText: query } });
+    const reqIdx = items.length;
+    items.push({
+      type: 'custom-request',
+      payload: {
+        queryText: query,
+        make: lastVehicle?.make || '',
+        model: lastVehicle?.model || '',
+        year: lastVehicle?.year || ''
+      }
+    });
     html += `
-      <div class="p-3">
+      <div class="p-3 space-y-2">
+        <p class="px-1 text-xs font-bold text-on-surface-variant">${en ? "Can't find it? We'll look for it for you." : 'مش لاقيها؟ ابعتلنا طلب وهنّدور عليها عند التجار.'}</p>
+        <button type="button" role="option" id="${listboxId}-opt-${reqIdx}" aria-selected="${reqIdx === activeIndex}" data-suggestion-index="${reqIdx}" class="w-full min-h-[48px] px-3 py-2 rounded-lg bg-primary text-white flex items-center justify-between gap-2 text-xs font-bold cursor-pointer">
+          <span class="truncate">${en ? 'Ask us to find' : 'اطلب البحث عن'}: «${escapeHtml(query)}»</span>
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">campaign</span>
+        </button>
         <button type="button" role="option" id="${listboxId}-opt-${idx}" aria-selected="${idx === activeIndex}" data-suggestion-index="${idx}" class="w-full min-h-[44px] px-3 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container flex items-center justify-between gap-2 text-xs font-bold text-on-surface cursor-pointer">
           <span class="truncate">${en ? 'Search all parts for' : 'البحث في كل القطع عن'}: «${escapeHtml(query)}»</span>
           <span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">search</span>
@@ -686,6 +703,12 @@ export function attachEnhancedSearchBar({
     closeDropdown();
     closeMobileOverlay();
     input.blur();
+
+    if (item.type === 'custom-request' && item.payload) {
+      saveRecentSearch({ query: item.payload.queryText || input.value });
+      window.location.href = buildCustomRequestHref(item.payload);
+      return;
+    }
 
     if (item.type === 'product' && item.payload?.id) {
       saveRecentSearch({ query: item.payload.partName || input.value });
