@@ -843,6 +843,38 @@
 </div>
 </div>
 </section>
+<!-- Real available parts: loaded from approved listings by
+     /home-available-parts.js. Hides itself when nothing real is available. -->
+<section class="py-10 bg-background" id="available-parts-section">
+<div class="max-w-7xl mx-auto px-4 md:px-6">
+<div class="flex flex-wrap items-end justify-between gap-2 mb-6">
+<div>
+<span class="font-label-md text-label-md text-secondary font-bold">متوفرة دلوقتي عند تجارنا</span>
+<h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">قطع متاحة للشراء</h2>
+</div>
+<a href="/listing_page" class="min-h-[44px] inline-flex items-center gap-1 text-sm font-bold text-[#B91C1C] hover:text-[#0F172A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] rounded transition-colors"><span>شوف كل القطع</span><span class="material-symbols-outlined text-[16px] rtl-mirror" aria-hidden="true">arrow_forward</span></a>
+</div>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-5" id="home-available-parts-grid" aria-busy="true">
+<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
+<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
+<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
+<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
+</div>
+</div>
+</section>
+<!-- Prominent custom-request entry (form itself lives below) -->
+<section class="pb-10 bg-background" id="custom-request-banner">
+<div class="max-w-7xl mx-auto px-4 md:px-6">
+<a href="#custom-request-section" class="flex flex-col sm:flex-row sm:items-center gap-3 bg-[#0F172A] text-white rounded-2xl p-5 md:p-6 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] transition-colors">
+<span class="material-symbols-outlined text-3xl shrink-0" aria-hidden="true">search</span>
+<span class="grow">
+<span class="block font-heading text-lg md:text-xl font-extrabold">مش لاقي قطعتك؟</span>
+<span class="block text-sm text-slate-300 mt-0.5">ابعت طلبك مجانًا وهنرد عليك بعروض من تجار معتمدين على واتساب.</span>
+</span>
+<span class="inline-flex items-center gap-1.5 font-bold text-sm shrink-0"><span>ابعت طلبك دلوقتي</span><span class="material-symbols-outlined text-[18px] rtl-mirror" aria-hidden="true">arrow_forward</span></span>
+</a>
+</div>
+</section>
 <!-- Popular Parts Catalog Section (Bento Grid Architecture) -->
 <!-- Verified merchants: real sellers loaded from /api/sellers by
      /home-trusted-sellers.js. Section hides itself if the API fails or
@@ -901,6 +933,37 @@
           </p>
 </div>
 </div>
+</div>
+</div>
+</section>
+<!-- FAQ: claims mirror the trust strip / warranty pillars above -->
+<section class="py-10 bg-background border-t border-outline-variant" id="faq-section">
+<div class="max-w-3xl mx-auto px-4 md:px-6">
+<div class="text-center mb-6">
+<span class="text-xs text-secondary font-bold">أسئلة بتتسأل كتير</span>
+<h2 class="font-heading text-xl md:text-2xl font-extrabold text-on-surface mt-0.5">قبل ما تطلب، اعرف حقك</h2>
+</div>
+<div class="space-y-2.5">
+<details class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3">
+<summary class="font-label-md text-label-md font-bold text-on-surface cursor-pointer min-h-[44px] flex items-center">إمتى بدفع؟</summary>
+<p class="text-sm text-on-surface-variant leading-relaxed pb-2">مش بتدفع غير لما تشوف صورة وفيديو القطعة الفعلية وتوافق عليها بنفسك. التاجر يصوّرهالك قبل الشحن، ولو مش مطابقة للي طلبته متكملش.</p>
+</details>
+<details class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3">
+<summary class="font-label-md text-label-md font-bold text-on-surface cursor-pointer min-h-[44px] flex items-center">إيه ضمان التجربة؟</summary>
+<p class="text-sm text-on-surface-variant leading-relaxed pb-2">كل قطعة عليها ضمان تجربة من التاجر، ومدته مكتوبة في إعلان القطعة نفسها. جرّبها عند الميكانيكي، ولو طلع فيها عيب أو مش مطابقة في فترة الضمان، رجّعها وفلوسك ترجعلك.</p>
+</details>
+<details class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3">
+<summary class="font-label-md text-label-md font-bold text-on-surface cursor-pointer min-h-[44px] flex items-center">الشحن بيوصّل لفين؟</summary>
+<p class="text-sm text-on-surface-variant leading-relaxed pb-2">بنشحن لكل محافظات مصر، وبنتابع طلبك لحد ما يوصلك. تكلفة الشحن ومدته بتتأكد معاك قبل ما الطلب يتشحن.</p>
+</details>
+<details class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3">
+<summary class="font-label-md text-label-md font-bold text-on-surface cursor-pointer min-h-[44px] flex items-center">لو القطعة طلعت مش مناسبة لعربيتي؟</summary>
+<p class="text-sm text-on-surface-variant leading-relaxed pb-2">لو القطعة مش مطابقة للي اتفقنا عليه أو فيها عيب، الاسترجاع والاستبدال بيتم حسب ضمان التجربة المكتوب في إعلانها. وعشان كده بنصوّرهالك فيديو قبل الشحن أصلاً.</p>
+</details>
+<details class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3">
+<summary class="font-label-md text-label-md font-bold text-on-surface cursor-pointer min-h-[44px] flex items-center">مش لاقي قطعة عربيتي، أعمل إيه؟</summary>
+<p class="text-sm text-on-surface-variant leading-relaxed pb-2">ابعت طلب بحث مجانًا من النموذج اللي تحت: اكتب عربيتك والقطعة اللي محتاجها ورقم واتساب، وفريقنا هيدوّر عليها ويوصلك بعرض من تاجر معتمد.</p>
+</details>
 </div>
 </div>
 </section>
@@ -1311,7 +1374,10 @@
 </script>
 <script type="module">
   import { initHomeTrustedSellers } from '/home-trusted-sellers.js';
+  import { initHomeAvailableParts } from '/home-available-parts.js';
+  import { fetchApprovedListings } from '/supabase-client.js';
   initHomeTrustedSellers();
+  initHomeAvailableParts({ fetchListings: () => fetchApprovedListings() });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
