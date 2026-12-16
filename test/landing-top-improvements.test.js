@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { getCategoryRecord, getPartRecord } from '../product-categories.js';
-import { resolveCanonicalMake, resolveCanonicalModel } from '../src/lib/vehicle-catalog.js';
 import { parseVisualFinderUrlState } from '../src/lib/visual-diagrams.js';
 
 const homeHtml = await readFile(new URL('../home_page/code.html', import.meta.url), 'utf8');
@@ -29,53 +27,15 @@ test('landing trust strip surfaces existing claims without invented counts', () 
   assert.deepEqual(numbers, ['14']);
 });
 
-test('popular model chips resolve to real catalog makes/models', () => {
-  const chips = [...homeHtml.matchAll(/data-home-model-chip data-make="([^"]+)" data-model="([^"]+)"/g)]
-    .map((m) => ({ make: m[1], model: m[2] }));
-  assert.deepEqual(chips, [
-    { make: 'toyota', model: 'corolla' },
-    { make: 'nissan', model: 'sunny' },
-    { make: 'kia', model: 'cerato' },
-    { make: 'hyundai', model: 'elantra' }
-  ]);
-  for (const chip of chips) {
-    assert.ok(resolveCanonicalMake(chip.make), `unknown make ${chip.make}`);
-    const resolved = resolveCanonicalModel(chip.make, chip.model);
-    assert.ok(resolved, `unknown model ${chip.make}/${chip.model}`);
-    assert.ok(resolved.model || resolved.family, `model ${chip.model} has no catalog entry`);
-  }
-});
-
-test('popular part chips resolve to real catalog categories/parts', () => {
-  const chips = [...homeHtml.matchAll(/data-home-part-chip data-category="([^"]+)" data-part="([^"]+)"/g)]
-    .map((m) => ({ category: m[1], part: m[2] }));
-  assert.equal(chips.length, 4);
-  for (const chip of chips) {
-    const cat = getCategoryRecord(chip.category);
-    assert.ok(cat, `unknown category ${chip.category}`);
-    assert.equal(cat.name_ar, chip.category);
-    const part = getPartRecord(chip.part, chip.category);
-    assert.ok(part, `unknown part ${chip.part} in ${chip.category}`);
-    assert.equal(part.name_ar, chip.part);
-    assert.equal(part.category_id, cat.id);
-  }
-});
-
-test('quick chips are wired to the split selector controllers', () => {
-  assert.match(partsSearchUi, /querySelectorAll\('\[data-home-model-chip\]'\)/);
-  assert.match(partsSearchUi, /querySelectorAll\('\[data-home-part-chip\]'\)/);
-  assert.match(partsSearchUi, /vehicleCtrl\.setState\(\{ make, model, year: keepYear \}\)/);
-  assert.match(partsSearchUi, /partCtrl\.setState\(\{ category, part \}\)/);
-  assert.match(partsSearchUi, /syncSplitPersistence\(\{ updateUrl: true \}\)/);
-  assert.match(partsSearchUi, /openNextIncompleteSplitStep\(\)/);
-  assert.match(partsSearchUi, /aria-pressed/);
-});
-
-test('primary search CTA submits the home search form', () => {
-  const form = extractBetween(homeHtml, 'id="home-parts-search"', '</form>');
-  assert.match(form, /<button type="submit" class="home-search-cta" data-parts-search-submit>/);
-  assert.match(form, /data-parts-search-submit-label>ابحث الآن</);
-  // Incomplete selection opens the missing selector (existing split handler).
+test('home search has no popular chips and no ابحث الآن CTA (excluded by Omar)', () => {
+  // Omar explicitly excluded popular-model/part chips and a primary search
+  // CTA from the landing improvements; the dropdowns auto-navigate as before.
+  assert.doesNotMatch(homeHtml, /data-home-model-chip|data-home-part-chip|home-quick-chip/);
+  assert.doesNotMatch(homeHtml, /موديلات شائعة|قطع شائعة/);
+  assert.doesNotMatch(homeHtml, /home-search-cta|data-parts-search-submit/);
+  assert.doesNotMatch(homeHtml, /ابحث الآن/);
+  assert.doesNotMatch(partsSearchUi, /data-home-model-chip|data-home-part-chip|syncHomeQuickChipStates|openNextIncompleteSplitStep/);
+  // Existing split-dropdown submit/auto-navigate behaviour is untouched.
   assert.match(partsSearchUi, /form\.addEventListener\('submit', \(e\) => \{\s*e\.preventDefault\(\);\s*if \(isSplitComplete\(\)\)/);
 });
 
@@ -89,7 +49,7 @@ test('diagram labels link to the corresponding explorer category', () => {
   assert.equal(parsed.categoryId, 'lights_mirrors');
   assert.equal(parsed.make, 'toyota');
   // No blue highlight styling remains in the home diagram preview.
-  const vpfCss = extractBetween(homeHtml, '.home-vpf-card {', '/* Popular model/part quick chips');
+  const vpfCss = extractBetween(homeHtml, '.home-vpf-card {', '/* Compact trust strip');
   assert.doesNotMatch(vpfCss, /#2B6CB0|#EBF4FF/i);
   assert.match(vpfCss, /\.home-vpf-label:focus-visible/);
   // Bigger frame than the old 320px desktop cap.
@@ -101,8 +61,6 @@ test('landing copy is Egyptian-dialect friendly with English locale entries', ()
     'قطع غيار أصلية لعربيتك',
     'دوّر على قطعتك عند تجار استيراد معتمدين، وشوفها صورة وفيديو قبل ما تدفع',
     'اختار عربيتك والقطعة، ودوّر على طول',
-    'موديلات شائعة:',
-    'قطع شائعة:',
     'دوس على اسم القسم على رسم العربية، وهنوريك القطع المتوفرة على طول.',
     'التاجر يصوّرلك القطعة فيديو',
     'شحن لكل محافظات مصر'
@@ -111,7 +69,6 @@ test('landing copy is Egyptian-dialect friendly with English locale entries', ()
     assert.ok(homeHtml.includes(ar), `home page missing copy: ${ar}`);
     assert.ok(enLocale[ar], `en.json missing translation for: ${ar}`);
   }
-  assert.equal(enLocale['ابحث الآن'], 'Search now');
   // The unverifiable "first platform" claim was removed, not strengthened.
   assert.doesNotMatch(homeHtml, /أول منصة مصرية/);
 });

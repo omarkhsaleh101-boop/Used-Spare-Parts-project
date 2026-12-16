@@ -313,83 +313,6 @@
       border-color: #DC2626;
       background-color: #FEF2F2;
     }
-    /* Popular model/part quick chips + primary search CTA */
-    .home-quick-chips {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.375rem;
-      margin-top: 0.5rem;
-    }
-    .home-quick-chips-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #64748B;
-    }
-    .home-quick-chip {
-      min-height: 36px;
-      padding: 0.375rem 0.75rem;
-      border-radius: 9999px;
-      border: 1px solid #CBD5E1;
-      background-color: #FFFFFF;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #1E293B;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
-    }
-    .home-quick-chip:hover {
-      border-color: #047857;
-      background-color: #ECFDF5;
-      color: #065F46;
-    }
-    .home-quick-chip[aria-pressed="true"] {
-      border-color: #047857;
-      background-color: #047857;
-      color: #FFFFFF;
-    }
-    .home-quick-chip:focus-visible {
-      outline: 2px solid #047857;
-      outline-offset: 2px;
-    }
-    .home-search-cta-row {
-      display: flex;
-      margin-top: 0.875rem;
-    }
-    .home-search-cta {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      min-height: 52px;
-      min-width: 220px;
-      margin-inline-start: auto;
-      padding: 0.75rem 2rem;
-      border: 0;
-      border-radius: 0.75rem;
-      background-color: #0F172A;
-      color: #FFFFFF;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.55);
-      transition: background-color 150ms ease;
-    }
-    .home-search-cta:hover {
-      background-color: #1E293B;
-    }
-    .home-search-cta:focus-visible {
-      outline: 2px solid #047857;
-      outline-offset: 2px;
-    }
-    @media (max-width: 639px) {
-      .home-search-cta {
-        width: 100%;
-        min-width: 0;
-      }
-    }
     /* Compact trust strip directly under the search card */
     .home-trust-strip {
       display: flex;
@@ -731,13 +654,6 @@
       <span class="text-[11px] font-medium text-on-surface-variant">الماركة › الموديل › السنة</span>
     </div>
     <div data-nested-vehicle-root data-nested-search-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختار عربيتك (الماركة › الموديل › السنة)</div>
-    <div class="home-quick-chips" data-home-model-chips>
-      <span class="home-quick-chips-label">موديلات شائعة:</span>
-      <button type="button" class="home-quick-chip" data-home-model-chip data-make="toyota" data-model="corolla" aria-pressed="false">تويوتا كورولا</button>
-      <button type="button" class="home-quick-chip" data-home-model-chip data-make="nissan" data-model="sunny" aria-pressed="false">نيسان صني</button>
-      <button type="button" class="home-quick-chip" data-home-model-chip data-make="kia" data-model="cerato" aria-pressed="false">كيا سيراتو</button>
-      <button type="button" class="home-quick-chip" data-home-model-chip data-make="hyundai" data-model="elantra" aria-pressed="false">هيونداي إلنترا</button>
-    </div>
   </div>
   <div class="space-y-1.5 min-w-0">
     <div class="flex items-center justify-between gap-2 px-0.5">
@@ -745,20 +661,7 @@
       <span class="text-[11px] font-medium text-on-surface-variant">القسم › اسم القطعة</span>
     </div>
     <div data-nested-part-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختار القطعة (القسم › اسم القطعة)</div>
-    <div class="home-quick-chips" data-home-part-chips>
-      <span class="home-quick-chips-label">قطع شائعة:</span>
-      <button type="button" class="home-quick-chip" data-home-part-chip data-category="فوانيس ومرايات" data-part="كشاف أمامي" aria-pressed="false">كشاف أمامي</button>
-      <button type="button" class="home-quick-chip" data-home-part-chip data-category="كهرباء وكنترولات" data-part="دينامو" aria-pressed="false">دينامو</button>
-      <button type="button" class="home-quick-chip" data-home-part-chip data-category="تكييف" data-part="كباس تكييف" aria-pressed="false">كباس تكييف</button>
-      <button type="button" class="home-quick-chip" data-home-part-chip data-category="دورة مياه وتبريد" data-part="رادياتير" aria-pressed="false">رادياتير</button>
-    </div>
   </div>
-</div>
-<div class="home-search-cta-row">
-  <button type="submit" class="home-search-cta" data-parts-search-submit>
-    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
-    <span data-parts-search-submit-label>ابحث الآن</span>
-  </button>
 </div>
 <p data-search-error role="alert" class="hidden text-error text-sm">مش عارفين نحمّل اختيارات العربيات دلوقتي. جرّب تدوّر باسم القطعة.</p>
 </form>

@@ -155,7 +155,6 @@ for (const form of forms) {
       let splitRedirectTimer = null;
       let vehicleCtrl = null;
       let partCtrl = null;
-      let syncHomeQuickChipStates = null;
 
       const syncSplitPersistence = ({ updateUrl = true } = {}) => {
         const v = vehicleCtrl ? vehicleCtrl.getValues() : initVehicle;
@@ -192,7 +191,6 @@ for (const form of forms) {
         if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
           window.dispatchEvent(new CustomEvent('home-vehicle-updated', { detail: { ...v } }));
         }
-        syncHomeQuickChipStates?.();
       };
 
       const isSplitComplete = () => {
@@ -305,63 +303,6 @@ for (const form of forms) {
 
       form.__splitNestedVehicleSearch = { vehicle: vehicleCtrl, part: partCtrl };
       form.__nestedVehicleSearch = vehicleCtrl;
-
-      // Popular model/part quick chips (home landing): set the real selector
-      // state, persist/sync like a dropdown pick, then open the next missing
-      // step — or navigate immediately when the selection is complete.
-      syncHomeQuickChipStates = () => {
-        const v = vehicleCtrl.getValues();
-        const p = partCtrl.getValues();
-        form.querySelectorAll('[data-home-model-chip]').forEach((chip) => {
-          const active = chip.dataset.make === v.make && chip.dataset.model === v.model;
-          chip.setAttribute('aria-pressed', String(active));
-        });
-        form.querySelectorAll('[data-home-part-chip]').forEach((chip) => {
-          const active = chip.dataset.category === p.category && chip.dataset.part === p.part;
-          chip.setAttribute('aria-pressed', String(active));
-        });
-      };
-
-      const openNextIncompleteSplitStep = () => {
-        if (isSplitComplete()) {
-          triggerSplitAutoNavigate(partCtrl);
-          return;
-        }
-        const v = vehicleCtrl.getValues();
-        if (!v.make || !v.model || !v.year) {
-          vehicleCtrl.open();
-        } else {
-          partCtrl.open();
-        }
-      };
-
-      form.querySelectorAll('[data-home-model-chip]').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const make = chip.dataset.make || '';
-          const model = chip.dataset.model || '';
-          if (!make || !model) return;
-          const current = vehicleCtrl.getValues();
-          const keepYear = current.make === make && current.model === model ? current.year : '';
-          cancelSplitRedirect();
-          vehicleCtrl.setState({ make, model, year: keepYear });
-          syncSplitPersistence({ updateUrl: true });
-          openNextIncompleteSplitStep();
-        });
-      });
-
-      form.querySelectorAll('[data-home-part-chip]').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const category = chip.dataset.category || '';
-          const part = chip.dataset.part || '';
-          if (!category || !part) return;
-          cancelSplitRedirect();
-          partCtrl.setState({ category, part });
-          syncSplitPersistence({ updateUrl: true });
-          openNextIncompleteSplitStep();
-        });
-      });
-
-      syncHomeQuickChipStates();
 
       form.addEventListener('submit', (e) => {
         e.preventDefault();
