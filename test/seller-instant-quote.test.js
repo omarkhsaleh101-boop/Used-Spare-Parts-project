@@ -20,6 +20,8 @@ const LISTING_UNPRICED_ID = '11111111-1111-4111-8111-111111111191';
 const LISTING_PRICED_ID = '11111111-1111-4111-8111-111111111192';
 const SELLER_ID = '22222222-2222-4222-8222-222222222291';
 const BUYER_ID = '44444444-4444-4444-8444-444444444491';
+const proofPhotoUrl = (orderId, name) =>
+  `https://bnmkyitgqwlmndhjxncp.supabase.co/storage/v1/object/public/order-inspection-media/order-proofs/${orderId}/${name}`;
 const TINY_JPEG_DATA_URL = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
 
 function createMockSupabaseAdmin({ listings = [], sellerProfiles = [], buyerProfiles = [], orders = [], missingPackageSizeColumn = false } = {}) {
@@ -355,7 +357,7 @@ test('Order request returns instant quote WhatsApp magic link and supports 1-tap
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         token: quoteToken,
-        photos: ['https://cdn.example.com/p1.jpg', TINY_JPEG_DATA_URL],
+        photos: [proofPhotoUrl(unpricedBody.order.id, 'p1.jpg'), TINY_JPEG_DATA_URL],
         packageSize: 'medium'
       })
     });
@@ -368,7 +370,7 @@ test('Order request returns instant quote WhatsApp magic link and supports 1-tap
       body: JSON.stringify({
         token: quoteToken,
         orderPrice: 2450,
-        photos: ['https://cdn.example.com/p1.jpg', TINY_JPEG_DATA_URL]
+        photos: [proofPhotoUrl(unpricedBody.order.id, 'p1.jpg'), TINY_JPEG_DATA_URL]
       })
     });
     assert.equal(missingSizeRes.status, 400);
@@ -381,7 +383,7 @@ test('Order request returns instant quote WhatsApp magic link and supports 1-tap
         token: quoteToken,
         orderPrice: 2450,
         packageSize: 'medium',
-        photos: ['https://cdn.example.com/p1.jpg', TINY_JPEG_DATA_URL],
+        photos: [proofPhotoUrl(unpricedBody.order.id, 'p1.jpg'), TINY_JPEG_DATA_URL],
         workerName: 'التاجر'
       })
     });
@@ -416,7 +418,7 @@ test('Order request returns instant quote WhatsApp magic link and supports 1-tap
       body: JSON.stringify({
         token: pricedToken,
         packageSize: 'small',
-        photos: ['https://cdn.example.com/p2.jpg', TINY_JPEG_DATA_URL]
+        photos: [proofPhotoUrl(pricedBody.order.id, 'p2.jpg'), TINY_JPEG_DATA_URL]
       })
     });
     assert.equal(submitKeepPriceRes.status, 200);
@@ -477,7 +479,7 @@ test('Seller instant quote submission gracefully persists price, photos, and pac
       })
     });
     assert.equal(createRes.status, 201);
-    const { sellerQuoteUrl } = await createRes.json();
+    const { sellerQuoteUrl, order: createdOrder } = await createRes.json();
     const quoteToken = new URL(sellerQuoteUrl).searchParams.get('token');
 
     const submitRes = await fetch(`${baseUrl}/api/order-capture/submit`, {
@@ -487,7 +489,7 @@ test('Seller instant quote submission gracefully persists price, photos, and pac
         token: quoteToken,
         orderPrice: 3100,
         packageSize: 'large',
-        photos: ['https://cdn.example.com/rad1.jpg', TINY_JPEG_DATA_URL]
+        photos: [proofPhotoUrl(createdOrder.id, 'rad1.jpg'), TINY_JPEG_DATA_URL]
       })
     });
     assert.equal(submitRes.status, 200);

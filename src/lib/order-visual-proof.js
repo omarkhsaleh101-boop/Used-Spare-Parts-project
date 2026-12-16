@@ -141,7 +141,70 @@ export function sanitizeInspectionPhotoList(rawList) {
   return cleaned;
 }
 
-export function validateInspectionSubmissionPayload(payload = {}) {
+/**
+ * Strict check for media submitted through a capture/quote link.
+ *
+ * Unlike sanitizeInspectionMediaUrl (a display sanitiser that must keep
+ * rendering media stored before this hardening), a *submission* may only
+ * reference:
+ *   - an inline data: URL produced by the capture page's compressed fallback;
+ *   - a URL under one of `allowedUrlPrefixes` — the exact public prefixes the
+ *     server itself hands out from /api/order-capture/presign, i.e.
+ *     Supabase Storage `order-inspection-media/order-proofs/<orderId>/…` or
+ *     the configured S3/R2 public base + `order-proofs/<orderId>/…`, so the
+ *     object key is bound to this order;
+ *   - a Cloudinary delivery URL for the configured cloud + upload folder
+ *     (Cloudinary secure_urls carry no order id, so cloud+folder is the
+ *     tightest binding that flow allows);
+ *   - a URL already stored on the order (`allowedExactUrls`), so package-only
+ *     resubmits of previously saved (possibly legacy-hosted) media keep working.
+ * Arbitrary https hosts and relative paths are rejected.
+ */
+export function isAllowedInspectionSubmissionMediaUrl(rawUrl, {
+  allowVideoDataUrl = false,
+  allowedUrlPrefixes = [],
+  allowedExactUrls = [],
+  cloudinary = null
+} = {}) {
+  const value = String(rawUrl || '').trim();
+  if (!value || value.length > 300_000) return false;
+  if (allowedExactUrls.includes(value)) return true;
+  if (SAFE_IMAGE_DATA_URL_RE.test(value)) {
+    return value.length <= MAX_INSPECTION_PHOTO_DATA_URL_LENGTH;
+  }
+  if (allowVideoDataUrl && SAFE_VIDEO_DATA_URL_RE.test(value)) {
+    return value.length <= MAX_INSPECTION_TOTAL_PHOTOS_DATA_URL_LENGTH;
+  }
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+  const href = parsed.href;
+  for (const prefix of allowedUrlPrefixes) {
+    const cleanPrefix = String(prefix || '').trim();
+    if (cleanPrefix && href.startsWith(cleanPrefix)) return true;
+  }
+  if (cloudinary?.cloudName) {
+    const folder = String(cloudinary.folder || '').replace(/^\/+|\/+$/g, '');
+    const cloudPrefix = `https://res.cloudinary.com/${encodeURIComponent(cloudinary.cloudName)}/`;
+    if (href.startsWith(cloudPrefix) && /\/(?:image|video)\/upload\//.test(parsed.pathname)) {
+      if (!folder) return true;
+      const segments = parsed.pathname.split('/').filter(Boolean).map(seg => {
+        try { return decodeURIComponent(seg); } catch { return seg; }
+      });
+      const folderSegments = folder.split('/').filter(Boolean);
+      for (let i = 0; i + folderSegments.length <= segments.length; i += 1) {
+        if (folderSegments.every((seg, j) => segments[i + j] === seg)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function validateInspectionSubmissionPayload(payload = {}, mediaPolicy = {}) {
   const rawPhotos = Array.isArray(payload.photos ?? payload.inspectionPhotos)
     ? (payload.photos ?? payload.inspectionPhotos)
     : [];
@@ -156,15 +219,15 @@ export function validateInspectionSubmissionPayload(payload = {}) {
   const photos = [];
   let totalInlineBytes = 0;
   for (const entry of rawPhotos) {
-    const safe = sanitizeInspectionMediaUrl(entry);
-    if (!safe) {
-      return { valid: false, error: 'يوجد رابط أو تنسيق صورة غير صالح.' };
+    const value = String(entry || '').trim();
+    if (!isAllowedInspectionSubmissionMediaUrl(value, mediaPolicy)) {
+      return { valid: false, error: 'يوجد رابط أو تنسيق صورة غير صالح. ارفع الصور من صفحة التصوير نفسها.' };
     }
-    if (safe.startsWith('data:')) {
-      totalInlineBytes += safe.length;
+    if (value.startsWith('data:')) {
+      totalInlineBytes += value.length;
     }
-    if (!photos.includes(safe)) {
-      photos.push(safe);
+    if (!photos.includes(value)) {
+      photos.push(value);
     }
   }
 
@@ -176,10 +239,10 @@ export function validateInspectionSubmissionPayload(payload = {}) {
   }
 
   const rawVideoUrl = String(payload.videoUrl ?? payload.inspectionVideoUrl ?? '').trim();
-  const videoUrl = rawVideoUrl ? sanitizeInspectionMediaUrl(rawVideoUrl, { allowVideoDataUrl: true }) : '';
-  if (rawVideoUrl && !videoUrl) {
-    return { valid: false, error: 'رابط فيديو المعاينة غير صالح.' };
+  if (rawVideoUrl && !isAllowedInspectionSubmissionMediaUrl(rawVideoUrl, { ...mediaPolicy, allowVideoDataUrl: true })) {
+    return { valid: false, error: 'رابط فيديو المعاينة غير صالح. ارفع الفيديو من صفحة التصوير نفسها.' };
   }
+  const videoUrl = rawVideoUrl;
 
   if (!videoUrl && photos.length < MIN_INSPECTION_PHOTOS) {
     return {
@@ -198,6 +261,81 @@ export function validateInspectionSubmissionPayload(payload = {}) {
       workerName
     }
   };
+}
+
+const CAPTURE_TERMINAL_ORDER_STATUSES = new Set(['cancelled', 'declined', 'delivered', 'completed']);
+
+/**
+ * State guard for capture/quote submissions. A leaked link must not be able to
+ * reprice an order or swap media the buyer already approved (or paid for).
+ *
+ * Deliberately still allowed, matching existing flows:
+ *   - first media attach on a direct-checkout order that starts life
+ *     `buyer_approved` with no photos yet (also after payment, pre-shipping);
+ *   - identical-media resubmits (e.g. package-size-only saves) after approval;
+ *   - media replacement while `pending_buyer_approval` / `reshoot_requested`
+ *     (the buyer then re-approves the new media).
+ */
+export function evaluateCaptureSubmissionGuard({
+  order = {},
+  isSellerQuote = false,
+  hasSubmittedPrice = false,
+  submittedPrice = null,
+  photos = [],
+  videoUrl = '',
+  requestedPackageSize = '',
+  paidAt = null,
+  shipmentStartedAt = null
+} = {}) {
+  const status = String(order.status || '').trim().toLowerCase();
+  const visualStatus = normalizeVisualStatus(order.visualStatus ?? order.visual_status);
+  const shippingStatus = String(order.shippingStatus ?? order.shipping_status ?? '').trim().toLowerCase();
+  const existingPhotos = Array.isArray(order.inspectionPhotos ?? order.inspection_photos)
+    ? (order.inspectionPhotos ?? order.inspection_photos).map(v => String(v || '').trim()).filter(Boolean)
+    : [];
+  const existingVideoUrl = String(order.inspectionVideoUrl ?? order.inspection_video_url ?? '').trim();
+  const submittedPhotos = (Array.isArray(photos) ? photos : []).map(v => String(v || '').trim()).filter(Boolean);
+  const submittedVideoUrl = String(videoUrl || '').trim();
+  const hasExistingMedia = existingPhotos.length > 0 || Boolean(existingVideoUrl);
+  const mediaChanged =
+    submittedVideoUrl !== existingVideoUrl ||
+    submittedPhotos.length !== existingPhotos.length ||
+    submittedPhotos.some(photo => !existingPhotos.includes(photo));
+  const existingPrice = Number(order.listingPrice ?? order.listing_price ?? 0) || 0;
+  const priceChanged = hasSubmittedPrice && Number(submittedPrice) !== existingPrice;
+  const shipped = Boolean(shipmentStartedAt) || shippingStatus === 'in_transit' || shippingStatus === 'delivered';
+  const delivered = status === 'delivered' || status === 'completed' || shippingStatus === 'delivered' || Boolean(order.deliveredAt ?? order.delivered_at);
+
+  const deny = (code, error, httpStatus = 409) => ({ allowed: false, code, error, httpStatus, mediaChanged, priceChanged });
+
+  if (CAPTURE_TERMINAL_ORDER_STATUSES.has(status) || delivered) {
+    return deny('order_terminal', 'لا يمكن تعديل معاينة أو سعر طلب منتهي أو تم توصيله.');
+  }
+  if (shipped) {
+    return deny('order_shipped', 'لا يمكن تعديل صور المعاينة أو السعر بعد بدء الشحن.');
+  }
+  if (priceChanged && !isSellerQuote) {
+    return deny('price_seller_quote_only', 'تعديل السعر متاح فقط من رابط عرض السعر الخاص بالتاجر.', 403);
+  }
+  if (priceChanged && paidAt) {
+    return deny('price_after_payment', 'لا يمكن تعديل السعر بعد الدفع.');
+  }
+  if (priceChanged && visualStatus === 'buyer_approved' && existingPrice > 0) {
+    return deny('price_after_approval', 'لا يمكن تعديل السعر بعد موافقة المشتري. تواصل مع المشتري أو الدعم لتعديل الطلب.');
+  }
+  if (mediaChanged && hasExistingMedia && visualStatus === 'buyer_approved') {
+    return deny('media_after_approval', 'وافق المشتري على هذه الصور بالفعل، فلا يمكن استبدالها من رابط التصوير.');
+  }
+  if (mediaChanged && hasExistingMedia && paidAt) {
+    return deny('media_after_payment', 'لا يمكن استبدال صور المعاينة بعد الدفع.');
+  }
+  const existingPackageSize = normalizePackageSize(order.packageSize ?? order.package_size ?? '');
+  const nextPackageSize = normalizePackageSize(requestedPackageSize || '');
+  if (paidAt && nextPackageSize && existingPackageSize && nextPackageSize !== existingPackageSize) {
+    return deny('package_after_payment', 'لا يمكن تعديل حجم الطرد بعد الدفع.');
+  }
+
+  return { allowed: true, code: 'ok', error: '', httpStatus: 200, mediaChanged, priceChanged };
 }
 
 export function validateBuyerProofDecisionPayload(payload = {}) {

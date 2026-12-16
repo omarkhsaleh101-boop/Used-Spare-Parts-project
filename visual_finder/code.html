@@ -47,7 +47,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261216-vpf8">
+  <link rel="stylesheet" href="/app.css">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -186,6 +186,14 @@
       cursor: pointer;
       pointer-events: auto;
       transition: fill 160ms ease, stroke 160ms ease, opacity 160ms ease;
+      /* No browser-default blue focus/tap outline box around the clicked
+         region; selection feedback is the red .is-active stroke below, and
+         keyboard focus stays visible on the label/dot buttons. */
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .vpf-hit-zone:focus {
+      outline: none;
     }
     .vpf-hit-zone.is-active {
       fill: rgba(220, 38, 38, 0.16);
@@ -588,10 +596,10 @@
     </div>
   </aside>
 
-  <script type="module" src="/visual-finder-ui.js?v=20261216-vpf8"></script>
-  <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
+  <script type="module" src="/visual-finder-ui.js"></script>
+  <script type="module" src="/buyer-navigation.js"></script>
   <script type="module" src="/platform-settings-ui.js"></script>
-  <script src="/seller-locale.js?v=20261205-header1"></script>
+  <script src="/seller-locale.js"></script>
   <script type="module" src="/seller-app-install.js"></script>
 </body>
 </html>

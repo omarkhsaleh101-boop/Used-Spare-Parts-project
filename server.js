@@ -107,6 +107,7 @@ import {
   buildBuyerProofWhatsAppShareUrl,
   buildSellerQuoteWhatsAppShareUrl,
   buildWorkerWhatsAppShareUrl,
+  evaluateCaptureSubmissionGuard,
   formatSellerQuoteWhatsAppMessage,
   isSimilarSellerListing,
   mergeListingPhotoUrls,
@@ -171,6 +172,8 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/handwritten-sheet-ui.js' ||
     cleanPath === '/visual-finder-ui.js' ||
     cleanPath === '/seller-locale.js' ||
+    cleanPath === '/app.css' ||
+    cleanPath === '/product-categories.js' ||
     cleanPath.startsWith('/diagrams/')
   ) {
     return 'no-cache';
@@ -179,8 +182,6 @@ export function resolveCacheControl(reqPath = '/') {
     return 'public, max-age=604800, stale-while-revalidate=86400';
   }
   if (
-    cleanPath === '/app.css' ||
-    cleanPath === '/product-categories.js' ||
     cleanPath === '/locales/en.json' ||
     cleanPath === '/src/data/egypt-vehicles.json' ||
     /\.(webmanifest|csv|css)$/i.test(cleanPath)
@@ -823,6 +824,7 @@ const PUBLIC_ROOT_FILES = [
   'visual-finder-ui.js',
   'custom-requests.js',
   'csv-import.js',
+  'year-field.js',
   'buyer-navigation.js',
   'order-number.js',
   'order-date.js',
@@ -5483,6 +5485,10 @@ export function createApp({
       ) || null,
       visualUpdatedAt,
       buyerDecisionAt,
+      captureTokenVersion: Math.max(
+        Number(row.capture_token_version ?? row.captureTokenVersion ?? 0) || 0,
+        Number(visualOverride?.captureTokenVersion ?? visualOverride?.capture_token_version ?? 0) || 0
+      ),
       stockReserved: Boolean(row.stock_reserved ?? row.stockReserved ?? false),
       directCheckout: directCheckout !== null ? Boolean(directCheckout) : Boolean(row.directCheckout ?? row.direct_checkout ?? false),
       deliveredAt: row.delivered_at ?? row.deliveredAt ?? null,
@@ -5500,6 +5506,7 @@ export function createApp({
       orderId: cleanOrderId,
       sellerId: String(normalizedOrder?.sellerId || ''),
       purpose: PROOF_TOKEN_PURPOSES.SELLER_QUOTE,
+      tokenVersion: Number(normalizedOrder?.captureTokenVersion || 0) || 0,
       env
     });
     const origin = resolveSiteOrigin(req, env);
@@ -6690,6 +6697,113 @@ export function createApp({
     };
   }
 
+
+  // --- Capture-link hardening (H4) -------------------------------------------
+  // Effective revocation version: the orders.capture_token_version column once
+  // migration 034 is applied, or the fallback visual override before that
+  // (max of both, so revocation works pre-migration and survives it).
+  function effectiveCaptureTokenVersion(found) {
+    return Math.max(
+      Number(found?.rawOrder?.capture_token_version ?? found?.rawOrder?.captureTokenVersion ?? 0) || 0,
+      Number(found?.visualOverride?.captureTokenVersion ?? found?.visualOverride?.capture_token_version ?? 0) || 0
+    );
+  }
+
+  function captureTokenMatchesOrder(verified, found) {
+    if (!verified?.valid || !found?.rawOrder) return false;
+    const orderSellerId = String(found.rawOrder.seller_id ?? found.rawOrder.sellerId ?? '');
+    if (!orderSellerId || String(verified.payload.sellerId || '') !== orderSellerId) return false;
+    return Number(verified.payload.tokenVersion || 0) === effectiveCaptureTokenVersion(found);
+  }
+
+  // Exact public URL prefixes this server hands out from the presign endpoint,
+  // bound to this order's object key. Anything else submitted as inspection
+  // media is rejected (see isAllowedInspectionSubmissionMediaUrl).
+  function captureMediaPolicy(orderId, existingOrder = {}) {
+    const allowedUrlPrefixes = [
+      `${publicSupabaseConfig.supabaseUrl}/storage/v1/object/public/order-inspection-media/order-proofs/${orderId}/`
+    ];
+    if (mediaStorageConfig.s3?.publicBaseUrl) {
+      allowedUrlPrefixes.push(`${mediaStorageConfig.s3.publicBaseUrl.replace(/\/+$/, '')}/order-proofs/${orderId}/`);
+    }
+    const existingPhotos = Array.isArray(existingOrder.inspectionPhotos) ? existingOrder.inspectionPhotos : [];
+    return {
+      allowedUrlPrefixes,
+      allowedExactUrls: [...existingPhotos, existingOrder.inspectionVideoUrl || ''].filter(Boolean),
+      cloudinary: mediaStorageConfig.cloudinary
+        ? { cloudName: mediaStorageConfig.cloudinary.cloudName, folder: mediaStorageConfig.cloudinary.folder }
+        : null
+    };
+  }
+
+  // Payment/shipment state lives in demo_checkout_orders (manual checkout).
+  // Read it regardless of the prototype flag so a paid order stays protected
+  // even if the flag was later switched off. Missing table = not paid.
+  async function loadOrderPaymentState(adminClient, orderId) {
+    if (!adminClient || !orderId) return { paidAt: null, shipmentStartedAt: null };
+    try {
+      const { data, error } = await adminClient
+        .from('demo_checkout_orders')
+        .select('paid_at, shipment_started_at')
+        .eq('order_id', orderId)
+        .maybeSingle();
+      if (error || !data) return { paidAt: null, shipmentStartedAt: null };
+      return { paidAt: data.paid_at || null, shipmentStartedAt: data.shipment_started_at || null };
+    } catch {
+      return { paidAt: null, shipmentStartedAt: null };
+    }
+  }
+
+  async function rotateCaptureTokenVersion(adminClient, found, orderId, sellerId) {
+    const nextVersion = effectiveCaptureTokenVersion(found) + 1;
+    if (found.dbOrder && adminClient) {
+      const { error } = await adminClient
+        .from('orders')
+        .update({ capture_token_version: nextVersion, updated_at: new Date().toISOString() })
+        .eq('id', orderId)
+        .select('capture_token_version')
+        .single();
+      if (!error) {
+        found.rawOrder = { ...found.rawOrder, capture_token_version: nextVersion };
+        return nextVersion;
+      }
+      const msg = String(error.message || '').toLowerCase();
+      const missingColumn = error.code === 'PGRST204' || error.code === '42703' ||
+        msg.includes('capture_token_version') || msg.includes('schema cache');
+      if (!missingColumn) throw error;
+      // Migration 034 not applied yet: fall through to the fallback override
+      // so revocation still takes effect instead of silently doing nothing.
+    }
+    const override = {
+      ...(found.visualOverride || {}),
+      captureTokenVersion: nextVersion,
+      updatedAt: new Date().toISOString()
+    };
+    fallbackVisualOverridesMemory.set(orderId, override);
+    found.visualOverride = override;
+    if (fallbackGuestOrdersMemory.has(orderId)) {
+      fallbackGuestOrdersMemory.set(orderId, {
+        ...fallbackGuestOrdersMemory.get(orderId),
+        capture_token_version: nextVersion
+      });
+    }
+    if (adminClient) {
+      await writeAdminAuditLog(
+        adminClient,
+        {
+          adminId: String(sellerId),
+          adminEmail: 'seller-capture-revoke@souqalasli.com',
+          action: 'order.capture_links_revoked',
+          targetType: FALLBACK_ORDER_VISUAL_TARGET,
+          targetId: orderId,
+          details: override
+        },
+        { logger }
+      );
+    }
+    return nextVersion;
+  }
+
   async function persistOrderVisualProofUpdate(adminClient, orderId, existingCtx, patch, auditActor = {}) {
     const nowIso = patch.updated_at || new Date().toISOString();
     const { package_size: requestedPackageSize, ...dbSafePatch } = patch;
@@ -7597,6 +7711,12 @@ export function createApp({
         return;
       }
 
+      const linksRevoked = req.body?.rotateCaptureToken === true;
+      if (linksRevoked) {
+        await rotateCaptureTokenVersion(adminClient, found, orderId, ctx.claims.uid);
+      }
+      const tokenVersion = effectiveCaptureTokenVersion(found);
+
       const normalizedOrder = normalizeOrderForApi(found.rawOrder, {
         shippingOverride: found.shippingOverride,
         visualOverride: found.visualOverride,
@@ -7608,12 +7728,14 @@ export function createApp({
         orderId,
         sellerId: ctx.claims.uid,
         purpose: PROOF_TOKEN_PURPOSES.WORKER_CAPTURE,
+        tokenVersion,
         env
       });
       const buyerToken = signOrderCapabilityToken({
         orderId,
         sellerId: ctx.claims.uid,
         purpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+        tokenVersion,
         env
       });
 
@@ -7630,6 +7752,8 @@ export function createApp({
         orderId,
         orderNumber: normalizedOrder.orderNumber,
         visualStatus: normalizedOrder.visualStatus,
+        captureTokenVersion: tokenVersion,
+        linksRevoked,
         demo: demoCheckoutEnabled ? await demoCheckoutState(adminClient, normalizedOrder) : null,
         workerToken,
         workerCaptureUrl,
@@ -7780,6 +7904,10 @@ export function createApp({
         res.status(404).json({ error: 'الطلب المرتبط بهذا الرابط غير موجود.' });
         return;
       }
+      if (!captureTokenMatchesOrder(verified, found)) {
+        res.status(401).json({ error: 'رابط التصوير غير صالح أو تم إلغاؤه. اطلب رابطًا جديدًا من التاجر.' });
+        return;
+      }
 
       const order = normalizeOrderForApi(found.rawOrder, {
         shippingOverride: found.shippingOverride,
@@ -7851,6 +7979,42 @@ export function createApp({
       return;
     }
 
+    // Bind the token to the order (seller + revocation version) and refuse to
+    // mint upload URLs once media can no longer change.
+    let presignAdminClient = null;
+    try {
+      presignAdminClient = getAdminClient(env);
+    } catch {
+      presignAdminClient = null;
+    }
+    const presignFound = await findOrderWithVisualContext(presignAdminClient, verified.payload.orderId);
+    if (!presignFound) {
+      res.status(404).json({ error: 'الطلب المرتبط بهذا الرابط غير موجود.' });
+      return;
+    }
+    if (!captureTokenMatchesOrder(verified, presignFound)) {
+      res.status(401).json({ error: 'رابط التصوير غير صالح أو تم إلغاؤه. اطلب رابطًا جديدًا من التاجر.' });
+      return;
+    }
+    const presignOrder = normalizeOrderForApi(presignFound.rawOrder, {
+      shippingOverride: presignFound.shippingOverride,
+      visualOverride: presignFound.visualOverride
+    });
+    const presignPayment = await loadOrderPaymentState(presignAdminClient, verified.payload.orderId);
+    const presignGuard = evaluateCaptureSubmissionGuard({
+      order: presignOrder,
+      isSellerQuote: verified.payload.purpose === PROOF_TOKEN_PURPOSES.SELLER_QUOTE,
+      // A presign means new media is coming; probe with a sentinel change.
+      photos: [...presignOrder.inspectionPhotos, 'presign-probe'],
+      videoUrl: presignOrder.inspectionVideoUrl,
+      paidAt: presignPayment.paidAt,
+      shipmentStartedAt: presignPayment.shipmentStartedAt
+    });
+    if (!presignGuard.allowed) {
+      res.status(presignGuard.httpStatus).json({ error: presignGuard.error });
+      return;
+    }
+
     const quota = sellerPresignQuota.check(`worker-presign:${verified.payload.orderId}`);
     if (!quota.allowed) {
       res.status(429).json({ error: 'تم تجاوز الحد المسموح لرفع الملفات لهذا الطلب. انتظر قليلاً.' });
@@ -7900,12 +8064,7 @@ export function createApp({
       return;
     }
 
-    let adminClient = null;
-    try {
-      adminClient = getAdminClient(env);
-    } catch {
-      adminClient = null;
-    }
+    const adminClient = presignAdminClient;
 
     if (adminClient?.storage?.from) {
       try {
@@ -7963,12 +8122,6 @@ export function createApp({
       return;
     }
 
-    const validation = validateInspectionSubmissionPayload(req.body || {});
-    if (!validation.valid) {
-      res.status(400).json({ error: validation.error });
-      return;
-    }
-
     let adminClient = null;
     try {
       adminClient = getAdminClient(env);
@@ -7983,9 +8136,44 @@ export function createApp({
         res.status(404).json({ error: 'الطلب غير موجود.' });
         return;
       }
-      const orderStatus = String(found.rawOrder.status || '').toLowerCase();
-      if (orderStatus === 'cancelled' || orderStatus === 'declined') {
-        res.status(400).json({ error: 'لا يمكن رفع صور لطلب ملغي.' });
+      if (!captureTokenMatchesOrder(verified, found)) {
+        res.status(401).json({ error: 'رابط التصوير غير صالح أو تم إلغاؤه. اطلب رابطًا جديدًا من التاجر.' });
+        return;
+      }
+
+      const currentOrder = normalizeOrderForApi(found.rawOrder, {
+        shippingOverride: found.shippingOverride,
+        visualOverride: found.visualOverride,
+        claimedBuyerId: found.claimedBuyerId,
+        listingPosition: found.listingPosition,
+        directCheckout: found.directCheckout
+      });
+      const paymentState = await loadOrderPaymentState(adminClient, orderId);
+      const requestedPackageSize = normalizePackageSize(req.body?.packageSize);
+      const guard = evaluateCaptureSubmissionGuard({
+        order: currentOrder,
+        isSellerQuote,
+        hasSubmittedPrice,
+        submittedPrice: parsedOrderPrice,
+        photos: Array.isArray(req.body?.photos ?? req.body?.inspectionPhotos)
+          ? (req.body.photos ?? req.body.inspectionPhotos)
+          : [],
+        videoUrl: String(req.body?.videoUrl ?? req.body?.inspectionVideoUrl ?? ''),
+        requestedPackageSize,
+        paidAt: paymentState.paidAt,
+        shipmentStartedAt: paymentState.shipmentStartedAt
+      });
+      if (!guard.allowed) {
+        res.status(guard.httpStatus).json({ error: guard.error });
+        return;
+      }
+
+      const validation = validateInspectionSubmissionPayload(
+        req.body || {},
+        captureMediaPolicy(orderId, currentOrder)
+      );
+      if (!validation.valid) {
+        res.status(400).json({ error: validation.error });
         return;
       }
 
@@ -7997,10 +8185,12 @@ export function createApp({
       }
 
       // A seller quote for an unpriced request always needs buyer confirmation of the
-      // newly entered price/photos. Priced direct-checkout orders keep their existing approval.
-      const requiresBuyerApproval = !found.directCheckout || priceWasMissing;
-
-      const requestedPackageSize = normalizePackageSize(req.body?.packageSize);
+      // newly entered price/photos. Priced direct-checkout orders keep their existing
+      // approval, as does an identical-media resubmit (e.g. package-size-only save)
+      // on an already-approved order.
+      const keepsExistingApproval = currentOrder.visualStatus === 'buyer_approved' &&
+        !guard.mediaChanged && !guard.priceChanged;
+      const requiresBuyerApproval = (!found.directCheckout || priceWasMissing) && !keepsExistingApproval;
 
       if (demoCheckoutEnabled) {
         if (!found.dbOrder || !adminClient) return res.status(409).json({ error: 'الطلب القديم غير مدعوم في الدفع التجريبي.' });
@@ -8012,7 +8202,7 @@ export function createApp({
           p_photos: validation.value.photos,
           p_video: validation.value.videoUrl,
           p_worker: validation.value.workerName,
-          p_order_price: parsedOrderPrice,
+          p_order_price: isSellerQuote ? parsedOrderPrice : null,
           p_keep_buyer_approved: !requiresBuyerApproval
         };
         let { error } = await adminClient.rpc('demo_submit_proof', rpcArgs);
@@ -8039,6 +8229,7 @@ export function createApp({
               orderId,
               sellerId: String(found.rawOrder.seller_id || ''),
               purpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+              tokenVersion: effectiveCaptureTokenVersion(found),
               env
             })
           : '';
@@ -8061,7 +8252,7 @@ export function createApp({
       }
 
       const nowIso = new Date().toISOString();
-      const orderPricePatch = parsedOrderPrice !== null ? { listing_price: parsedOrderPrice } : {};
+      const orderPricePatch = isSellerQuote && parsedOrderPrice !== null ? { listing_price: parsedOrderPrice } : {};
       const packageSizePatch = requestedPackageSize ? { package_size: requestedPackageSize } : {};
       const updatedOrder = await persistOrderVisualProofUpdate(
         adminClient,
@@ -8097,6 +8288,7 @@ export function createApp({
             orderId,
             sellerId: String(found.rawOrder.seller_id || ''),
             purpose: PROOF_TOKEN_PURPOSES.BUYER_PROOF,
+            tokenVersion: effectiveCaptureTokenVersion(found),
             env
           })
         : '';
@@ -8136,7 +8328,7 @@ export function createApp({
       if (!verified.valid) {
         return { ok: false, status: 401, error: 'رابط المعاينة غير صالح أو منتهي الصلاحية.' };
       }
-      return { ok: true, mode: 'token', orderId: verified.payload.orderId };
+      return { ok: true, mode: 'token', orderId: verified.payload.orderId, verified };
     }
 
     const claims = await tryAuthenticateOptionalUser(req);
@@ -8170,6 +8362,10 @@ export function createApp({
       const found = await findOrderWithVisualContext(adminClient, authRes.orderId);
       if (!found) {
         res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+      if (authRes.mode === 'token' && !captureTokenMatchesOrder(authRes.verified, found)) {
+        res.status(401).json({ error: 'رابط المعاينة غير صالح أو تم إلغاؤه.' });
         return;
       }
 
@@ -8238,6 +8434,10 @@ export function createApp({
       const found = await findOrderWithVisualContext(adminClient, authRes.orderId);
       if (!found) {
         res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+      if (authRes.mode === 'token' && !captureTokenMatchesOrder(authRes.verified, found)) {
+        res.status(401).json({ error: 'رابط المعاينة غير صالح أو تم إلغاؤه.' });
         return;
       }
 

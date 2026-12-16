@@ -50,7 +50,7 @@
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261205-header3"/>
+  <link rel="stylesheet" href="/app.css"/>
   <style>
     .material-symbols-outlined {
       line-height: 1;
@@ -468,9 +468,9 @@
       fetchSellerWarrantySettings,
       saveSellerWarrantySettings,
       applySellerWarrantySettings
-    } from "/supabase-client.js?v=20261201-verifygate1";
+    } from "/supabase-client.js";
     import { guardSellerPage } from "/seller-auth-guard.js";
-    import { escapeHtml, openSelectDropdown } from "/html-utils.js?v=3";
+    import { escapeHtml, openSelectDropdown } from "/html-utils.js";
     import { getCategories, getCategoryRecord } from "/product-categories.js";
     import { renderStarsHtml } from "/src/lib/ratings.js";
     import {
@@ -918,8 +918,8 @@
       }
     });
   </script>
-  <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
-  <script type="module" src="/seller-locale.js?v=20261205-header1"></script>
+  <script type="module" src="/buyer-navigation.js"></script>
+  <script type="module" src="/seller-locale.js"></script>
   <script type="module" src="/seller-app-install.js"></script>
 </body>
 </html>

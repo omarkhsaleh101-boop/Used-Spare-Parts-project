@@ -81,7 +81,7 @@ test('boot script releases the locale cloak once English is applied (or after a 
 test('service worker CACHE_NAME is bumped so fixed assets load immediately', async () => {
   const swJs = await readText('sw.js');
   const match = swJs.match(/CACHE_NAME\s*=\s*'seller-app-shell-v(\d+)'/);
-  assert.ok(match && Number(match[1]) >= 137, 'sw.js must bump CACHE_NAME to at least v137');
+  assert.ok(match && Number(match[1]) >= 138, 'sw.js must bump CACHE_NAME to at least v138');
 });
 
 test('every canonical page includes PWA manifest, theme-color meta, and seller-app-install.js script', async () => {

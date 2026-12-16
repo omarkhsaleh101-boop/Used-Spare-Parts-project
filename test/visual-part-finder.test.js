@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -65,6 +66,36 @@ test('Static built-in cutaway diagram assets exist in /public/diagrams/', () => 
     assert.equal(fs.existsSync(filePath), true, `Expected ${filename} in /public/diagrams/`);
     assert.ok(fs.statSync(filePath).size > 50_000, `${filename} should be a real high-res image`);
   }
+});
+
+test('Diagram plates are deduplicated: no byte-identical files, every imageUrl exists', () => {
+  const hashes = new Map();
+  for (const filename of ALL_DIAGRAM_FILES) {
+    const bytes = fs.readFileSync(path.join(ROOT, 'public', 'diagrams', filename));
+    const hash = crypto.createHash('md5').update(bytes).digest('hex');
+    assert.equal(hashes.has(hash), false, `${filename} duplicates ${hashes.get(hash)}`);
+    hashes.set(hash, filename);
+  }
+  for (const diagram of Object.values(VISUAL_DIAGRAMS)) {
+    const filename = String(diagram.imageUrl || '').replace('/diagrams/', '');
+    assert.ok(ALL_DIAGRAM_FILES.includes(filename), `${diagram.id} imageUrl ${diagram.imageUrl} must be a shipped plate`);
+  }
+});
+
+test('Explorer part click shows no blue highlight box (red selection + keyboard focus ring only)', () => {
+  const finderHtml = fs.readFileSync(path.join(ROOT, 'visual_finder', 'code.html'), 'utf8');
+  const finderUi = fs.readFileSync(path.join(ROOT, 'visual-finder-ui.js'), 'utf8');
+  // Browser-default blue outline around the clicked SVG region is disabled.
+  assert.match(finderHtml, /\.vpf-hit-zone \{[\s\S]*?outline: none;/);
+  assert.match(finderHtml, /\.vpf-hit-zone:focus \{\s*outline: none;/);
+  // No blue hover stroke on board hit zones and no blue focus ring on labels.
+  assert.doesNotMatch(finderHtml, /\.vpf-hit-zone--board:hover \{[^}]*#2B6CB0/);
+  assert.doesNotMatch(finderUi, /focus-visible:ring-\[#2B6CB0\]/);
+  // Selection feedback and keyboard focus visibility remain (red).
+  assert.match(finderHtml, /\.vpf-hit-zone\.is-active \{[^}]*stroke: #DC2626;/);
+  assert.match(finderUi, /focus-visible:ring-2 focus-visible:ring-\[#DC2626\]/);
+  // Modal opening on part click is unchanged.
+  assert.match(finderUi, /openPartDrawer\(partId, '', \{ fromDiagramPin: true \}\)/);
 });
 
 test('Built-in visualDiagrams config passes 100% catalog integrity with zero duplicated part arrays', () => {

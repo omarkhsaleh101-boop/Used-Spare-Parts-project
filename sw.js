@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v137';
+const CACHE_NAME = 'seller-app-shell-v138';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -49,6 +49,7 @@ const STATIC_CACHE_PATHS = new Set([
   '/product-detail-helpers.js',
   '/custom-requests.js',
   '/parts-search.js',
+  '/year-field.js',
   '/search-bar-enhanced.js',
   '/camera-capture.js',
   '/client-cache.js',

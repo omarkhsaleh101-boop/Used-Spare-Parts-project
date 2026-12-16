@@ -117,7 +117,8 @@ test('resolveCacheControl assigns tiered HTTP cache policies per asset type', ()
   assert.equal(resolveCacheControl('/sw.js'), 'no-cache');
   assert.equal(resolveCacheControl('/seller-app-icon.png'), 'public, max-age=604800, stale-while-revalidate=86400');
   assert.equal(resolveCacheControl('/seller-app-icon.svg'), 'public, max-age=604800, stale-while-revalidate=86400');
-  assert.equal(resolveCacheControl('/product-categories.js'), 'public, max-age=3600, stale-while-revalidate=86400');
+  assert.equal(resolveCacheControl('/product-categories.js'), 'no-cache');
+  assert.equal(resolveCacheControl('/app.css'), 'no-cache');
   assert.equal(resolveCacheControl('/seller-app.webmanifest'), 'public, max-age=3600, stale-while-revalidate=86400');
   assert.equal(resolveCacheControl('/sample_spare_parts_import.csv'), 'public, max-age=3600, stale-while-revalidate=86400');
   assert.equal(resolveCacheControl('/parts-search.js'), 'public, max-age=300, stale-while-revalidate=3600');

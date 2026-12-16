@@ -41,7 +41,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;family=Cairo:wght@600;700;800&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css?v=20261211-addpartmenu"/>
+<link rel="stylesheet" href="/app.css"/>
 <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -633,11 +633,11 @@
 
 <!-- Supabase & Import Module -->
 <script type="module">
-  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js?v=20261212-parttype';
-  import { closeSelectDropdown, escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js?v=4';
-  import { validateSpreadsheetFile } from '/limits-and-guards.js?v=20261202-1';
+  import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/csv-import.js';
+  import { closeSelectDropdown, escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js';
+  import { validateSpreadsheetFile } from '/limits-and-guards.js';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
-  import { buildQuickImportPresetParts } from '/src/lib/quick-import-presets.js?v=20261205-1';
+  import { buildQuickImportPresetParts } from '/src/lib/quick-import-presets.js';
   import {
     POSITION_TYPES,
     PRODUCT_CATEGORIES,
@@ -649,12 +649,12 @@
     getPositionOptions,
     getSubcategories
   } from '/product-categories.js';
-  import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js?v=20261212-parttype';
-  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js?v=20261208-batch-button';
-  import { mountBatchCapture } from '/batch-capture.js?v=20261208-batch-rows';
+  import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js';
+  import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js';
+  import { mountBatchCapture } from '/batch-capture.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
-  import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js?v=20261125-pagination';
-  import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js?v=20261125-cam3';
+  import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
+  import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js';
   import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/lib/vehicle-catalog.js';
   import { createVehicleComboboxPair } from '/src/lib/vehicle-combobox.js';
   import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
@@ -2370,8 +2370,8 @@
     }, 3800);
   }
 </script>
-<script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
-<script type="module" src="/seller-locale.js?v=20261211-addpartmenu"></script>
+<script type="module" src="/buyer-navigation.js"></script>
+<script type="module" src="/seller-locale.js"></script>
 
 <script>
   document.addEventListener('click', function(e) {
