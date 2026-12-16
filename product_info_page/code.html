@@ -2515,14 +2515,8 @@
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant text-body-sm">
             <span class="text-xs text-on-surface-variant">${escapeHtml(card.deliveryText)}</span>
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <a class="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center px-3 py-2 border border-outline text-on-surface rounded text-label-md font-label-md hover:bg-surface-container-low transition-colors" href="${escapeHtml(card.detailUrl)}">عرض التفاصيل</a>
-              ${card.chatUrl ? `
-                <a class="flex-1 sm:flex-none min-h-[44px] px-3 py-2 bg-emerald-700 text-white rounded text-label-md font-label-md hover:bg-emerald-800 transition-colors inline-flex items-center justify-center gap-1" href="${escapeHtml(card.chatUrl)}" target="_blank" rel="noopener noreferrer">
-                  <span class="material-symbols-outlined text-sm">chat</span>
-                  <span>محادثة</span>
-                </a>
-              ` : ""}
+            <div class="flex items-center w-full sm:w-auto">
+              <a class="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center px-4 py-2 border border-outline text-on-surface rounded text-label-md font-label-md hover:bg-surface-container-low transition-colors" href="${escapeHtml(card.detailUrl)}">عرض التفاصيل</a>
             </div>
           </div>
         </article>

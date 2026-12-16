@@ -208,13 +208,13 @@ test('Built-in visualDiagrams config passes 100% catalog integrity with zero dup
   assert.equal(fuelAll.imageUrl, '/diagrams/fuel.jpg');
   assert.deepEqual(
     fuelAll.pins.map((p) => p.partId),
-    ['fuel_pump', 'fuel_level_sender', 'fuel_filter', 'oil_filter', 'air_filter']
+    ['fuel_tank', 'fuel_pump', 'fuel_level_sender', 'fuel_rail', 'fuel_injectors']
   );
   assert.equal(fuelAll.pins.length, 5);
-  assert.equal(fuelNoConsumables.pins.length, 2);
+  assert.equal(fuelNoConsumables.pins.length, 5);
   assert.deepEqual(
     getUnpinnedCategoryParts('fuel_filters', { includeConsumables: true }).map((p) => p.id).sort(),
-    ['fuel_injectors', 'fuel_rail', 'fuel_tank']
+    ['air_filter', 'fuel_filter', 'oil_filter']
   );
 
   assert.ok(VISUAL_DIAGRAMS.full_car);
@@ -386,7 +386,7 @@ test('Admin upload tab/routes are completely removed and static /diagrams/*.jpg 
     assert.equal(pageRes.status, 200);
     const html = await pageRes.text();
     assert.ok(html.includes('استكشف السيارة تفاعلياً'));
-    assert.ok(html.includes('#F7F3E9'));
+    assert.ok(html.includes('#F7F7F4'));
     assert.ok(html.includes('#2B6CB0'));
     assert.ok(html.includes('vpf-leader-line'));
     assert.ok(html.includes('/visual-finder-ui.js'));

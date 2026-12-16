@@ -204,6 +204,7 @@ let activeModalCleanup = null;
  * @param {'sales_order' | 'inventory'} [options.defaultMode='sales_order']
  * @param {() => Promise<string | null>} options.getAccessToken
  * @param {(payload: { items: Array, sheet_meta: object }) => void} [options.onApplyInventoryRows]
+ * @param {(payload: { order_meta: object, bundles: Array, items: Array, computed_financials: object }) => Promise<void> | void} [options.onApplySalesOrder]
  * @param {(message: string, isError?: boolean) => void} [options.onToast]
  * @param {() => void} [options.onOpenBatchCapture]
  */
@@ -213,6 +214,7 @@ export function openHandwrittenSheetScannerModal({
   applyButtonLabel = '',
   getAccessToken,
   onApplyInventoryRows = null,
+  onApplySalesOrder = null,
   onToast = null,
   onOpenBatchCapture = null
 } = {}) {
@@ -230,6 +232,8 @@ export function openHandwrittenSheetScannerModal({
     isScanning: false,
     scanStage: '',
     error: '',
+    isSavingSalesOrder: false,
+    salesSaveError: '',
     scanData: null
   };
   let activeScanController = null;
@@ -397,6 +401,7 @@ export function openHandwrittenSheetScannerModal({
       state.mode = nextMode;
       state.scanData = null;
       state.error = '';
+      state.salesSaveError = '';
       render();
     });
   });
@@ -752,6 +757,13 @@ export function openHandwrittenSheetScannerModal({
       : `<div class="p-6 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">لم يتم استخراج بنود بعد. يمكنك إضافة بند يدوياً.</div>`;
 
     bodyEl.innerHTML = `
+      ${state.salesSaveError ? `
+        <div role="alert" class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-bold flex items-start gap-2">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <span>${escapeHtml(state.salesSaveError)}</span>
+        </div>
+      ` : ''}
+
       ${hasAlerts ? `
         <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center gap-2">
           <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">fact_check</span>
@@ -888,16 +900,22 @@ export function openHandwrittenSheetScannerModal({
     `;
 
     footerEl.innerHTML = `
-      <button type="button" data-hws-reset class="min-h-[40px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-900 cursor-pointer">مسح ورقة أخرى</button>
+      <button type="button" data-hws-reset ${state.isSavingSalesOrder ? 'disabled' : ''} class="min-h-[40px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-45 text-xs font-bold text-slate-900 cursor-pointer">مسح ورقة أخرى</button>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" data-hws-copy-summary class="min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-900 hover:text-white text-xs font-bold text-slate-900 inline-flex items-center gap-1.5 transition cursor-pointer">
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
           <span>نسخ ملخص الفاتورة</span>
         </button>
-        <button type="button" data-hws-download-json class="min-h-[40px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+        <button type="button" data-hws-download-json class="min-h-[40px] px-4 py-2 rounded-lg ${typeof onApplySalesOrder === 'function' ? 'border border-slate-300 bg-white hover:bg-slate-100 text-slate-900' : 'bg-slate-900 hover:bg-slate-800 text-white'} text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
           <span>تصدير بيانات الفاتورة (JSON)</span>
         </button>
+        ${typeof onApplySalesOrder === 'function' ? `
+          <button type="button" data-hws-save-sales-order ${items.length === 0 || state.isSavingSalesOrder ? 'disabled' : ''} class="min-h-[40px] px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_shopping_cart</span>
+            <span>${escapeHtml(state.isSavingSalesOrder ? 'جارٍ إضافة الطلب...' : (applyButtonLabel || 'إضافة إلى طلبات الشراء'))}</span>
+          </button>
+        ` : ''}
       </div>
     `;
 
@@ -1103,9 +1121,40 @@ export function openHandwrittenSheetScannerModal({
 
     // Footer actions
     footerEl.querySelector('[data-hws-reset]')?.addEventListener('click', () => {
+      if (state.isSavingSalesOrder) return;
       state.scanData = null;
       state.error = '';
+      state.salesSaveError = '';
       render();
+    });
+
+    footerEl.querySelector('[data-hws-save-sales-order]')?.addEventListener('click', async () => {
+      if (typeof onApplySalesOrder !== 'function' || state.isSavingSalesOrder) return;
+      if (!Array.isArray(data.items) || data.items.length === 0) {
+        state.salesSaveError = 'أضف بنداً واحداً على الأقل قبل حفظ الطلب.';
+        render();
+        return;
+      }
+      const fin = computeSalesOrderFinancials(data);
+      data.computed_financials = fin;
+      state.isSavingSalesOrder = true;
+      state.salesSaveError = '';
+      render();
+      try {
+        await onApplySalesOrder({
+          order_meta: data.order_meta,
+          bundles: data.bundles,
+          items: data.items,
+          computed_financials: fin
+        });
+        closeModal();
+      } catch (err) {
+        if (!isClosed) {
+          state.isSavingSalesOrder = false;
+          state.salesSaveError = err?.message || 'تعذر حفظ الطلب. يرجى المراجعة والمحاولة مرة أخرى.';
+          render();
+        }
+      }
     });
 
     footerEl.querySelector('[data-hws-copy-summary]')?.addEventListener('click', async () => {

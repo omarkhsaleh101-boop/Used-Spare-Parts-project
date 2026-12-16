@@ -47,7 +47,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/app.css?v=20261213-vpf4">
+  <link rel="stylesheet" href="/app.css?v=20261216-vpf8">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -64,29 +64,28 @@
       user-select: none;
     }
     .vpf-drafting-surface {
-      background-color: #F7F3E9;
-      border: 1px solid #1E293B;
+      background-color: #F7F7F4;
+      border: 1px solid #CBD5E1;
     }
     .vpf-manual-card {
-      background-color: #FFFDF7;
-      border: 1px solid #1E293B;
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E1;
     }
     .vpf-diagram-frame {
       position: relative;
       width: 100%;
-      aspect-ratio: var(--vpf-aspect-ratio, 16 / 9);
-      background-color: #F7F3E9;
+      aspect-ratio: 16 / 9;
+      background-color: #F7F7F4;
       overflow: hidden;
     }
     .vpf-leader-line {
-      stroke: #1E293B;
+      stroke: #334155;
       stroke-width: 1.25;
       stroke-linecap: round;
       transition: opacity 180ms ease, stroke 180ms ease, stroke-width 180ms ease;
     }
     .vpf-pin-dot,
-    .vpf-label-box,
-    .vpf-board-badge {
+    .vpf-label-box {
       transition: opacity 180ms ease, transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
     }
     .vpf-pin-dot {
@@ -94,15 +93,16 @@
       transform-origin: center center;
       -webkit-tap-highlight-color: transparent;
     }
-    .vpf-label-box,
-    .vpf-board-badge {
+    .vpf-label-box {
       transform: translate(-50%, -50%) scale(var(--vpf-label-scale, 1));
       transform-origin: center center;
       -webkit-tap-highlight-color: transparent;
+      background-color: rgba(255, 255, 255, 0.96);
+      border: 1.5px solid #334155;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
     }
     .vpf-mobile-pan-wrap.is-gesturing .vpf-pin-dot,
-    .vpf-mobile-pan-wrap.is-gesturing .vpf-label-box,
-    .vpf-mobile-pan-wrap.is-gesturing .vpf-board-badge {
+    .vpf-mobile-pan-wrap.is-gesturing .vpf-label-box {
       transition: none;
     }
     /* Responsive compact web-style labels & pins on phone landscape / narrow screens */
@@ -115,11 +115,6 @@
       }
       .vpf-label-box .vpf-label-count {
         font-size: 9px;
-      }
-      .vpf-board-badge {
-        padding: 1px 5px;
-        font-size: 9px;
-        min-width: 20px;
       }
       .vpf-pin-dot {
         width: 20px;
@@ -140,11 +135,6 @@
       }
       .vpf-label-box .vpf-label-count {
         font-size: 7.5px;
-      }
-      .vpf-board-badge {
-        padding: 0.5px 4px;
-        font-size: 7.5px;
-        min-width: 16px;
       }
       .vpf-pin-dot {
         width: 16px;
@@ -197,16 +187,6 @@
       pointer-events: auto;
       transition: fill 160ms ease, stroke 160ms ease, opacity 160ms ease;
     }
-    .vpf-hit-zone--board {
-      stroke: rgba(30, 41, 59, 0.08);
-      stroke-width: 1.25;
-      fill: rgba(255, 253, 247, 0.01);
-    }
-    .vpf-hit-zone--board:hover {
-      fill: rgba(43, 108, 176, 0.09);
-      stroke: #2B6CB0;
-      stroke-width: 2;
-    }
     .vpf-hit-zone.is-active {
       fill: rgba(220, 38, 38, 0.16);
       stroke: #DC2626;
@@ -217,11 +197,11 @@
       z-index: 45;
       pointer-events: none;
       transform: translate(-50%, -130%);
-      background-color: rgba(255, 253, 247, 0.97);
-      border: 1px solid #1E293B;
+      background-color: rgba(255, 255, 255, 0.98);
+      border: 1px solid #334155;
       border-radius: 0.5rem;
       padding: 0.3rem 0.6rem;
-      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.28);
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.22);
       white-space: nowrap;
       font-size: 11px;
       font-weight: 800;
@@ -238,13 +218,10 @@
       opacity: 0.25;
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-label-box {
-      opacity: 0.35;
+      opacity: 0.48;
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot {
       opacity: 0.45;
-    }
-    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-board-badge {
-      opacity: 0.55;
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-leader-line.is-active {
       opacity: 1;
@@ -257,14 +234,6 @@
       border-color: #DC2626;
       background-color: #FEF2F2;
       box-shadow: 0 6px 18px -4px rgba(220, 38, 38, 0.30);
-    }
-    .vpf-diagram-frame[data-has-active-pin="true"] .vpf-board-badge.is-active {
-      opacity: 1;
-      z-index: 40;
-      border-color: #DC2626;
-      background-color: #DC2626;
-      color: #FFFFFF;
-      box-shadow: 0 4px 14px -2px rgba(220, 38, 38, 0.38);
     }
     .vpf-diagram-frame[data-has-active-pin="true"] .vpf-pin-dot.is-active {
       opacity: 1;
@@ -338,7 +307,7 @@
   <link rel="manifest" href="/seller-app.webmanifest">
   <meta name="theme-color" content="#111827">
 </head>
-<body class="bg-[#F2EFE8] text-on-surface font-body antialiased min-h-screen flex flex-col">
+<body class="bg-[#F4F4F1] text-on-surface font-body antialiased min-h-screen flex flex-col">
 
   <!-- Top Storefront Header -->
   <header class="sticky top-0 z-50 bg-white border-b border-zinc-200">
@@ -559,7 +528,7 @@
           <button
             id="vpf-back-btn"
             type="button"
-            class="hidden inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-lg border border-[#1E293B] bg-[#F7F3E9] hover:bg-[#EFE9DA] text-xs font-extrabold text-[#1E293B] transition-colors cursor-pointer shrink-0"
+            class="hidden inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-lg border border-[#CBD5E1] bg-[#F7F7F4] hover:bg-[#EAEAE5] text-xs font-extrabold text-[#1E293B] transition-colors cursor-pointer shrink-0"
           >
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
             <span id="vpf-back-btn-label">رجوع للسيارة كاملة</span>
@@ -577,7 +546,7 @@
           </div>
           <span
             id="vpf-total-count-badge"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F7F3E9] border border-[#1E293B]/20 text-[11px] font-bold text-[#1E293B] font-mono tabular-nums"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F7F7F4] border border-[#CBD5E1] text-[11px] font-bold text-[#1E293B] font-mono tabular-nums"
           >
             ...
           </span>
@@ -585,7 +554,7 @@
       </div>
 
       <!-- Inline Single Nested Vehicle Selector (same cascading dropdown UX as landing page) -->
-      <div id="vpf-vehicle-editor" class="hidden mt-3 pt-3 border-t border-[#1E293B]/15">
+      <div id="vpf-vehicle-editor" class="hidden mt-3 pt-3 border-t border-[#CBD5E1]/70">
         <form id="vpf-vehicle-form" data-vpf-nested-vehicle-search class="w-full">
           <input type="hidden" name="make" value="">
           <input type="hidden" name="model" value="">
@@ -612,14 +581,14 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="vpf-drawer-title"
-    class="hidden fixed z-[55] inset-x-0 bottom-0 max-h-[88dvh] lg:inset-y-0 lg:bottom-auto lg:max-h-none lg:inset-x-auto lg:left-0 lg:w-[480px] xl:w-[520px] bg-[#FFFDF7] border-t-2 lg:border-t-0 lg:border-r-2 border-[#1E293B] shadow-2xl rounded-t-2xl lg:rounded-none flex flex-col overflow-hidden"
+    class="hidden fixed z-[55] inset-x-0 bottom-0 max-h-[88dvh] lg:inset-y-0 lg:bottom-auto lg:max-h-none lg:inset-x-auto lg:left-0 lg:w-[480px] xl:w-[520px] bg-white border-t-2 lg:border-t-0 lg:border-r-2 border-[#334155] shadow-2xl rounded-t-2xl lg:rounded-none flex flex-col overflow-hidden"
   >
     <div id="vpf-drawer-content" class="flex flex-col h-full max-h-[88dvh] lg:max-h-screen overflow-hidden">
       <!-- Rendered dynamically by visual-finder-ui.js -->
     </div>
   </aside>
 
-  <script type="module" src="/visual-finder-ui.js?v=20261213-vpf4"></script>
+  <script type="module" src="/visual-finder-ui.js?v=20261216-vpf8"></script>
   <script type="module" src="/buyer-navigation.js?v=20261205-header2"></script>
   <script type="module" src="/platform-settings-ui.js"></script>
   <script src="/seller-locale.js?v=20261205-header1"></script>

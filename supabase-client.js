@@ -2600,17 +2600,77 @@ export async function createOrderRequest(listing, { buyerName, buyerContact, qua
   return createdOrder;
 }
 
+export async function createSellerManualOrder(orderPayload = {}) {
+  await ensureSellerAuth();
+  const token = await getAccessToken();
+  if (!token) throw new Error('سجّل الدخول بحساب التاجر أولاً لإضافة الطلب.');
+  const res = await fetch(apiUrl('/api/seller/orders'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(orderPayload)
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(payload?.error || 'تعذر حفظ الطلب الجديد.');
+  }
+  const createdOrder = payload?.order || null;
+  if (createdOrder) {
+    createdOrder.orderNumber = getOrderNumber(createdOrder);
+  }
+  return {
+    order: createdOrder,
+    storedInOrdersTable: Boolean(payload?.storedInOrdersTable)
+  };
+}
+
 export async function updateOrderStatus(orderId, status) {
   await ensureSellerAuth();
+  const normalizedStatus = String(status || '').trim().toLowerCase();
   const { data, error } = await runDbOperation(
     () => supabase.rpc('transition_order_status', {
       p_order_id: orderId,
-      p_new_status: String(status || '').trim().toLowerCase()
+      p_new_status: normalizedStatus
     }),
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:transition-order-status' }
   );
 
   if (error) {
+    const msg = String(error.message || '').toLowerCase();
+    const mayBeFallbackOrder =
+      msg.includes('not found') ||
+      msg.includes('غير موجود') ||
+      msg.includes('no rows') ||
+      error.code === 'PGRST116';
+    if (mayBeFallbackOrder) {
+      const token = await getAccessToken();
+      if (token) {
+        const res = await fetch(apiUrl(`/api/seller/orders/${encodeURIComponent(orderId)}/status`), {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ status: normalizedStatus })
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (res.ok && payload?.order) {
+          invalidateApprovedListingsCache();
+          return {
+            order: payload.order,
+            remainingQuantity: null,
+            remainingReserved: null,
+            remainingAvailable: null,
+            stockTracked: Boolean(payload.stockTracked)
+          };
+        }
+        if (payload?.error) {
+          throw new Error(payload.error);
+        }
+      }
+    }
     throw mapSupabaseError(error, 'تعذر تحديث حالة الطلب.');
   }
 

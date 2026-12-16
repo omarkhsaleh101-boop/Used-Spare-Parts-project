@@ -152,3 +152,48 @@ test('sortAndEnrichListings resolves Egyptian district and governorate fallback 
   assert.equal(sorted[0]._distanceKm, 0);
   assert.ok(sorted[1]._distanceKm < sorted[2]._distanceKm);
 });
+
+test('renderMarketplaceProductCard hides part-name pill when product title matches or is similar to part name', () => {
+  const exactMatchHtml = renderMarketplaceProductCard({
+    id: 'p-exact',
+    category: 'cooling_system',
+    subcategory: 'coolant_expansion_tank',
+    partName: 'قربة مياه رادياتير',
+    make: 'hyundai',
+    model: 'elantra',
+    year: '2019-2020',
+    price: 10000
+  }, { lang: 'ar' });
+  assert.equal(exactMatchHtml.includes('data-part-position-badge'), false);
+  assert.ok(exactMatchHtml.includes('دورة مياه وتبريد'));
+
+  const similarTitleHtml = renderMarketplaceProductCard({
+    id: 'p-similar',
+    category: 'cooling_system',
+    subcategory: 'coolant_expansion_tank',
+    partName: 'قربة مياه الردياتير هيونداي إلنترا 2019',
+    price: 1200
+  }, { lang: 'ar' });
+  assert.equal(similarTitleHtml.includes('data-part-position-badge'), false);
+
+  const partialWithPosHtml = renderMarketplaceProductCard({
+    id: 'p-pos',
+    category: 'lights_mirrors',
+    subcategory: 'headlight',
+    position: 'right',
+    partName: 'كشاف أمامي النترا 2018',
+    price: 2500
+  }, { lang: 'ar' });
+  assert.ok(partialWithPosHtml.includes('data-part-position-badge'));
+  assert.match(partialWithPosHtml, /data-part-position-badge[^>]*>يمين</);
+
+  const distinctPartHtml = renderMarketplaceProductCard({
+    id: 'p-distinct',
+    category: 'cooling_system',
+    subcategory: 'coolant_expansion_tank',
+    partName: 'خزان تبريد مستعمل أصلي',
+    price: 900
+  }, { lang: 'ar' });
+  assert.ok(distinctPartHtml.includes('data-part-position-badge'));
+  assert.ok(distinctPartHtml.includes('قربة مياه رادياتير'));
+});

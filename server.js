@@ -170,7 +170,8 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/lib/quick-import-presets.js' ||
     cleanPath === '/handwritten-sheet-ui.js' ||
     cleanPath === '/visual-finder-ui.js' ||
-    cleanPath === '/seller-locale.js'
+    cleanPath === '/seller-locale.js' ||
+    cleanPath.startsWith('/diagrams/')
   ) {
     return 'no-cache';
   }
@@ -1000,7 +1001,7 @@ export function createApp({
     searchLimiter
   );
   instance.use(
-    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller/create', '/seller/import', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*', '/api/import', '/api/import/*', '/api/scan-handwritten-sheet'],
+    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller/create', '/seller/import', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*', '/api/import', '/api/import/*', '/api/scan-handwritten-sheet', '/api/seller/orders'],
     listingWriteLimiter
   );
   instance.use(['/api/monitoring', '/api/monitoring/*'], clientErrorLimiter);
@@ -7046,6 +7047,404 @@ export function createApp({
     if (error) return demoRpcError(res, error, 'تأكيد الشحن متاح للتاجر بعد الدفع فقط.');
     const found = await findOrderWithVisualContext(adminClient, id);
     res.json({ demo: await demoCheckoutState(adminClient, normalizeOrderForApi(found.rawOrder)) });
+  }));
+
+  // POST /api/seller/orders — Seller creates a manual order or saves a scanned handwritten sales order
+  instance.post('/api/seller/orders', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const sellerId = ctx.claims.uid;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const source = String(body.source || 'manual').trim().toLowerCase() === 'handwritten_sheet'
+      ? 'handwritten_sheet'
+      : 'manual';
+
+    const rawListingId = String(body.listingId || '').trim();
+    if (rawListingId && !isValidUuid(rawListingId)) {
+      res.status(400).json({ error: 'معرّف القطعة غير صالح.' });
+      return;
+    }
+
+    const rawPartName = String(body.partName || '').trim().slice(0, 200);
+    const rawPartNumber = String(body.partNumber || '').trim().slice(0, 100);
+    const rawMake = String(body.listingMake || body.make || '').trim().slice(0, 100);
+    const rawModel = String(body.listingModel || body.model || '').trim().slice(0, 100);
+    const rawYear = String(body.listingYear || body.year || '').trim().slice(0, 40);
+    const rawEngineCC = normalizeEngineCC(body.listingEngineCC || body.engineCC || body.engine_cc || '') || null;
+    const rawQuantity = Number(body.quantity ?? 1);
+    const quantity = Number.isFinite(rawQuantity) ? Math.round(rawQuantity) : 0;
+    if (quantity < 1 || quantity > 1000) {
+      res.status(400).json({ error: 'الكمية يجب أن تكون رقمًا صحيحًا بين 1 و 1000.' });
+      return;
+    }
+
+    const rawPrice = body.listingPrice ?? body.price ?? 0;
+    const listingPrice = rawPrice === '' || rawPrice === null || rawPrice === undefined ? 0 : Number(rawPrice);
+    if (!Number.isFinite(listingPrice) || listingPrice < 0 || listingPrice > 100000000) {
+      res.status(400).json({ error: 'السعر غير صالح.' });
+      return;
+    }
+
+    const buyerName = String(body.buyerName || '').trim().slice(0, 120)
+      || (source === 'handwritten_sheet' ? 'عميل فاتورة ورقية' : '');
+    if (!buyerName || buyerName.length < 2) {
+      res.status(400).json({ error: 'يرجى كتابة اسم المشتري.' });
+      return;
+    }
+
+    const rawBuyerContact = String(body.buyerContact || body.buyerPhone || '').trim().slice(0, 30);
+    const buyerPhoneNormalized = normalizeEgyptianPhone(rawBuyerContact);
+    const buyerDigits = buyerPhoneNormalized.replace(/\D/g, '');
+    if (source !== 'handwritten_sheet' && (buyerDigits.length < 7 || buyerDigits.length > 20)) {
+      res.status(400).json({ error: 'يرجى إدخال رقم هاتف صحيح للمشتري.' });
+      return;
+    }
+    if (rawBuyerContact && (buyerDigits.length < 7 || buyerDigits.length > 20)) {
+      res.status(400).json({ error: 'رقم هاتف المشتري غير صالح.' });
+      return;
+    }
+
+    const governorateRaw = String(body.governorate || '').trim().slice(0, 80);
+    const governorateObj = governorateRaw ? resolveGovernorate(governorateRaw) : null;
+    const governorate = governorateObj ? governorateObj.ar : governorateRaw;
+    const addressNotes = String(body.addressNotes || '').trim().slice(0, 500);
+    const monitoringNotes = String(body.monitoringNotes || body.notes || '').trim().slice(0, 1000);
+    const requestedStatusRaw = String(body.status || 'pending').trim().toLowerCase();
+    const allowedManualStatuses = new Set(['pending', 'accepted', 'delivered']);
+    if (!allowedManualStatuses.has(requestedStatusRaw)) {
+      res.status(400).json({ error: 'حالة الطلب المبدئية غير صالحة.' });
+      return;
+    }
+
+    const customOrderNumber = String(body.orderNumber || '').trim().replace(/\s+/g, '-').slice(0, 40);
+
+    try {
+      let ownedListing = null;
+      if (rawListingId) {
+        const { data: listingRow, error: listingErr } = await adminClient
+          .from('listings')
+          .select('*')
+          .eq('id', rawListingId)
+          .maybeSingle();
+        if (listingErr) throw listingErr;
+        if (!listingRow) {
+          res.status(404).json({ error: 'القطعة المختارة غير موجودة.' });
+          return;
+        }
+        if (String(listingRow.seller_id || '') !== String(sellerId)) {
+          res.status(403).json({ error: 'غير مصرح لك بإنشاء طلب على قطعة لا تخص متجرك.' });
+          return;
+        }
+        ownedListing = listingRow;
+      }
+
+      const partName = rawPartName || String(ownedListing?.part_name || '').trim();
+      if (!partName) {
+        res.status(400).json({ error: 'يرجى كتابة اسم القطعة المطلوبة.' });
+        return;
+      }
+
+      const { data: sellerProfile } = await adminClient
+        .from('seller_profiles')
+        .select('id, store_name, phone, is_suspended')
+        .eq('id', sellerId)
+        .maybeSingle();
+
+      if (sellerProfile?.is_suspended) {
+        res.status(403).json({ error: 'حساب هذا التاجر موقوف مؤقتًا عن إنشاء الطلبات.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const orderNumber = customOrderNumber || generateOrderNumber(sellerId);
+      const sellerName = String(sellerProfile?.store_name || ownedListing?.seller_name || 'متجر التاجر').trim().slice(0, 200);
+      const sellerPhone = await resolveSellerPhoneFromAuth(
+        adminClient,
+        sellerId,
+        String(sellerProfile?.phone || ownedListing?.seller_contact || '').trim()
+      );
+
+      const finalMake = rawMake || String(ownedListing?.make || '').trim();
+      const finalModel = rawModel || String(ownedListing?.model || '').trim();
+      const finalYear = rawYear || String(ownedListing?.year || '').trim();
+      const finalPartNumber = rawPartNumber || String(ownedListing?.part_number || '').trim();
+      const finalPrice = listingPrice > 0 ? listingPrice : (Number(ownedListing?.price || 0) || 0);
+      const finalEngineCC = rawEngineCC || normalizeEngineCC(ownedListing?.engine_cc ?? '') || null;
+
+      const shippingStatus = requestedStatusRaw === 'delivered'
+        ? 'delivered'
+        : requestedStatusRaw === 'accepted'
+          ? 'ready_for_pickup'
+          : 'pending_confirmation';
+
+      let insertedOrder = null;
+      const canInsertIntoOrdersTable = Boolean(ownedListing && rawBuyerContact && buyerDigits.length >= 7);
+      if (canInsertIntoOrdersTable) {
+        const dbRow = {
+          order_number: orderNumber,
+          listing_id: ownedListing.id,
+          seller_id: sellerId,
+          buyer_id: null,
+          part_name: partName.slice(0, 200),
+          part_number: finalPartNumber.slice(0, 100),
+          listing_make: finalMake.slice(0, 100),
+          listing_model: finalModel.slice(0, 100),
+          listing_year: finalYear.slice(0, 40),
+          listing_engine_cc: finalEngineCC,
+          listing_price: finalPrice,
+          seller_name: sellerName,
+          quantity,
+          buyer_name: buyerName,
+          buyer_contact: rawBuyerContact,
+          buyer_phone_normalized: buyerPhoneNormalized,
+          governorate,
+          address_notes: addressNotes,
+          status: requestedStatusRaw,
+          shipping_status: shippingStatus,
+          tracking_code: '',
+          monitoring_notes: monitoringNotes,
+          visual_status: 'awaiting_capture',
+          inspection_photos: [],
+          inspection_video_url: '',
+          worker_name: '',
+          stock_reserved: false,
+          ...(requestedStatusRaw === 'delivered' ? { delivered_at: nowIso } : {})
+        };
+
+        const { data: createdRow, error: insertErr } = await adminClient
+          .from('orders')
+          .insert(dbRow)
+          .select('*')
+          .single();
+
+        if (!insertErr && createdRow) {
+          insertedOrder = createdRow;
+        } else if (insertErr && !isMissingOrderShippingSchemaError(insertErr)) {
+          throw insertErr;
+        }
+      }
+
+      if (insertedOrder) {
+        await writeAdminAuditLog(
+          adminClient,
+          {
+            adminId: String(sellerId),
+            adminEmail: String(ctx.access?.email || ''),
+            action: 'order.seller_created',
+            targetType: 'order',
+            targetId: insertedOrder.id,
+            details: {
+              source,
+              orderNumber: insertedOrder.order_number,
+              listingId: insertedOrder.listing_id
+            }
+          },
+          { logger }
+        );
+
+        const normalized = normalizeOrderForApi(insertedOrder, {
+          sellerPhone,
+          listingPosition: String(ownedListing?.position || '').trim()
+        });
+        res.status(201).json({ order: normalized, storedInOrdersTable: true });
+        return;
+      }
+
+      const fallbackId = crypto.randomUUID();
+      const fallbackRecord = {
+        id: fallbackId,
+        order_number: orderNumber,
+        listing_id: ownedListing ? ownedListing.id : '',
+        seller_id: sellerId,
+        buyer_id: null,
+        part_name: partName.slice(0, 200),
+        part_number: finalPartNumber.slice(0, 100),
+        listing_make: finalMake.slice(0, 100),
+        listing_model: finalModel.slice(0, 100),
+        listing_year: finalYear.slice(0, 40),
+        listing_engine_cc: finalEngineCC,
+        listing_position: String(ownedListing?.position || '').trim(),
+        listing_price: finalPrice,
+        seller_name: sellerName,
+        seller_phone: sellerPhone,
+        quantity,
+        buyer_name: buyerName,
+        buyer_contact: rawBuyerContact || '',
+        buyer_phone_normalized: buyerPhoneNormalized || '',
+        governorate,
+        address_notes: addressNotes,
+        status: requestedStatusRaw,
+        shipping_status: shippingStatus,
+        tracking_code: '',
+        monitoring_notes: monitoringNotes,
+        visual_status: 'awaiting_capture',
+        inspection_photos: [],
+        inspection_video_url: '',
+        worker_name: '',
+        stock_reserved: false,
+        manual_order_source: source,
+        ...(requestedStatusRaw === 'delivered' ? { delivered_at: nowIso } : {}),
+        created_at: nowIso,
+        updated_at: nowIso
+      };
+
+      fallbackGuestOrdersMemory.set(fallbackId, fallbackRecord);
+      await writeAdminAuditLog(
+        adminClient,
+        {
+          adminId: String(sellerId),
+          adminEmail: String(ctx.access?.email || ''),
+          action: source === 'handwritten_sheet' ? 'order.handwritten_imported' : 'order.manual_created',
+          targetType: FALLBACK_GUEST_ORDER_TARGET,
+          targetId: fallbackId,
+          details: fallbackRecord
+        },
+        { logger }
+      );
+
+      const normalizedFallback = normalizeOrderForApi(fallbackRecord, {
+        sellerPhone,
+        listingPosition: String(ownedListing?.position || '').trim()
+      });
+      res.status(201).json({ order: normalizedFallback, storedInOrdersTable: false });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_create_order_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        sellerId,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر حفظ الطلب الجديد الآن. حاول مرة أخرى.' });
+    }
+  }));
+
+  // PATCH /api/seller/orders/:orderId/status — Fallback status transition for manual/fallback seller orders
+  instance.patch('/api/seller/orders/:orderId/status', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const orderId = String(req.params.orderId || '').trim();
+    if (!isValidUuid(orderId)) {
+      res.status(400).json({ error: 'معرّف الطلب غير صالح.' });
+      return;
+    }
+
+    const nextStatus = String(req.body?.status || '').trim().toLowerCase();
+    if (!['pending', 'accepted', 'declined', 'cancelled', 'delivered'].includes(nextStatus)) {
+      res.status(400).json({ error: 'حالة الطلب المطلوبة غير صالحة.' });
+      return;
+    }
+
+    try {
+      const found = await findOrderWithVisualContext(adminClient, orderId);
+      if (!found) {
+        res.status(404).json({ error: 'الطلب غير موجود.' });
+        return;
+      }
+      if (String(found.rawOrder.seller_id || '') !== String(ctx.claims.uid)) {
+        res.status(403).json({ error: 'غير مصرح لك بتحديث حالة هذا الطلب.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextShippingStatus = nextStatus === 'delivered'
+        ? 'delivered'
+        : (nextStatus === 'cancelled' || nextStatus === 'declined')
+          ? 'cancelled'
+          : nextStatus === 'accepted'
+            ? (found.rawOrder.shipping_status && found.rawOrder.shipping_status !== 'pending_confirmation'
+                ? found.rawOrder.shipping_status
+                : 'ready_for_pickup')
+            : 'pending_confirmation';
+
+      if (found.dbOrder) {
+        const dbPatch = {
+          status: nextStatus,
+          shipping_status: nextShippingStatus,
+          updated_at: nowIso,
+          ...(nextStatus === 'delivered' ? { delivered_at: nowIso } : {})
+        };
+        const { data: updatedDb, error: updateErr } = await adminClient
+          .from('orders')
+          .update(dbPatch)
+          .eq('id', orderId)
+          .select('*')
+          .single();
+        if (updateErr) throw updateErr;
+        res.status(200).json({
+          order: normalizeOrderForApi(updatedDb, {
+            visualOverride: found.visualOverride,
+            claimedBuyerId: found.claimedBuyerId,
+            listingPosition: found.listingPosition
+          }),
+          stockTracked: false
+        });
+        return;
+      }
+
+      const updatedFallback = {
+        ...found.rawOrder,
+        id: orderId,
+        status: nextStatus,
+        shipping_status: nextShippingStatus,
+        updated_at: nowIso,
+        ...(nextStatus === 'delivered' ? { delivered_at: nowIso } : {})
+      };
+      fallbackGuestOrdersMemory.set(orderId, updatedFallback);
+      await writeAdminAuditLog(
+        adminClient,
+        {
+          adminId: String(ctx.claims.uid),
+          adminEmail: String(ctx.access?.email || ''),
+          action: 'order.seller_status_updated',
+          targetType: FALLBACK_GUEST_ORDER_TARGET,
+          targetId: orderId,
+          details: updatedFallback
+        },
+        { logger }
+      );
+
+      res.status(200).json({
+        order: normalizeOrderForApi(updatedFallback, {
+          shippingOverride: found.shippingOverride,
+          visualOverride: found.visualOverride,
+          claimedBuyerId: found.claimedBuyerId,
+          listingPosition: found.listingPosition
+        }),
+        stockTracked: false
+      });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({
+        level: 'error',
+        event: 'seller_order_status_update_failed',
+        timestamp: new Date().toISOString(),
+        requestId: req.requestId || null,
+        orderId,
+        error: err?.message || String(err)
+      }));
+      if (req.timedOut || res.headersSent) return;
+      res.status(500).json({ error: 'تعذر تحديث حالة الطلب الآن. حاول مرة أخرى.' });
+    }
   }));
 
   // PATCH /api/seller/orders/:orderId/shipping — Seller marks an accepted order as shipped

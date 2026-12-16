@@ -9,8 +9,8 @@ import {
   buildHandwrittenScanUserPrompt
 } from './handwritten-sheet-scanner.js';
 
-export const HANDWRITTEN_SCAN_MODEL = 'gemini-4-hydrogen';
-export const HANDWRITTEN_SCAN_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+export const HANDWRITTEN_SCAN_MODEL = 'gemini-3.5-flash-lite';
+export const HANDWRITTEN_SCAN_FALLBACK_MODEL = 'gemini-4-hydrogen';
 export const GEMINI_SCAN_ATTEMPT_TIMEOUT_MS = 25_000;
 export const GEMINI_SCAN_RETRY_BUDGET_MS = 38_000;
 
@@ -89,16 +89,25 @@ function isRetryableGeminiError(err) {
   return isModelOverloadOrUnavailableError(err);
 }
 
-function logSafeGeminiError({ model, mode, attempt, durationMs, err, finishReason = null, fallbackMode = false }) {
+function logSafeGeminiError({
+  model,
+  mode,
+  attempt,
+  durationMs,
+  err,
+  finishReason = null,
+  fallbackMode = false,
+  willRetry = false
+}) {
   try {
     const status = Number(err?.status || err?.statusCode || 0) || null;
     const code = err?.code ? String(err.code).slice(0, 64) : null;
     const rawMsg = String(err?.message || 'Unknown Gemini error')
       .replace(/AIza[0-9A-Za-z\-_]{10,}/g, '[REDACTED_KEY]')
       .slice(0, 300);
-    console.error(JSON.stringify({
-      level: 'error',
-      event: 'gemini_handwritten_scan_error',
+    const payload = JSON.stringify({
+      level: willRetry ? 'warn' : 'error',
+      event: willRetry ? 'gemini_handwritten_scan_retry' : 'gemini_handwritten_scan_error',
       model,
       mode,
       attempt,
@@ -108,7 +117,12 @@ function logSafeGeminiError({ model, mode, attempt, durationMs, err, finishReaso
       code,
       finishReason,
       message: rawMsg
-    }));
+    });
+    if (willRetry) {
+      console.warn(payload);
+    } else {
+      console.error(payload);
+    }
   } catch {
     // Ignore logging errors
   }
@@ -332,27 +346,32 @@ export async function scanHandwrittenSheetWithGemini({
         ? Object.assign(new Error(`Gemini Vision request timed out after ${attemptTimeoutMs}ms`), { isTimeout: true })
         : err;
       lastError = effectiveErr;
+      const totalElapsed = Date.now() - startedAt;
+      const canFallbackModel = currentModel === HANDWRITTEN_SCAN_MODEL && (didTimeout || isModelOverloadOrUnavailableError(effectiveErr));
+      const canCycleToPrimary = currentModel === HANDWRITTEN_SCAN_FALLBACK_MODEL && !didTimeout && isModelOverloadOrUnavailableError(effectiveErr);
+      const canRetrySameModel = !didTimeout && isRetryableGeminiError(effectiveErr);
+      const willRetry = (
+        attempt < maxAttempts &&
+        !abortSignal?.aborted &&
+        totalElapsed < GEMINI_SCAN_RETRY_BUDGET_MS &&
+        (canFallbackModel || canCycleToPrimary || canRetrySameModel)
+      );
+
       logSafeGeminiError({
         model: currentModel,
         mode,
         attempt,
         durationMs,
         err: effectiveErr,
-        fallbackMode: useSchemaFallback
+        fallbackMode: useSchemaFallback,
+        willRetry
       });
 
-      const totalElapsed = Date.now() - startedAt;
-      const canFallbackModel = currentModel === HANDWRITTEN_SCAN_MODEL && (didTimeout || isModelOverloadOrUnavailableError(effectiveErr));
-      const canRetrySameModel = !didTimeout && isRetryableGeminiError(effectiveErr);
-
-      if (
-        attempt < maxAttempts &&
-        !abortSignal?.aborted &&
-        totalElapsed < GEMINI_SCAN_RETRY_BUDGET_MS &&
-        (canFallbackModel || canRetrySameModel)
-      ) {
+      if (willRetry) {
         if (canFallbackModel) {
           currentModel = HANDWRITTEN_SCAN_FALLBACK_MODEL;
+        } else if (canCycleToPrimary) {
+          currentModel = HANDWRITTEN_SCAN_MODEL;
         }
         if (isSchemaOrConfigRejection(effectiveErr)) {
           useSchemaFallback = true;
@@ -372,6 +391,13 @@ export async function scanHandwrittenSheetWithGemini({
       return parseJsonResponseText(extractResponseText(response), finishReason);
     } catch (parseErr) {
       lastError = parseErr;
+      const totalElapsed = Date.now() - startedAt;
+      const willRetry = (
+        attempt < maxAttempts &&
+        !abortSignal?.aborted &&
+        totalElapsed < GEMINI_SCAN_RETRY_BUDGET_MS &&
+        isRetryableGeminiError(parseErr)
+      );
       logSafeGeminiError({
         model: currentModel,
         mode,
@@ -379,15 +405,10 @@ export async function scanHandwrittenSheetWithGemini({
         durationMs: Date.now() - attemptStartedAt,
         err: parseErr,
         finishReason,
-        fallbackMode: useSchemaFallback
+        fallbackMode: useSchemaFallback,
+        willRetry
       });
-      const totalElapsed = Date.now() - startedAt;
-      if (
-        attempt < maxAttempts &&
-        !abortSignal?.aborted &&
-        totalElapsed < GEMINI_SCAN_RETRY_BUDGET_MS &&
-        isRetryableGeminiError(parseErr)
-      ) {
+      if (willRetry) {
         useSchemaFallback = true;
         const delay = retryDelayMs !== null ? Number(retryDelayMs) : 300;
         if (delay > 0) await sleep(delay);

@@ -76,7 +76,7 @@
 <!-- Material Symbols Outlined -->
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
 <!-- Tailwind CSS -->
-<link rel="stylesheet" href="/app.css?v=20261205-header3"/>
+<link rel="stylesheet" href="/app.css?v=20261216-vpf8"/>
 <style>
     .material-symbols-outlined {
       font-family: 'Material Symbols Outlined';
@@ -165,8 +165,8 @@
       aspect-ratio: 16 / 9;
       border-radius: 0.625rem;
       overflow: hidden;
-      border: 1px solid rgba(30, 41, 59, 0.28);
-      background-color: #F7F3E9;
+      border: 1px solid rgba(51, 65, 85, 0.28);
+      background-color: #F7F7F4;
       box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.1);
       direction: ltr;
       transition: border-color 180ms ease, box-shadow 180ms ease;
@@ -247,7 +247,7 @@
       border-radius: 9999px;
       background-color: #2B6CB0;
       border: 1.5px solid #FFFFFF;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.22), 0 1px 3px rgba(15, 23, 42, 0.28);
       transform: translate(-50%, -50%);
       z-index: 20;
     }
@@ -255,9 +255,9 @@
       position: absolute;
       transform: translate(-50%, -50%);
       direction: rtl;
-      background-color: rgba(255, 253, 247, 0.96);
+      background-color: rgba(255, 255, 255, 0.96);
       color: #1E293B;
-      border: 1px solid #1E293B;
+      border: 1px solid #334155;
       border-radius: 4px;
       padding: 1px 4.5px;
       font-family: 'Cairo', sans-serif;
@@ -628,7 +628,7 @@
 </div>
 </div>
 <div class="home-vpf-frame" data-home-vpf-preview data-preserve-language>
-<img src="/diagrams/full-car.jpg" alt="رسم تفاعلي للسيارة لتحديد قطع الغيار" loading="lazy" decoding="async" class="home-vpf-img">
+<img src="/diagrams/full-car.jpg?v=20261216-vpf8" alt="رسم تفاعلي للسيارة لتحديد قطع الغيار" loading="lazy" decoding="async" class="home-vpf-img">
 <svg data-home-vpf-svg viewBox="0 0 100 100" preserveAspectRatio="none" class="home-vpf-svg" aria-hidden="true"></svg>
 <div data-home-vpf-pins class="home-vpf-pins-layer" aria-hidden="true"></div>
 </div>
@@ -641,12 +641,12 @@
   // Compact non-overlapping margin label anchors for the hero preview frame,
   // bound strictly to catalog pin IDs and Arabic/English labels from visualDiagrams.js.
   const PREVIEW_CALLOUT_ANCHORS = [
-    { id: 'fc_engine', labelX: 26, labelY: 11 },
-    { id: 'fc_fuel', labelX: 81, labelY: 12 },
-    { id: 'fc_lights_mirrors', labelX: 16, labelY: 34 },
-    { id: 'fc_cooling', labelX: 18, labelY: 87 },
-    { id: 'fc_brakes', labelX: 50, labelY: 89 },
-    { id: 'fc_suspension', labelX: 80, labelY: 86 }
+    { id: 'fc_engine', labelX: 25, labelY: 11 },
+    { id: 'fc_fuel', labelX: 83, labelY: 11 },
+    { id: 'fc_lights_mirrors', labelX: 15, labelY: 32 },
+    { id: 'fc_cooling', labelX: 14, labelY: 85 },
+    { id: 'fc_suspension', labelX: 54, labelY: 89 },
+    { id: 'fc_body', labelX: 82, labelY: 85 }
   ];
 
   function renderHomeVisualPreviewCallouts() {

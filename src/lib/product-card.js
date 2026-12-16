@@ -8,6 +8,7 @@
 import {
   formatPartWithPosition,
   getCategoryRecord,
+  getPartRecord,
   getPositionLabel,
   resolveLegacyCategoryAndPart
 } from '../../product-categories.js';
@@ -44,6 +45,68 @@ export function formatConciseWarrantyLabel(warrantyDays, lang = 'ar') {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function normalizeComparableTokens(text = '') {
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w));
+}
+
+function isWithinEditDistanceOne(a, b) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      edits += 1;
+      if (edits > 1) return false;
+      if (a.length > b.length) i += 1;
+      else if (b.length > a.length) j += 1;
+      else {
+        i += 1;
+        j += 1;
+      }
+    }
+  }
+  if (i < a.length || j < b.length) edits += 1;
+  return edits <= 1;
+}
+
+export function isPartNameRedundant(productName, partOrPositionLabel) {
+  const prodTokens = normalizeComparableTokens(productName);
+  const labelTokens = normalizeComparableTokens(partOrPositionLabel);
+  if (!prodTokens.length || !labelTokens.length) return false;
+
+  const matchedLabelTokens = labelTokens.filter((lt) =>
+    prodTokens.some((pt) => isWithinEditDistanceOne(pt, lt))
+  );
+  if (matchedLabelTokens.length === labelTokens.length) return true;
+
+  // Also suppress when title is a shortened near-identical subset of the part name
+  // (e.g. "قربة مياه" vs "قربة مياه رادياتير")
+  if (
+    prodTokens.length >= 2 &&
+    prodTokens.every((pt) => labelTokens.some((lt) => isWithinEditDistanceOne(pt, lt))) &&
+    matchedLabelTokens.length / labelTokens.length >= 0.65
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } = {}) {
   const photo = resolveProductThumbnail(item);
   const fallbackPhoto = getPartPlaceholderUrl(item);
@@ -65,9 +128,25 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
   const mainCategoryLabel = resolvedTaxonomy.category
     ? (lang === 'en' ? (catRec?.name_en || resolvedTaxonomy.category) : resolvedTaxonomy.category)
     : '';
-  const standardizedPartPosition = resolvedTaxonomy.subcategory
+  const resolvedPartName = item.partName || (lang === 'en' ? 'Imported Auto Part' : 'قطع غيار سيارات استيراد');
+  const rawStandardizedPartPosition = resolvedTaxonomy.subcategory
     ? formatPartWithPosition(resolvedTaxonomy.subcategory, resolvedTaxonomy.position, lang)
     : '';
+  let standardizedPartPosition = rawStandardizedPartPosition;
+  if (rawStandardizedPartPosition) {
+    const partRec = getPartRecord(resolvedTaxonomy.subcategory);
+    const localizedSubcategory = partRec
+      ? (lang === 'en' ? partRec.name_en : partRec.name_ar)
+      : resolvedTaxonomy.subcategory;
+    const posLabel = resolvedTaxonomy.position
+      ? getPositionLabel(resolvedTaxonomy.position, lang)
+      : '';
+    if (isPartNameRedundant(resolvedPartName, rawStandardizedPartPosition)) {
+      standardizedPartPosition = '';
+    } else if (posLabel && isPartNameRedundant(resolvedPartName, localizedSubcategory)) {
+      standardizedPartPosition = posLabel;
+    }
+  }
 
   const compatibleSetBadgeText = item._isCompatibleSetMatch
     ? (lang === 'en'
@@ -93,7 +172,7 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
 
   return {
     id: item.id || '',
-    partName: item.partName || (lang === 'en' ? 'Imported Auto Part' : 'قطع غيار سيارات استيراد'),
+    partName: resolvedPartName,
     photo,
     fallbackPhoto,
     isPlaceholder,

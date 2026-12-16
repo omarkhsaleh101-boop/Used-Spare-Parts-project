@@ -352,12 +352,20 @@ test('handwritten scanner modal renders above seller sidebar, separates inventor
   assert.match(dashboardHtml, /html\[data-sidebar-collapsed="true"\]\s+#seller-sidebar/i);
   assert.match(dashboardHtml, /souq_seller_sidebar_collapsed_v1/);
 
-  // Products dropdown menu strictly launches inventory mode ("جرد وإضافة مخزون")
-  assert.match(dashboardHtml, /id="menu-scan-inventory-btn"[^>]*data-open-handwritten-scanner="inventory"/i);
+  // Products dropdown menu keeps inventory scanner; sales-order scanner moved into Create Order modal on #seller-orders
+  assert.match(dashboardHtml, /id="add-part-dropdown-menu"[\s\S]*?id="menu-scan-inventory-btn"[^>]*data-open-handwritten-scanner="inventory"/i);
   assert.match(dashboardHtml, /id="menu-scan-inventory-btn"[\s\S]*?جرد وإضافة مخزون/);
-  // Orders screen strictly launches sales_order mode for paper order import
-  assert.match(dashboardHtml, /id="orders-scan-handwritten-btn"[^>]*data-open-handwritten-scanner="sales_order"/i);
-  assert.match(dashboardHtml, /id="orders-scan-handwritten-btn"[\s\S]*?استيراد طلبات من ورقة بخط اليد/);
+  const addPartDropdownHtml = dashboardHtml.match(/<div id="add-part-dropdown-menu"[\s\S]*?<\/div>\s*<\/div>/)?.[0] || '';
+  assert.equal(addPartDropdownHtml.includes('orders-scan-handwritten-btn'), false);
+  const ordersHeaderSection = dashboardHtml.match(/<section id="seller-orders"[\s\S]*?<div id="seller-orders-list"/)?.[0] || '';
+  assert.match(ordersHeaderSection, /id="open-create-order-modal-btn"[\s\S]*?إضافة طلب جديد/);
+  const createOrderModalHtml = dashboardHtml.match(/<dialog id="seller-create-order-modal"[\s\S]*?<\/dialog>/)?.[0] || '';
+  assert.match(createOrderModalHtml, /id="manual-order-form"/);
+  assert.match(createOrderModalHtml, /إنشاء طلب يدوي/);
+  assert.match(createOrderModalHtml, /id="orders-scan-handwritten-btn"[^>]*data-open-handwritten-scanner="sales_order"/i);
+  assert.match(createOrderModalHtml, /استيراد طلبات من ورقة بخط اليد/);
+  assert.match(modalJs, /data-hws-save-sales-order/);
+  assert.match(dashboardHtml, /onApplySalesOrder:\s*mode === 'sales_order'/);
   // Import page menu also includes inventory scan and ingests dashboard handoff
   assert.match(importHtml, /data-open-inventory-scanner[\s\S]*?جرد وإضافة مخزون/);
   assert.match(importHtml, /souq_pending_handwritten_inventory_v1/);
@@ -473,6 +481,8 @@ test('scanHandwrittenSheetWithGemini uses ThinkingLevel.LOW, preserves 422 parse
     }),
     (err) => err.status === 504 && /وقتاً أطول من المتوقع/.test(err.message)
   );
+  assert.equal(HANDWRITTEN_SCAN_MODEL, 'gemini-3.5-flash-lite');
+  assert.equal(HANDWRITTEN_SCAN_FALLBACK_MODEL, 'gemini-4-hydrogen');
   assert.deepEqual(timedOutModels, [HANDWRITTEN_SCAN_MODEL, HANDWRITTEN_SCAN_FALLBACK_MODEL]);
 });
 
@@ -611,6 +621,257 @@ test('scanHandwrittenSheetWithGemini falls back to schema-free JSON mode when sc
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('POST /api/seller/orders and PATCH /api/seller/orders/:orderId/status support manual and handwritten orders and reflect in roi-stats extraOrders', async () => {
+  const SELLER_UID = '11111111-1111-4111-8111-111111111111';
+  const OTHER_SELLER_UID = '22222222-2222-4222-8222-222222222222';
+  const OWNED_LISTING_ID = '33333333-3333-4333-8333-333333333333';
+  const OTHER_LISTING_ID = '44444444-4444-4444-8444-444444444444';
+
+  const db = {
+    listings: [
+      {
+        id: OWNED_LISTING_ID,
+        seller_id: SELLER_UID,
+        part_name: 'فانوس أمامي يمين',
+        part_number: '81110-02M00',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: '2018',
+        position: 'أمامي يمين',
+        price: 3200,
+        seller_name: 'متجر الأصلي',
+        seller_contact: '01012345678'
+      },
+      {
+        id: OTHER_LISTING_ID,
+        seller_id: OTHER_SELLER_UID,
+        part_name: 'رفرف',
+        make: 'Hyundai',
+        model: 'Elantra',
+        year: '2019',
+        price: 1500
+      }
+    ],
+    seller_profiles: [
+      { id: SELLER_UID, store_name: 'متجر الأصلي', phone: '01012345678', is_suspended: false }
+    ],
+    orders: [],
+    seller_leads: [],
+    admin_audit_logs: []
+  };
+
+  function makeMockAdmin() {
+    const queryFor = (tableName) => {
+      const state = { filters: [], mode: 'select', insertData: null, orderBy: null, limitVal: null, singleMode: null };
+      const builder = {
+        select() { return builder; },
+        insert(payload) {
+          state.mode = 'insert';
+          state.insertData = Array.isArray(payload) ? payload : [payload];
+          return builder;
+        },
+        eq(col, val) {
+          state.filters.push((r) => String(r?.[col] ?? '') === String(val ?? ''));
+          return builder;
+        },
+        in(col, vals) {
+          const set = new Set((vals || []).map((v) => String(v)));
+          state.filters.push((r) => set.has(String(r?.[col] ?? '')));
+          return builder;
+        },
+        gte(col, val) {
+          state.filters.push((r) => String(r?.[col] ?? '') >= String(val ?? ''));
+          return builder;
+        },
+        lte(col, val) {
+          state.filters.push((r) => String(r?.[col] ?? '') <= String(val ?? ''));
+          return builder;
+        },
+        order(col, { ascending = true } = {}) {
+          state.orderBy = { col, ascending };
+          return builder;
+        },
+        limit(n) {
+          state.limitVal = n;
+          return builder;
+        },
+        maybeSingle() {
+          state.singleMode = 'maybeSingle';
+          return execute();
+        },
+        single() {
+          state.singleMode = 'single';
+          return execute();
+        },
+        then(resolve, reject) {
+          return execute().then(resolve, reject);
+        }
+      };
+
+      async function execute() {
+        const table = db[tableName] || (db[tableName] = []);
+        if (state.mode === 'insert') {
+          const inserted = state.insertData.map((row) => ({
+            id: row.id || `55555555-5555-4555-8555-${String(table.length + 1).padStart(12, '0')}`,
+            created_at: row.created_at || new Date().toISOString(),
+            updated_at: row.updated_at || new Date().toISOString(),
+            ...row
+          }));
+          table.push(...inserted);
+          if (state.singleMode) return { data: inserted[0] || null, error: null };
+          return { data: inserted, error: null };
+        }
+        let rows = table.filter((r) => state.filters.every((fn) => fn(r)));
+        if (state.orderBy) {
+          const { col, ascending } = state.orderBy;
+          rows = [...rows].sort((a, b) => {
+            const av = String(a?.[col] || '');
+            const bv = String(b?.[col] || '');
+            return ascending ? av.localeCompare(bv) : bv.localeCompare(av);
+          });
+        }
+        if (Number.isFinite(state.limitVal)) {
+          rows = rows.slice(0, state.limitVal);
+        }
+        if (state.singleMode === 'single') {
+          return { data: rows[0] || null, error: rows[0] ? null : { code: 'PGRST116', message: 'Not found' } };
+        }
+        if (state.singleMode === 'maybeSingle') {
+          return { data: rows[0] || null, error: null };
+        }
+        return { data: rows, error: null };
+      }
+      return builder;
+    };
+
+    return {
+      from: (tableName) => queryFor(tableName),
+      auth: {
+        admin: {
+          async getUserById() {
+            return { data: { user: null }, error: null };
+          }
+        }
+      }
+    };
+  }
+
+  const app = createApp({
+    getAdminClient: () => makeMockAdmin(),
+    verifyIdToken: async (token) => {
+      if (token === 'seller-token') return { uid: SELLER_UID, email: 'seller@souqalasli.com', isAnonymous: false };
+      if (token === 'other-token') return { uid: OTHER_SELLER_UID, email: 'other@souqalasli.com', isAnonymous: false };
+      throw new Error('Unauthorized');
+    },
+    resolveAdmin: async () => ({ isAdmin: false, role: null }),
+    logger: { info() {}, warn() {}, error() {} }
+  });
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    // 1. Unauthenticated rejected (401) & cross-origin rejected (403)
+    const unauth = await fetch(`${baseUrl}/api/seller/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: baseUrl },
+      body: JSON.stringify({ partName: 'مقص', buyerName: 'عميل', buyerContact: '01012345678' })
+    });
+    assert.equal(unauth.status, 401);
+
+    const badOrigin = await fetch(`${baseUrl}/api/seller/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token', Origin: 'https://evil.example' },
+      body: JSON.stringify({ partName: 'مقص', buyerName: 'عميل', buyerContact: '01012345678' })
+    });
+    assert.equal(badOrigin.status, 403);
+
+    // 2. Listing owned by another seller rejected (403)
+    const foreignListingRes = await fetch(`${baseUrl}/api/seller/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token', Origin: baseUrl },
+      body: JSON.stringify({
+        listingId: OTHER_LISTING_ID,
+        partName: 'رفرف',
+        buyerName: 'عميل',
+        buyerContact: '01012345678'
+      })
+    });
+    assert.equal(foreignListingRes.status, 403);
+
+    // 3. Linked manual order saves in public.orders table
+    const linkedRes = await fetch(`${baseUrl}/api/seller/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token', Origin: baseUrl },
+      body: JSON.stringify({
+        source: 'manual',
+        listingId: OWNED_LISTING_ID,
+        quantity: 2,
+        buyerName: 'كريم سمير',
+        buyerContact: '01099887766',
+        governorate: 'القاهرة',
+        status: 'accepted'
+      })
+    });
+    assert.equal(linkedRes.status, 201);
+    const linkedData = await linkedRes.json();
+    assert.equal(linkedData.storedInOrdersTable, true);
+    assert.equal(linkedData.order.partName, 'فانوس أمامي يمين');
+    assert.equal(linkedData.order.quantity, 2);
+    assert.equal(linkedData.order.status, 'accepted');
+
+    // 4. Handwritten sales-order import (no listingId, optional phone) saves to fallback store and surfaces in roi-stats
+    const scannedRes = await fetch(`${baseUrl}/api/seller/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token', Origin: baseUrl },
+      body: JSON.stringify({
+        source: 'handwritten_sheet',
+        partName: 'دينامو + سلف',
+        quantity: 2,
+        listingPrice: 4500,
+        buyerName: 'عميل فاتورة ورقية',
+        monitoringNotes: 'الضمان: 3 أيام'
+      })
+    });
+    assert.equal(scannedRes.status, 201);
+    const scannedData = await scannedRes.json();
+    assert.equal(scannedData.storedInOrdersTable, false);
+    assert.equal(scannedData.order.partName, 'دينامو + سلف');
+    assert.equal(scannedData.order.listingPrice, 4500);
+
+    const roiRes = await fetch(`${baseUrl}/api/seller/roi-stats`, {
+      headers: { Authorization: 'Bearer seller-token' }
+    });
+    assert.equal(roiRes.status, 200);
+    const roiData = await roiRes.json();
+    assert.ok(Array.isArray(roiData.extraOrders));
+    assert.ok(roiData.extraOrders.some((o) => o.id === scannedData.order.id && o.partName === 'دينامو + سلف'));
+
+    // 5. Fallback order status transition enforces ownership and updates state
+    const forbiddenStatusRes = await fetch(`${baseUrl}/api/seller/orders/${scannedData.order.id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer other-token', Origin: baseUrl },
+      body: JSON.stringify({ status: 'accepted' })
+    });
+    assert.equal(forbiddenStatusRes.status, 403);
+
+    const patchStatusRes = await fetch(`${baseUrl}/api/seller/orders/${scannedData.order.id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer seller-token', Origin: baseUrl },
+      body: JSON.stringify({ status: 'delivered' })
+    });
+    assert.equal(patchStatusRes.status, 200);
+    const patched = await patchStatusRes.json();
+    assert.equal(patched.order.status, 'delivered');
+    assert.equal(patched.order.shippingStatus, 'delivered');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 
 
 

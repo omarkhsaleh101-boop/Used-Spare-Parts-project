@@ -416,7 +416,7 @@ function renderTopBar() {
         type="button"
         data-vpf-crumb="root"
         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-          !activeCat ? 'bg-[#1E293B] text-white' : 'text-[#2B6CB0] hover:bg-[#F7F3E9]'
+          !activeCat ? 'bg-[#1E293B] text-white' : 'text-[#2B6CB0] hover:bg-[#F7F7F4]'
         }"
       >
         <span class="material-symbols-outlined text-[15px]" aria-hidden="true">directions_car</span>
@@ -431,7 +431,7 @@ function renderTopBar() {
           type="button"
           data-vpf-crumb="category"
           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-            !activePart ? 'bg-[#1E293B] text-white' : 'text-[#2B6CB0] hover:bg-[#F7F3E9]'
+            !activePart ? 'bg-[#1E293B] text-white' : 'text-[#2B6CB0] hover:bg-[#F7F7F4]'
           }"
         >
           <span>${escapeHtml(en ? activeCat.name_en : activeCat.name_ar)}</span>
@@ -471,13 +471,13 @@ function renderTopBar() {
     );
     if (vehicleLabel) {
       vehiclePillSlot.innerHTML = `
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#1E293B]/30 bg-[#F7F3E9] text-[#1E293B] text-xs font-bold">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F7F7F4] text-[#1E293B] text-xs font-bold">
           <span class="material-symbols-outlined text-[16px] text-emerald-700" aria-hidden="true">directions_car</span>
           <span>${escapeHtml(vehicleLabel)}</span>
           <button
             type="button"
             data-vpf-edit-vehicle
-            class="px-1.5 py-0.5 rounded bg-white border border-[#1E293B]/20 text-[10px] font-bold text-[#1E293B] hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
+            class="px-1.5 py-0.5 rounded bg-white border border-[#CBD5E1] text-[10px] font-bold text-[#1E293B] hover:bg-zinc-900 hover:text-white transition-colors cursor-pointer"
           >
             ${en ? 'Change' : 'تغيير'}
           </button>
@@ -497,7 +497,7 @@ function renderTopBar() {
         <button
           type="button"
           data-vpf-edit-vehicle
-          class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg border border-dashed border-[#1E293B]/45 bg-[#F7F3E9] hover:bg-[#EFE9DA] text-xs font-bold text-[#1E293B] transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg border border-dashed border-[#94A3B8] bg-[#F7F7F4] hover:bg-[#EAEAE5] text-xs font-bold text-[#1E293B] transition-colors cursor-pointer"
         >
           <span class="material-symbols-outlined text-[16px] text-[#1E293B]" aria-hidden="true">garage</span>
           <span>${en ? 'Select Your Vehicle' : 'اختر سيارتك لتصفية القطع'}</span>
@@ -655,10 +655,8 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
     `;
   }).join('');
 
-  const showCalloutLabels = !diagram.hideCalloutLabels;
-
   // Desktop/Tablet SVG crisp dark-ink leader lines connecting (pinX, pinY) -> (labelX, labelY)
-  const svgLinesHtml = showCalloutLabels ? pins.map((pin) => `
+  const svgLinesHtml = pins.map((pin) => `
     <line
       data-vpf-leader-line="${escapeHtml(pin.id)}"
       x1="${pin.pinX}"
@@ -668,7 +666,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
       vector-effect="non-scaling-stroke"
       class="vpf-leader-line"
     />
-  `).join('') : '';
+  `).join('');
 
   // Pinpoint steel-blue dots at (pinX, pinY) — unified web & mobile blueprint layout
   const desktopDotsHtml = pins.map((pin) => {
@@ -688,13 +686,13 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         title="${escapeHtml(labelText)}"
       >
         <span class="vpf-dot-pulse absolute inset-0 rounded-full bg-[#DC2626]"></span>
-        <span class="vpf-dot-core relative w-3 h-3 rounded-full bg-[#2B6CB0] border-2 border-white shadow-sm transition-transform"></span>
+        <span class="vpf-dot-core relative w-3 h-3 rounded-full bg-[#2B6CB0] border-2 border-white shadow-[0_0_0_4px_rgba(43,108,176,0.20)] transition-transform"></span>
       </button>
     `;
   }).join('');
 
   // Clean boxed callout labels in the open margins at (labelX, labelY) — unified web & mobile layout
-  const desktopLabelsHtml = showCalloutLabels ? pins.map((pin) => {
+  const desktopLabelsHtml = pins.map((pin) => {
     const labelText = getPinLabel(pin);
     const count = getPinCount(pin);
     const targetAttr = pin.targetType === 'category'
@@ -707,8 +705,8 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         type="button"
         data-vpf-pin-label="${escapeHtml(pin.id)}"
         ${targetAttr}
-        class="vpf-label-box inline-flex items-center gap-1.5 absolute z-30 px-2 lg:px-2.5 py-1 rounded-md border border-[#1E293B] bg-[#FFFDF7]/95 text-[#1E293B] text-[10.5px] lg:text-[11.5px] xl:text-xs font-extrabold leading-tight whitespace-nowrap shadow-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B6CB0]"
-        style="left: clamp(46px, ${pin.labelX}%, calc(100% - 46px)); top: clamp(12px, ${pin.labelY}%, calc(100% - 12px));"
+        class="vpf-label-box inline-flex items-center gap-1.5 absolute z-30 px-2 lg:px-2.5 py-1 rounded-md border-[1.5px] border-[#334155] bg-white/95 text-[#1E293B] text-[10.5px] lg:text-[11.5px] xl:text-xs font-extrabold leading-tight whitespace-nowrap shadow-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B6CB0]"
+        style="left: clamp(52px, ${pin.labelX}%, calc(100% - 52px)); top: clamp(12px, ${pin.labelY}%, calc(100% - 12px));"
         aria-label="${escapeHtml(labelText)} (${count})"
       >
         <span>${escapeHtml(labelText)}</span>
@@ -719,31 +717,13 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         ${hasSubDiagram ? `<span class="w-1.5 h-1.5 rounded-full bg-[#2B6CB0] shrink-0 hidden sm:inline-block" title="${en ? 'Exploded diagram available' : 'يحتوي على مخطط تفصيلي'}"></span>` : ''}
       </button>
     `;
-  }).join('') : pins.filter((pin) => pin.cardBox).map((pin) => {
-    const labelText = getPinLabel(pin);
-    const count = getPinCount(pin);
-    const targetAttr = pin.targetType === 'category'
-      ? `data-vpf-open-category="${escapeHtml(pin.categoryId)}"`
-      : `data-vpf-open-part="${escapeHtml(pin.partId)}"`;
-    const { x, y, w, h } = pin.cardBox;
-    return `
-      <button
-        type="button"
-        data-vpf-pin-card="${escapeHtml(pin.id)}"
-        ${targetAttr}
-        class="absolute z-20 rounded-lg bg-transparent border-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
-        style="left: ${x}%; top: ${y}%; width: ${w}%; height: ${h}%;"
-        aria-label="${escapeHtml(labelText)} (${count})"
-        title="${escapeHtml(labelText)}"
-      ></button>
-    `;
   }).join('');
 
   // Portrait mobile rotate-to-landscape guidance overlay (automatically hidden in landscape & desktop)
   const rotatePhoneOverlayHtml = `
     <div
       data-vpf-rotate-overlay
-      class="vpf-rotate-overlay absolute inset-0 z-40 items-center justify-center p-4 bg-[#F7F3E9]/92"
+      class="vpf-rotate-overlay absolute inset-0 z-40 items-center justify-center p-4 bg-[#F7F7F4]/92"
     >
       <div class="vpf-manual-card rounded-2xl px-4 py-4 max-w-[300px] w-full text-center shadow-lg space-y-2.5">
         <div class="w-11 h-11 mx-auto rounded-xl bg-[#EBF4FF] border border-[#2B6CB0]/30 text-[#2B6CB0] flex items-center justify-center">
@@ -762,7 +742,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         <button
           type="button"
           data-vpf-dismiss-rotate
-          class="inline-flex items-center justify-center gap-1.5 w-full min-h-[36px] px-3 py-1.5 rounded-lg border border-[#1E293B]/25 bg-[#F7F3E9] hover:bg-[#EFE9DA] text-[#1E293B] text-xs font-extrabold transition-colors cursor-pointer"
+          class="inline-flex items-center justify-center gap-1.5 w-full min-h-[36px] px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F7F7F4] hover:bg-[#EAEAE5] text-[#1E293B] text-xs font-extrabold transition-colors cursor-pointer"
         >
           <span class="material-symbols-outlined text-[15px] text-[#2B6CB0]" aria-hidden="true">visibility</span>
           <span>${en ? 'Continue in portrait view' : 'عرض المخطط بالوضع الحالي'}</span>
@@ -798,7 +778,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
                   class="inline-flex items-center gap-2 min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-extrabold transition-colors cursor-pointer ${
                     isSelected
                       ? 'border-[#2B6CB0] bg-[#EBF4FF] text-[#1E293B]'
-                      : 'border-[#1E293B]/25 bg-[#F7F3E9] hover:border-[#2B6CB0] hover:bg-[#EBF4FF] text-[#1E293B]'
+                      : 'border-[#CBD5E1] bg-[#F7F7F4] hover:border-[#2B6CB0] hover:bg-[#EBF4FF] text-[#1E293B]'
                   }"
                 >
                   <span>${escapeHtml(en ? part.name_en : part.name_ar)}</span>
@@ -819,7 +799,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
     <div class="space-y-4">
       <section class="vpf-drafting-surface rounded-2xl shadow-sm overflow-hidden">
         <!-- Technical Manual Header Bar -->
-        <div class="vpf-diagram-header-bar px-4 py-3 bg-[#FFFDF7] border-b border-[#1E293B]/20 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="vpf-diagram-header-bar px-4 py-3 bg-white border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2.5">
           <div class="min-w-0">
             <p class="text-[11px] font-mono font-bold text-[#2B6CB0]">
               ${escapeHtml(figureCode)}
@@ -835,14 +815,14 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
           <div class="flex flex-wrap items-center gap-2">
             <!-- Touch / Mobile Zoom Controls (available in both portrait and landscape mobile) -->
             <div class="flex lg:hidden items-center gap-1">
-              <button type="button" data-vpf-mzoom-out class="w-8 h-8 rounded-lg border border-[#1E293B]/30 bg-white text-[#1E293B] flex items-center justify-center cursor-pointer" aria-label="${en ? 'Zoom out' : 'تصغير'}">
+              <button type="button" data-vpf-mzoom-out class="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white text-[#1E293B] flex items-center justify-center cursor-pointer" aria-label="${en ? 'Zoom out' : 'تصغير'}">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
               </button>
               <span data-vpf-mzoom-label class="font-mono text-[10px] font-bold text-[#1E293B] min-w-[36px] text-center">100%</span>
-              <button type="button" data-vpf-mzoom-in class="w-8 h-8 rounded-lg border border-[#1E293B]/30 bg-white text-[#1E293B] flex items-center justify-center cursor-pointer" aria-label="${en ? 'Zoom in' : 'تكبير'}">
+              <button type="button" data-vpf-mzoom-in class="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white text-[#1E293B] flex items-center justify-center cursor-pointer" aria-label="${en ? 'Zoom in' : 'تكبير'}">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
               </button>
-              <button type="button" data-vpf-mzoom-reset class="px-2 h-8 rounded-lg border border-[#1E293B]/30 bg-white text-[10px] font-bold text-[#1E293B] cursor-pointer">
+              <button type="button" data-vpf-mzoom-reset class="px-2 h-8 rounded-lg border border-[#CBD5E1] bg-white text-[10px] font-bold text-[#1E293B] cursor-pointer">
                 ${en ? 'Reset' : 'ضبط'}
               </button>
             </div>
@@ -851,7 +831,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
               <button
                 type="button"
                 data-vpf-back-full-car
-                class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-[#1E293B] bg-[#F7F3E9] hover:bg-[#1E293B] hover:text-white text-xs font-extrabold text-[#1E293B] transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F7F7F4] hover:bg-[#1E293B] hover:border-[#1E293B] hover:text-white text-xs font-extrabold text-[#1E293B] transition-colors cursor-pointer"
               >
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">directions_car</span>
                 <span>${en ? 'Back to Full Car' : 'رجوع للسيارة كاملة'}</span>
@@ -859,7 +839,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
             ` : `
               <a
                 href="${escapeHtml(buildMarketplaceBrowseUrl({ make: finderState.make, model: finderState.model, year: finderState.year }))}"
-                class="hidden sm:inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-[#1E293B]/30 bg-[#F7F3E9] hover:bg-[#1E293B] hover:text-white text-xs font-bold text-[#1E293B] transition-colors"
+                class="hidden sm:inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F7F7F4] hover:bg-[#1E293B] hover:border-[#1E293B] hover:text-white text-xs font-bold text-[#1E293B] transition-colors"
               >
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">grid_view</span>
                 <span>${en ? 'Browse All in Store' : 'تصفح المتجر بالكامل'}</span>
@@ -871,14 +851,13 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
         <!-- Responsive Cutaway Illustration + SVG Hit-Zones & Leader-Line Overlay (Web & Mobile Parity) -->
         <div
           class="vpf-diagram-frame"
-          ${diagram.aspectRatio ? `style="aspect-ratio: ${escapeHtml(diagram.aspectRatio)};"` : ''}
           data-vpf-diagram-frame
           data-has-active-pin="false"
           data-rotate-dismissed="${finderState.portraitPromptDismissed ? 'true' : 'false'}"
         >
           <div class="vpf-mobile-pan-wrap relative w-full h-full" data-vpf-mobile-canvas>
             <img
-              src="${escapeHtml(diagram.imageUrl)}"
+              src="${escapeHtml(`${diagram.imageUrl}${diagram.imageUrl.includes('?') ? '&' : '?'}v=20261216-vpf8`)}"
               alt="${escapeHtml(en ? headingEn : headingAr)}"
               draggable="false"
               class="w-full h-full object-cover select-none pointer-events-none block"
@@ -987,7 +966,6 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
 
   container.querySelectorAll('[data-vpf-pin-dot]').forEach((el) => bindPinHover(el, el.dataset.vpfPinDot));
   container.querySelectorAll('[data-vpf-pin-label]').forEach((el) => bindPinHover(el, el.dataset.vpfPinLabel));
-  container.querySelectorAll('[data-vpf-pin-card]').forEach((el) => bindPinHover(el, el.dataset.vpfPinCard));
   container.querySelectorAll('[data-vpf-hit-zone]').forEach((zoneEl) => {
     const pinId = zoneEl.dataset.vpfHitZone;
     const subLabel = zoneEl.dataset.vpfSublabel || '';
@@ -1071,7 +1049,7 @@ function renderLevel2(container) {
     <section class="vpf-drafting-surface rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
       <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#1E293B]/20 pb-4">
         <div class="flex items-center gap-3 min-w-0">
-          <span class="w-12 h-12 rounded-xl bg-[#FFFDF7] border border-[#1E293B] flex items-center justify-center text-[#2B6CB0] shrink-0">
+          <span class="w-12 h-12 rounded-xl bg-white border border-[#CBD5E1] flex items-center justify-center text-[#2B6CB0] shrink-0">
             <span class="material-symbols-outlined text-[26px]" aria-hidden="true">${escapeHtml(CATEGORY_ICONS[cat.id] || 'category')}</span>
           </span>
           <div class="min-w-0">
@@ -1088,7 +1066,7 @@ function renderLevel2(container) {
         <button
           type="button"
           data-vpf-back-full-car
-          class="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg border border-[#1E293B] bg-[#FFFDF7] hover:bg-[#1E293B] hover:text-white text-xs font-extrabold text-[#1E293B] transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#1E293B] hover:border-[#1E293B] hover:text-white text-xs font-extrabold text-[#1E293B] transition-colors cursor-pointer"
         >
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">directions_car</span>
           <span>${en ? 'Back to Full Car' : 'رجوع للسيارة كاملة'}</span>
@@ -1122,7 +1100,7 @@ function renderLevel2(container) {
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-md tabular-nums ${
-                  count > 0 ? 'bg-[#2B6CB0] text-white' : 'bg-[#F7F3E9] border border-[#1E293B]/20 text-neutral-500'
+                  count > 0 ? 'bg-[#2B6CB0] text-white' : 'bg-[#F7F7F4] border border-[#CBD5E1] text-neutral-500'
                 }">
                   ${count}
                 </span>
@@ -1331,7 +1309,7 @@ function renderPartDrawer() {
     `;
   } else {
     listingsHtml = `
-      <div class="rounded-xl border border-dashed border-[#1E293B]/35 bg-[#F7F3E9] p-5 text-center space-y-2.5">
+      <div class="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F7F4] p-5 text-center space-y-2.5">
         <span class="material-symbols-outlined text-3xl text-[#1E293B]/60" aria-hidden="true">inventory_2</span>
         <h3 class="text-sm font-extrabold text-[#1E293B]">
           ${en ? 'No live listings for this exact selection yet' : 'لا توجد قطع مدرجة حالياً لهذا الاختيار'}
@@ -1343,7 +1321,7 @@ function renderPartDrawer() {
         </p>
         <a
           href="${escapeHtml(customReqHref)}"
-          class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg border border-[#1E293B] bg-white hover:bg-[#1E293B] hover:text-white text-xs font-bold text-[#1E293B] transition-colors"
+          class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg border border-[#334155] bg-white hover:bg-[#1E293B] hover:text-white text-xs font-bold text-[#1E293B] transition-colors"
         >
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">campaign</span>
           <span>${en ? 'Request This Part Free' : 'اطلب هذه القطعة مجاناً'}</span>
@@ -1355,7 +1333,7 @@ function renderPartDrawer() {
   const isTransmissionPart = TRANSMISSION_PART_IDS.has(part.id);
   const transmissionToggleHtml = isTransmissionPart
     ? `
-      <div data-vpf-transmission-toggle class="rounded-xl border border-[#1E293B]/20 bg-[#F7F3E9] p-3.5 space-y-2.5">
+      <div data-vpf-transmission-toggle class="rounded-xl border border-[#CBD5E1] bg-[#F7F7F4] p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-7 h-7 rounded-lg bg-[#1E293B]/10 text-[#1E293B] inline-flex items-center justify-center shrink-0">
@@ -1371,7 +1349,7 @@ function renderPartDrawer() {
             </div>
           </div>
         </div>
-        <div role="radiogroup" aria-label="${en ? 'Transmission Type' : 'نوع الفتيس'}" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFE9DA] border border-[#1E293B]/15">
+        <div role="radiogroup" aria-label="${en ? 'Transmission Type' : 'نوع الفتيس'}" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EAEAE5] border border-[#CBD5E1]">
           ${TRANSMISSION_VARIANT_PARTS.map((variant) => {
             const active = part.id === variant.id;
             const variantCount = getMatchingListingsForPart(finderState.listings, {
@@ -1419,9 +1397,9 @@ function renderPartDrawer() {
 
   contentEl.innerHTML = `
     <!-- Drawer Header -->
-    <div class="px-4 sm:px-5 py-4 bg-[#F7F3E9] border-b border-[#1E293B]/20 flex items-start justify-between gap-3 shrink-0">
+    <div class="px-4 sm:px-5 py-4 bg-[#F7F7F4] border-b border-[#CBD5E1] flex items-start justify-between gap-3 shrink-0">
       <div class="min-w-0">
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#1E293B]/25 text-[11px] font-bold text-[#2B6CB0]">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#CBD5E1] text-[11px] font-bold text-[#2B6CB0]">
           <span class="material-symbols-outlined text-[14px]" aria-hidden="true">${escapeHtml(CATEGORY_ICONS[cat.id] || 'category')}</span>
           <span>${escapeHtml(en ? cat.name_en : cat.name_ar)}</span>
         </span>
@@ -1433,7 +1411,7 @@ function renderPartDrawer() {
       <button
         type="button"
         data-vpf-close-drawer
-        class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#1E293B]/25 bg-white hover:bg-neutral-100 text-[#1E293B] cursor-pointer shrink-0"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#CBD5E1] bg-white hover:bg-neutral-100 text-[#1E293B] cursor-pointer shrink-0"
         aria-label="${en ? 'Close part panel' : 'إغلاق لوحة القطعة'}"
       >
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
@@ -1459,7 +1437,7 @@ function renderPartDrawer() {
     </div>
 
     <!-- Drawer Sticky Footer CTAs -->
-    <div class="px-4 sm:px-5 py-3.5 bg-[#FFFDF7] border-t border-[#1E293B]/20 space-y-2 shrink-0">
+    <div class="px-4 sm:px-5 py-3.5 bg-white border-t border-[#CBD5E1] space-y-2 shrink-0">
       <a
         href="${escapeHtml(browseUrl)}"
         class="w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#1E293B] hover:bg-[#0F172A] text-white text-sm font-extrabold transition-colors shadow-sm"
