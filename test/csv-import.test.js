@@ -390,7 +390,12 @@ test('Excel (.xlsx) template includes native Data Validation dropdowns and round
   );
   assert.throws(() => validateSpreadsheetFile({ name: 'malware.exe', type: 'application/octet-stream', size: 500 }));
 
-  const app = createApp();
+  const app = createApp({
+    verifyIdToken: async () => ({ uid: 'seller-1', isAnonymous: false }),
+    resolveAdmin: async () => ({ isAdmin: false }),
+    getAdminClient: () => ({ from: () => ({ select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: { id: 'seller-1', is_suspended: false }, error: null }; } }) }),
+    logger: { error() {}, warn() {}, info() {} }
+  });
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve, reject) => {
     server.once('listening', resolve);
@@ -427,9 +432,17 @@ test('Excel (.xlsx) template includes native Data Validation dropdowns and round
   }
 
   // 3. Round-trip upload via POST /api/import/parse-xlsx
-  const parseRes = await fetch(`${base}/api/import/parse-xlsx`, {
+  // Unauthenticated parse is rejected (no free Excel-parser CPU)
+  const unauthRes = await fetch(`${base}/api/import/parse-xlsx`, {
     method: 'POST',
     headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+    body: buf
+  });
+  assert.equal(unauthRes.status, 401);
+
+  const parseRes = await fetch(`${base}/api/import/parse-xlsx`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', Authorization: 'Bearer seller-token' },
     body: buf
   });
   assert.equal(parseRes.status, 200);
@@ -452,7 +465,7 @@ test('Excel (.xlsx) template includes native Data Validation dropdowns and round
   // 4. Reject non-xlsx binary payload with 400
   const badRes = await fetch(`${base}/api/import/parse-xlsx`, {
     method: 'POST',
-    headers: { 'content-type': 'application/octet-stream' },
+    headers: { 'content-type': 'application/octet-stream', Authorization: 'Bearer seller-token' },
     body: Buffer.from('not an excel file')
   });
   assert.equal(badRes.status, 400);

@@ -1647,10 +1647,14 @@
     if (validated.format === 'xlsx') {
       setUploadLoading(true);
       try {
+        const sessionRes = await supabase?.auth?.getSession?.();
+        const accessToken = sessionRes?.data?.session?.access_token || null;
+        if (!accessToken) throw new Error('يرجى تسجيل الدخول بحساب التاجر أولاً ثم إعادة المحاولة.');
         const res = await fetchWithTimeout('/api/import/parse-xlsx', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            Authorization: `Bearer ${accessToken}`
           },
           body: file,
           timeoutMs: DEFAULT_TIMEOUTS.fetchMs

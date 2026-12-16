@@ -911,6 +911,43 @@ export function createApp({
     maxAttempts: rateLimitOverrides.sellerPresignMax ?? DEFAULT_RATE_LIMITS.sellerPresignMax,
     maxKeys: 2_000
   });
+  // Per-seller quotas for costly/abusable seller tools (paid AI scan, Excel parsing)
+  const sellerScanQuota = createClientRateLimiter({
+    windowMs: rateLimitOverrides.sellerScanWindowMs ?? DEFAULT_RATE_LIMITS.sellerScanWindowMs,
+    maxAttempts: rateLimitOverrides.sellerScanMax ?? DEFAULT_RATE_LIMITS.sellerScanMax,
+    maxKeys: 2_000
+  });
+  const sellerXlsxQuota = createClientRateLimiter({
+    windowMs: rateLimitOverrides.sellerXlsxWindowMs ?? DEFAULT_RATE_LIMITS.sellerXlsxWindowMs,
+    maxAttempts: rateLimitOverrides.sellerXlsxMax ?? DEFAULT_RATE_LIMITS.sellerXlsxMax,
+    maxKeys: 2_000
+  });
+
+  // Authenticated + active (non-suspended) seller profile, or null after
+  // sending an Arabic error. Used by paid-AI and file-parsing endpoints so
+  // buyer/anonymous accounts cannot burn Gemini quota or parser CPU.
+  async function requireActiveSeller(req, res, featureLabel) {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
+    if (!ctx) return null;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return null;
+    const { data: seller, error: profileError } = await adminClient.from('seller_profiles')
+      .select('id,is_suspended').eq('id', ctx.claims.uid).maybeSingle();
+    if (profileError) throw profileError;
+    if (!seller || seller.is_suspended) {
+      res.status(403).json({ error: `يلزم حساب تاجر نشط لاستخدام ${featureLabel}.` });
+      return null;
+    }
+    return ctx;
+  }
+
+  function enforceSellerQuota(quota, key, res, message) {
+    const result = quota.check(key);
+    if (result.allowed) return true;
+    res.set('Retry-After', String(Math.max(1, Math.ceil(result.retryAfterMs / 1000))));
+    res.status(429).json({ error: message });
+    return false;
+  }
 
   instance.disable('x-powered-by');
   instance.set('trust proxy', 1);
@@ -1362,10 +1399,10 @@ export function createApp({
     }),
     asyncHandler(async (req, res) => {
       res.set('Cache-Control', 'no-store');
-      if (!isAllowedRequestOrigin(req, env)) {
-        res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
-        return;
-      }
+      const ctx = await requireActiveSeller(req, res, 'استيراد ملفات Excel');
+      if (!ctx) return;
+      if (!enforceSellerQuota(sellerXlsxQuota, `xlsx:${ctx.claims.uid}`, res,
+        'تم تجاوز حد قراءة ملفات Excel خلال هذه الساعة. يرجى المحاولة لاحقاً.')) return;
       const rawBuffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       try {
         const rows = await parseImportWorkbookBuffer(rawBuffer);
@@ -1389,26 +1426,9 @@ export function createApp({
         return;
       }
 
-      const authHeader = String(req.headers.authorization || '').trim();
-      if (!authHeader.toLowerCase().startsWith('bearer ')) {
-        res.status(401).json({ error: 'يجب تسجيل الدخول بحساب التاجر لاستخدام ماسح الأوراق.' });
-        return;
-      }
-      const token = authHeader.slice(7).trim();
-      let claims;
-      try {
-        claims = await verifyIdToken(token, { env, signal: req.abortSignal });
-      } catch (authErr) {
-        if (req.timedOut || res.headersSent) return;
-        res.status(authErr?.status || 401).json({ error: authErr?.message || 'جلسة التاجر غير صالحة.' });
-        return;
-      }
-      if (req.timedOut || res.headersSent) return;
-      if (!claims?.uid || claims.isAnonymous || !ADMIN_UUID_REGEX.test(claims.uid)) {
-        res.status(401).json({ error: 'مطلوب حساب تاجر مسجّل لاستخدام ماسح الأوراق.' });
-        return;
-      }
-      req.userId = claims.uid;
+      const ctx = await requireActiveSeller(req, res, 'ماسح الأوراق');
+      if (!ctx) return;
+      req.userId = ctx.claims.uid;
 
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const requestedMode = String(body.mode || SCAN_MODES.SALES_ORDER).trim().toLowerCase();
@@ -1442,6 +1462,9 @@ export function createApp({
       }
 
       const vehicleContext = typeof body.vehicleContext === 'string' ? body.vehicleContext.trim().slice(0, 160) : '';
+
+      if (!enforceSellerQuota(sellerScanQuota, `scan:${ctx.claims.uid}`, res,
+        'تم تجاوز حد مسح الأوراق خلال هذه الساعة. يرجى المحاولة لاحقاً.')) return;
 
       try {
         const rawExtraction = await scanHandwrittenSheet({
