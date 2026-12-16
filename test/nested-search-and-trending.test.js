@@ -374,8 +374,8 @@ test('home_page hides trending chips by default, wires nested dropdown without S
   assert.match(homeHtml, /data-nested-search-root/);
   assert.match(homeHtml, /data-nested-vehicle-root/);
   assert.match(homeHtml, /data-nested-part-root/);
-  assert.match(homeHtml, /1\. مواصفات السيارة/);
-  assert.match(homeHtml, /2\. اختيار القطعة/);
+  assert.match(homeHtml, /1\. عربيتك/);
+  assert.match(homeHtml, /2\. القطعة اللي محتاجها/);
   assert.match(homeHtml, /home-visual-explorer-cta/);
   assert.match(homeHtml, /home-vehicle-updated/);
   assert.doesNotMatch(homeHtml, /ابحث الآن/);

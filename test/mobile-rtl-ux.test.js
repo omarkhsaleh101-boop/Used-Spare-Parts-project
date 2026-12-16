@@ -205,7 +205,7 @@ test('mobile UX audit improvements: collapsible filter drawer, LCP eager loading
   assert.match(product, /id="product-jsonld"/, 'product_info_page must include dynamic Product JSON-LD script');
 
   const home = await readText('home_page/code.html');
-  assert.match(home, /كبار المستوردين والتجار/, 'home_page must fix Arabic typo in merchants heading');
+  assert.match(home, /تعرّف على تجارنا/, 'home_page merchants heading uses Egyptian-dialect copy');
   assert.match(home, /mobile-bottom-nav/, 'home_page must include thumb-zone mobile bottom navigation');
   assert.match(home, /id="custom-request-car"[^>]*text-base/, 'home_page custom request inputs must use text-base on mobile');
 });

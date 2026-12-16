@@ -243,12 +243,12 @@ for (const form of forms) {
         initial: initVehicle,
         copyOverrides: {
           ar: {
-            floatingLabel: 'مواصفات السيارة',
-            triggerPlaceholder: 'اختر السيارة (الماركة › الموديل › السنة)'
+            floatingLabel: 'عربيتك',
+            triggerPlaceholder: 'اختار عربيتك (الماركة › الموديل › السنة)'
           },
           en: {
-            floatingLabel: 'Vehicle Specifications',
-            triggerPlaceholder: 'Select car (Make › Model › Year)'
+            floatingLabel: 'Your car',
+            triggerPlaceholder: 'Choose your car (Make › Model › Year)'
           }
         },
         onChange: (_sel, { fromHover } = {}) => {
@@ -278,12 +278,12 @@ for (const form of forms) {
         initial: initPartState,
         copyOverrides: {
           ar: {
-            floatingLabel: 'اختيار القطعة',
-            triggerPlaceholder: 'اختر القطعة (القسم › اسم القطعة)'
+            floatingLabel: 'القطعة اللي محتاجها',
+            triggerPlaceholder: 'اختار القطعة (القسم › اسم القطعة)'
           },
           en: {
-            floatingLabel: 'Part Selection',
-            triggerPlaceholder: 'Select part (Category › Part Name)'
+            floatingLabel: 'The part you need',
+            triggerPlaceholder: 'Choose the part (Category › Part Name)'
           }
         },
         onChange: (_sel, { fromHover } = {}) => {

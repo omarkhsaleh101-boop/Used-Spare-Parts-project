@@ -161,9 +161,9 @@
       position: relative;
       flex: 0 0 auto;
       width: 100%;
-      max-width: 280px;
+      max-width: 560px;
       aspect-ratio: 16 / 9;
-      border-radius: 0.625rem;
+      border-radius: 0.75rem;
       overflow: hidden;
       border: 1px solid rgba(51, 65, 85, 0.28);
       background-color: #F7F7F4;
@@ -172,8 +172,18 @@
       transition: border-color 180ms ease, box-shadow 180ms ease;
     }
     .home-vpf-card:hover .home-vpf-frame {
-      border-color: #2B6CB0;
-      box-shadow: 0 6px 16px -6px rgba(43, 108, 176, 0.28);
+      border-color: rgba(51, 65, 85, 0.55);
+      box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.28);
+    }
+    .home-vpf-frame-link {
+      position: absolute;
+      inset: 0;
+      display: block;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .home-vpf-frame-link:focus-visible {
+      outline: 2px solid #DC2626;
+      outline-offset: -2px;
     }
     @media (min-width: 640px) {
       .home-vpf-card {
@@ -182,23 +192,23 @@
       .home-vpf-layout {
         flex-direction: row;
         align-items: center;
-        gap: 1.25rem;
+        gap: 1.5rem;
       }
       .home-vpf-frame {
-        width: 265px;
-        max-width: 265px;
+        width: 360px;
+        max-width: 360px;
       }
     }
     @media (min-width: 768px) {
       .home-vpf-frame {
-        width: 295px;
-        max-width: 295px;
+        width: 440px;
+        max-width: 440px;
       }
     }
     @media (min-width: 1024px) {
       .home-vpf-frame {
-        width: 320px;
-        max-width: 320px;
+        width: 500px;
+        max-width: 500px;
       }
     }
     .home-vpf-img {
@@ -230,7 +240,7 @@
       transition: stroke 180ms ease;
     }
     .home-vpf-card:hover .home-vpf-line {
-      stroke: #2B6CB0;
+      stroke: #DC2626;
     }
     .home-vpf-pins-layer {
       position: absolute;
@@ -242,12 +252,12 @@
     }
     .home-vpf-dot {
       position: absolute;
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 9999px;
-      background-color: #2B6CB0;
+      background-color: #DC2626;
       border: 1.5px solid #FFFFFF;
-      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.22), 0 1px 3px rgba(15, 23, 42, 0.28);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2), 0 1px 3px rgba(15, 23, 42, 0.28);
       transform: translate(-50%, -50%);
       z-index: 20;
     }
@@ -258,39 +268,81 @@
       background-color: rgba(255, 255, 255, 0.96);
       color: #1E293B;
       border: 1px solid #334155;
-      border-radius: 4px;
-      padding: 1px 4.5px;
+      border-radius: 5px;
+      padding: 2px 6px;
       font-family: 'Cairo', sans-serif;
-      font-size: 8.5px;
+      font-size: 10px;
       font-weight: 800;
-      line-height: 1.3;
+      line-height: 1.35;
       white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+      pointer-events: auto;
+      -webkit-tap-highlight-color: transparent;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
       z-index: 30;
-      transition: border-color 180ms ease, background-color 180ms ease;
+      transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
     }
     @media (min-width: 1024px) {
       .home-vpf-label {
-        font-size: 9.5px;
-        padding: 1.5px 5.5px;
+        font-size: 11.5px;
+        padding: 2.5px 7px;
       }
     }
     html[dir="ltr"] .home-vpf-label {
       direction: ltr;
       font-family: 'Inter', 'Cairo', sans-serif;
-      font-size: 7.5px;
+      font-size: 9px;
       font-weight: 700;
       letter-spacing: -0.01em;
     }
     @media (min-width: 1024px) {
       html[dir="ltr"] .home-vpf-label {
-        font-size: 8.25px;
-        padding: 1.5px 5px;
+        font-size: 10px;
+        padding: 2.5px 6.5px;
       }
     }
-    .home-vpf-card:hover .home-vpf-label {
-      border-color: #2B6CB0;
-      background-color: #EBF4FF;
+    .home-vpf-label:hover {
+      border-color: #DC2626;
+      background-color: #FEF2F2;
+      color: #991B1B;
+    }
+    .home-vpf-label:focus-visible {
+      outline: 2px solid #DC2626;
+      outline-offset: 1px;
+      border-color: #DC2626;
+      background-color: #FEF2F2;
+    }
+    /* Compact trust strip directly under the search card */
+    .home-trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem 1.75rem;
+      max-width: 64rem;
+      margin: 1rem auto 0;
+      padding: 0.75rem 1rem;
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      border-radius: 1rem;
+      background-color: rgba(255, 255, 255, 0.8);
+    }
+    .home-trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #1E293B;
+      white-space: nowrap;
+    }
+    @media (max-width: 639px) {
+      .home-trust-strip {
+        gap: 0.5rem 1rem;
+        padding: 0.625rem 0.75rem;
+      }
+      .home-trust-item {
+        font-size: 12.5px;
+      }
     }
   </style>
 <script>
@@ -357,7 +409,7 @@
 <div data-home-header-search class="hidden lg:block flex-1 max-w-md mx-6 min-w-0 opacity-100 pointer-events-auto transition-all duration-200">
 <form id="home-header-search-form" action="/listing_page" method="GET" role="search" dir="rtl" aria-label="البحث السريع عن قطع الغيار" class="relative block w-full">
 <div class="flex items-center w-full h-11 ps-4 pe-1.5 gap-1.5 bg-white border border-zinc-300 hover:border-zinc-400 rounded-full shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-900/10 transition-all">
-<input id="home-header-search-input" name="q" type="search" dir="auto" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-sm font-medium text-zinc-900 placeholder:text-zinc-500 focus:ring-0 focus:outline-none" placeholder="ابحث باسم القطعة أو الموديل...">
+<input id="home-header-search-input" name="q" type="search" dir="auto" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" class="flex-1 min-w-0 bg-transparent border-0 p-0 text-sm font-medium text-zinc-900 placeholder:text-zinc-500 focus:ring-0 focus:outline-none" placeholder="دوّر باسم القطعة أو الموديل...">
 <button id="home-header-search-clear" type="button" aria-label="مسح البحث" class="hidden inline-flex items-center justify-center h-7 w-7 rounded-full text-zinc-400 hover:text-zinc-900 hover:bg-zinc-200/70 transition-colors shrink-0 cursor-pointer">
 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
 </button>
@@ -480,7 +532,7 @@
 <!-- Mobile Always-Visible Prominent Search Bar (< 1024px) -->
 <div class="lg:hidden max-w-7xl mx-auto px-4 pb-2.5">
 <button id="home-mobile-search-btn" type="button" aria-label="البحث عن قطع الغيار" class="flex items-center justify-between w-full h-11 ps-4 pe-1.5 gap-2 bg-white border border-zinc-300 hover:border-zinc-400 rounded-full shadow-xs text-start transition-colors cursor-pointer">
-<span class="truncate text-sm font-medium text-zinc-500">ابحث باسم القطعة أو الموديل...</span>
+<span class="truncate text-sm font-medium text-zinc-500">دوّر باسم القطعة أو الموديل...</span>
 <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-zinc-900 text-white shrink-0">
 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
 </span>
@@ -569,23 +621,23 @@
 </nav>
 </header>
 <!-- Hero Section & Automotive Fitment Engine -->
-<section class="relative bg-gradient-to-b from-surface-container-low via-surface to-background pt-6 pb-8 md:pt-10 md:pb-16 border-b border-outline-variant">
+<section class="relative bg-gradient-to-b from-surface-container-low via-surface to-background pt-5 pb-6 md:pt-8 md:pb-10 border-b border-outline-variant">
 <div class="max-w-7xl mx-auto px-4 md:px-6">
 <!-- Hero Header -->
-<div class="max-w-3xl mx-auto text-center mb-6 md:mb-8">
+<div class="max-w-3xl mx-auto text-center mb-5 md:mb-6">
 <h1 class="font-headline-xl text-headline-xl-mobile sm:text-headline-lg md:text-headline-xl font-extrabold tracking-tight leading-[1.3] sm:leading-[1.3] md:leading-[1.3]">
-<span class="block text-zinc-900">قطع الغيار الأصلية لعربيتك</span>
+<span class="block text-zinc-900">قطع غيار أصلية لعربيتك</span>
 <span class="block text-zinc-600">من غير ما تلف السوق كله</span>
 </h1>
-<p class="mt-4 max-w-2xl mx-auto text-[17px] sm:text-lg leading-relaxed font-normal text-zinc-600">
-          أول منصة مصرية موثقة تربطك مباشرة بتجار الاستيراد المعتمدين
+<p class="mt-3 max-w-2xl mx-auto text-[17px] sm:text-lg leading-relaxed font-normal text-zinc-600">
+          دوّر على قطعتك عند تجار استيراد معتمدين، وشوفها صورة وفيديو قبل ما تدفع
         </p>
 </div>
 <!-- Smart Fitment Filter Box (Unified Nested Cascading Selector) -->
 <div class="max-w-5xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-6 md:p-7 shadow-sm">
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 border-b border-surface-container pb-3.5">
 <div class="flex items-center">
-<span class="font-heading text-base sm:text-lg font-bold text-on-surface">حدد مواصفات عربيتك وابحث فوراً</span>
+<span class="font-heading text-base sm:text-lg font-bold text-on-surface">اختار عربيتك والقطعة، ودوّر على طول</span>
 </div>
 <p data-parts-search-hint class="hidden text-xs text-on-surface-variant"></p>
 </div>
@@ -598,42 +650,44 @@
 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
   <div class="space-y-1.5 min-w-0">
     <div class="flex items-center justify-between gap-2 px-0.5">
-      <span class="text-xs font-bold text-on-surface">1. مواصفات السيارة</span>
+      <span class="text-xs font-bold text-on-surface">1. عربيتك</span>
       <span class="text-[11px] font-medium text-on-surface-variant">الماركة › الموديل › السنة</span>
     </div>
-    <div data-nested-vehicle-root data-nested-search-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختر السيارة (الماركة › الموديل › السنة)</div>
+    <div data-nested-vehicle-root data-nested-search-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختار عربيتك (الماركة › الموديل › السنة)</div>
   </div>
   <div class="space-y-1.5 min-w-0">
     <div class="flex items-center justify-between gap-2 px-0.5">
-      <span class="text-xs font-bold text-on-surface">2. اختيار القطعة</span>
+      <span class="text-xs font-bold text-on-surface">2. القطعة اللي محتاجها</span>
       <span class="text-[11px] font-medium text-on-surface-variant">القسم › اسم القطعة</span>
     </div>
-    <div data-nested-part-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختر القطعة (القسم › اسم القطعة)</div>
+    <div data-nested-part-root data-loading-select class="w-full min-h-[56px] rounded-xl border border-outline-variant bg-surface-container-low animate-pulse flex items-center px-4 text-sm text-on-surface-variant">اختار القطعة (القسم › اسم القطعة)</div>
   </div>
 </div>
-<p data-search-error role="alert" class="hidden text-error text-sm">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
+<p data-search-error role="alert" class="hidden text-error text-sm">مش عارفين نحمّل اختيارات العربيات دلوقتي. جرّب تدوّر باسم القطعة.</p>
 </form>
 <!-- Visual Part Finder Interactive Illustration Entry -->
 <div class="mt-4 pt-4 border-t border-surface-container">
-<a id="home-visual-explorer-cta" data-home-explorer-link href="/explorer?promptVehicle=1" aria-label="افتح رسم السيارة التفاعلي لتحديد القطعة المطلوبة" class="home-vpf-card group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]">
+<div id="home-visual-explorer-cta" class="home-vpf-card group">
 <div class="home-vpf-layout">
-<div class="home-vpf-copy space-y-1">
+<div class="home-vpf-copy space-y-1.5">
 <div class="flex items-center">
-<span class="font-heading text-sm font-bold text-slate-800">مش عارف اسم القطعة بالظبط؟</span>
+<span class="font-heading text-base sm:text-lg font-bold text-slate-800">مش عارف اسم القطعة بالظبط؟</span>
 </div>
-<p class="text-xs sm:text-[13px] text-slate-500 leading-relaxed">اضغط على رسم السيارة التفاعلي وحدد القطعة مباشرة على المخطط لتعرض المتوفر فوراً.</p>
-<div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B6CB0] group-hover:text-[#0F172A] transition-colors pt-0.5">
-<span>اضغط على المخطط لفتح التجربة التفاعلية الكاملة</span>
-<span class="material-symbols-outlined text-[15px] rtl-mirror transition-transform group-hover:-translate-x-1" aria-hidden="true">arrow_forward</span>
-</div>
+<p class="text-sm text-slate-500 leading-relaxed">دوس على اسم القسم على رسم العربية، وهنوريك القطع المتوفرة على طول.</p>
+<a data-home-explorer-link href="/explorer?promptVehicle=1" aria-label="افتح رسم العربية التفاعلي وحدد القطعة اللي محتاجها" class="inline-flex items-center gap-1.5 text-sm font-bold text-[#B91C1C] hover:text-[#0F172A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] rounded transition-colors pt-0.5">
+<span>افتح رسم العربية التفاعلي</span>
+<span class="material-symbols-outlined text-[16px] rtl-mirror transition-transform group-hover:-translate-x-1" aria-hidden="true">arrow_forward</span>
+</a>
 </div>
 <div class="home-vpf-frame" data-home-vpf-preview data-preserve-language>
-<img src="/diagrams/full-car.jpg" alt="رسم تفاعلي للسيارة لتحديد قطع الغيار" loading="lazy" decoding="async" class="home-vpf-img">
-<svg data-home-vpf-svg viewBox="0 0 100 100" preserveAspectRatio="none" class="home-vpf-svg" aria-hidden="true"></svg>
-<div data-home-vpf-pins class="home-vpf-pins-layer" aria-hidden="true"></div>
-</div>
-</div>
+<a data-home-explorer-link href="/explorer?promptVehicle=1" aria-label="افتح رسم العربية التفاعلي وحدد القطعة اللي محتاجها" class="home-vpf-frame-link">
+<img src="/diagrams/full-car.jpg" alt="رسم تفاعلي للعربية عشان تحدد قطعة الغيار" loading="lazy" decoding="async" class="home-vpf-img">
 </a>
+<svg data-home-vpf-svg viewBox="0 0 100 100" preserveAspectRatio="none" class="home-vpf-svg" aria-hidden="true"></svg>
+<div data-home-vpf-pins class="home-vpf-pins-layer"></div>
+</div>
+</div>
+</div>
 </div>
 <script type="module">
   import { FULL_CAR_DIAGRAM_ID, getBuiltInDiagram } from '/src/data/visualDiagrams.js';
@@ -684,12 +738,19 @@
       dot.style.top = `${pin.pinY}%`;
       pinsLayer.appendChild(dot);
 
-      const label = document.createElement('span');
+      const label = document.createElement('a');
       label.className = 'home-vpf-label';
-      const clampX = isEn ? '52px' : '40px';
+      label.setAttribute('data-home-explorer-category-link', '');
+      if (pin.categoryId) label.dataset.categoryId = pin.categoryId;
+      label.href = pin.categoryId
+        ? `/explorer?categoryId=${encodeURIComponent(pin.categoryId)}&promptVehicle=1`
+        : '/explorer?promptVehicle=1';
+      const clampX = isEn ? '58px' : '46px';
       label.style.left = `clamp(${clampX}, ${anchor.labelX}%, calc(100% - ${clampX}))`;
-      label.style.top = `clamp(11px, ${anchor.labelY}%, calc(100% - 11px))`;
+      label.style.top = `clamp(13px, ${anchor.labelY}%, calc(100% - 13px))`;
       label.textContent = isEn ? pin.name_en : pin.name_ar;
+      label.setAttribute('aria-label', label.textContent);
+      label.addEventListener('click', syncHomeExplorerLinks);
       pinsLayer.appendChild(label);
     }
   }
@@ -724,6 +785,11 @@
     document.querySelectorAll('a[data-home-explorer-link]').forEach((el) => {
       el.setAttribute('href', href);
     });
+    document.querySelectorAll('a[data-home-explorer-category-link]').forEach((el) => {
+      const categoryParams = new URLSearchParams(params);
+      if (el.dataset.categoryId) categoryParams.set('categoryId', el.dataset.categoryId);
+      el.setAttribute('href', '/explorer?' + categoryParams.toString());
+    });
   }
 
   const form = document.getElementById('home-parts-search');
@@ -742,12 +808,18 @@
 </script>
 <!-- Quick Tags (Hidden by default; controlled from Admin Panel) -->
 <div data-trending-chips class="hidden mt-4 pt-3 border-t border-surface-container flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-<span class="text-on-surface-variant font-label-sm w-full sm:w-auto">الطلبات الأكثر نشاطاً اليوم:</span>
+<span class="text-on-surface-variant font-label-sm w-full sm:w-auto">ناس كتير بتدوّر على:</span>
 <a class="inline-flex items-center min-h-[48px] px-3.5 py-2 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D8%A7%D8%B3%D9%83%D8%AA%D8%B1%D8%A7%20%D9%83%D9%88%D8%B1%D9%88%D9%84%D8%A7%202015">اسكترا كورولا 2015</a>
 <a class="inline-flex items-center min-h-[48px] px-3.5 py-2 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D9%83%D8%A8%D8%A7%D8%B3%20%D8%AA%D9%83%D9%8A%D9%8A%D9%81%20%D8%B3%D9%8A%D8%B1%D8%A7%D8%AA%D9%88">كباس تكييف كيا سيراتو</a>
 <a class="inline-flex items-center min-h-[48px] px-3.5 py-2 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D9%81%D8%AA%D9%8A%D8%B3%20%D9%86%D9%8A%D8%B3%D8%A7%D9%86%20%D8%B5%D9%86%D9%8A">فتيس نيسان صني سوبر صالون</a>
 <a class="inline-flex items-center min-h-[48px] px-3.5 py-2 bg-surface-container rounded-lg hover:bg-surface-container-high transition-colors" href="/listing_page?q=%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D9%8A%D9%86%20%D9%87%D9%8A%D9%88%D9%86%D8%AF%D8%A7%D9%8A">مساعدين هيونداي MD</a>
 </div>
+</div>
+<!-- Compact trust strip: existing claims only, no counts -->
+<div class="home-trust-strip" data-home-trust-strip>
+<span class="home-trust-item"><span class="material-symbols-outlined text-[20px] text-emerald-600" data-icon="published_with_changes" aria-hidden="true">published_with_changes</span>ضمان تجربة 14 يوم</span>
+<span class="home-trust-item"><span class="material-symbols-outlined text-[20px] text-slate-600" data-icon="videocam" aria-hidden="true">videocam</span>التاجر يصوّرلك القطعة فيديو</span>
+<span class="home-trust-item"><span class="material-symbols-outlined text-[20px] text-purple-600" data-icon="local_shipping" aria-hidden="true">local_shipping</span>شحن لكل محافظات مصر</span>
 </div>
 </div>
 </section>
@@ -766,21 +838,21 @@
 <div class="w-12 h-12 shrink-0 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600"><span class="material-symbols-outlined text-3xl" data-icon="published_with_changes">published_with_changes</span></div>
 <div class="text-right min-w-0">
 <div class="font-headline-sm text-headline-sm font-bold text-on-surface">ضمان تجربة من التاجر</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">مدة الضمان حسب القطعة والتاجر</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">مدة الضمان بتتحدد حسب القطعة والتاجر</div>
 </div>
 </div>
 <div class="flex items-center justify-start sm:justify-center gap-3">
 <div class="w-12 h-12 shrink-0 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600"><span class="material-symbols-outlined text-3xl" data-icon="videocam">videocam</span></div>
 <div class="text-right min-w-0">
 <div class="font-headline-sm text-headline-sm font-bold text-on-surface">فحص وتصوير فيديو</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">معاينة واقعية للقطعة قبل الشحن</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">شوف القطعة على حقيقتها قبل ما تتشحن</div>
 </div>
 </div>
 <div class="flex items-center justify-start sm:justify-center gap-3">
 <div class="w-12 h-12 shrink-0 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600"><span class="material-symbols-outlined text-3xl" data-icon="local_shipping">local_shipping</span></div>
 <div class="text-right min-w-0">
 <div class="font-headline-sm text-headline-sm font-bold text-on-surface">شحن لجميع محافظات مصر</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">دفع آمن ومحمي بضمان التجربة</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">ادفع وانت مطمّن، حقك محفوظ بالضمان</div>
 </div>
 </div>
 </div>
@@ -791,9 +863,9 @@
 <section class="py-14 bg-surface-container-lowest border-y border-outline-variant" id="merchants-section">
 <div class="max-w-7xl mx-auto px-4 md:px-6">
 <div class="max-w-2xl mb-8">
-<span class="font-label-md text-label-md text-secondary font-bold">شركاء النجاح الموثقون</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">كبار المستوردين والتجار</h2>
-<p class="font-body-md text-body-md leading-relaxed text-on-surface-variant">تجار مسجلون بسجل تجاري وبطاقة ضريبية مع التزام تام بسياسة الضمان والاسترجاع</p>
+<span class="font-label-md text-label-md text-secondary font-bold">تجار معتمدين تقدر تثق فيهم</span>
+<h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">تعرّف على تجارنا</h2>
+<p class="font-body-md text-body-md leading-relaxed text-on-surface-variant">كل تاجر مسجّل بسجل تجاري وبطاقة ضريبية، وملتزم بسياسة الضمان والاسترجاع</p>
 </div>
 <!-- Merchants Grid -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -933,7 +1005,7 @@
 <div class="text-center max-w-2xl mx-auto mb-5">
 <span class="text-xs text-secondary font-bold">الأمان والضمان أولاً</span>
 <h2 class="font-heading text-xl md:text-2xl font-extrabold text-on-surface mt-0.5">ليه تشتري قطع استيراد من «سوق الأصلي»؟</h2>
-<p class="text-xs sm:text-sm text-on-surface-variant mt-1">غيّرنا طريقة شراء قطع الغيار المستعملة من المجهول إلى الشفافية المطلقة والضمان القانوني</p>
+<p class="text-xs sm:text-sm text-on-surface-variant mt-1">بدل ما تشتري وانت مش شايف، هنا بتشوف قطعتك وتوافق عليها قبل الدفع، وحقك محفوظ بالضمان</p>
 </div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
 <!-- Pillar 1 -->
@@ -942,7 +1014,7 @@
 <div class="min-w-0">
 <h3 class="font-heading text-sm font-bold text-on-surface mb-1">ضمان تجربة معتمد من التاجر</h3>
 <p class="text-xs text-on-surface-variant leading-relaxed">
-            كل القطع مشمولة بضمان تجربة حقيقي من التاجر، وتختلف مدة الضمان حسب نوع القطعة وسياسة التاجر الموضحة في الإعلان. لو ظهر أي عيب أو عدم مطابقة خلال فترة الضمان، ترجع القطعة وفلوسك ترجع فوراً.
+            كل قطعة عليها ضمان تجربة حقيقي من التاجر، ومدته بتختلف حسب نوع القطعة وسياسة التاجر المكتوبة في الإعلان. لو طلع فيها عيب أو مش مطابقة في فترة الضمان، رجّعها وفلوسك ترجعلك على طول.
           </p>
 </div>
 </div>
@@ -950,9 +1022,9 @@
 <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm flex items-start gap-3">
 <div class="w-9 h-9 shrink-0 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600"><span class="material-symbols-outlined text-xl" data-icon="videocam">videocam</span></div>
 <div class="min-w-0">
-<h3 class="font-heading text-sm font-bold text-on-surface mb-1">فيديو من التاجر قبل الشحن</h3>
+<h3 class="font-heading text-sm font-bold text-on-surface mb-1">التاجر يصوّرلك القطعة قبل الشحن</h3>
 <p class="text-xs text-on-surface-variant leading-relaxed">
-            لو طلبت توصيل القطعة، التاجر بيصورلك فيديو يوضح الأجزاء المهمة وحالة القطعة المستعملة قبل الشحن.
+            لو طلبت القطعة توصيل، التاجر هيصوّرلك فيديو يوريك أهم أجزائها وحالتها على الحقيقة قبل ما تتشحن.
           </p>
 </div>
 </div>
@@ -960,9 +1032,9 @@
 <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm flex items-start gap-3">
 <div class="w-9 h-9 shrink-0 bg-purple-50 rounded-lg flex items-center justify-center text-purple-600"><span class="material-symbols-outlined text-xl" data-icon="payments">payments</span></div>
 <div class="min-w-0">
-<h3 class="font-heading text-sm font-bold text-on-surface mb-1">دفع آمن ومحمي بضمان التجربة</h3>
+<h3 class="font-heading text-sm font-bold text-on-surface mb-1">ادفع وانت مطمّن</h3>
 <p class="text-xs text-on-surface-variant leading-relaxed">
-            تأكيد طلبك وشحنه بأمان تام مع متابعة الشحن حتى الاستلام؛ وحقك محفوظ بالكامل بفضل ضمان التجربة والاسترجاع المعتمد من التاجر على كل قطعة.
+            بنأكد طلبك ونتابع شحنه لحد ما يوصلك، وحقك محفوظ بضمان التجربة والاسترجاع من التاجر على كل قطعة.
           </p>
 </div>
 </div>
@@ -979,20 +1051,20 @@
 <span class="font-label-md text-label-md text-secondary font-bold">خدمة البحث عن قطعتك — مجانًا</span>
 <h2 class="font-heading text-2xl md:text-3xl font-bold text-on-surface mt-1 mb-2.5">مش لاقي قطعتك في السوق؟</h2>
 <p class="font-body-md text-body-md text-on-surface-variant mb-4">
-              ابعت بيانات عربيتك وتفاصيل القطعة (وصورة لو متاحة)، وفريقنا هيدور عليها ويوصلك بعرض من تاجر معتمد عندنا — مجانًا.
+              ابعت بيانات عربيتك وتفاصيل القطعة (وصورة لو عندك)، وفريقنا هيدوّر عليها ويوصلك بعرض من تاجر معتمد عندنا — مجانًا.
             </p>
 <div class="space-y-2 font-label-md text-label-md">
 <div class="flex items-center gap-2 text-on-surface">
 <span class="material-symbols-outlined text-on-tertiary-container" data-icon="check_circle">check_circle</span>
-<span class="">توفير عناء السفر</span>
+<span class="">من غير سفر ولا لف على السوق</span>
 </div>
 <div class="flex items-center gap-2 text-on-surface">
 <span class="material-symbols-outlined text-on-tertiary-container" data-icon="check_circle">check_circle</span>
-<span class="">مقارنة شفافة للأسعار والحالات</span>
+<span class="">قارن الأسعار والحالة بوضوح</span>
 </div>
 <div class="flex items-center gap-2 text-on-surface">
 <span class="material-symbols-outlined text-on-tertiary-container" data-icon="check_circle">check_circle</span>
-<span class="">ضمان المنصة ساري على أي عرض تختاره</span>
+<span class="">أي عرض تختاره عليه ضمان المنصة</span>
 </div>
 </div>
 </div>
@@ -1001,17 +1073,17 @@
 <form id="custom-request-form" novalidate>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
 <div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-car">اسم السيارة والموديل وسنة الصنع *</label>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-car">عربيتك: الماركة والموديل والسنة *</label>
 <input id="custom-request-car" name="carDetails" minlength="3" maxlength="160" class="w-full min-h-[48px] bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none" placeholder="مثال: هيونداي النترا MD 2013" required type="text">
 </div>
 <div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-vin">رقم الشاسيه (VIN) إن وجد</label>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-vin">رقم الشاسيه (VIN) لو موجود</label>
 <input id="custom-request-vin" name="vin" maxlength="40" dir="ltr" class="w-full min-h-[48px] bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-base md:text-sm text-left font-mono focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none" placeholder="مكتوب في الرخصة لتأكيد المطابقة" type="text">
 </div>
 </div>
 <div class="mb-4">
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-part">القطعة المطلوبة بالتفصيل *</label>
-<textarea id="custom-request-part" name="partDescription" minlength="5" maxlength="1000" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none" placeholder="اكتب اسم القطعة أو وصف العيب في القطعة القديمة (مثال: محتاج كباس تكييف بحساس كهرباء أو اسكترا زيت)..." required rows="3"></textarea>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-part">القطعة اللي محتاجها بالتفصيل *</label>
+<textarea id="custom-request-part" name="partDescription" minlength="5" maxlength="1000" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none" placeholder="اكتب اسم القطعة أو العيب اللي في القطعة القديمة (مثال: محتاج كباس تكييف بحساس كهرباء أو اسكترا زيت)..." required rows="3"></textarea>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
 <div>
@@ -1019,7 +1091,7 @@
 <input id="custom-request-name" name="requesterName" maxlength="120" autocomplete="name" class="w-full min-h-[48px] bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none" placeholder="مثال: أحمد محمود" type="text">
 </div>
 <div>
-<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-phone">رقم واتساب للتواصل بالعروض *</label>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-phone">رقم واتساب عشان نبعتلك العروض *</label>
 <div class="relative">
 <input id="custom-request-phone" name="whatsappPhone" maxlength="20" class="w-full min-h-[48px] text-left tabular-nums bg-surface-container-lowest border border-outline-variant rounded-lg py-3 pr-3 pl-24 text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="010XXXXXXXX" required type="tel">
 <span class="absolute inset-y-0 left-0 flex items-center pl-3 pr-2 border-r border-outline-variant pointer-events-none text-xs text-outline font-bold">
@@ -1030,7 +1102,7 @@
 </div>
 <p class="mb-4 text-xs text-on-surface-variant flex items-center gap-1.5">
 <span class="material-symbols-outlined text-base text-secondary shrink-0" aria-hidden="true">photo_camera</span>
-<span>يمكنك إرسال صور القطعة القديمة أو الكود مباشرة عبر واتساب فور تواصل المندوب معك.</span>
+<span>تقدر تبعت صور القطعة القديمة أو الكود على واتساب أول ما المندوب يتواصل معاك.</span>
 </p>
 <button id="custom-request-submit" class="w-full min-h-[48px] py-3 bg-primary hover:bg-inverse-surface disabled:opacity-60 disabled:cursor-not-allowed text-on-primary font-label-lg text-label-lg rounded-lg shadow-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all" type="submit"><span class="material-symbols-outlined rtl-mirror" data-icon="send">send</span><span id="custom-request-submit-label">ابعت طلب البحث عن قطعتك مجانًا</span></button>
 <p id="custom-request-feedback" role="status" aria-live="polite" class="hidden mt-3 rounded-lg border p-3 text-sm font-bold"></p>
