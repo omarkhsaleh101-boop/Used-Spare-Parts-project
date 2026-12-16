@@ -27,6 +27,16 @@ test('landing trust strip surfaces existing claims without invented counts', () 
   assert.deepEqual(numbers, ['14']);
 });
 
+test('home page has exactly one trust banner (no duplicate trust bar)', () => {
+  // The compact strip under the search card replaced the older, larger
+  // trust bar; keeping both duplicated the same three claims.
+  assert.equal((homeHtml.match(/data-home-trust-strip/g) || []).length, 1);
+  assert.equal((homeHtml.match(/class="home-trust-item"/g) || []).length, 3);
+  assert.doesNotMatch(homeHtml, /Trust Bar & Verification Stats|trust-sellers-card|trust-sellers-count/);
+  assert.doesNotMatch(homeHtml, /فحص وتصوير فيديو|شحن لجميع محافظات مصر/);
+  assert.doesNotMatch(homeHtml, /مدة الضمان بتتحدد حسب القطعة والتاجر|شوف القطعة على حقيقتها قبل ما تتشحن|ادفع وانت مطمّن، حقك محفوظ بالضمان/);
+});
+
 test('home search has no popular chips and no ابحث الآن CTA (excluded by Omar)', () => {
   // Omar explicitly excluded popular-model/part chips and a primary search
   // CTA from the landing improvements; the dropdowns auto-navigate as before.
