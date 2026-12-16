@@ -178,7 +178,66 @@ const PART_TOKEN_SYNONYM_GROUPS = [
   ['إشارة', 'اشارة', 'اشارات', 'غماز', 'غمازات'],
   ['زجاج', 'ازاز', 'قزاز'],
   ['مفتاح', 'زرار', 'زراير', 'مفاتيح'],
-  ['دركسيون', 'طارة', 'طاره']
+  ['دركسيون', 'طارة', 'طاره'],
+  // Egyptian dialect part names <-> catalog/formal names (bidirectional)
+  ['دينامو', 'مولد', 'alternator', 'dynamo'],
+  ['فتيس', 'جيربوكس', 'جير', 'gearbox', 'transmission'],
+  ['موتور', 'محرك', 'engine', 'motor'],
+  ['عفشة', 'عفشه', 'suspension'],
+  ['كبالن', 'كوبلن', 'cv joint'],
+  ['طرمبة', 'طلمبة', 'مضخة', 'مضخه', 'pump'],
+  ['مرش', 'مارش', 'بادئ', 'starter'],
+  ['سيرفو', 'servo', 'booster'],
+  ['كربراتير', 'كاربراتير', 'كربيراتير', 'carburetor'],
+  ['تيل', 'فحمات', 'brake pads'],
+  ['شكمان', 'عادم', 'exhaust', 'muffler'],
+  ['كبوت', 'غطاء محرك', 'hood', 'bonnet'],
+  ['شنطة', 'شنطه', 'trunk'],
+  ['كاوتش', 'اطارات', 'إطارات', 'tire', 'tyre'],
+  ['جنط', 'جنوط', 'rim', 'wheel'],
+  ['بطارية', 'بطاريه', 'battery'],
+  ['لمبة', 'لمبه', 'bulb', 'lamp'],
+  ['فيوز', 'فيوزات', 'fuse'],
+  ['كنترول', 'كمبيوتر', 'ecu', 'control unit'],
+  ['ضفيرة', 'ضفيره', 'harness', 'wiring'],
+  ['اسكترا', 'اسكاترا', 'علبة دركسيون', 'steering rack'],
+  ['ثلاجة', 'تلاجة', 'evaporator'],
+  ['سربنتينة', 'سربنتينه', 'condenser'],
+  ['كوع', 'كوعة', 'وصلة'],
+  ['جوان', 'جوانات', 'gasket'],
+  ['اويل سيل', 'أويل سيل', 'oil seal'],
+  ['بلية', 'بليه', 'رولمان', 'bearing'],
+  ['دبرياج', 'كلتش', 'clutch'],
+  ['حدافة', 'حدافه', 'flywheel'],
+  ['كرنك', 'عمود كرنك', 'crankshaft'],
+  ['بستم', 'بساتم', 'piston'],
+  ['صباب', 'صبابات', 'valve'],
+  ['ترموستات', 'ثرموستات', 'thermostat'],
+  ['مروحة', 'مروحه', 'fan'],
+  ['قاعدة', 'قاعده', 'كرسي موتور', 'mount'],
+  ['شداد', 'شدادات', 'tensioner'],
+  ['كاتينة', 'كاتينه', 'جنزير', 'timing chain'],
+  ['حشو', 'طقم اصلاح'],
+  ['ماسورة', 'ماسوره', 'خرطوم', 'hose'],
+  ['عوامة', 'عوامه', 'float'],
+  ['عداد', 'عدادات', 'cluster'],
+  ['كونتاك', 'كونتاكت', 'ignition'],
+  ['ريموت', 'مفتاح ريموت', 'remote'],
+  ['كاسيت', 'راديو', 'radio'],
+  ['سماعة', 'سماعه', 'speaker'],
+  ['فرش', 'فرشة', 'upholstery'],
+  ['كرسي', 'كراسي', 'seat'],
+  ['حزام', 'حزام امان', 'seatbelt'],
+  ['ايرباج', 'وسادة هوائية', 'airbag'],
+  ['سقف', 'فتحة سقف', 'sunroof'],
+  ['عتبة', 'عتب', 'sill'],
+  ['شبكة', 'شبكه', 'grille'],
+  ['علامة', 'شعار', 'emblem'],
+  ['مسند', 'مساند', 'armrest'],
+  ['درج', 'تابلوه', 'dashboard'],
+  ['كونسول', 'كونسولة', 'console'],
+  ['دواسة', 'دواسه', 'pedal'],
+  ['عصاية', 'عصايه', 'shifter']
 ];
 
 const SEARCH_STOP_WORDS = new Set([
@@ -230,6 +289,9 @@ export function normalizeSearchValue(value) {
     .trim()
     .toLowerCase()
     .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ء/g, '')
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه')
     .replace(/\s+/g, ' ');
@@ -281,12 +343,62 @@ for (const part of CATALOG_PARTS) {
   registerSynonymGroup([part.name_ar, part.name_en, ...(part.search_aliases || [])]);
 }
 
+// Strip the Arabic definite article ال when the remainder is a real word
+// (الفانوس -> فانوس). Short words and words where ال is part of the name
+// (النترا, التيما) are left alone via the length floor + synonym check in
+// getTokenVariants, which keeps the original token first anyway.
+export function stripArabicArticle(token) {
+  const t = String(token || '');
+  if (t.length >= 5 && t.startsWith('ال') && !tokenSynonymMap.has(t)) return t.slice(2);
+  return t;
+}
+
+// Bounded vocabulary for typo recovery: known part terms only, so a typo
+// like ديناموا resolves to دينامو and then via synonyms to مولد listings.
+const fuzzyVocab = [...new Set(
+  PART_TOKEN_SYNONYM_GROUPS.flat().map(normalizeSearchValue).filter((t) => t.length >= 4 && !t.includes(' '))
+)];
+const fuzzyVariantCache = new Map();
+function fuzzySynonymVariants(token) {
+  if (fuzzyVariantCache.has(token)) return fuzzyVariantCache.get(token);
+  const maxDist = token.length <= 5 ? 1 : 2;
+  const found = [];
+  for (const term of fuzzyVocab) {
+    if (Math.abs(term.length - token.length) > maxDist) continue;
+    if (damerauLevenshtein(token, term) <= maxDist) {
+      found.push(term, ...getTokenVariants(term).slice(1));
+      if (found.length >= 24) break;
+    }
+  }
+  const unique = [...new Set(found)];
+  setBoundedMap(fuzzyVariantCache, token, unique);
+  return unique;
+}
+
 export function getTokenVariants(token) {
   const variants = [token];
-  const synonyms = tokenSynonymMap.get(token);
-  if (synonyms) {
-    for (const syn of synonyms) variants.push(syn);
-  }
+  const seen = new Set(variants);
+  const addWithSynonyms = (base) => {
+    if (!base || seen.has(base)) {
+      // still expand synonyms of an already-seen base once
+      if (!base) return;
+    } else {
+      seen.add(base);
+      variants.push(base);
+    }
+    const synonyms = tokenSynonymMap.get(base);
+    if (synonyms) {
+      for (const syn of synonyms) {
+        if (!seen.has(syn)) {
+          seen.add(syn);
+          variants.push(syn);
+        }
+      }
+    }
+  };
+  addWithSynonyms(token);
+  const stripped = stripArabicArticle(token);
+  if (stripped !== token) addWithSynonyms(stripped);
   return variants;
 }
 
@@ -538,13 +650,38 @@ function scoreListingQueryMatch(item, norm, search, queryOem, tokens) {
         } else if (norm.combinedText.includes(token)) {
           bestForToken = 18;
         } else {
-          // Check bilingual/automotive synonyms
+          // Check bilingual/automotive synonyms (incl. ال-stripped form)
           const variants = getTokenVariants(token);
           for (let v = 1; v < variants.length; v += 1) {
             const syn = variants[v];
             if (syn.length >= 2 && norm.combinedText.includes(syn)) {
               bestForToken = 14;
               break;
+            }
+          }
+          // Typo tolerance: bounded edit distance against listing words,
+          // ranked below exact (28) and synonym (14) matches. Candidate
+          // count is capped so large catalogs stay fast.
+          if (bestForToken === 0 && token.length >= 4 && !/^\d+$/.test(token)) {
+            const maxDist = token.length <= 5 ? 1 : 2;
+            const words = norm.combinedText.split(' ');
+            let checked = 0;
+            for (const word of words) {
+              if (checked >= 60) break;
+              if (word.length < 4 || Math.abs(word.length - token.length) > maxDist) continue;
+              checked += 1;
+              if (damerauLevenshtein(token, word) <= maxDist) {
+                bestForToken = 8;
+                break;
+              }
+            }
+            if (bestForToken === 0) {
+              for (const syn of fuzzySynonymVariants(token)) {
+                if (syn.length >= 2 && norm.combinedText.includes(syn)) {
+                  bestForToken = 8;
+                  break;
+                }
+              }
             }
           }
         }
@@ -1266,6 +1403,25 @@ export function buildZeroResultFallback(listings = [], filters = {}) {
       part: [cleanFilters.queryText, partWithPos].filter(Boolean).join(' — ')
     }
   };
+}
+
+// Build the no-results -> custom-request handoff URL. The home form reads
+// car/make/model/year/part params and prefills itself (see home_page).
+export function buildCustomRequestHref(filters = {}) {
+  const params = new URLSearchParams();
+  const make = String(filters.make || '').trim();
+  const model = String(filters.model || '').trim();
+  const year = String(filters.year || '').trim();
+  const car = String(filters.car || '').trim()
+    || [make, model, year].filter(Boolean).join(' ');
+  if (car) params.set('car', car.slice(0, 160));
+  if (make) params.set('make', make);
+  if (model) params.set('model', model);
+  if (year) params.set('year', year);
+  const part = sanitizeQueryInput(filters.part || filters.queryText || '', 1000);
+  if (part) params.set('part', part);
+  const qs = params.toString();
+  return `/${qs ? `?${qs}` : ''}#custom-request-section`;
 }
 
 // ---------- Recent Searches & Last Vehicle Persistence (LRU, Privacy-Safe) ----------
