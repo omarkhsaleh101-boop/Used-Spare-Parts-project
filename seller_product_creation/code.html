@@ -345,11 +345,25 @@
             نشر مباشر في سوق الأصلي
           </span>
 </div>
-<form id="create-product-form" class="p-4 sm:p-6 space-y-6 sm:space-y-8">
+<form id="create-product-form" novalidate class="p-4 sm:p-6 space-y-6 sm:space-y-8">
+<div id="creation-wizard-progress" class="space-y-2">
+<ol class="grid grid-cols-4 gap-1.5" aria-label="خطوات إضافة القطعة">
+<li><button type="button" data-wizard-jump="1" class="w-full min-h-[48px] rounded-xl border px-1 py-2 text-xs font-extrabold cursor-pointer">١ · الصور</button></li>
+<li><button type="button" data-wizard-jump="2" class="w-full min-h-[48px] rounded-xl border px-1 py-2 text-xs font-extrabold cursor-pointer">٢ · العربية</button></li>
+<li><button type="button" data-wizard-jump="3" class="w-full min-h-[48px] rounded-xl border px-1 py-2 text-xs font-extrabold cursor-pointer">٣ · القطعة</button></li>
+<li><button type="button" data-wizard-jump="4" class="w-full min-h-[48px] rounded-xl border px-1 py-2 text-xs font-extrabold cursor-pointer">٤ · السعر والضمان</button></li>
+</ol>
+<p id="creation-clone-note" class="hidden rounded-lg border border-secondary/40 bg-secondary/5 px-3 py-2 text-xs font-bold text-on-surface" role="status">دي نسخة من إعلان سابق — هيتنشر كإعلان جديد ومش هيغيّر الإعلان الأصلي. ضيف صورة القطعة الجديدة، وعدّل السعر لو حابب.</p>
+<p id="creation-wizard-draft-note" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900" role="status"></p>
+</div>
+<div id="creation-last-car" class="hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-secondary/40 bg-secondary/5 p-3.5">
+<p class="text-sm font-bold text-on-surface">نفس العربية اللي فاتت؟ <span id="creation-last-car-label" data-preserve-language class="text-secondary"></span></p>
+<button type="button" id="creation-last-car-btn" class="min-h-[44px] rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white cursor-pointer">أيوه، نفس العربية</button>
+</div>
 <!-- الخطوة 1: بيانات السيارة -->
-<div class="space-y-3">
+<div class="space-y-3" data-wizard-step="2">
 <div class="flex items-center gap-2 border-b border-surface-container pb-2">
-<span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">1</span>
+<span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">2</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">بيانات السيارة (موديل وتوافق القطعة)</h3>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
@@ -408,10 +422,10 @@
 </p>
 </div>
 <!-- الخطوة 2: اسم ونوع وتصنيف القطعة -->
-<div class="space-y-3">
+<div class="space-y-3" data-wizard-step="3">
 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container pb-2">
 <div class="flex items-center gap-2">
-<span class="w-6 h-6 shrink-0 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">2</span>
+<span class="w-6 h-6 shrink-0 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">3</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">اسم ونوع وتصنيف القطعة</h3>
 </div>
 <span class="text-label-sm font-label-sm text-on-surface-variant">اختر تصنيف ونوع القطعة لتسهيل الفلترة والبحث</span>
@@ -463,7 +477,7 @@
 </div>
 </div>
 <!-- الخطوة 3: نوع وحالة القطعة -->
-<div class="space-y-4">
+<div class="space-y-4" data-wizard-step="3">
 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container pb-2">
 <div class="flex items-center gap-2">
 <span class="w-6 h-6 shrink-0 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">3</span>
@@ -535,8 +549,12 @@
 <input id="create-source" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" placeholder="مثال: وارد اليابان / أوروبا - خلع فابريكا" maxlength="120" type="text">
 </div>
 </div>
+<details id="create-optional-details" data-wizard-step="3" class="rounded-xl border border-outline-variant bg-surface-container-low p-4">
+<summary class="min-h-[44px] cursor-pointer text-sm font-extrabold text-on-surface">تفاصيل إضافية (اختياري)</summary>
+<div id="create-optional-fields" class="mt-3 space-y-4"></div>
+</details>
 <!-- الخطوة 4: السعر المقترح والتفاوض -->
-<div class="space-y-3">
+<div class="space-y-3" data-wizard-step="4">
 <div class="flex items-center gap-2 border-b border-surface-container pb-2">
 <span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">4</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">السعر المطلوب بالجنيه المصري</h3>
@@ -560,10 +578,10 @@
 </div>
 </div>
 <!-- الخطوة 5: صور وفيديو القطعة (رفع الصور والإرشادات) -->
-<div class="space-y-3">
+<div class="space-y-3" data-wizard-step="1">
 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container pb-2">
 <div class="flex items-center gap-2">
-<span class="w-6 h-6 shrink-0 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">5</span>
+<span class="w-6 h-6 shrink-0 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">1</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">صور وفيديو القطعة من المخزن</h3>
 </div>
 <span class="text-label-sm font-label-sm text-secondary font-bold flex items-center gap-1">
@@ -630,7 +648,7 @@
 <div id="create-photos-gallery" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 hidden"></div>
 </div>
 <!-- الخطوة 6: شروط الضمان والاستلام -->
-<div class="space-y-4">
+<div class="space-y-4" data-wizard-step="4">
 <div class="flex items-center gap-2 border-b border-surface-container pb-2">
 <span class="w-6 h-6 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">6</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">شروط الضمان والاستلام (عامل الثقة للزبون)</h3>
@@ -681,7 +699,7 @@
 </div>
 </div>
 <!-- Bottom Action Buttons: Clear Call To Action -->
-<div class="pt-6 border-t border-surface-container flex flex-col sm:flex-row items-center justify-between gap-4">
+<div id="creation-wizard-actions" data-wizard-step="4" class="pt-6 border-t border-surface-container flex flex-col sm:flex-row items-center justify-between gap-4">
 <div class="flex items-center gap-2 text-on-surface-variant text-label-sm font-label-sm">
 <span class="material-symbols-outlined text-base text-tertiary-fixed-dim shrink-0" data-icon="lock" data-weight="fill">lock</span>
               سيتم حفظ القطعة بحالة "قيد المراجعة" ولن تظهر للمشترين إلا بعد اعتمادها
@@ -691,6 +709,13 @@
                 حفظ كمسودة
               </button>
 <button class="w-full sm:w-auto min-h-[48px] px-8 py-3.5 bg-primary hover:bg-primary/80 text-on-primary rounded-lg text-label-lg font-label-lg font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95" type="submit"><span class="material-symbols-outlined text-xl" data-icon="rocket_launch">rocket_launch</span><span class="">حفظ القطعة للمراجعة</span></button>
+</div>
+</div>
+<p id="creation-wizard-error" role="alert" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700"></p>
+<div id="creation-wizard-nav" class="sticky bottom-0 z-20 -mx-4 sm:-mx-6 border-t border-outline-variant bg-surface-container-lowest/95 px-4 sm:px-6 py-3 backdrop-blur">
+<div class="flex items-center justify-between gap-3">
+<button type="button" id="creation-wizard-back" class="min-h-[52px] rounded-xl border border-outline px-6 py-3 text-base font-extrabold text-on-surface cursor-pointer">رجوع</button>
+<button type="button" id="creation-wizard-next" class="min-h-[52px] flex-1 sm:flex-none rounded-xl bg-primary px-10 py-3 text-base font-extrabold text-white cursor-pointer">التالي</button>
 </div>
 </div>
 </form>
@@ -757,6 +782,7 @@
   import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js";
   import { buildDefaultPartName, formatVehicleDisplay, resolvePartName, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/lib/vehicle-catalog.js";
   import { createVehicleComboboxPair } from "/src/lib/vehicle-combobox.js";
+  import { clampStep, canJumpToStep, validateWizardStep, serializeDraft, parseDraft, parseLastCar, serializeLastCar, WIZARD_DRAFT_KEY, WIZARD_LAST_CAR_KEY, WIZARD_CLONE_KEY } from "/src/lib/creation-wizard.js";
   import {
     DEFAULT_INSURED_DELIVERY_TERMS,
     formatWarrantyLabel,
@@ -963,7 +989,7 @@
     });
 
     if (autoPopulate && !partNameManuallyEdited) {
-      partNameInput.value = cleanDefaultTitle;
+      partNameInput.value = fullAutoName || cleanDefaultTitle;
     }
 
     const defaultPlaceholder = window.sellerTranslate?.('يتم توليده تلقائياً من اسم القطعة والجهة (يمكنك تعديله)')
@@ -1694,7 +1720,7 @@
   }
 
   async function saveListing(sourceButton) {
-    if (!form.reportValidity()) return;
+    if (!wizardValidateAll()) return;
     const submitBtn = form.querySelector('button[type=submit]');
     const originalDraft = draftBtn.innerHTML;
     const originalSubmit = submitBtn.innerHTML;
@@ -1855,6 +1881,11 @@
       if (source) newListing.source = source;
 
       await createListing(newListing);
+      try {
+        localStorage.removeItem(WIZARD_DRAFT_KEY);
+        const lastCar = serializeLastCar({ make, model, year, engineCC });
+        if (lastCar) localStorage.setItem(WIZARD_LAST_CAR_KEY, lastCar);
+      } catch { /* ignore */ }
       showCreationToast(
         profile?.isVerified
           ? 'تم حفظ القطعة ونشرها تلقائياً في المتجر (حساب تاجر موثق).'
@@ -1879,8 +1910,247 @@
     }
   }
 
+  // ---- Step-by-step creation wizard (photos first) ----
+  const wizardErrorEl = document.getElementById('creation-wizard-error');
+  const wizardBackBtn = document.getElementById('creation-wizard-back');
+  const wizardNextBtn = document.getElementById('creation-wizard-next');
+  let wizardStep = 1;
+  let wizardMaxReached = 1;
+  let wizardCloneMode = false;
+
+  // Optional fields collapsed under "تفاصيل إضافية (اختياري)".
+  const optionalFieldsEl = document.getElementById('create-optional-fields');
+  if (optionalFieldsEl) {
+    const partNumberWrap = document.getElementById('create-part-number')?.parentElement;
+    const sourceWrap = document.getElementById('create-source')?.parentElement;
+    if (partNumberWrap) optionalFieldsEl.appendChild(partNumberWrap);
+    if (halfCutComponentsWrap) optionalFieldsEl.appendChild(halfCutComponentsWrap);
+    if (sourceWrap) optionalFieldsEl.appendChild(sourceWrap);
+  }
+
+  function collectWizardValues() {
+    return {
+      make: makeSelect?.value || '',
+      model: modelSelect?.value || '',
+      year: yearSelect?.value || '',
+      engineCC: engineCCSelect?.value || 'all',
+      category: categorySelect?.value || '',
+      subcategory: subcategorySelect?.value || '',
+      customPartName: customPartNameInput?.value || '',
+      isOtherPart: isOtherPartSelected(),
+      position: selectedPosition || '',
+      positionRequired: activePositionType !== POSITION_TYPES.NONE,
+      partName: partNameInput?.value || '',
+      partNameManuallyEdited,
+      partNumber: document.getElementById('create-part-number')?.value || '',
+      source: document.getElementById('create-source')?.value || '',
+      partType: getSelectedPartType(),
+      conditionGrade: getSelectedConditionGrade(),
+      manufacturerCountry: getSelectedManufacturerCountry(),
+      manufacturerCountryCustom: manufacturerCountryCustom?.value || '',
+      countryRequired: getSelectedPartType() === PART_TYPES.NEW,
+      price: document.getElementById('create-price')?.value || '',
+      warrantyDays: document.getElementById('create-warranty-days')?.value || '',
+      quantity: document.getElementById('create-quantity')?.value || '1',
+      trackInventory: sellerTrackInventory,
+      halfCutComponents: [...selectedHalfCutComponents],
+      step: wizardStep,
+    };
+  }
+
+  function applyWizardValues(v = {}) {
+    if (v.make || v.model) vehiclePair.setValues({ make: v.make || '', model: v.model || '' }, { silent: true });
+    if (v.year) yearSelect.value = v.year;
+    refreshCreateEngineCCOptions({ preserveValue: false });
+    if (v.engineCC && engineCCSelect) {
+      engineCCSelect.value = v.engineCC;
+      if (engineCCSelect.value !== v.engineCC) {
+        engineCCForceShowAll = true;
+        refreshCreateEngineCCOptions({ preserveValue: false });
+        engineCCSelect.value = v.engineCC;
+      }
+      engineCCManuallySelected = v.engineCC !== 'all';
+    }
+    if (v.category) {
+      categorySelect.value = v.category;
+      populateSubcategories(v.category);
+    }
+    if (v.subcategory) subcategorySelect.value = v.subcategory;
+    if (v.customPartName && customPartNameInput) customPartNameInput.value = v.customPartName;
+    syncCustomPartNameUI();
+    if (v.position) selectedPosition = v.position;
+    if (Array.isArray(v.halfCutComponents)) selectedHalfCutComponents = [...v.halfCutComponents];
+    syncPositionSelectorUI();
+    if (v.partType === PART_TYPES.NEW && partTypeNewRadio) partTypeNewRadio.checked = true;
+    else if (partTypeUsedRadio) partTypeUsedRadio.checked = true;
+    if (v.conditionGrade) {
+      document.querySelectorAll('input[name="create-condition-grade"]').forEach((el) => { el.checked = el.value === v.conditionGrade; });
+    }
+    if (v.manufacturerCountry && manufacturerCountrySelect) {
+      manufacturerCountrySelect.value = v.manufacturerCountry;
+      if (manufacturerCountrySelect.value !== v.manufacturerCountry) {
+        manufacturerCountrySelect.value = '__other__';
+        if (manufacturerCountryCustom) manufacturerCountryCustom.value = v.manufacturerCountry;
+      }
+    }
+    if (v.manufacturerCountryCustom && manufacturerCountryCustom) manufacturerCountryCustom.value = v.manufacturerCountryCustom;
+    syncPartTypeAndGradeUI();
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== '') el.value = val; };
+    setVal('create-part-number', v.partNumber);
+    setVal('create-source', v.source);
+    setVal('create-price', v.price);
+    setVal('create-quantity', v.quantity || '1');
+    if (v.warrantyDays) {
+      setVal('create-warranty-days', v.warrantyDays);
+      warrantyManuallyEdited = true;
+    }
+    partNameManuallyEdited = Boolean(v.partNameManuallyEdited && v.partName);
+    if (partNameInput) partNameInput.value = v.partName || '';
+    updatePartNamePreview({ autoPopulate: !partNameManuallyEdited });
+    syncCreateEngineCCHint({ autoDefault: !v.engineCC });
+  }
+
+  function showWizardStep(step, { focus = false } = {}) {
+    wizardStep = clampStep(step);
+    wizardMaxReached = Math.max(wizardMaxReached, wizardStep);
+    form.querySelectorAll('[data-wizard-step]').forEach((el) => {
+      el.classList.toggle('hidden', Number(el.getAttribute('data-wizard-step')) !== wizardStep);
+    });
+    const lastCarEl = document.getElementById('creation-last-car');
+    if (lastCarEl && wizardStep !== 2) lastCarEl.classList.add('hidden');
+    else if (lastCarEl && lastCarEl.dataset.available === '1') {
+      lastCarEl.classList.remove('hidden');
+      lastCarEl.classList.add('flex');
+    }
+    document.querySelectorAll('[data-wizard-jump]').forEach((btn) => {
+      const n = Number(btn.getAttribute('data-wizard-jump'));
+      const active = n === wizardStep;
+      const reachable = canJumpToStep(n, wizardMaxReached);
+      btn.disabled = !reachable;
+      btn.setAttribute('aria-current', active ? 'step' : 'false');
+      btn.className = `w-full min-h-[48px] rounded-xl border px-1 py-2 text-xs font-extrabold ${active
+        ? 'border-primary bg-primary text-white cursor-pointer'
+        : reachable
+          ? 'border-secondary/50 bg-secondary/5 text-on-surface cursor-pointer'
+          : 'border-outline-variant bg-surface-container-low text-on-surface-variant opacity-60 cursor-not-allowed'}`;
+    });
+    if (wizardBackBtn) wizardBackBtn.classList.toggle('invisible', wizardStep === 1);
+    if (wizardNextBtn) wizardNextBtn.classList.toggle('hidden', wizardStep === 4);
+    if (wizardErrorEl) wizardErrorEl.classList.add('hidden');
+    if (focus) {
+      form.querySelector(`[data-wizard-step="${wizardStep}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function wizardFail(result) {
+    if (wizardErrorEl) {
+      wizardErrorEl.textContent = isCreationEn() ? result.messageEn : result.messageAr;
+      wizardErrorEl.classList.remove('hidden');
+    }
+    if (result.field === 'create-position-pills') {
+      positionErrorEl?.classList.remove('hidden');
+      positionPillsEl?.querySelector('button')?.focus();
+    } else if (result.field === 'create-make') vehiclePair.make.open();
+    else if (result.field === 'create-model') vehiclePair.model.open();
+    else if (result.field === 'create-year') yearSelect?.focus();
+    else document.getElementById(result.field)?.focus();
+    return false;
+  }
+
+  function wizardValidateStep(step) {
+    const result = validateWizardStep(step, collectWizardValues());
+    return result.ok ? true : wizardFail(result);
+  }
+
+  function wizardValidateAll() {
+    for (let step = 1; step <= 4; step += 1) {
+      const result = validateWizardStep(step, collectWizardValues());
+      if (!result.ok) {
+        showWizardStep(step);
+        return wizardFail(result);
+      }
+    }
+    return true;
+  }
+
+  wizardNextBtn?.addEventListener('click', () => {
+    if (wizardValidateStep(wizardStep)) showWizardStep(wizardStep + 1, { focus: true });
+  });
+  wizardBackBtn?.addEventListener('click', () => showWizardStep(wizardStep - 1, { focus: true }));
+  document.querySelectorAll('[data-wizard-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = Number(btn.getAttribute('data-wizard-jump'));
+      if (canJumpToStep(target, wizardMaxReached)) showWizardStep(target, { focus: true });
+    });
+  });
+
+  // Draft autosave (no photo files) + last-car memory.
+  let wizardDraftTimer = null;
+  function autosaveWizardDraft() {
+    clearTimeout(wizardDraftTimer);
+    wizardDraftTimer = setTimeout(() => {
+      try { localStorage.setItem(WIZARD_DRAFT_KEY, serializeDraft(collectWizardValues())); } catch { /* ignore */ }
+    }, 400);
+  }
+  form.addEventListener('input', autosaveWizardDraft);
+  form.addEventListener('change', autosaveWizardDraft);
+
+  (function initWizardState() {
+    const params = new URLSearchParams(window.location.search);
+    const hasPrefillParams = ['make', 'model', 'category', 'categoryId', 'part', 'partId'].some((k) => params.get(k));
+    let restored = null;
+    if (params.get('clone') === '1') {
+      try {
+        restored = parseDraft(sessionStorage.getItem(WIZARD_CLONE_KEY));
+        sessionStorage.removeItem(WIZARD_CLONE_KEY);
+      } catch { restored = null; }
+      if (restored) {
+        wizardCloneMode = true;
+        document.getElementById('creation-clone-note')?.classList.remove('hidden');
+      }
+    }
+    if (!restored && !hasPrefillParams) {
+      try { restored = parseDraft(localStorage.getItem(WIZARD_DRAFT_KEY)); } catch { restored = null; }
+      if (restored && (restored.make || restored.category || restored.partName)) {
+        const note = document.getElementById('creation-wizard-draft-note');
+        if (note) {
+          note.textContent = 'رجعنا المسودة اللي كنت شغال عليها — الصور مش بتتحفظ في المسودة، فلو كنت ضفت صور ضيفها تاني في خطوة الصور.';
+          note.classList.remove('hidden');
+        }
+      } else {
+        restored = null;
+      }
+    }
+    if (restored) {
+      applyWizardValues(restored);
+      wizardMaxReached = clampStep(restored.step || 1);
+      showWizardStep(1);
+    } else {
+      showWizardStep(1);
+    }
+    // Last car offer (step 2).
+    let lastCar = null;
+    try { lastCar = parseLastCar(localStorage.getItem(WIZARD_LAST_CAR_KEY)); } catch { lastCar = null; }
+    const lastCarEl = document.getElementById('creation-last-car');
+    if (lastCar && lastCarEl && !makeSelect?.value) {
+      lastCarEl.dataset.available = '1';
+      const label = document.getElementById('creation-last-car-label');
+      if (label) label.textContent = formatVehicleDisplay({ make: lastCar.make, model: lastCar.model, year: lastCar.year, lang: 'ar' }) || `${lastCar.make} ${lastCar.model}`;
+      document.getElementById('creation-last-car-btn')?.addEventListener('click', () => {
+        applyWizardValues({ ...collectWizardValues(), ...lastCar });
+        lastCarEl.dataset.available = '';
+        lastCarEl.classList.add('hidden');
+        autosaveWizardDraft();
+      });
+    }
+  })();
+
   form.addEventListener('submit', e => {
     e.preventDefault();
+    if (wizardStep < 4) {
+      if (wizardValidateStep(wizardStep)) showWizardStep(wizardStep + 1, { focus: true });
+      return;
+    }
     saveListing(form.querySelector('button[type=submit]'));
   });
   draftBtn.addEventListener('click', () => saveListing(draftBtn));

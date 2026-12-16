@@ -1374,6 +1374,7 @@
   } from '/src/lib/part-condition.js';
   import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js';
   import { buildSellerFirstSteps } from '/src/lib/seller-first-steps.js';
+  import { buildClonePrefill, WIZARD_CLONE_KEY } from '/src/lib/creation-wizard.js';
   import { mountBatchCapture } from '/batch-capture.js';
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
@@ -2978,6 +2979,10 @@
               <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="h-8 w-8 inline-flex items-center justify-center rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
                 <span class="material-symbols-outlined text-[17px]">visibility</span>
               </a>
+              <button data-action="clone-listing" data-id="${escapeHtml(item.id)}" class="h-8 px-1.5 inline-flex items-center justify-center gap-0.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap text-[11px] font-bold" title="كرر الإعلان كإعلان جديد">
+                <span class="material-symbols-outlined text-[16px]">content_copy</span>
+                <span>كرر الإعلان</span>
+              </button>
               <button data-action="delete" data-id="${escapeHtml(item.id)}" class="h-8 w-8 inline-flex items-center justify-center rounded hover:bg-red-50 text-red-600 transition-colors cursor-pointer" title="حذف القطعة من المخزن">
                 <span class="material-symbols-outlined text-[17px]">delete</span>
               </button>
@@ -3328,6 +3333,16 @@
       const action = btn.dataset.action;
       const id = btn.dataset.id;
       if (!id) return;
+
+      if (action === 'clone-listing') {
+        const item = allListings.find(listing => listing.id === id);
+        if (!item) return;
+        try {
+          sessionStorage.setItem(WIZARD_CLONE_KEY, JSON.stringify(buildClonePrefill(item)));
+        } catch { /* storage unavailable: open blank form */ }
+        window.location.href = '/seller_product_creation?clone=1';
+        return;
+      }
 
       if (action === 'capture-photo') {
         if (inventoryPhotoBusy) return;

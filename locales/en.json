@@ -1682,5 +1682,14 @@
   "أو ارفع مخزونك بالإكسل": "Or import your stock with Excel",
   "صوّر القطعة الحقيقية": "Photograph the actual part",
   "شارك متجرك على واتساب": "Share your store on WhatsApp",
-  "تحميل قالب CSV بسيط": "Download a simple CSV template"
+  "تحميل قالب CSV بسيط": "Download a simple CSV template",
+  "١ · الصور": "1 · Photos",
+  "٢ · العربية": "2 · Car",
+  "٣ · القطعة": "3 · Part",
+  "٤ · السعر والضمان": "4 · Price & warranty",
+  "نفس العربية اللي فاتت؟": "Same car as last time?",
+  "أيوه، نفس العربية": "Yes, same car",
+  "كرر الإعلان": "Clone listing",
+  "دي نسخة من إعلان سابق — هيتنشر كإعلان جديد ومش هيغيّر الإعلان الأصلي. ضيف صورة القطعة الجديدة، وعدّل السعر لو حابب.": "This is a copy of a previous listing — it will publish as a new listing and won't change the original. Add a photo of the new part, and adjust the price if you like.",
+  "رجعنا المسودة اللي كنت شغال عليها — الصور مش بتتحفظ في المسودة، فلو كنت ضفت صور ضيفها تاني في خطوة الصور.": "We restored your draft — photos aren't saved in drafts, so re-add any photos in the Photos step."
 }
