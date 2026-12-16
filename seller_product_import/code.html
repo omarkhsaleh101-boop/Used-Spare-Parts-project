@@ -342,6 +342,10 @@
         <span class="material-symbols-outlined text-[18px] text-emerald-700">table_view</span>
         <span>تحميل قالب إكسل بالقوائم المنسدلة (.xlsx)</span>
       </a>
+      <button id="download-csv-template-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-surface-container-low border border-outline-variant hover:border-primary/40 hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer">
+        <span class="material-symbols-outlined text-[18px] text-emerald-700">download</span>
+        <span>تحميل قالب CSV بسيط</span>
+      </button>
       <button id="scan-handwritten-sheet-btn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 bg-surface-container-low border border-outline-variant hover:border-primary/40 hover:bg-surface-container text-on-surface rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 transition whitespace-nowrap cursor-pointer">
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant">document_scanner</span>
         <span>إضافة المخزون بالتصوير أو ورقة جرد</span>
@@ -638,6 +642,7 @@
   import { validateSpreadsheetFile } from '/limits-and-guards.js';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
   import { buildQuickImportPresetParts } from '/src/lib/quick-import-presets.js';
+  import { buildCsvImportTemplate } from '/src/lib/seller-first-steps.js';
   import {
     POSITION_TYPES,
     PRODUCT_CATEGORIES,
@@ -1369,6 +1374,17 @@
   const bottomStatusText = document.getElementById('bottom-status-text');
   const confirmBtn = document.getElementById('confirm-import-btn');
   const loadSampleBtn = document.getElementById('load-sample-btn');
+  document.getElementById('download-csv-template-btn')?.addEventListener('click', () => {
+    const blob = new Blob([buildCsvImportTemplate()], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'souq-al-asli-parts-template.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  });
   const addManualRowBtn = document.getElementById('add-manual-row-btn');
   const clearStagingBtn = document.getElementById('clear-staging-btn');
   const filterAllBtn = document.getElementById('filter-all-btn');

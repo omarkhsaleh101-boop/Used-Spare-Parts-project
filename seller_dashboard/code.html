@@ -477,6 +477,16 @@
     </div>
   </div>
 </div>
+<section id="seller-first-steps" class="hidden rounded-xl border border-outline-variant bg-surface-container-lowest p-4 md:p-5 shadow-sm" aria-labelledby="seller-first-steps-title">
+  <div class="flex items-center justify-between gap-3 mb-1">
+    <h2 id="seller-first-steps-title" class="font-headline-sm text-base font-bold text-on-surface">خطواتك الأولى عشان تبدأ تبيع</h2>
+    <span id="seller-first-steps-progress-label" class="text-xs font-bold text-on-surface-variant tabular-nums"></span>
+  </div>
+  <div class="h-2 rounded-full bg-surface-container overflow-hidden mb-4" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="seller-first-steps-progressbar">
+    <div id="seller-first-steps-progress" class="h-full bg-emerald-600 rounded-full transition-all" style="width:0%"></div>
+  </div>
+  <ol id="seller-first-steps-list" class="space-y-2"></ol>
+</section>
 <section id="seller-monthly-roi" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 sm:p-4 md:p-5 shadow-sm">
   <div class="flex items-center justify-between gap-2 mb-3.5">
     <div class="flex items-center gap-2 min-w-0">
@@ -1363,6 +1373,7 @@
     validatePartCondition
   } from '/src/lib/part-condition.js';
   import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js';
+  import { buildSellerFirstSteps } from '/src/lib/seller-first-steps.js';
   import { mountBatchCapture } from '/batch-capture.js';
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
@@ -1501,6 +1512,8 @@
   let unsubscribeSpecialRequests = null;
   let currentStatusFilter = 'all';
   let sellerTrackInventory = false;
+  let currentSellerProfile = null;
+  let currentSellerId = '';
   let isCurrentUserAdmin = false;
 
   function isItemAvailable(item) {
@@ -1537,6 +1550,39 @@
       toast.classList.add('opacity-0', 'translate-y-2');
       setTimeout(() => toast.remove(), 300);
     }, 3500);
+  }
+
+  function renderSellerFirstSteps() {
+    const section = document.getElementById('seller-first-steps');
+    const list = document.getElementById('seller-first-steps-list');
+    if (!section || !list) return;
+    const en = document.documentElement.lang === 'en';
+    const state = buildSellerFirstSteps({
+      profile: currentSellerProfile,
+      listings: allListings,
+      sellerId: currentSellerId,
+      origin: window.location.origin
+    });
+    section.classList.toggle('hidden', !state.show);
+    if (!state.show) return;
+    const bar = document.getElementById('seller-first-steps-progress');
+    const barWrap = document.getElementById('seller-first-steps-progressbar');
+    const label = document.getElementById('seller-first-steps-progress-label');
+    if (bar) bar.style.width = `${state.progressPercent}%`;
+    if (barWrap) barWrap.setAttribute('aria-valuenow', String(state.progressPercent));
+    if (label) label.textContent = en
+      ? `${state.doneCount} of ${state.totalCount} done`
+      : `خلصت ${state.doneCount} من ${state.totalCount}`;
+    list.innerHTML = state.steps.map((step) => `
+      <li>
+        <a href="${escapeHtml(step.href)}"${step.external ? ' target="_blank" rel="noopener noreferrer"' : ''} class="flex items-start gap-3 rounded-lg border ${step.done ? 'border-emerald-200 bg-emerald-50/60' : 'border-outline-variant bg-surface-container-low hover:border-primary/40'} px-3.5 py-3 transition-colors">
+          <span class="material-symbols-outlined text-[20px] ${step.done ? 'text-emerald-700' : 'text-outline'} shrink-0 mt-0.5" aria-hidden="true">${step.done ? 'check_circle' : 'radio_button_unchecked'}</span>
+          <span class="min-w-0">
+            <span class="block text-sm font-bold ${step.done ? 'text-emerald-900 line-through decoration-emerald-300' : 'text-on-surface'}">${escapeHtml(en ? step.labelEn : step.labelAr)}</span>
+            <span class="block text-xs text-on-surface-variant mt-0.5">${escapeHtml(en ? step.hintEn : step.hintAr)}</span>
+          </span>
+        </a>
+      </li>`).join('');
   }
 
   async function loadSellerIdentity(seller) {
@@ -1613,18 +1659,21 @@
       }
     }
     document.getElementById('seller-profile-link')?.classList.toggle('hidden', seller.isAnonymous);
+    currentSellerId = seller.uid || '';
     loadOrders(seller.uid);
     const profilePromise = loadSellerIdentity(seller);
     // Always scope the Seller Dashboard's own Products table to this seller's seller_id
     // (cross-seller moderation lives in /admin so counts match between Seller Dashboard and Admin).
     const listingsPromise = fetchSellerListings(seller.uid, false);
     const profile = await profilePromise;
+    currentSellerProfile = profile;
     applyInventoryTrackingMode(Boolean(!seller.isAnonymous && profile?.trackInventory));
     try {
       allListings = await listingsPromise;
       document.getElementById('inventory-table-body')?.setAttribute('aria-busy', 'false');
       populateManualOrderListingSelect();
       updateKPIs();
+      renderSellerFirstSteps();
       renderTable();
     } catch (err) {
       console.error('Failed to load listings:', err);
