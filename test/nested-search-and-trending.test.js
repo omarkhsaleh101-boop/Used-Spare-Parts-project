@@ -362,7 +362,7 @@ test('mountNestedVehicleSearch opens on 1 tap from any region in the field (incl
   }
 });
 
-test('home_page hides trending chips by default, wires nested dropdown without Search CTA, and admin exposes checkbox control', async () => {
+test('home_page hides trending chips by default, wires nested dropdown with Search CTA, and admin exposes checkbox control', async () => {
   const [homeHtml, adminHtml, settingsUiJs, migrationSql] = await Promise.all([
     readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../admin/code.html', import.meta.url), 'utf8'),
@@ -374,11 +374,11 @@ test('home_page hides trending chips by default, wires nested dropdown without S
   assert.match(homeHtml, /data-nested-search-root/);
   assert.match(homeHtml, /data-nested-vehicle-root/);
   assert.match(homeHtml, /data-nested-part-root/);
-  assert.match(homeHtml, /1\. مواصفات السيارة/);
-  assert.match(homeHtml, /2\. اختيار القطعة/);
+  assert.match(homeHtml, /1\. عربيتك/);
+  assert.match(homeHtml, /2\. القطعة اللي محتاجها/);
   assert.match(homeHtml, /home-visual-explorer-cta/);
   assert.match(homeHtml, /home-vehicle-updated/);
-  assert.doesNotMatch(homeHtml, /ابحث الآن/);
+  assert.match(homeHtml, /data-parts-search-submit-label>ابحث الآن</);
   assert.match(homeHtml, /<div[^>]*data-trending-chips[^>]*class="[^"]*\bhidden\b/);
 
   const { getNestedOptionsForStep } = await import('../src/lib/nested-vehicle-search.js');

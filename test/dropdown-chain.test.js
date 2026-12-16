@@ -117,13 +117,13 @@ test('parts-search-ui.js auto-submits once all 5 search fields are filled and re
   assert.match(content, /window\.addEventListener\('pageshow'/);
 });
 
-test('home_page uses unified nested cascading search without ابحث الآن CTA while listing_page keeps emerald search CTA', () => {
+test('home_page uses unified nested cascading search with ابحث الآن CTA and listing_page keeps emerald search CTA', () => {
   const home = readFileSync(new URL('../home_page/code.html', import.meta.url), 'utf-8');
   assert.match(home, /data-parts-search-hint/);
   assert.match(home, /data-nested-vehicle-search/);
   assert.match(home, /data-nested-search-root/);
-  assert.doesNotMatch(home, /data-parts-search-submit/);
-  assert.doesNotMatch(home, /ابحث الآن/);
+  assert.match(home, /data-parts-search-submit/);
+  assert.match(home, /data-parts-search-submit-label>ابحث الآن</);
 
   const listing = readFileSync(new URL('../listing_page/code.html', import.meta.url), 'utf-8');
   assert.match(listing, /data-parts-search-submit/);
