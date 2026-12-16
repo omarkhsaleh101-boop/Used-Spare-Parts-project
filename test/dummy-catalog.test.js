@@ -6,12 +6,21 @@ import { fileURLToPath } from 'node:url';
 import {
   augmentListingsWithDummyCatalog,
   getDummyListingById,
-  getSiblingDummyListings
+  getSiblingDummyListings,
+  isDummyCatalogEnabled,
+  setDummyCatalogEnabledForTests
 } from '../src/lib/dummy-catalog.js';
 import { filterParts } from '../parts-search.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
+
+test('virtual dummy catalog is OFF by default so production never shows fake parts', () => {
+  assert.equal(isDummyCatalogEnabled(), false);
+  assert.deepEqual(augmentListingsWithDummyCatalog([], { make: 'toyota', model: 'corolla_e170' }), []);
+  assert.equal(getDummyListingById('dummy-v2__toyota__corolla_e170__2020__c0__s0__n1'), null);
+  setDummyCatalogEnabledForTests(true);
+});
 
 test('augmentListingsWithDummyCatalog guarantees 5 products for Nissan Sunny N17 2025 كهرباء دينامو', () => {
   const filters = {
