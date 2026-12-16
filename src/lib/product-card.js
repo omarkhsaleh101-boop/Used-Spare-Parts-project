@@ -154,7 +154,7 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
       : `طقم متوافق يشمل ${getPositionLabel(item._requestedPosition, 'ar') || item._requestedPosition}`)
     : '';
 
-  const sellerDisplayName = item.sellerName || (lang === 'en' ? 'Al-Forsan Imports Center' : 'مركز الفرسان للاستيراد');
+  const sellerDisplayName = item.sellerName || (lang === 'en' ? 'Souq Al-Asli seller' : 'تاجر على سوق الأصلي');
   const defaultLocation = lang === 'en' ? 'Greater Cairo' : 'القاهرة الكبرى';
   const formattedSellerLocation = String(item.sellerLocation || defaultLocation)
     .split(/\s*[،,•·|]\s*/)

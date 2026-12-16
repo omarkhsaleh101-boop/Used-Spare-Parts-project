@@ -3,8 +3,9 @@
 // part category (21), and part type (180) returns realistic sample products
 // from diverse sellers without bloating the PostgreSQL database.
 //
-// Set ENABLE_VIRTUAL_DUMMY_CATALOG = false before public launch to serve
-// strictly real Supabase database listings only.
+// Production serves strictly real Supabase listings. The virtual catalog is
+// an explicit demo tool only: enable per-browser with ?demoCatalog=1 (or
+// localStorage souqDemoCatalog=1). It is OFF by default everywhere else.
 
 import {
   CATALOG_CATEGORIES,
@@ -41,16 +42,29 @@ import {
 } from '../../parts-search.js';
 import { getPartPlaceholderUrl } from './part-placeholders.js';
 
-export const ENABLE_VIRTUAL_DUMMY_CATALOG = true;
+let dummyCatalogOverride = null;
+export function isDummyCatalogEnabled() {
+  if (dummyCatalogOverride !== null) return dummyCatalogOverride;
+  try {
+    const loc = globalThis.location;
+    if (loc && new URLSearchParams(loc.search || '').get('demoCatalog') === '1') return true;
+    return globalThis.localStorage?.getItem('souqDemoCatalog') === '1';
+  } catch { return false; }
+}
+// Test/demo hook only; production code must not call this.
+export function setDummyCatalogEnabledForTests(value) {
+  dummyCatalogOverride = value === null ? null : Boolean(value);
+}
+export const ENABLE_VIRTUAL_DUMMY_CATALOG = isDummyCatalogEnabled();
 export const DUMMY_LISTING_ID_PREFIX = 'dummy-v2__';
 
 export const SEED_SELLERS = Object.freeze([
   {
     id: '8d547606-7e10-4cdb-a311-77ef001711d1',
-    storeName: 'الحاج مصطفى لاستيراد قطع الغيار',
+    storeName: 'تاجر تجريبي ١ (بيانات عرض)',
     phone: '01099001001',
     location: 'القاهرة، مدينة الحرفيين',
-    isVerified: true,
+    isVerified: false,
     trackInventory: true,
     warrantyDays: 30,
     deliveryTerms: 'توصيل سريع داخل القاهرة والجيزة خلال 24 ساعة مع فيديو فحص قبل الشحن',
@@ -60,10 +74,10 @@ export const SEED_SELLERS = Object.freeze([
   },
   {
     id: 'e1e08789-2e92-4a0d-9dac-2409a0296c62',
-    storeName: 'مركز الفرسان لقطع الغيار',
+    storeName: 'تاجر تجريبي ٢ (بيانات عرض)',
     phone: '01199001002',
     location: 'القاهرة، مدينة نصر',
-    isVerified: true,
+    isVerified: false,
     trackInventory: false,
     warrantyDays: 14,
     deliveryTerms: 'شحن في نفس اليوم داخل القاهرة الكبرى والدفع عند الاستلام بعد المعاينة',
@@ -73,7 +87,7 @@ export const SEED_SELLERS = Object.freeze([
   },
   {
     id: '48f8605c-f445-4e59-b183-ddbbc10da7fd',
-    storeName: 'الأسطى محمد نجم للاستيراد',
+    storeName: 'تاجر تجريبي ٣ (بيانات عرض)',
     phone: '01299001003',
     location: 'الجيزة، فيصل',
     isVerified: false,
@@ -86,10 +100,10 @@ export const SEED_SELLERS = Object.freeze([
   },
   {
     id: 'b0566a1b-32c3-46f3-bfdf-c6c542e0c4b5',
-    storeName: 'العالمية لقطع غيار السيارات',
+    storeName: 'تاجر تجريبي ٤ (بيانات عرض)',
     phone: '01599001004',
     location: 'الجيزة، 6 أكتوبر',
-    isVerified: true,
+    isVerified: false,
     trackInventory: false,
     warrantyDays: 21,
     deliveryTerms: 'توصيل مؤمّن لجميع مناطق 6 أكتوبر والجيزة والقاهرة مع مطابقة الكود',
@@ -99,7 +113,7 @@ export const SEED_SELLERS = Object.freeze([
   },
   {
     id: '373ed33b-bd7f-4ab1-98ca-4f069d6b7d9b',
-    storeName: 'النور لقطع الغيار الأصلية',
+    storeName: 'تاجر تجريبي ٥ (بيانات عرض)',
     phone: '01099001005',
     location: 'القاهرة، المعادي',
     isVerified: false,
@@ -112,7 +126,7 @@ export const SEED_SELLERS = Object.freeze([
   },
   {
     id: '25c271d4-e8b2-47ce-9a82-e8945fc13028',
-    storeName: 'الأمانة استيراد اليابان وكوريا',
+    storeName: 'تاجر تجريبي ٦ (بيانات عرض)',
     phone: '01199001006',
     location: 'الجيزة، المهندسين',
     isVerified: false,
@@ -389,7 +403,7 @@ export function buildDummyListing({ makeSlug, modelSlug, year = '', catIdx = 0, 
  * /product_info_page?id=dummy-v2__... loads full details instantly.
  */
 export function getDummyListingById(id) {
-  if (!ENABLE_VIRTUAL_DUMMY_CATALOG || typeof id !== 'string' || !id.startsWith(DUMMY_LISTING_ID_PREFIX)) {
+  if (!isDummyCatalogEnabled() || typeof id !== 'string' || !id.startsWith(DUMMY_LISTING_ID_PREFIX)) {
     return null;
   }
   const body = id.slice(DUMMY_LISTING_ID_PREFIX.length);
@@ -629,7 +643,7 @@ function parseQueryFallbacks(queryText = '') {
  */
 export function augmentListingsWithDummyCatalog(existingMatches = [], filters = {}, { minResults = 5 } = {}) {
   const base = Array.isArray(existingMatches) ? existingMatches : [];
-  if (!ENABLE_VIRTUAL_DUMMY_CATALOG) return base;
+  if (!isDummyCatalogEnabled()) return base;
 
   const rawMake = String(filters?.make || '').trim();
   const rawModel = String(filters?.model || '').trim();

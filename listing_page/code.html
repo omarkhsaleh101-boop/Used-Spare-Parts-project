@@ -2548,7 +2548,7 @@
       if (!item || typeof item !== "object") continue;
       const sid = String(item.sellerId ?? item.seller_id ?? "").trim();
       const sname = String(item.sellerName ?? item.seller_name ?? "").trim()
-        || (en ? "Al-Forsan Imports Center" : "مركز الفرسان للاستيراد");
+        || (en ? "Souq Al-Asli seller" : "تاجر على سوق الأصلي");
       const key = sid || (sname ? `name:${sname}` : "");
       if (!key) continue;
       sellerNameByKey.set(key, sname);
