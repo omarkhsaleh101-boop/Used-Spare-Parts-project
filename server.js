@@ -137,6 +137,7 @@ import {
   SITEMAP_LISTING_CAP,
   SITEMAP_SELLER_CAP,
   buildFallbackSeo,
+  buildListingCollectionSeo,
   buildListingSeo,
   buildSellerSeo,
   buildSitemapXml,
@@ -167,7 +168,15 @@ export function resolvePort(env = process.env) {
 }
 
 export function resolveCacheControl(reqPath = '/') {
-  const cleanPath = String(reqPath || '/').split('?')[0];
+  const rawPath = String(reqPath || '/');
+  const cleanPath = rawPath.split('?')[0];
+  // Explicitly versioned assets (?v=...) never change under that URL.
+  if (/[?&]v=[^&]+/.test(rawPath) && /\.(js|mjs|css|png|svg|jpe?g|webp|ico|json)$/i.test(cleanPath)) {
+    return 'public, max-age=31536000, immutable';
+  }
+  if (cleanPath === '/seller-app-icon.png' || cleanPath === '/seller-app-icon.svg') {
+    return 'public, max-age=31536000, immutable';
+  }
   if (
     cleanPath === '/sw.js' ||
     cleanPath === '/supabase-client.js' ||
@@ -196,6 +205,10 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/data/visualDiagrams.js' ||
     cleanPath === '/src/data/engineDisplacements.js' ||
     cleanPath === '/src/lib/product-card.js' ||
+    cleanPath === '/src/lib/listing-data.js' ||
+    cleanPath === '/src/lib/listing-query.js' ||
+    cleanPath === '/src/lib/listing-library.js' ||
+    cleanPath === '/src/lib/listing-top-filters.js' ||
     cleanPath === '/src/lib/part-placeholders.js' ||
     cleanPath === '/src/lib/dummy-catalog.js' ||
     cleanPath === '/src/lib/handwritten-sheet-scanner.js' ||
@@ -9276,6 +9289,12 @@ export function createApp({
 
   async function resolveSeoForRequest(req, kind) {
     const origin = resolveSeoOrigin(req, env);
+    if (kind === 'listing-collection') {
+      return {
+        seo: buildListingCollectionSeo({ origin, query: req.query || {} }),
+        noindex: false
+      };
+    }
     const rawId = kind === 'seller'
       ? (req.query?.id || req.query?.sellerId)
       : (req.query?.id || req.query?.listingId || req.query?.productId || req.query?.partId);
@@ -9436,8 +9455,10 @@ export function createApp({
   });
 
   instance.get(['/listing', '/listing/', '/listing_page', '/listing_page/', '/parts', '/parts/'], (req, res, next) => {
-    setCanonicalLink(req, res, '/listing_page');
-    sendStaticFile(res, path.join(__dirname, 'listing_page', 'code.html'), next);
+    void sendSeoPage(req, res, next, {
+      kind: 'listing-collection',
+      filePath: path.join(__dirname, 'listing_page', 'code.html')
+    });
   });
 
   instance.get(['/sellers', '/sellers/', '/sellers_page', '/sellers_page/'], (req, res, next) => {
@@ -9680,6 +9701,12 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'product-card.js'), next);
   });
 
+  for (const listingModule of ['listing-data.js', 'listing-query.js', 'listing-library.js', 'listing-top-filters.js']) {
+    instance.get(`/src/lib/${listingModule}`, (req, res, next) => {
+      sendStaticFile(res, path.join(__dirname, 'src', 'lib', listingModule), next);
+    });
+  }
+
   instance.get('/src/lib/handwritten-sheet-scanner.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'handwritten-sheet-scanner.js'), next);
   });
@@ -9739,9 +9766,9 @@ export function createApp({
       } else if (CANONICAL_DIR_ROUTES[dirName]) {
         setCanonicalLink(req, res, CANONICAL_DIR_ROUTES[dirName]);
       }
-      if (dirName === 'product_info_page' || dirName === 'seller_profile') {
+      if (dirName === 'product_info_page' || dirName === 'seller_profile' || dirName === 'listing_page') {
         void sendSeoPage(req, res, next, {
-          kind: dirName === 'seller_profile' ? 'seller' : 'product',
+          kind: dirName === 'seller_profile' ? 'seller' : dirName === 'listing_page' ? 'listing-collection' : 'product',
           filePath: path.join(__dirname, dirName, 'code.html')
         });
         return;

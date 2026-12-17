@@ -260,7 +260,7 @@ test('placement: no home bar, listing bar auth-gated, profile section present', 
   assert.match(listing, /mountSavedCarBar/);
   assert.match(listing, /hasLoggedInSession\(\) \? mountSavedCarBar/);
   assert.match(listing, /fitsMyCar/);
-  assert.match(listing, /filterListingsForSavedCar\(topBarCombined, loadSavedCarForLoggedInUser\(\)\)/);
+  assert.match(listing, /savedCar: activeFilters\.fitsMyCar \? loadSavedCarForLoggedInUser\(\) : null/);
   assert.doesNotMatch(listing, /[^a-zA-Z]loadSavedCar\(\)/);
 
   // Buyer account/profile page: عربيتي section, draft from last search.
@@ -273,7 +273,7 @@ test('placement: no home bar, listing bar auth-gated, profile section present', 
   for (const arabic of ['عربيتي', 'يناسب عربيتي', 'احفظ عربيتك', 'شيل عربيتي', 'إلغاء الفلتر']) {
     assert.ok(enLocale[arabic], `locales/en.json missing English for ${arabic}`);
   }
-  assert.match(sw, /seller-app-shell-v155/);
+  assert.match(sw, /seller-app-shell-v156/);
   assert.match(sw, /\/src\/lib\/saved-car\.js/);
   assert.match(sw, /\/src\/lib\/saved-car-ui\.js/);
 });

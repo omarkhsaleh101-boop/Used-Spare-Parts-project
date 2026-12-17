@@ -1,4 +1,4 @@
-import { matchesYear } from './year-field.js';
+import { matchesYear, parseYearField } from './year-field.js';
 import {
   CATALOG_CATEGORIES,
   CATALOG_PARTS,
@@ -402,6 +402,66 @@ export function getTokenVariants(token) {
   return variants;
 }
 
+function orthographicSearchVariants(term) {
+  const base = String(term || '').trim();
+  if (!base) return [];
+  const variants = new Set([base]);
+  const swaps = [
+    [/ة/g, 'ه'], [/ه(?=\s|$)/g, 'ة'], [/ى/g, 'ي'], [/ي(?=\s|$)/g, 'ى'],
+    [/ؤ/g, 'و'], [/ئ/g, 'ي'], [/إ/g, 'ا'], [/أ/g, 'ا'], [/آ/g, 'ا']
+  ];
+  for (const [pattern, replacement] of swaps) {
+    variants.add(base.replace(pattern, replacement));
+  }
+  if (/^ا/.test(base)) {
+    variants.add(`أ${base.slice(1)}`);
+    variants.add(`إ${base.slice(1)}`);
+  }
+  const stripped = stripArabicArticle(base);
+  if (stripped !== base) variants.add(stripped);
+  if (!base.startsWith('ال') && base.length >= 3 && !base.includes(' ')) variants.add(`ال${base}`);
+  return [...variants].filter(Boolean);
+}
+
+/**
+ * Bounded candidate terms for a server-side PostgREST prefilter. The exact
+ * client matcher still verifies every candidate, so this set deliberately
+ * includes exact, synonym, orthographic and typo variants.
+ */
+export function getSearchTokenCandidateVariants(token) {
+  const normalized = normalizeSearchValue(token);
+  if (!normalized) return [];
+  const variants = new Set();
+  for (const variant of [...getTokenVariants(normalized), ...fuzzySynonymVariants(normalized)]) {
+    for (const orthographic of orthographicSearchVariants(variant)) variants.add(orthographic);
+    if (variants.size >= 48) break;
+  }
+  return [...variants].slice(0, 48);
+}
+
+export function buildSearchCandidatePlan(queryText) {
+  const sanitizedQuery = sanitizeQueryInput(queryText);
+  const ccExtract = sanitizedQuery
+    ? extractEngineCCFromQuery(sanitizedQuery)
+    : { engineCC: null, matchedToken: '' };
+  const effectiveQueryText = ccExtract.engineCC && ccExtract.matchedToken
+    ? sanitizedQuery
+      .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+      .replace(new RegExp(ccExtract.matchedToken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    : sanitizedQuery;
+  return {
+    queryText: sanitizedQuery,
+    effectiveQueryText,
+    engineCC: ccExtract.engineCC || '',
+    tokens: tokenizeSearchQuery(effectiveQueryText).map(token => ({
+      token,
+      variants: getSearchTokenCandidateVariants(token)
+    }))
+  };
+}
+
 const GENERIC_PART_MODIFIERS = new Set([
   'امامي', 'اماميه', 'خلفي', 'خلفيه', 'جانبي', 'جانبيه', 'يمين', 'شمال', 'يسار',
   'كامل', 'كامله', 'طقم', 'صغير', 'كبير', 'داخلي', 'داخليه', 'خارجي', 'خارجيه',
@@ -709,6 +769,8 @@ export function filterParts(listings, filters = {}) {
     make = '',
     model = '',
     year = '',
+    yearFrom = '',
+    yearTo = '',
     engineCC = '',
     engine_cc = '',
     queryText = '',
@@ -792,6 +854,11 @@ export function filterParts(listings, filters = {}) {
   const normMake = normalizeSearchValue(make);
   const normModel = normalizeSearchValue(model);
   const normYear = normalizeSearchValue(year);
+  const parsedYearFrom = Number.parseInt(String(yearFrom || ''), 10);
+  const parsedYearTo = Number.parseInt(String(yearTo || ''), 10);
+  const rangeYearFrom = Number.isFinite(parsedYearFrom) ? parsedYearFrom : null;
+  const rangeYearTo = Number.isFinite(parsedYearTo) ? parsedYearTo : null;
+  const hasYearRange = rangeYearFrom !== null || rangeYearTo !== null;
   const normResolvedPart = hasPart ? normalizeSearchValue(resolvedPart) : '';
   const normResolvedCategory = hasCategory ? normalizeSearchValue(resolvedCategory) : '';
   const hasMake = Boolean(normMake && normMake !== 'all');
@@ -810,6 +877,13 @@ export function filterParts(listings, filters = {}) {
       if (norm.year !== normYear && !matchesYear(item.year, year)) {
         continue;
       }
+    }
+    if (hasYearRange) {
+      const listingYears = parseYearField(item.year).years.map(Number).filter(Number.isFinite);
+      const inRange = listingYears.some(listingYear =>
+        (rangeYearFrom === null || listingYear >= rangeYearFrom)
+        && (rangeYearTo === null || listingYear <= rangeYearTo));
+      if (!inRange) continue;
     }
 
     // Smart Fitment Filter Rule for Engine Displacement (CC):

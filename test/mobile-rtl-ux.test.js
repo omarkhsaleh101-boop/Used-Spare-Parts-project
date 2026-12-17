@@ -122,16 +122,26 @@ test('account and login phone fields enforce LTR input direction and tabular-num
 test('all pages prevent Material Symbols ligature text flash (FOUT) using display=block and icons-ready guard', async () => {
   for (const page of ALL_PAGES) {
     const html = await readText(page);
-    assert.doesNotMatch(
-      html,
-      /Material\+Symbols\+Outlined[^"']*display=swap/i,
-      `${page} must not load Material Symbols with display=swap (causes raw ligature text flash)`
-    );
-    assert.match(
-      html,
-      /Material\+Symbols\+Outlined[^"']*display=block/i,
-      `${page} must load Material Symbols with display=block`
-    );
+    if (page === 'listing_page/code.html') {
+      // Listing page: display=swap (font diet) is safe because the
+      // icons-ready guard below still hides raw ligatures until load.
+      assert.match(
+        html,
+        /Material\+Symbols\+Outlined[^"']*display=swap/i,
+        `${page} loads Material Symbols with display=swap`
+      );
+    } else {
+      assert.doesNotMatch(
+        html,
+        /Material\+Symbols\+Outlined[^"']*display=swap/i,
+        `${page} must not load Material Symbols with display=swap (causes raw ligature text flash)`
+      );
+      assert.match(
+        html,
+        /Material\+Symbols\+Outlined[^"']*display=block/i,
+        `${page} must load Material Symbols with display=block`
+      );
+    }
     assert.match(
       html,
       /html:not\(\.icons-ready\)\s+\.material-symbols-outlined/,

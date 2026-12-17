@@ -115,8 +115,9 @@ test('dedupeInFlight coalesces concurrent calls and cleans up after resolution o
 
 test('resolveCacheControl assigns tiered HTTP cache policies per asset type', () => {
   assert.equal(resolveCacheControl('/sw.js'), 'no-cache');
-  assert.equal(resolveCacheControl('/seller-app-icon.png'), 'public, max-age=604800, stale-while-revalidate=86400');
-  assert.equal(resolveCacheControl('/seller-app-icon.svg'), 'public, max-age=604800, stale-while-revalidate=86400');
+  assert.equal(resolveCacheControl('/seller-app-icon.png'), 'public, max-age=31536000, immutable');
+  assert.equal(resolveCacheControl('/seller-app-icon.svg'), 'public, max-age=31536000, immutable');
+  assert.equal(resolveCacheControl('/app.css?v=156'), 'public, max-age=31536000, immutable');
   assert.equal(resolveCacheControl('/product-categories.js'), 'no-cache');
   assert.equal(resolveCacheControl('/app.css'), 'no-cache');
   assert.equal(resolveCacheControl('/seller-app.webmanifest'), 'public, max-age=3600, stale-while-revalidate=86400');

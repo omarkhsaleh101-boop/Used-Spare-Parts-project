@@ -4,6 +4,8 @@ import { calculateDistanceKm, isValidCoordinatePair, resolveEgyptLocationCoordin
 
 export const LISTING_SORT_OPTIONS = Object.freeze([
   'recommended',
+  'newest',
+  'photos_first',
   'price_asc',
   'price_desc',
   'nearest'
@@ -56,7 +58,7 @@ export function resolveListingConditionGrade(item = {}) {
  * Applies top-bar marketplace filters (product type, condition grade,
  * price range, verified seller, and real photos) without mutating input.
  */
-export function applyTopBarFilters(listings = [], filters = {}) {
+export function applyTopBarFilters(listings = [], filters = {}, { favouriteIds = null, matchesGovernorate = null } = {}) {
   if (!Array.isArray(listings) || listings.length === 0) return [];
 
   const partType = normalizePartTypeFilter(filters.partType);
@@ -67,6 +69,12 @@ export function applyTopBarFilters(listings = [], filters = {}) {
   const maxPrice = rawMin !== null && rawMax !== null && rawMin > rawMax ? rawMin : rawMax;
   const verifiedOnly = normalizeBooleanFilter(filters.verifiedOnly);
   const hasPhotosOnly = normalizeBooleanFilter(filters.hasPhotos);
+  const seller = String(filters.seller || '').trim();
+  const governorate = String(filters.governorate || '').trim();
+  const favouritesOnly = normalizeBooleanFilter(filters.favouritesOnly);
+  const favourites = favouriteIds instanceof Set
+    ? favouriteIds
+    : (Array.isArray(favouriteIds) ? new Set(favouriteIds.map(String)) : null);
 
   return listings.filter(item => {
     if (!item || typeof item !== 'object') return false;
@@ -100,6 +108,22 @@ export function applyTopBarFilters(listings = [], filters = {}) {
     }
 
     if (hasPhotosOnly && !hasUploadedProductPhoto(item) && !item.isVirtualDummy && !String(item.id || '').startsWith('dummy')) {
+      return false;
+    }
+
+    if (seller) {
+      const itemSellerId = String(item.sellerId ?? item.seller_id ?? '').trim();
+      const itemSellerName = String(item.sellerName ?? item.seller_name ?? '').trim();
+      if (seller.startsWith('name:')) {
+        if (itemSellerName !== seller.slice(5)) return false;
+      } else if (itemSellerId !== seller) return false;
+    }
+
+    if (governorate && typeof matchesGovernorate === 'function' && !matchesGovernorate(item, governorate)) {
+      return false;
+    }
+
+    if (favouritesOnly && !(favourites && favourites.has(String(item.id)))) {
       return false;
     }
 
@@ -141,7 +165,32 @@ export function sortAndEnrichListings(
     };
   });
 
-  if (normalizedSort === 'price_asc') {
+  const timestampOf = item => {
+    const ts = Date.parse(item?.createdAt || item?.created_at || '');
+    return Number.isFinite(ts) ? ts : 0;
+  };
+  if (normalizedSort === 'newest') {
+    enriched.sort((a, b) => (timestampOf(b) - timestampOf(a)) || (a._sortOrderIndex - b._sortOrderIndex));
+  } else if (normalizedSort === 'photos_first') {
+    enriched.sort((a, b) => {
+      const photoDiff = Number(hasUploadedProductPhoto(b)) - Number(hasUploadedProductPhoto(a));
+      if (photoDiff) return photoDiff;
+      return (timestampOf(b) - timestampOf(a)) || (a._sortOrderIndex - b._sortOrderIndex);
+    });
+  } else if (normalizedSort === 'recommended') {
+    // الأنسب: real photos first, then nearest when the buyer location is
+    // known, otherwise preserve the incoming (relevance/newest) order.
+    enriched.sort((a, b) => {
+      const photoDiff = Number(hasUploadedProductPhoto(b)) - Number(hasUploadedProductPhoto(a));
+      if (photoDiff) return photoDiff;
+      if (hasUserLocation) {
+        const da = Number.isFinite(a._distanceKm) ? a._distanceKm : Number.POSITIVE_INFINITY;
+        const db = Number.isFinite(b._distanceKm) ? b._distanceKm : Number.POSITIVE_INFINITY;
+        if (da !== db) return da - db;
+      }
+      return a._sortOrderIndex - b._sortOrderIndex;
+    });
+  } else if (normalizedSort === 'price_asc') {
     enriched.sort((a, b) => {
       const pa = Number(a.price);
       const pb = Number(b.price);

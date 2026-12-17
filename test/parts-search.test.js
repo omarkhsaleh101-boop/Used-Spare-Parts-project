@@ -351,7 +351,7 @@ test('product listing and search services avoid N+1 query bottlenecks via batchi
   assert.match(partsSearchUiJs, /const sharedListingsPromise = forms\.length > 0 \? fetchAvailableVehicleOptions\(\) : null;/);
 
   // Verify listing_page filters already loaded listings on search submit instead of re-querying the database
-  assert.match(listingPageHtml, /if \(hasLoadedListings\) \{\s*filterLoadedListings\(\);/);
+  assert.match(listingPageHtml, /if \(hasLoadedListings\) \{\s*void filterLoadedListings\(\)\.then/);
 });
 
 test('2-level catalog defines 10 exact Main Categories, dynamic position_types, 7 consumables, and SHOW_CONSUMABLES flag', () => {

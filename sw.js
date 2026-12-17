@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v155';
+const CACHE_NAME = 'seller-app-shell-v156';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -44,6 +44,10 @@ const STATIC_CACHE_PATHS = new Set([
   '/src/lib/optional-price.js',
   '/src/lib/visual-diagrams.js',
   '/src/lib/product-card.js',
+  '/src/lib/listing-data.js',
+  '/src/lib/listing-query.js',
+  '/src/lib/listing-library.js',
+  '/src/lib/listing-top-filters.js',
   '/src/lib/handwritten-sheet-scanner.js',
   '/src/lib/order-leads-shipping.js',
   '/src/lib/order-visual-proof.js',

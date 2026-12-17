@@ -389,7 +389,7 @@ test('bulk page: camera, defaults, editable cards, retry, optional price, SW v15
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v155/);
+  assert.match(sw, /seller-app-shell-v156/);
   assert.match(sw, /\/src\/lib\/bulk-photo-listing\.js/);
 
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));

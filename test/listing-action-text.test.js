@@ -30,8 +30,8 @@ test('product listing screen displays "طلب شراء" instead of "تفاصيل
     'listing_page/code.html uses a resilient 3-column RTL grid (52fr / 24fr / 24fr)'
   );
   assert.ok(
-    codeHtml.includes('w-16 h-16 shrink-0 rounded-[10px] bg-[#F8FAFC]'),
-    'listing_page/code.html renders crisp 64x64 rounded square thumbnail containers'
+    codeHtml.includes('w-[112px] aspect-[4/3] sm:w-[140px]'),
+    'listing cards render large 112-140px 4:3 photo containers'
   );
   assert.ok(
     !codeHtml.includes('OEM: ${escapeHtml(item.partNumber'),
