@@ -51,6 +51,7 @@ import {
   normalizePositionValue
 } from './product-categories.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
+import { publishStatusForSeller, validateDraftForPublish } from './src/lib/bulk-photo-listing.js';
 import {
   normalizeVisualStatus,
   sanitizeInspectionMediaUrl,
@@ -684,8 +685,10 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
     seller_name: String(listingData.sellerName || '').trim(),
     seller_contact: String(listingData.sellerContact || '').trim(),
     seller_location: String(listingData.sellerLocation || '').trim(),
-    status: 'pending',
-    is_available: isAvailable,
+    // Bulk-photo drafts stay drafts (never auto-published); everything
+    // else enters moderation as pending, exactly as before.
+    status: String(listingData.status || '').trim().toLowerCase() === 'draft' ? 'draft' : 'pending',
+    is_available: String(listingData.status || '').trim().toLowerCase() === 'draft' ? false : isAvailable,
     last_verified_date: listingData.lastVerifiedDate || new Date().toISOString().split('T')[0]
   };
 
@@ -2023,7 +2026,7 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
   if (updates.status !== undefined) {
     const normalizedStatus = String(updates.status).trim().toLowerCase();
     const isAdmin = await checkIsAdmin(seller);
-    if (!['pending', 'approved', 'rejected'].includes(normalizedStatus)) {
+    if (!['draft', 'pending', 'approved', 'rejected'].includes(normalizedStatus)) {
       throw new Error('حالة الإعلان غير صالحة.');
     }
     if (normalizedStatus === 'rejected' && !isAdmin) {
@@ -2037,6 +2040,7 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
   if (updates.quantity !== undefined) safeUpdates.quantity = Math.max(0, Math.floor(Number(updates.quantity)));
   if (updates.trackInventory !== undefined) safeUpdates.track_inventory = Boolean(updates.trackInventory);
   if (updates.isAvailable !== undefined) safeUpdates.is_available = Boolean(updates.isAvailable);
+  if (safeUpdates.status === 'draft') safeUpdates.is_available = false;
   if (updates.partName !== undefined) safeUpdates.part_name = String(updates.partName).trim();
   if (updates.partNumber !== undefined) safeUpdates.part_number = String(updates.partNumber).trim();
   if (updates.category !== undefined) safeUpdates.category = String(updates.category).trim();
@@ -2046,6 +2050,19 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
     safeUpdates.position = updates.position
       ? (normalizePositionValue(updates.position, posType === POSITION_TYPES.NONE ? '' : posType) || null)
       : null;
+  }
+  if (updates.make !== undefined || updates.model !== undefined) {
+    const canonicalVehicle = resolveCanonicalVehicle(updates.make, updates.model, { inferGenerationFromYear: false });
+    if (updates.make !== undefined) {
+      safeUpdates.make = canonicalVehicle.makeEntry
+        ? canonicalVehicle.makeSlug
+        : String(updates.make || '').trim().toLowerCase();
+    }
+    if (updates.model !== undefined) {
+      safeUpdates.model = (canonicalVehicle.modelEntry || canonicalVehicle.legacyFamily)
+        ? canonicalVehicle.modelSlug
+        : String(updates.model || '').trim().toLowerCase();
+    }
   }
   if (updates.year !== undefined) safeUpdates.year = formatCompactYearField(updates.year, { maxLength: 40 });
   if (updates.engineCC !== undefined || updates.engine_cc !== undefined) {
@@ -2111,6 +2128,84 @@ export async function updateListing(id, updates = {}) {
   if (!isAdmin) {
     void syncSellerProfileVehiclesFromListings(seller.uid);
   }
+  return true;
+}
+
+// --- Bulk-photo drafts ---------------------------------------------------
+// Every draft write is scoped by id + seller_id + status='draft' in one
+// query, so a seller can only ever touch their own drafts (RLS enforces
+// the same ownership server-side) and a published listing can never be
+// silently edited/deleted through the draft path. Zero matched rows is
+// an error, not a silent success.
+async function runGuardedDraftUpdate(id, updates, seller) {
+  const safeUpdates = await buildSafeListingUpdatePayload(updates, seller);
+  const execute = (payload) => runDbOperation(
+    () => supabase.from('listings').update(payload)
+      .eq('id', id)
+      .eq('seller_id', seller.uid)
+      .eq('status', 'draft')
+      .select('id,status')
+      .maybeSingle(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:update-draft-listing' }
+  );
+  let { data, error } = await execute(safeUpdates);
+  if (error && isMissingPartConditionColumnError(error)) {
+    ({ data, error } = await execute(stripOptionalPartConditionColumns(safeUpdates)));
+  }
+  if (error) throw mapSupabaseError(error, 'تعذر تحديث المسودة.');
+  if (!data) throw new Error('المسودة مش موجودة أو مش بتاعتك أو اتنشرت خلاص. حدّث الصفحة وحاول تاني.');
+  return data;
+}
+
+export async function updateDraftListing(id, updates = {}) {
+  const seller = await ensureSellerAuth();
+  const { status: _ignored, ...rest } = updates || {};
+  await runGuardedDraftUpdate(id, { ...rest, status: 'draft', isAvailable: false }, seller);
+  return true;
+}
+
+export async function publishDraftListing(id, draft = {}, { isVerified = false } = {}) {
+  const check = validateDraftForPublish(draft);
+  if (!check.ok) {
+    const err = new Error(check.errors[0]);
+    err.validationErrors = check.errors;
+    throw err;
+  }
+  const seller = await ensureSellerAuth();
+  const status = publishStatusForSeller(isVerified);
+  const data = await runGuardedDraftUpdate(id, {
+    partName: draft.partName,
+    price: Number(draft.price),
+    category: draft.category,
+    subcategory: draft.subcategory,
+    position: draft.position || null,
+    make: draft.make,
+    model: draft.model,
+    status,
+    isAvailable: true
+  }, seller);
+  invalidateApprovedListingsCache();
+  void syncSellerProfileVehiclesFromListings(seller.uid);
+  // The DB trigger coerces unverified sellers to pending; report the
+  // status the row actually landed in.
+  return { id: data.id, status: data.status || status };
+}
+
+export async function deleteDraftListing(id) {
+  const seller = await ensureSellerAuth();
+  const { data, error } = await runDbOperation(
+    () => supabase.from('listings').delete()
+      .eq('id', id)
+      .eq('seller_id', seller.uid)
+      .eq('status', 'draft')
+      .select('photo_urls'),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:delete-draft-listing' }
+  );
+  if (error) throw mapSupabaseError(error, 'تعذر حذف المسودة.');
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error('المسودة مش موجودة أو مش بتاعتك أو اتنشرت خلاص. حدّث الصفحة وحاول تاني.');
+  }
+  cleanupDeletedListingPhotos(data, seller.uid);
   return true;
 }
 

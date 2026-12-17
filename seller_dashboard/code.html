@@ -359,6 +359,15 @@
 <span class="text-xs text-zinc-500 mt-0.5">رفع شيت إكسل، تحديث قوائم الأسعار</span>
 </div>
 </a>
+<a href="/seller_bulk_photo" class="flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors">
+<div class="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-900 shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">photo_library</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-bold text-zinc-900 text-sm">إضافة قطع بالصور دفعة واحدة</span>
+<span class="text-xs text-zinc-500 mt-0.5">ارفع حتى 20 صورة وهنعملّك مسودة لكل قطعة تراجعها قبل النشر</span>
+</div>
+</a>
 <button type="button" id="menu-scan-inventory-btn" data-open-handwritten-scanner="inventory" class="w-full text-right flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors cursor-pointer">
 <div class="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-900 shrink-0 mt-0.5">
 <span class="material-symbols-outlined text-[18px]">inventory_2</span>
@@ -800,6 +809,10 @@
     <button type="button" data-status-filter="approved" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer">
       <span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
       معتمد للبيع في السوق (<span id="tab-count-approved">0</span>)
+    </button>
+    <button type="button" data-status-filter="draft" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer">
+      <span class="material-symbols-outlined text-[15px]">drafts</span>
+      مسودات (<span id="tab-count-draft">0</span>)
     </button>
     <button type="button" data-status-filter="unavailable" class="status-tab-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
       غير متوفر / محجوز (<span id="tab-count-unavailable">0</span>)
@@ -1796,6 +1809,7 @@
     let pendingCount = 0;
     let approvedCount = 0;
     let unavailableCount = 0;
+    let draftCount = 0;
 
     for (let i = 0; i < totalCount; i += 1) {
       const item = allListings[i];
@@ -1804,13 +1818,15 @@
       const available = isItemAvailable(item);
       if (status === 'pending') pendingCount += 1;
       if (status === 'approved' && available) approvedCount += 1;
-      if (!available) unavailableCount += 1;
+      if (status === 'draft') draftCount += 1;
+      if (!available && status !== 'draft') unavailableCount += 1;
     }
 
     const tabAll = document.getElementById('tab-count-all');
     const tabPending = document.getElementById('tab-count-pending');
     const tabApproved = document.getElementById('tab-count-approved');
     const tabUnavail = document.getElementById('tab-count-unavailable');
+    const tabDraft = document.getElementById('tab-count-draft');
     const tabMissingPhoto = document.getElementById('tab-count-missing-photo');
     const inventoryCount = document.getElementById('inventory-summary-count');
     const inventoryUnits = document.getElementById('inventory-summary-units');
@@ -1819,6 +1835,7 @@
     if (tabPending) tabPending.textContent = pendingCount;
     if (tabApproved) tabApproved.textContent = approvedCount;
     if (tabUnavail) tabUnavail.textContent = unavailableCount;
+    if (tabDraft) tabDraft.textContent = draftCount;
     if (tabMissingPhoto) tabMissingPhoto.textContent = allListings.filter(item => !hasUploadedProductPhoto(item)).length;
     if (inventoryCount) inventoryCount.textContent = totalCount;
     if (inventoryUnits) inventoryUnits.textContent = totalUnits;
@@ -2796,7 +2813,8 @@
       const isAvailable = isItemAvailable(item);
       if (currentStatusFilter === 'pending' && itemStatus !== 'pending') return false;
       if (currentStatusFilter === 'approved' && (itemStatus !== 'approved' || !isAvailable)) return false;
-      if (currentStatusFilter === 'unavailable' && isAvailable) return false;
+      if (currentStatusFilter === 'draft' && itemStatus !== 'draft') return false;
+      if (currentStatusFilter === 'unavailable' && (isAvailable || itemStatus === 'draft')) return false;
       if (currentStatusFilter === 'missing-photo' && hasUploadedProductPhoto(item)) return false;
 
       // Make filter (matches slug, English, Arabic, and legacy aliases)
@@ -2946,6 +2964,7 @@
       const normalizedStatus = (item.status || 'pending').toLowerCase();
       const isPending = normalizedStatus === 'pending';
       const isRejected = normalizedStatus === 'rejected';
+      const isDraft = normalizedStatus === 'draft';
       const isSelected = selectedListingIds.has(item.id);
       const quantity = Math.max(0, Number(item.quantity ?? 1));
       const isAvailable = isItemAvailable(item);
@@ -3032,7 +3051,17 @@
             </div>
           </td>
           <td class="px-3 py-2 align-middle whitespace-nowrap">
-            ${isRejected ? `
+            ${isDraft ? `
+              <div class="flex items-center gap-1.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-700 whitespace-nowrap">
+                  <span class="material-symbols-outlined text-[14px]">drafts</span>
+                  <span>مسودة — مش منشورة</span>
+                </span>
+                <a href="/seller_bulk_photo" class="px-2 py-1 bg-zinc-900 hover:bg-zinc-800 text-white rounded text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shadow-sm transition-transform active:scale-95 cursor-pointer" title="مراجعة المسودة ونشرها">
+                  <span>راجع وانشر</span>
+                </a>
+              </div>
+            ` : isRejected ? `
               <div class="flex items-center gap-1.5 whitespace-nowrap" title="${escapeHtml(item.rejectionReason || 'يرجى مراجعة بيانات القطعة أو التواصل مع الإدارة.')}">
                 <span class="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 whitespace-nowrap">
                   <span class="material-symbols-outlined text-[14px]">cancel</span>

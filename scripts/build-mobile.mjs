@@ -33,6 +33,7 @@ const PAGE_DIRS = Object.freeze([
   'seller_dashboard',
   'seller_product_creation',
   'seller_product_import',
+  'seller_bulk_photo',
   'order_capture',
   'order_proof'
 ]);
