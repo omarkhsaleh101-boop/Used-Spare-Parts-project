@@ -62,20 +62,34 @@ ${sellerName ? `<span class="text-xs text-on-surface-variant" data-preserve-lang
 </article>`;
 }
 
+export const AVAILABLE_PARTS_TIMEOUT_MS = 10000;
+
 export async function initHomeAvailableParts({
   section = typeof document !== 'undefined' ? document.getElementById('available-parts-section') : null,
   grid = typeof document !== 'undefined' ? document.getElementById('home-available-parts-grid') : null,
-  fetchListings = null
+  fetchListings = null,
+  timeoutMs = AVAILABLE_PARTS_TIMEOUT_MS
 } = {}) {
   if (!section || !grid || typeof fetchListings !== 'function') return [];
   const hide = () => {
     section.classList.add('hidden');
     section.setAttribute('aria-hidden', 'true');
+    grid.setAttribute('aria-busy', 'false');
     grid.innerHTML = '';
     return [];
   };
   try {
-    const parts = selectAvailableParts(await fetchListings());
+    // fetchListings may include a dynamic import of supabase-client.js,
+    // whose top-level await loads the Supabase vendor script. Race it so a
+    // hung import/query hides the section instead of leaving skeletons.
+    let timer = null;
+    const listings = await Promise.race([
+      fetchListings(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('available parts fetch timed out')), timeoutMs);
+      })
+    ]).finally(() => clearTimeout(timer));
+    const parts = selectAvailableParts(listings);
     if (!parts.length) return hide();
     grid.innerHTML = parts.map(renderAvailablePartCard).join('');
     section.classList.remove('hidden');

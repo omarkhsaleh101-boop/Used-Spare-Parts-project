@@ -117,3 +117,20 @@ test('init hides the section on empty, error, and failed responses', async () =>
     assert.equal(grid.innerHTML, '');
   }
 });
+
+test('init hides the section when the sellers fetch hangs (never stuck loading)', async () => {
+  const { section, grid } = fakeSectionAndGrid();
+  const fetchFn = () => new Promise(() => {}); // never resolves
+  const result = await initHomeTrustedSellers({ section, grid, fetchFn, timeoutMs: 20 });
+  assert.deepEqual(result, []);
+  assert.equal(section.classList.contains('hidden'), true);
+  assert.equal(grid.innerHTML, '');
+  assert.equal(grid.attrs['aria-busy'], 'false');
+});
+
+test('home trusted sellers init is not blocked by a static supabase-client import', () => {
+  const trustedBlock = homeHtml.match(/<script type="module">\s*import \{ initHomeTrustedSellers \}[\s\S]*?<\/script>/)?.[0] || '';
+  assert.ok(trustedBlock, 'trusted sellers init script block missing');
+  assert.doesNotMatch(trustedBlock, /supabase-client/);
+  assert.match(homeHtml, /await import\('\/supabase-client\.js'\)/);
+});

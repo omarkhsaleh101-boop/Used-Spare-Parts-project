@@ -76,16 +76,35 @@ async function resolvePublicSupabaseConfig() {
 const FALLBACK_SUPABASE_UMD_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
 const FALLBACK_SUPABASE_UMD_INTEGRITY = 'sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ';
 
+const VENDOR_SCRIPT_TIMEOUT_MS = 8000;
+
 function loadScript(src, { integrity = '', crossOrigin = '' } = {}) {
   return new Promise((resolve, reject) => {
+    // A hung vendor request must reject (so the CDN fallback / callers'
+    // error handling can run) instead of blocking every module that
+    // imports supabase-client.js forever.
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(`Timed out loading ${src}`));
+    }, VENDOR_SCRIPT_TIMEOUT_MS);
+    const done = fn => value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(value);
+    };
+    const ok = done(resolve);
+    const fail = done(reject);
     const existing = document.querySelector(`script[src="${src}"]`);
     if (existing) {
       if (globalThis.supabase?.createClient) {
-        resolve();
+        ok();
         return;
       }
-      existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+      existing.addEventListener('load', () => ok(), { once: true });
+      existing.addEventListener('error', () => fail(new Error(`Failed to load ${src}`)), { once: true });
       return;
     }
     const script = document.createElement('script');
@@ -97,8 +116,8 @@ function loadScript(src, { integrity = '', crossOrigin = '' } = {}) {
     } else if (crossOrigin) {
       script.crossOrigin = crossOrigin;
     }
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Failed to load ${src}`));
+    script.onload = () => ok();
+    script.onerror = () => fail(new Error(`Failed to load ${src}`));
     document.head.appendChild(script);
   });
 }

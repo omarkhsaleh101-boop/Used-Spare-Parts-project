@@ -66,3 +66,20 @@ test('landing has FAQ, prominent request banner, and no chips/CTA/numbers regres
   assert.match(home, /id="custom-request-banner"[\s\S]*?href="#custom-request-section"/);
   assert.doesNotMatch(home, /ابحث الآن/);
 });
+
+test('available parts section hides when the listings fetch hangs (never stuck loading)', async () => {
+  const makeEl = () => ({
+    innerHTML: 'x',
+    attrs: {},
+    classList: { added: [], add(c) { this.added.push(c); }, remove() {} },
+    setAttribute(name, value) { this.attrs[name] = value; },
+    removeAttribute() {}
+  });
+  const section = makeEl();
+  const grid = makeEl();
+  const fetchListings = () => new Promise(() => {}); // hung import/query
+  assert.deepEqual(await initHomeAvailableParts({ section, grid, fetchListings, timeoutMs: 20 }), []);
+  assert.ok(section.classList.added.includes('hidden'));
+  assert.equal(grid.innerHTML, '');
+  assert.equal(grid.attrs['aria-busy'], 'false');
+});

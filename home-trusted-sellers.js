@@ -123,20 +123,39 @@ export function renderTrustedSellers(sellers) {
   return selectTrustedSellers(sellers).map(renderTrustedSellerCard).join('');
 }
 
+export const TRUSTED_SELLERS_TIMEOUT_MS = 8000;
+
 export async function initHomeTrustedSellers({
   section = typeof document !== 'undefined' ? document.getElementById('merchants-section') : null,
   grid = typeof document !== 'undefined' ? document.getElementById('home-trusted-sellers-grid') : null,
-  fetchFn = typeof fetch === 'function' ? fetch : null
+  fetchFn = typeof fetch === 'function' ? fetch : null,
+  timeoutMs = TRUSTED_SELLERS_TIMEOUT_MS
 } = {}) {
   if (!section || !grid || !fetchFn) return [];
   const hide = () => {
     section.classList.add('hidden');
     section.setAttribute('aria-hidden', 'true');
+    grid.setAttribute('aria-busy', 'false');
     grid.innerHTML = '';
     return [];
   };
   try {
-    const response = await fetchFn(apiUrl('/api/sellers'), { headers: { Accept: 'application/json' } });
+    // Never leave the skeleton up forever: abort (and race, in case the
+    // fetch implementation ignores the signal) after timeoutMs.
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer = null;
+    const response = await Promise.race([
+      fetchFn(apiUrl('/api/sellers'), {
+        headers: { Accept: 'application/json' },
+        ...(controller ? { signal: controller.signal } : {})
+      }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller?.abort();
+          reject(new Error('trusted sellers fetch timed out'));
+        }, timeoutMs);
+      })
+    ]).finally(() => clearTimeout(timer));
     if (!response?.ok) return hide();
     const payload = await response.json().catch(() => null);
     const sellers = selectTrustedSellers(payload?.sellers);
