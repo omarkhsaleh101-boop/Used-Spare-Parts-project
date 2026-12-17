@@ -6,7 +6,7 @@ import { compressImage } from './image-compress.js';
 
 export const PHOTO_PREFILL_FIELDS = Object.freeze([
   'partName', 'category', 'subcategory', 'position',
-  'conditionGrade', 'partType', 'make', 'model'
+  'conditionGrade', 'partType', 'manufacturerCountry', 'make', 'model'
 ]);
 
 function fieldConfidence(suggestion, field) {

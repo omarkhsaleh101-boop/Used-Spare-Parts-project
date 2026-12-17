@@ -2078,6 +2078,8 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
     safeUpdates.warranty_days = normalizedDays;
     safeUpdates.return_terms = formatWarrantyLabel(normalizedDays, 'ar');
   }
+  if (updates.deliveryTerms !== undefined) safeUpdates.delivery_terms = String(updates.deliveryTerms || '').trim().slice(0, 500);
+  if (updates.returnTerms !== undefined) safeUpdates.return_terms = String(updates.returnTerms || '').trim().slice(0, 500);
   if (updates.photoUrls !== undefined) safeUpdates.photo_urls = Array.isArray(updates.photoUrls) ? updates.photoUrls.slice(0, 5) : [];
   if (
     updates.partType !== undefined
@@ -2186,6 +2188,17 @@ export async function publishDraftListing(id, draft = {}, { isVerified = false }
     position: draft.position || null,
     make: draft.make,
     model: draft.model,
+    year: draft.year || '',
+    engineCC: draft.engineCC || null,
+    partType: draft.partType,
+    conditionGrade: draft.conditionGrade || null,
+    manufacturerCountry: draft.manufacturerCountry || '',
+    // Seller publish defaults (warranty/delivery/return/track-inventory)
+    // are merged in by the bulk page; only write what was supplied.
+    ...(draft.warrantyDays !== undefined ? { warrantyDays: draft.warrantyDays } : {}),
+    ...(draft.deliveryTerms !== undefined ? { deliveryTerms: draft.deliveryTerms } : {}),
+    ...(draft.returnTerms !== undefined ? { returnTerms: draft.returnTerms } : {}),
+    ...(draft.trackInventory !== undefined ? { trackInventory: Boolean(draft.trackInventory) } : {}),
     status,
     isAvailable: true
   }, seller);

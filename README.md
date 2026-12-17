@@ -126,7 +126,7 @@ Fill in `.env` with your credentials (**never commit `.env` or real secrets**).
 | `SUPABASE_URL` | Required (Prod) | Public | Supabase project URL (also accepts `VITE_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL`) |
 | `SUPABASE_PUBLISHABLE_KEY` | Required (Prod) | Public | Browser-safe `sb_publishable_...` key served via `/api/config/public` |
 | `SUPABASE_SECRET_KEY` | Required (Prod) | **Server-only** | `sb_secret_...` key for `/api/admin/*`, guest orders, leads, and server RPCs |
-| `GEMINI_API_KEY` | Optional* | **Server-only** | Required for the handwritten sheet scanner and batch-photo classification (`POST /api/seller/classify-photos`) |
+| `GEMINI_API_KEY` | Optional* | **Server-only** | Required for the handwritten sheet scanner and AI photo analysis (`POST /api/seller/analyze-photo`) |
 | `VITE_GOOGLE_MAPS_API_KEY` | Optional* | Public / Server | Enables Google Maps on `/sellers` & seller pin geocoding (`GOOGLE_MAPS_API_KEY` also read on server) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | **Server-only** | Distributed rate-limit store for multi-instance deployments (falls back to in-memory) |
 | `MEDIA_STORAGE_PROVIDER` | Optional | Server | Override upload target: `s3`, `cloudinary`, or `supabase-storage` (auto-detects by default) |
