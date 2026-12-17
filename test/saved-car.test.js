@@ -204,7 +204,7 @@ test('home and listing pages wire the saved-car bar, toggle and locales', async 
   for (const arabic of ['عربيتي', 'يناسب عربيتي', 'احفظ عربيتك', 'شيل عربيتي', 'إلغاء الفلتر']) {
     assert.ok(enLocale[arabic], `locales/en.json missing English for ${arabic}`);
   }
-  assert.match(sw, /seller-app-shell-v148/);
+  assert.match(sw, /seller-app-shell-v149/);
   assert.match(sw, /\/src\/lib\/saved-car\.js/);
   assert.match(sw, /\/src\/lib\/saved-car-ui\.js/);
 });

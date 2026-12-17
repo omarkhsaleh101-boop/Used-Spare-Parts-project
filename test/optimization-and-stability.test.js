@@ -231,7 +231,10 @@ test('seller-locale.js, supabase-client.js, and SQL migration 002 include stabil
 
   const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
   assert.match(supabaseClientJs, /let requestSeq = 0;/);
-  assert.match(supabaseClientJs, /canvas\.width = 0;\s*canvas\.height = 0;/);
+  // Canvas backing-store release (mobile Safari) now lives in the shared
+  // image-compression helper that supabase-client delegates to.
+  const imageCompressJs = await readFile(new URL('../src/lib/image-compress.js', import.meta.url), 'utf8');
+  assert.match(imageCompressJs, /canvas\.width = 0;\s*canvas\.height = 0;/);
   assert.match(supabaseClientJs, /Promise\.all\(/);
 
   const migration002 = await readFile(new URL('../supabase/migrations/004_performance_and_security_hardening.sql', import.meta.url), 'utf8');
