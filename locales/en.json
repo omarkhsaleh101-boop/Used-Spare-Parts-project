@@ -1696,5 +1696,14 @@
   "دي نسخة من إعلان سابق — هيتنشر كإعلان جديد ومش هيغيّر الإعلان الأصلي. ضيف صورة القطعة الجديدة، وعدّل السعر لو حابب.": "This is a copy of a previous listing — it will publish as a new listing and won't change the original. Add a photo of the new part, and adjust the price if you like.",
   "رجعنا المسودة اللي كنت شغال عليها — الصور مش بتتحفظ في المسودة، فلو كنت ضفت صور ضيفها تاني في خطوة الصور.": "We restored your draft — photos aren't saved in drafts, so re-add any photos in the Photos step.",
   "عرض الخطوات": "Show steps",
-  "إخفاء الخطوات": "Hide steps"
+  "إخفاء الخطوات": "Hide steps",
+  "صوّر القطعة القديمة وهنملّي البيانات عنك (اختياري)": "Photograph the old part and we'll fill in the details for you (optional)",
+  "ارفع صورة القطعة": "Upload part photo",
+  "شيل الصورة": "Remove photo",
+  "بنحلّل الصورة بالذكاء الاصطناعي...": "Analysing the photo with AI...",
+  "اقتراح الذكاء الاصطناعي — راجعه وعدّله قبل الإرسال.": "AI suggestion — review and edit it before sending.",
+  "مقدرناش نحدد القطعة من الصورة بثقة. اكتب بياناتها يدوياً، وابعت الصورة على واتساب لما نتواصل معاك.": "We couldn't identify the part confidently from the photo. Fill in its details manually and send the photo on WhatsApp when we contact you.",
+  "بنحلّل أول صورة بالذكاء الاصطناعي عشان نملّي بيانات القطعة...": "Analysing the first photo with AI to fill in the part details...",
+  "اقتراح الذكاء الاصطناعي — راجع التصنيف وبيانات القطعة في الخطوات الجاية وعدّلها قبل النشر.": "AI suggestion — review the category and part details in the next steps and edit before publishing.",
+  "مقدرناش نحدد القطعة من الصورة بثقة. كمّل بياناتها يدوياً في الخطوات الجاية.": "We couldn't identify the part confidently from the photo. Fill in its details manually in the next steps."
 }
