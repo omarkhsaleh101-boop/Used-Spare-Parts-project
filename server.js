@@ -9653,6 +9653,10 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'image-compress.js'), next);
   });
 
+  instance.get('/src/lib/bulk-photo-listing.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'bulk-photo-listing.js'), next);
+  });
+
   instance.get('/src/lib/visual-diagrams.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'visual-diagrams.js'), next);
   });

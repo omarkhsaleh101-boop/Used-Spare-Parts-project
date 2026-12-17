@@ -72,3 +72,51 @@ test('compact header: chips, sort and page-size in one tight row', () => {
   assert.match(header, /listings-page-size-header/);
   assert.match(header, /top-filter-sort/);
 });
+
+test('every local ES module imported by /listing_page and /supabase-client.js returns HTTP 200', async t => {
+  const { app } = await import('../server.js');
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve, reject) => {
+    server.once('listening', resolve);
+    server.once('error', reject);
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const visited = new Set();
+
+  async function checkModule(url) {
+    if (visited.has(url)) return;
+    visited.add(url);
+    const res = await fetch(url);
+    assert.equal(res.status, 200, `expected HTTP 200 for ${url}`);
+    const source = await res.text();
+    for (const re of [
+      /(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?['"]((?:\.{1,2}|\/)[^'"]+\.(?:js|mjs))['"]/g,
+      /import\s*\(\s*['"]((?:\.{1,2}|\/)[^'"]+\.(?:js|mjs))['"]\s*\)/g
+    ]) {
+      for (const m of source.matchAll(re)) {
+        const nextUrl = new URL(m[1], url).toString();
+        if (nextUrl.startsWith(base)) await checkModule(nextUrl);
+      }
+    }
+  }
+
+  for (const match of listingPage.matchAll(/<script[^>]+src=['"]([^'"]+)['"]/gi)) {
+    const nextUrl = new URL(match[1], `${base}/listing_page`).toString();
+    if (nextUrl.startsWith(base)) await checkModule(nextUrl);
+  }
+  for (const block of listingPage.matchAll(/<script\b[^>]*type=['"]module['"][^>]*>([\s\S]*?)<\/script>/gi)) {
+    for (const re of [
+      /(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?['"]((?:\.{1,2}|\/)[^'"]+\.(?:js|mjs))['"]/g,
+      /import\s*\(\s*['"]((?:\.{1,2}|\/)[^'"]+\.(?:js|mjs))['"]\s*\)/g
+    ]) {
+      for (const m of block[1].matchAll(re)) {
+        const nextUrl = new URL(m[1], `${base}/listing_page`).toString();
+        if (nextUrl.startsWith(base)) await checkModule(nextUrl);
+      }
+    }
+  }
+  assert.ok(visited.has(`${base}/src/lib/bulk-photo-listing.js`), 'bulk-photo-listing.js must be crawled');
+  assert.ok(visited.has(`${base}/src/lib/listing-data.js`), 'listing-data.js must be crawled');
+});
+
