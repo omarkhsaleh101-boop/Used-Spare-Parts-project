@@ -6,7 +6,10 @@ import {
   buildCsvImportTemplate,
   buildSellerFirstSteps,
   buildWhatsAppShareHref,
-  isSellerProfileComplete
+  isSellerProfileComplete,
+  parseSellerFirstStepsState,
+  sellerFirstStepsStorageKey,
+  serializeSellerFirstStepsState
 } from '../src/lib/seller-first-steps.js';
 import { mapImportHeader, parseImportRows } from '../csv-import.js';
 import { IMPORT_TEMPLATE_COLUMNS } from '../src/lib/import-workbook.js';
@@ -37,9 +40,10 @@ test('checklist shows for a new seller and tracks real completion', () => {
   assert.equal(started.steps.find((s) => s.id === 'profile').done, true);
   assert.equal(started.steps.find((s) => s.id === 'first-listing').done, true);
   assert.equal(started.steps.find((s) => s.id === 'photo').done, false);
-  // Still shown: profile complete but no photo yet is fine — actually hidden
-  // once selling with a complete profile.
-  assert.equal(started.show, false);
+  // Card persists after the first product until every step is done, so the
+  // photo/share steps are not lost.
+  assert.equal(started.show, true);
+  assert.equal(started.allDone, false);
 
   const incomplete = buildSellerFirstSteps({
     profile: { storeName: 'محل', phone: '', governorate: '' },
@@ -49,6 +53,49 @@ test('checklist shows for a new seller and tracks real completion', () => {
   assert.equal(incomplete.steps.find((s) => s.id === 'photo').done, true);
   assert.equal(isSellerProfileComplete(completeProfile), true);
   assert.equal(isSellerProfileComplete(null), false);
+});
+
+test('card persists until all steps done or dismissed; 100% reachable', () => {
+  const withPhoto = [{ id: 'l1', photoUrls: ['https://img.test/a.jpg'] }];
+
+  // Existing seller with listings + photo but never shared: still shown.
+  const notShared = buildSellerFirstSteps({ profile: completeProfile, listings: withPhoto });
+  assert.equal(notShared.show, true);
+  assert.equal(notShared.allDone, false);
+  assert.equal(notShared.totalCount, 4);
+  assert.equal(notShared.doneCount, 3);
+  assert.equal(notShared.progressPercent, 75);
+  // Import is an alternative to first listing, never blocks completion.
+  assert.equal(notShared.steps.find((s) => s.id === 'import').done, true);
+
+  // Share clicked (persisted): all done, completion state, 100%.
+  const allDone = buildSellerFirstSteps({
+    profile: completeProfile, listings: withPhoto, shareDone: true
+  });
+  assert.equal(allDone.allDone, true);
+  assert.equal(allDone.show, true);
+  assert.equal(allDone.progressPercent, 100);
+  assert.equal(allDone.steps.find((s) => s.id === 'share').done, true);
+
+  // Dismissed: hidden regardless of progress, and stays hidden.
+  for (const input of [
+    { profile: null, listings: [] },
+    { profile: completeProfile, listings: withPhoto, shareDone: true }
+  ]) {
+    const dismissed = buildSellerFirstSteps({ ...input, dismissed: true });
+    assert.equal(dismissed.show, false);
+    assert.equal(dismissed.dismissed, true);
+  }
+});
+
+test('persisted onboarding state is per-seller and round-trips', () => {
+  assert.equal(sellerFirstStepsStorageKey('s1'), 'seller-first-steps:s1');
+  assert.notEqual(sellerFirstStepsStorageKey('s1'), sellerFirstStepsStorageKey('s2'));
+  const raw = serializeSellerFirstStepsState({ dismissed: true, shareDone: true });
+  assert.deepEqual(parseSellerFirstStepsState(raw), { dismissed: true, shareDone: true });
+  assert.deepEqual(parseSellerFirstStepsState(null), { dismissed: false, shareDone: false });
+  assert.deepEqual(parseSellerFirstStepsState('not json'), { dismissed: false, shareDone: false });
+  assert.deepEqual(parseSellerFirstStepsState('{"dismissed":"yes"}'), { dismissed: false, shareDone: false });
 });
 
 test('CSV template headers match the import parser and template columns', () => {
@@ -85,6 +132,12 @@ test('dashboard and import page wire the checklist and CSV template', async () =
   assert.match(dashboard, /seller-first-steps/);
   assert.match(dashboard, /buildSellerFirstSteps/);
   assert.match(dashboard, /خطواتك الأولى عشان تبدأ تبيع/);
+  assert.match(dashboard, /seller-first-steps-dismiss/);
+  assert.match(dashboard, /مش دلوقتي/);
+  assert.match(dashboard, /تمام، متجرك جاهز/);
+  assert.match(dashboard, /sellerFirstStepsStorageKey\(currentSellerId\)/);
+  assert.match(dashboard, /shareDone: true/);
+  assert.match(dashboard, /dismissed: true/);
   const importPage = await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8');
   assert.match(importPage, /download-csv-template-btn/);
   assert.match(importPage, /buildCsvImportTemplate/);

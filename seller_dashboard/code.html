@@ -480,8 +480,12 @@
 <section id="seller-first-steps" class="hidden rounded-xl border border-outline-variant bg-surface-container-lowest p-4 md:p-5 shadow-sm" aria-labelledby="seller-first-steps-title">
   <div class="flex items-center justify-between gap-3 mb-1">
     <h2 id="seller-first-steps-title" class="font-headline-sm text-base font-bold text-on-surface">خطواتك الأولى عشان تبدأ تبيع</h2>
-    <span id="seller-first-steps-progress-label" class="text-xs font-bold text-on-surface-variant tabular-nums"></span>
+    <span class="flex items-center gap-2 shrink-0">
+      <span id="seller-first-steps-progress-label" class="text-xs font-bold text-on-surface-variant tabular-nums"></span>
+      <button type="button" id="seller-first-steps-dismiss" class="text-xs font-bold text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-full px-2.5 py-1 transition-colors">مش دلوقتي</button>
+    </span>
   </div>
+  <div id="seller-first-steps-complete" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-3 text-sm font-bold text-emerald-900" role="status">🎉 تمام، متجرك جاهز! خلصت كل خطوات البداية، بالتوفيق في البيع.</div>
   <div class="h-2 rounded-full bg-surface-container overflow-hidden mb-4" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="seller-first-steps-progressbar">
     <div id="seller-first-steps-progress" class="h-full bg-emerald-600 rounded-full transition-all" style="width:0%"></div>
   </div>
@@ -1373,7 +1377,12 @@
     validatePartCondition
   } from '/src/lib/part-condition.js';
   import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js';
-  import { buildSellerFirstSteps } from '/src/lib/seller-first-steps.js';
+  import {
+    buildSellerFirstSteps,
+    parseSellerFirstStepsState,
+    sellerFirstStepsStorageKey,
+    serializeSellerFirstStepsState
+  } from '/src/lib/seller-first-steps.js';
   import { mountBatchCapture } from '/batch-capture.js';
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
@@ -1552,19 +1561,57 @@
     }, 3500);
   }
 
+  function readSellerFirstStepsState() {
+    try {
+      return parseSellerFirstStepsState(
+        window.localStorage.getItem(sellerFirstStepsStorageKey(currentSellerId))
+      );
+    } catch {
+      return { dismissed: false, shareDone: false };
+    }
+  }
+
+  function writeSellerFirstStepsState(patch) {
+    try {
+      const next = { ...readSellerFirstStepsState(), ...patch };
+      window.localStorage.setItem(
+        sellerFirstStepsStorageKey(currentSellerId),
+        serializeSellerFirstStepsState(next)
+      );
+    } catch {
+      // Storage unavailable (private mode): card simply reappears next visit.
+    }
+  }
+
   function renderSellerFirstSteps() {
     const section = document.getElementById('seller-first-steps');
     const list = document.getElementById('seller-first-steps-list');
     if (!section || !list) return;
     const en = document.documentElement.lang === 'en';
+    const persisted = readSellerFirstStepsState();
     const state = buildSellerFirstSteps({
       profile: currentSellerProfile,
       listings: allListings,
       sellerId: currentSellerId,
-      origin: window.location.origin
+      origin: window.location.origin,
+      shareDone: persisted.shareDone,
+      dismissed: persisted.dismissed
     });
     section.classList.toggle('hidden', !state.show);
     if (!state.show) return;
+    const completeBanner = document.getElementById('seller-first-steps-complete');
+    if (completeBanner) completeBanner.classList.toggle('hidden', !state.allDone);
+    list.classList.toggle('hidden', state.allDone);
+    const dismissBtn = document.getElementById('seller-first-steps-dismiss');
+    if (dismissBtn) {
+      dismissBtn.textContent = en
+        ? (state.allDone ? 'Hide' : 'Not now')
+        : (state.allDone ? 'إخفاء' : 'مش دلوقتي');
+      dismissBtn.onclick = () => {
+        writeSellerFirstStepsState({ dismissed: true });
+        renderSellerFirstSteps();
+      };
+    }
     const bar = document.getElementById('seller-first-steps-progress');
     const barWrap = document.getElementById('seller-first-steps-progressbar');
     const label = document.getElementById('seller-first-steps-progress-label');
@@ -1575,7 +1622,7 @@
       : `خلصت ${state.doneCount} من ${state.totalCount}`;
     list.innerHTML = state.steps.map((step) => `
       <li>
-        <a href="${escapeHtml(step.href)}"${step.external ? ' target="_blank" rel="noopener noreferrer"' : ''} class="flex items-start gap-3 rounded-lg border ${step.done ? 'border-emerald-200 bg-emerald-50/60' : 'border-outline-variant bg-surface-container-low hover:border-primary/40'} px-3.5 py-3 transition-colors">
+        <a href="${escapeHtml(step.href)}" data-first-step="${escapeHtml(step.id)}"${step.external ? ' target="_blank" rel="noopener noreferrer"' : ''} class="flex items-start gap-3 rounded-lg border ${step.done ? 'border-emerald-200 bg-emerald-50/60' : 'border-outline-variant bg-surface-container-low hover:border-primary/40'} px-3.5 py-3 transition-colors">
           <span class="material-symbols-outlined text-[20px] ${step.done ? 'text-emerald-700' : 'text-outline'} shrink-0 mt-0.5" aria-hidden="true">${step.done ? 'check_circle' : 'radio_button_unchecked'}</span>
           <span class="min-w-0">
             <span class="block text-sm font-bold ${step.done ? 'text-emerald-900 line-through decoration-emerald-300' : 'text-on-surface'}">${escapeHtml(en ? step.labelEn : step.labelAr)}</span>
@@ -1583,6 +1630,14 @@
           </span>
         </a>
       </li>`).join('');
+    const shareLink = list.querySelector('[data-first-step="share"]');
+    if (shareLink) {
+      shareLink.addEventListener('click', () => {
+        writeSellerFirstStepsState({ shareDone: true });
+        // WhatsApp opens in a new tab; refresh the checklist behind it.
+        setTimeout(renderSellerFirstSteps, 0);
+      });
+    }
   }
 
   async function loadSellerIdentity(seller) {

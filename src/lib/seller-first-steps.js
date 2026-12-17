@@ -102,11 +102,46 @@ export function buildWhatsAppShareHref({ storeName = '', storeUrl = '', partName
 }
 
 /**
- * Build the dashboard first-steps checklist state.
- * Shown while the seller has no listings or an incomplete store profile;
- * hidden once they are actually selling.
+ * Per-seller persisted onboarding state (dismissed / WhatsApp share clicked).
+ * Stored in localStorage by the dashboard; these helpers stay pure.
  */
-export function buildSellerFirstSteps({ profile = null, listings = [], sellerId = '', origin = '' } = {}) {
+export function sellerFirstStepsStorageKey(sellerId = '') {
+  return `seller-first-steps:${String(sellerId || 'anon')}`;
+}
+
+export function parseSellerFirstStepsState(raw) {
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!parsed || typeof parsed !== 'object') return { dismissed: false, shareDone: false };
+    return { dismissed: parsed.dismissed === true, shareDone: parsed.shareDone === true };
+  } catch {
+    return { dismissed: false, shareDone: false };
+  }
+}
+
+export function serializeSellerFirstStepsState(state = {}) {
+  return JSON.stringify({
+    dismissed: state.dismissed === true,
+    shareDone: state.shareDone === true
+  });
+}
+
+/**
+ * Build the dashboard first-steps checklist state.
+ * The card stays visible until every applicable step is complete or the
+ * seller dismisses it — creating the first product no longer hides the
+ * remaining steps (photo, WhatsApp share). The import step is an
+ * alternative to adding the first listing manually, so it is excluded
+ * from the progress denominator and 100% stays reachable either way.
+ */
+export function buildSellerFirstSteps({
+  profile = null,
+  listings = [],
+  sellerId = '',
+  origin = '',
+  shareDone = false,
+  dismissed = false
+} = {}) {
   const safeListings = Array.isArray(listings) ? listings : [];
   const profileDone = isSellerProfileComplete(profile);
   const firstListingDone = safeListings.length > 0;
@@ -154,8 +189,7 @@ export function buildSellerFirstSteps({ profile = null, listings = [], sellerId 
     },
     {
       id: 'share',
-      done: false,
-      optional: true,
+      done: shareDone === true,
       href: buildWhatsAppShareHref({ storeName: profile?.storeName || '', storeUrl }),
       external: true,
       labelAr: 'شارك متجرك على واتساب',
@@ -165,10 +199,13 @@ export function buildSellerFirstSteps({ profile = null, listings = [], sellerId 
     }
   ];
 
-  const completable = steps.filter((step) => !step.optional && step.id !== 'import');
+  const completable = steps.filter((step) => step.id !== 'import');
   const doneCount = completable.filter((step) => step.done).length;
+  const allDone = completable.every((step) => step.done);
   return {
-    show: !firstListingDone || !profileDone,
+    show: dismissed !== true,
+    allDone,
+    dismissed: dismissed === true,
     steps,
     doneCount,
     totalCount: completable.length,
