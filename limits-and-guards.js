@@ -39,6 +39,8 @@ export const DEFAULT_RATE_LIMITS = Object.freeze({
   sellerPresignMax: 25,
   sellerScanWindowMs: 60 * 60 * 1000,
   sellerScanMax: 30,
+  sellerBulkPhotoWindowMs: 60 * 60 * 1000,
+  sellerBulkPhotoMax: 120,
   sellerXlsxWindowMs: 60 * 60 * 1000,
   sellerXlsxMax: 20,
   generalWindowMs: 60 * 1000,

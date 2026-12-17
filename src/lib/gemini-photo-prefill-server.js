@@ -22,7 +22,7 @@ export function normalizePhotoPrefillResult(raw) {
     : (normalizePositionValue(raw.position, positionType) || '');
   const rawConfidences = (raw.confidences && typeof raw.confidences === 'object') ? raw.confidences : {};
   const confidences = {};
-  for (const field of ['partName', 'category', 'subcategory', 'position', 'conditionGrade', 'partType', 'make', 'model']) {
+  for (const field of ['partName', 'category', 'subcategory', 'position', 'conditionGrade', 'partType', 'manufacturerCountry', 'make', 'model']) {
     confidences[field] = cleanConfidence(rawConfidences[field] || raw.confidence);
   }
   return {
@@ -32,6 +32,7 @@ export function normalizePhotoPrefillResult(raw) {
     position,
     conditionGrade: ['perfect', 'good', 'fair'].includes(raw.conditionGrade) ? raw.conditionGrade : '',
     partType: ['used', 'new'].includes(raw.partType) ? raw.partType : '',
+    manufacturerCountry: String(raw.manufacturerCountry || '').trim().slice(0, 80),
     // Vehicle identity only when the model is confident; client re-checks.
     make: confidences.make === 'high' ? String(raw.make || '').trim().slice(0, 80) : '',
     model: confidences.model === 'high' ? String(raw.model || '').trim().slice(0, 80) : '',
@@ -52,7 +53,7 @@ export async function analyzePartPhoto({ image, env = process.env, abortSignal, 
   const ai = aiClient || new GoogleGenAI({ apiKey });
   const prompt = [
     'Identify the single car part in this photo for a marketplace form prefill. Return ONLY a JSON object.',
-    'Fields: partName (Egyptian Arabic), category and subcategory exactly from the supplied catalog, position as front_left/front_right/rear_left/rear_right/front/rear/left/right or empty, partType as used/new or empty, conditionGrade as perfect/good/fair or empty, make and model ONLY if clearly identifiable from the part itself, confidence as high/medium/low, and confidences as an object with high/medium/low per field (partName, category, subcategory, position, conditionGrade, partType, make, model).',
+    'Fields: partName (Egyptian Arabic), category and subcategory exactly from the supplied catalog, position as front_left/front_right/rear_left/rear_right/front/rear/left/right or empty, partType as used/new or empty, conditionGrade as perfect/good/fair or empty, manufacturerCountry only if clearly marked on a new part or empty, make and model ONLY if clearly identifiable from the part itself, confidence as high/medium/low, and confidences as an object with high/medium/low per field (partName, category, subcategory, position, conditionGrade, partType, manufacturerCountry, make, model).',
     'Never invent a part number, price, vehicle, side, or condition from an unclear image. Use empty values and low confidence when uncertain. The user reviews and edits every suggestion.',
     `Catalog: ${JSON.stringify(PRODUCT_CATEGORIES)}`
   ].join('\n');

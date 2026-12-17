@@ -84,7 +84,7 @@ import {
   postProcessSalesOrderScanResult
 } from './src/lib/handwritten-sheet-scanner.js';
 import { scanHandwrittenSheetWithGemini } from './src/lib/gemini-handwritten-server.js';
-import { classifyBatchPhotos, validateBatchPhotoImages } from './src/lib/gemini-batch-photos-server.js';
+import { validateBatchPhotoImages } from './src/lib/gemini-batch-photos-server.js';
 import { analyzePartPhoto } from './src/lib/gemini-photo-prefill-server.js';
 import { normalizePhotoResponseMinutes } from './src/lib/photo-response-badge.js';
 import {
@@ -719,7 +719,7 @@ export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serv
       return;
     }
 
-    const isVisionRoute = req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/classify-photos' || req.path === '/api/seller/analyze-photo' || req.path === '/api/custom-requests/analyze-photo';
+    const isVisionRoute = req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/analyze-photo' || req.path === '/api/custom-requests/analyze-photo';
     const routeTimeoutMs = isVisionRoute && effectiveMs >= DEFAULT_TIMEOUTS.serverRequestMs
       ? Math.max(effectiveMs, 60_000)
       : effectiveMs;
@@ -914,7 +914,6 @@ export function createApp({
   geocodeFetcher = fetch,
   whatsappFetcher = fetch,
   scanHandwrittenSheet = scanHandwrittenSheetWithGemini,
-  classifyPhotos = classifyBatchPhotos,
   analyzePhoto = analyzePartPhoto,
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
@@ -951,6 +950,15 @@ export function createApp({
   const sellerScanQuota = createClientRateLimiter({
     windowMs: rateLimitOverrides.sellerScanWindowMs ?? DEFAULT_RATE_LIMITS.sellerScanWindowMs,
     maxAttempts: rateLimitOverrides.sellerScanMax ?? DEFAULT_RATE_LIMITS.sellerScanMax,
+    maxKeys: 2_000
+  });
+  // Bulk photo listing gets its own, higher per-seller bucket (120
+  // photos/hour): a 20-photo batch would otherwise burn the whole
+  // handwritten-sheet scan allowance. The paper-sheet bucket above is
+  // untouched at 30/hour.
+  const sellerBulkPhotoQuota = createClientRateLimiter({
+    windowMs: rateLimitOverrides.sellerBulkPhotoWindowMs ?? DEFAULT_RATE_LIMITS.sellerBulkPhotoWindowMs,
+    maxAttempts: rateLimitOverrides.sellerBulkPhotoMax ?? DEFAULT_RATE_LIMITS.sellerBulkPhotoMax,
     maxKeys: 2_000
   });
   const sellerXlsxQuota = createClientRateLimiter({
@@ -1050,7 +1058,7 @@ export function createApp({
   // Cap incoming JSON and form payloads to prevent memory exhaustion
   const defaultJsonParser = express.json({ limit: jsonBodyLimit });
   instance.use((req, res, next) => {
-    if (req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/classify-photos' || req.path === '/api/seller/analyze-photo' || req.path === '/api/custom-requests/analyze-photo') {
+    if (req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/analyze-photo' || req.path === '/api/custom-requests/analyze-photo') {
       next();
       return;
     }
@@ -1734,59 +1742,18 @@ export function createApp({
     return null;
   }
 
-  const batchPhotoLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: 'draft-7', legacyHeaders: false,
+  // Per-IP ceiling for seller photo analysis. The real bound is the
+  // per-seller quota below (bulk 120/hour, creation 30/hour); this only
+  // stops unauthenticated hammering, so it sits above one seller's
+  // combined hourly allowance instead of throttling a 20-photo batch.
+  const analyzePhotoLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 180, standardHeaders: 'draft-7', legacyHeaders: false,
     message: { error: 'تم تجاوز حد تحليل الصور. حاول لاحقاً.' }
   });
-  instance.post('/api/seller/classify-photos', batchPhotoLimiter, express.json({ limit: '2mb' }), asyncHandler(async (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    if (!isAllowedRequestOrigin(req, env)) {
-      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
-      return;
-    }
-    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: false });
-    if (!ctx) return;
-    const adminClient = requireConfiguredAdminClient(ctx, res);
-    if (!adminClient) return;
-    const { data: seller, error: profileError } = await adminClient.from('seller_profiles')
-      .select('id,is_suspended').eq('id', ctx.claims.uid).maybeSingle();
-    if (profileError) throw profileError;
-    if (!seller || seller.is_suspended) {
-      res.status(403).json({ error: 'يلزم حساب تاجر نشط لتحليل الصور.' });
-      return;
-    }
-    let images;
-    try {
-      images = validateBatchPhotoImages(req.body?.images);
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-      return;
-    }
-    try {
-      const items = await classifyPhotos({
-        images,
-        vehicleContext: typeof req.body?.vehicleContext === 'string' ? req.body.vehicleContext.slice(0, 200) : '',
-        env,
-        abortSignal: req.abortSignal
-      });
-      if (!req.timedOut && !res.headersSent) res.status(200).json({ items });
-    } catch (err) {
-      logger?.error?.(JSON.stringify({ event: 'batch_photo_classification_failed', requestId: req.requestId || null, status: Number(err?.status || err?.statusCode) || null }));
-      if (!req.timedOut && !res.headersSent) {
-        const unavailable = Number(err?.status || err?.statusCode) === 503;
-        const message = err?.code === 'GEMINI_NOT_CONFIGURED'
-          ? 'خدمة تحليل الصور غير مفعّلة: مفتاح Gemini غير مضبوط.'
-          : unavailable
-            ? 'خدمة تحليل الصور مشغولة حالياً. حاول مجدداً بعد قليل.'
-            : 'تعذر تحليل الصور حالياً. حاول مجدداً.';
-        res.status(unavailable ? 503 : 502).json({ error: message });
-      }
-    }
-  }));
-
 
   // Single-photo AI prefill shared by buyer custom requests (guest, strict
-  // per-IP quota) and seller creation (active seller + scan quota). The
+  // per-IP quota), seller creation (active seller + 30/hour scan quota)
+  // and bulk photo listing (source:'bulk', own 120/hour bucket). The
   // image is analysed in-memory only; nothing is stored or logged.
   async function handlePhotoPrefill(req, res) {
     let images;
@@ -1823,7 +1790,7 @@ export function createApp({
     await handlePhotoPrefill(req, res);
   }));
 
-  instance.post('/api/seller/analyze-photo', batchPhotoLimiter, express.json({ limit: '1mb' }), asyncHandler(async (req, res) => {
+  instance.post('/api/seller/analyze-photo', analyzePhotoLimiter, express.json({ limit: '1mb' }), asyncHandler(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!isAllowedRequestOrigin(req, env)) {
       res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
@@ -1831,7 +1798,15 @@ export function createApp({
     }
     const ctx = await requireActiveSeller(req, res, 'تحليل الصور');
     if (!ctx) return;
-    if (!enforceSellerQuota(sellerScanQuota, ctx.claims.uid, res, 'وصلت لحد تحليل الصور بالذكاء الاصطناعي. حاول بعد ساعة.')) return;
+    // Quota routing: bulk listing (source:'bulk') draws on its own
+    // 120/hour bucket; the single-photo creation wizard keeps the
+    // 30/hour scan bucket. `source` is only a routing hint — the same
+    // active seller could claim the bulk bucket from creation, but the
+    // bulk page legitimately offers it at the same per-photo cost, and
+    // the handwritten-sheet bucket (scan:<uid>) is never touched here.
+    if (req.body?.source === 'bulk') {
+      if (!enforceSellerQuota(sellerBulkPhotoQuota, `bulk:${ctx.claims.uid}`, res, 'وصلت لحد تحليل الصور بالذكاء الاصطناعي (120 صورة في الساعة). حاول بعد ساعة.')) return;
+    } else if (!enforceSellerQuota(sellerScanQuota, ctx.claims.uid, res, 'وصلت لحد تحليل الصور بالذكاء الاصطناعي. حاول بعد ساعة.')) return;
     await handlePhotoPrefill(req, res);
   }));
 
@@ -9735,10 +9710,6 @@ export function createApp({
   instance.get('/vendor/supabase.js', (req, res, next) => {
     res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
     sendStaticFile(res, path.join(__dirname, 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js'), next);
-  });
-
-  instance.get('/batch-capture.js', (req, res, next) => {
-    sendStaticFile(res, path.join(__dirname, 'batch-capture.js'), next);
   });
 
   instance.get(['/seller-locale.js', '/login/seller-locale.js'], (req, res, next) => {

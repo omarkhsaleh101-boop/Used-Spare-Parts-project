@@ -1,16 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
+import http from 'node:http';
 import {
+  BULK_PHOTO_HOURLY_LIMIT,
   MAX_BULK_PHOTOS,
+  applyBatchVehicleDefaults,
+  applySuggestionToDraft,
+  bulkPublishDefaults,
   capBulkPhotos,
   draftFromSuggestion,
   publishStatusForSeller,
   runBulkPhotoQueue,
   validateDraftForPublish
 } from '../src/lib/bulk-photo-listing.js';
+import { BATCH_PHOTO_FALLBACK_MODEL, BATCH_PHOTO_MODEL, validateBatchPhotoImages } from '../src/lib/gemini-batch-photos-server.js';
+import { createApp } from '../server.js';
 import { mapListingClientToRow } from '../supabase-client.js';
-import { PRODUCT_CATEGORIES } from '../product-categories.js';
+import { PRODUCT_CATEGORIES, getPartPositionOptions } from '../product-categories.js';
 
 const [someCategory, someParts] = Object.entries(PRODUCT_CATEGORIES).find(([, parts]) => parts.length > 0);
 const suggestion = {
@@ -32,6 +39,11 @@ test('bulk cap is 20 photos', () => {
   assert.equal(accepted.length, 20);
   assert.equal(dropped, 5);
   assert.deepEqual(capBulkPhotos(null), { accepted: [], dropped: 0 });
+  // The 20 cap is shared across camera snaps + gallery + drag/drop.
+  const pooled = capBulkPhotos(Array.from({ length: 8 }, (_, i) => i), 15);
+  assert.equal(pooled.accepted.length, 5);
+  assert.equal(pooled.dropped, 3);
+  assert.equal(capBulkPhotos([1, 2], 20).accepted.length, 0);
 });
 
 test('draft from suggestion is draft-only, prefilled, price unset', () => {
@@ -55,6 +67,20 @@ test('draft from suggestion is draft-only, prefilled, price unset', () => {
   );
   assert.equal(lowConfidence.make, '', 'low-confidence make not prefilled');
   assert.equal(lowConfidence.model, '', 'model requires high confidence');
+
+  // Batch vehicle defaults fill what the suggestion left lacking.
+  const withDefaults = draftFromSuggestion(null, {
+    vehicleDefaults: { make: 'nissan', model: 'sunny_n17', year: '2015-2022', engineCC: '1600' }
+  });
+  assert.deepEqual(
+    [withDefaults.make, withDefaults.model, withDefaults.year, withDefaults.engineCC],
+    ['nissan', 'sunny_n17', '2015-2022', '1600']
+  );
+  const aiVehicleWins = draftFromSuggestion(suggestion, {
+    vehicleDefaults: { make: 'nissan', model: 'sunny_n17', year: '2018', engineCC: '1600' }
+  });
+  assert.equal(aiVehicleWins.make, 'هيونداي', 'defaults never overwrite a filled make/model');
+  assert.equal(aiVehicleWins.year, '2018');
 });
 
 test('row mapping keeps drafts as drafts and unavailable; others pending', () => {
@@ -73,10 +99,29 @@ test('row mapping keeps drafts as drafts and unavailable; others pending', () =>
   assert.equal(normalRow.status, 'pending', 'client cannot self-approve on create');
 });
 
+test('batch vehicle defaults fill only lacking fields, make/model as a pair', () => {
+  const defaults = { make: 'nissan', model: 'sunny_n17', year: '2015', engineCC: '1600' };
+  const filled = applyBatchVehicleDefaults({ make: '', model: '', year: '', engineCC: null }, defaults);
+  assert.equal(filled.changed, true);
+  assert.deepEqual(
+    [filled.draft.make, filled.draft.model, filled.draft.year, filled.draft.engineCC],
+    ['nissan', 'sunny_n17', '2015', '1600']
+  );
+  const edited = applyBatchVehicleDefaults(
+    { make: 'toyota', model: 'corolla', year: '2018', engineCC: '2000' }, defaults
+  );
+  assert.equal(edited.changed, false, 'seller-edited vehicle is never overwritten');
+  const halfFilled = applyBatchVehicleDefaults({ make: 'hyundai', model: '', year: '', engineCC: null }, defaults);
+  assert.equal(halfFilled.draft.make, 'hyundai');
+  assert.equal(halfFilled.draft.model, '', 'default model is not bolted onto a different make');
+  assert.equal(halfFilled.draft.year, '2015', 'year/CC still fill independently');
+});
+
 test('publish validation requires price, title, category pair, make and model', () => {
   const complete = {
     partName: 'دينامو', price: 1500, category: someCategory,
-    subcategory: someParts[0], make: 'هيونداي', model: 'النترا'
+    subcategory: someParts[0], make: 'هيونداي', model: 'النترا',
+    year: '2015-2022', engineCC: '1600', partType: 'used', conditionGrade: 'good'
   };
   assert.equal(validateDraftForPublish(complete).ok, true);
   for (const [patch, pattern] of [
@@ -88,7 +133,16 @@ test('publish validation requires price, title, category pair, make and model', 
     [{ category: 'تصنيف وهمي' }, /التصنيف/],
     [{ subcategory: '' }, /نوع القطعة/],
     [{ make: '' }, /ماركة/],
-    [{ model: '' }, /موديل/]
+    [{ model: '' }, /موديل/],
+    [{ make: 'ماركة وهمية', model: 'موديل وهمي' }, /معروفين/],
+    [{ year: '' }, /سنة الصنع/],
+    [{ year: '2030-2015' }, /سنة الصنع/],
+    [{ engineCC: '' }, /سعة المحرك/],
+    [{ conditionGrade: '' }, /حالة القطعة/],
+    [{ partType: 'new', manufacturerCountry: '' }, /بلد التصنيع/],
+    [{ partType: '' }, /جديدة ولا مستعملة/],
+    [{ confidence: 'low' }, /أكّد/],
+    [{ confidence: 'medium', confirmedReview: false }, /أكّد/]
   ]) {
     const result = validateDraftForPublish({ ...complete, ...patch });
     assert.equal(result.ok, false, JSON.stringify(patch));
@@ -96,6 +150,67 @@ test('publish validation requires price, title, category pair, make and model', 
   }
   assert.equal(publishStatusForSeller(true), 'approved');
   assert.equal(publishStatusForSeller(false), 'pending');
+  // Low-confidence drafts publish once the seller confirms the review;
+  // high-confidence and storage-loaded drafts need no extra confirm.
+  assert.equal(validateDraftForPublish({ ...complete, confidence: 'low', confirmedReview: true }).ok, true);
+  assert.equal(validateDraftForPublish({ ...complete, confidence: 'high' }).ok, true);
+  assert.equal(
+    validateDraftForPublish({ ...complete, partType: 'new', conditionGrade: null, manufacturerCountry: 'اليابان' }).ok,
+    true
+  );
+  // Position is required when the part has one.
+  const positioned = Object.entries(PRODUCT_CATEGORIES)
+    .flatMap(([category, parts]) => parts.map((part) => [category, part]))
+    .find(([category, part]) => getPartPositionOptions(part, category).length > 0);
+  const noPosition = validateDraftForPublish({ ...complete, category: positioned[0], subcategory: positioned[1], position: null });
+  assert.match(noPosition.errors.join(' '), /جهة القطعة/);
+  const withPosition = validateDraftForPublish({
+    ...complete, category: positioned[0], subcategory: positioned[1],
+    position: getPartPositionOptions(positioned[1], positioned[0])[0].id
+  });
+  assert.doesNotMatch(withPosition.errors.join(' '), /جهة القطعة/);
+});
+
+test('publish defaults come from seller warranty policy + profile', () => {
+  const defaults = bulkPublishDefaults({
+    profile: { trackInventory: true },
+    warrantyPolicy: { defaultWarrantyDays: 7, categoryWarrantyDays: { [someCategory]: 30 } },
+    category: someCategory
+  });
+  assert.equal(defaults.trackInventory, true);
+  assert.equal(defaults.warrantyDays, 30, 'category override wins');
+  assert.match(defaults.deliveryTerms, /توصيل مؤمّن/);
+  assert.match(defaults.returnTerms, /30/);
+  const fallback = bulkPublishDefaults({});
+  assert.equal(fallback.trackInventory, false);
+  assert.equal(fallback.warrantyDays, 14);
+});
+
+test('retry merge fills lacking fields, never overwrites seller edits', () => {
+  const manual = draftFromSuggestion(null, {});
+  const merged = applySuggestionToDraft(manual, suggestion);
+  assert.equal(merged.draft.category, someCategory);
+  assert.equal(merged.draft.make, 'هيونداي');
+  const edited = applySuggestionToDraft(
+    { ...manual, partName: 'اسم كتبه التاجر', make: 'كيا', model: 'سيراتو' }, suggestion
+  );
+  assert.equal(edited.draft.partName, 'اسم كتبه التاجر');
+  assert.equal(edited.draft.make, 'كيا');
+  assert.equal(edited.draft.model, 'سيراتو');
+  assert.deepEqual(applySuggestionToDraft(manual, null).appliedFields, []);
+});
+
+test('shared photo-image validation kept after classify removal', () => {
+  const image = () => ({ mimeType: 'image/webp', data: Buffer.from('RIFF0000WEBP').toString('base64') });
+  assert.equal(validateBatchPhotoImages([image()]).length, 1);
+  const maximum = Buffer.alloc(250 * 1024);
+  maximum.write('RIFF', 0);
+  maximum.write('WEBP', 8);
+  assert.equal(validateBatchPhotoImages([{ mimeType: 'image/webp', data: maximum.toString('base64') }]).length, 1);
+  assert.throws(() => validateBatchPhotoImages(Array(6).fill(image())), /خمس/);
+  assert.throws(() => validateBatchPhotoImages([{ mimeType: 'image/webp', data: Buffer.from('not webp data').toString('base64') }]), /صيغة/);
+  assert.throws(() => validateBatchPhotoImages([{ mimeType: 'image/webp', data: Buffer.alloc(250 * 1024 + 1).toString('base64') }]));
+  assert.ok(BATCH_PHOTO_MODEL && BATCH_PHOTO_FALLBACK_MODEL, 'model constants kept for single-photo analysis');
 });
 
 test('queue: sequential, one AI call per photo, all drafts created', async () => {
@@ -151,7 +266,8 @@ test('queue: quota stops AI, remaining photos become manual drafts', async () =>
   });
   assert.equal(aiCalls, 2, 'no AI calls after quota');
   assert.equal(summary.quotaHit, true);
-  assert.match(summary.quotaMessage, /30 صورة في الساعة/);
+  assert.match(summary.quotaMessage, /120 صورة في الساعة/);
+  assert.equal(BULK_PHOTO_HOURLY_LIMIT, 120);
   assert.match(summary.quotaMessage, /مسودات يدوية/);
   assert.equal(summary.created.length, 4, 'every photo still becomes a draft');
   assert.equal(summary.manualCount, 3);
@@ -217,9 +333,10 @@ test('migration 035: draft status, no auto-publish, publish completeness', async
   assert.match(sql, /status = 'draft' OR char_length\(btrim\(make\)\) >= 1/, 'empty make only for drafts');
 });
 
-test('bulk page + routing + dashboard wiring, SW v152', async () => {
+test('bulk page: camera, defaults, editable cards, retry, SW v153', async () => {
   const page = await readFile(new URL('../seller_bulk_photo/code.html', import.meta.url), 'utf8');
-  assert.match(page, /\/api\/seller\/analyze-photo/, 'reuses existing AI endpoint/quota');
+  assert.match(page, /\/api\/seller\/analyze-photo/, 'reuses existing AI endpoint');
+  assert.match(page, /source: 'bulk'/, 'bulk draws on its own quota bucket');
   assert.match(page, /runBulkPhotoQueue/);
   assert.match(page, /publishDraftListing/);
   assert.match(page, /deleteDraftListing/);
@@ -227,10 +344,33 @@ test('bulk page + routing + dashboard wiring, SW v152', async () => {
   assert.match(page, /guardSellerPage/);
   assert.match(page, /seller-locale\.js/);
   assert.doesNotMatch(page, /status: 'approved'|status: "approved"/, 'page never publishes directly');
+  // Camera: device capture input + live snap loop alongside gallery/drop.
+  assert.match(page, /id="bulk-camera-input"[^>]*capture="environment"/);
+  assert.match(page, /getUserMedia\(\{ video: \{ facingMode: \{ ideal: 'environment' \} \}/);
+  assert.match(page, /id="bulk-snap-btn"/);
+  assert.match(page, /scaledDimensions\(video\.videoWidth, video\.videoHeight, 1280\)/);
+  assert.match(page, /capBulkPhotos\(files, pendingFiles\.length\)/, '20 cap shared across sources');
+  // Batch vehicle defaults + apply-to-existing.
+  assert.match(page, /id="bulk-default-make"/);
+  assert.match(page, /id="bulk-default-year"/);
+  assert.match(page, /id="bulk-default-cc"/);
+  assert.match(page, /bulk-apply-defaults/);
+  assert.match(page, /applyBatchVehicleDefaults/);
+  assert.match(page, /createVehicleComboboxPair/);
+  // Editable year/CC/position/condition/country + low-confidence confirm + retry.
+  for (const field of ['year', 'engineCC', 'position', 'partType', 'conditionGrade', 'manufacturerCountry', 'confirmedReview']) {
+    assert.match(page, new RegExp(`data-field="${field}"`), `editable ${field}`);
+  }
+  assert.match(page, /data-action="retry"/);
+  assert.match(page, /applySuggestionToDraft/);
+  assert.match(page, /bulkPublishDefaults/, 'warranty/delivery/return/track defaults on publish');
+  assert.match(page, /fetchSellerWarrantySettings/);
+  assert.match(page, /120 صورة في الساعة/);
 
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.match(server, /'\/seller_bulk_photo', '\/seller_bulk_photo\/', '\/seller\/bulk-photos'/);
   assert.match(server, /bulk-photo-listing\.js/);
+  assert.match(server, /sellerBulkPhotoQuota/);
 
   const dashboard = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
   assert.match(dashboard, /href="\/seller_bulk_photo"/);
@@ -238,10 +378,89 @@ test('bulk page + routing + dashboard wiring, SW v152', async () => {
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v152/);
+  assert.match(sw, /seller-app-shell-v153/);
   assert.match(sw, /\/src\/lib\/bulk-photo-listing\.js/);
 
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['إضافة قطع بالصور دفعة واحدة'], 'Bulk add parts from photos');
+  assert.equal(en['جرد من ورقة مكتوبة'], 'Inventory from a handwritten sheet');
   assert.ok(en['لازم تحط سعر أكبر من صفر قبل النشر.']);
+  assert.ok(en['راجعت بيانات القطعة دي ومتأكد إنها صح']);
+  assert.ok(en['إعادة تحليل الصورة']);
+});
+
+test('quick capture flow is gone; paper-sheet جرد stays', async () => {
+  await assert.rejects(access(new URL('../batch-capture.js', import.meta.url)), 'batch-capture.js deleted');
+  const files = {
+    dashboard: '../seller_dashboard/code.html',
+    importPage: '../seller_product_import/code.html',
+    creation: '../seller_product_creation/code.html',
+    handwritten: '../handwritten-sheet-ui.js',
+    server: '../server.js'
+  };
+  for (const [name, path] of Object.entries(files)) {
+    const text = await readFile(new URL(path, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, /تصوير سريع/, `${name}: no quick-capture label`);
+    assert.doesNotMatch(text, /batch-capture|mountBatchCapture|onOpenBatchCapture/, `${name}: no batch-capture wiring`);
+    assert.doesNotMatch(text, /classify-photos/, `${name}: no classify endpoint`);
+    assert.doesNotMatch(text, /جرد وإضافة/, `${name}: no old combined label`);
+  }
+  const handwritten = await readFile(new URL('../handwritten-sheet-ui.js', import.meta.url), 'utf8');
+  assert.match(handwritten, /title: 'جرد من ورقة مكتوبة'/);
+  assert.match(handwritten, /data-hws-save-sales-order/, 'sales-order scanning intact');
+  const dashboard = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  assert.match(dashboard, /id="menu-scan-inventory-btn"[\s\S]*?جرد من ورقة مكتوبة/);
+  assert.doesNotMatch(dashboard, /id="open-batch-capture"/);
+});
+
+test('quota buckets: handwritten 30, creation 30, bulk 120 — all separate', async () => {
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const image = { mimeType: 'image/webp', data: Buffer.from('RIFF0000WEBP').toString('base64') };
+  let analyzeCalls = 0;
+  let scanCalls = 0;
+  const app = createApp({
+    // Scaled-down buckets: scan/creation 1, bulk 2 (defaults are 30/30/120).
+    rateLimitOverrides: { sellerScanMax: 1, sellerBulkPhotoMax: 2 },
+    verifyIdToken: async token => ({ uid: token, isAnonymous: false }),
+    resolveAdmin: async () => ({ isAdmin: false }),
+    getAdminClient: () => ({
+      from: () => ({
+        select() { return this; },
+        eq() { return this; },
+        async maybeSingle() { return { data: { id: 'seller-1', is_suspended: false }, error: null }; }
+      })
+    }),
+    analyzePhoto: async () => { analyzeCalls += 1; return { partName: 'دينامو', confidence: 'high', confidences: {} }; },
+    scanHandwrittenSheet: async () => {
+      scanCalls += 1;
+      return { order_meta: {}, ignored_headers: [], bundles: [], items: [] };
+    },
+    logger: { error() {}, warn() {}, info() {} }
+  });
+  const server = http.createServer(app);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (path, body) => fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: base, Authorization: 'Bearer seller-1' },
+    body: JSON.stringify(body)
+  });
+  try {
+    // Exhaust the handwritten-sheet bucket first.
+    assert.equal((await post('/api/scan-handwritten-sheet', { mode: 'inventory', mimeType: 'image/png', imageBase64: PNG })).status, 200);
+    assert.equal((await post('/api/scan-handwritten-sheet', { mode: 'inventory', mimeType: 'image/png', imageBase64: PNG })).status, 429);
+    assert.equal(scanCalls, 1);
+    // Bulk analysis is unaffected and has the higher allowance.
+    assert.equal((await post('/api/seller/analyze-photo', { image, source: 'bulk' })).status, 200);
+    assert.equal((await post('/api/seller/analyze-photo', { image, source: 'bulk' })).status, 200);
+    const bulkLimited = await post('/api/seller/analyze-photo', { image, source: 'bulk' });
+    assert.equal(bulkLimited.status, 429);
+    assert.match((await bulkLimited.json()).error, /120 صورة في الساعة/);
+    // Creation-wizard analysis keeps its own 30/hour bucket.
+    assert.equal((await post('/api/seller/analyze-photo', { image })).status, 200);
+    assert.equal((await post('/api/seller/analyze-photo', { image })).status, 429);
+    assert.equal(analyzeCalls, 3, 'quotas block before Gemini');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
 });

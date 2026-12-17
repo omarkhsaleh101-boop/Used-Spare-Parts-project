@@ -163,11 +163,11 @@ test('compressImage never rejects and falls back to the original without a brows
 
 test('upload paths are wired to the shared helper and SW cache is bumped', async () => {
   const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
-  const [supabaseClient, orderCapture, dashboard, batch, prefill, camera, mediaStorage, server, sw] = await Promise.all([
+  const [supabaseClient, orderCapture, dashboard, bulkPage, prefill, camera, mediaStorage, server, sw] = await Promise.all([
     read('supabase-client.js'),
     read('order_capture/code.html'),
     read('seller_dashboard/code.html'),
-    read('batch-capture.js'),
+    read('seller_bulk_photo/code.html'),
     read('src/lib/photo-prefill.js'),
     read('camera-capture.js'),
     read('media-storage.js'),
@@ -191,13 +191,13 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
   assert.match(dashboard, /await compressImage\(file\)/);
   assert.doesNotMatch(dashboard, /compressSellerOrderPhoto/);
 
-  // Batch capture + AI prefill keep the strict <=250KB WebP budget.
-  assert.match(batch, /compressImage\(file, \{[\s\S]*?targetBytes: MAX_WEBP_BYTES/);
+  // AI prefill (bulk + creation + buyer) keeps the strict <=250KB WebP budget.
   assert.match(prefill, /compressImage\(file, \{[\s\S]*?targetBytes: MAX_ANALYSIS_BYTES/);
+  assert.match(bulkPage, /photoAnalysisPayload/);
 
-  // Live-camera snaps are capped at capture time.
+  // Live-camera snaps are capped at capture time (bulk page snap loop).
   assert.match(camera, /scaledDimensions\(videoEl\.videoWidth/);
-  assert.match(batch, /scaledDimensions\(video\.videoWidth, video\.videoHeight, 1280\)/);
+  assert.match(bulkPage, /scaledDimensions\(video\.videoWidth, video\.videoHeight, 1280\)/);
 
   // Cloudinary filename extension follows the actual content type.
   assert.match(mediaStorage, /imageExtensionForType\(contentType\)/);
@@ -205,6 +205,6 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
   // Module is served, no-cached, precached, and the SW cache version moved.
   assert.match(server, /instance\.get\('\/src\/lib\/image-compress\.js'/);
   assert.match(server, /cleanPath === '\/src\/lib\/image-compress\.js'/);
-  assert.match(sw, /seller-app-shell-v152/);
+  assert.match(sw, /seller-app-shell-v153/);
   assert.match(sw, /'\/src\/lib\/image-compress\.js'/);
 });
