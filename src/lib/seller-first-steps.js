@@ -110,20 +110,33 @@ export function sellerFirstStepsStorageKey(sellerId = '') {
 }
 
 export function parseSellerFirstStepsState(raw) {
+  const fallback = { dismissed: false, shareDone: false, collapsed: null };
   try {
     const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    if (!parsed || typeof parsed !== 'object') return { dismissed: false, shareDone: false };
-    return { dismissed: parsed.dismissed === true, shareDone: parsed.shareDone === true };
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    return {
+      dismissed: parsed.dismissed === true,
+      shareDone: parsed.shareDone === true,
+      // null = seller has not seen the card yet (expanded first time).
+      collapsed: typeof parsed.collapsed === 'boolean' ? parsed.collapsed : null
+    };
   } catch {
-    return { dismissed: false, shareDone: false };
+    return fallback;
   }
 }
 
 export function serializeSellerFirstStepsState(state = {}) {
   return JSON.stringify({
     dismissed: state.dismissed === true,
-    shareDone: state.shareDone === true
+    shareDone: state.shareDone === true,
+    collapsed: typeof state.collapsed === 'boolean' ? state.collapsed : null
   });
+}
+
+/** Expanded the first time the seller sees the card; afterwards the
+ *  seller's own collapsed/expanded choice is remembered. */
+export function resolveSellerFirstStepsExpanded(state = {}) {
+  return state.collapsed !== true;
 }
 
 /**
@@ -140,7 +153,8 @@ export function buildSellerFirstSteps({
   sellerId = '',
   origin = '',
   shareDone = false,
-  dismissed = false
+  dismissed = false,
+  collapsed = null
 } = {}) {
   const safeListings = Array.isArray(listings) ? listings : [];
   const profileDone = isSellerProfileComplete(profile);
@@ -202,10 +216,15 @@ export function buildSellerFirstSteps({
   const completable = steps.filter((step) => step.id !== 'import');
   const doneCount = completable.filter((step) => step.done).length;
   const allDone = completable.every((step) => step.done);
+  // Next incomplete step drives the compact bar's CTA. Import is only an
+  // alternative to the first listing, so it is never the next step.
+  const nextStep = completable.find((step) => !step.done) || null;
   return {
     show: dismissed !== true,
     allDone,
     dismissed: dismissed === true,
+    expanded: resolveSellerFirstStepsExpanded({ collapsed }),
+    nextStep,
     steps,
     doneCount,
     totalCount: completable.length,

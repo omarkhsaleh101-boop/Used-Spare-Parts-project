@@ -8,6 +8,7 @@ import {
   buildWhatsAppShareHref,
   isSellerProfileComplete,
   parseSellerFirstStepsState,
+  resolveSellerFirstStepsExpanded,
   sellerFirstStepsStorageKey,
   serializeSellerFirstStepsState
 } from '../src/lib/seller-first-steps.js';
@@ -91,11 +92,19 @@ test('card persists until all steps done or dismissed; 100% reachable', () => {
 test('persisted onboarding state is per-seller and round-trips', () => {
   assert.equal(sellerFirstStepsStorageKey('s1'), 'seller-first-steps:s1');
   assert.notEqual(sellerFirstStepsStorageKey('s1'), sellerFirstStepsStorageKey('s2'));
-  const raw = serializeSellerFirstStepsState({ dismissed: true, shareDone: true });
-  assert.deepEqual(parseSellerFirstStepsState(raw), { dismissed: true, shareDone: true });
-  assert.deepEqual(parseSellerFirstStepsState(null), { dismissed: false, shareDone: false });
-  assert.deepEqual(parseSellerFirstStepsState('not json'), { dismissed: false, shareDone: false });
-  assert.deepEqual(parseSellerFirstStepsState('{"dismissed":"yes"}'), { dismissed: false, shareDone: false });
+  const raw = serializeSellerFirstStepsState({ dismissed: true, shareDone: true, collapsed: true });
+  assert.deepEqual(parseSellerFirstStepsState(raw), { dismissed: true, shareDone: true, collapsed: true });
+  assert.deepEqual(parseSellerFirstStepsState(null), { dismissed: false, shareDone: false, collapsed: null });
+  assert.deepEqual(parseSellerFirstStepsState('not json'), { dismissed: false, shareDone: false, collapsed: null });
+  assert.deepEqual(
+    parseSellerFirstStepsState('{"dismissed":"yes","collapsed":"yes"}'),
+    { dismissed: false, shareDone: false, collapsed: null }
+  );
+  // Legacy state from before the compact card keeps working.
+  assert.deepEqual(
+    parseSellerFirstStepsState('{"dismissed":false,"shareDone":true}'),
+    { dismissed: false, shareDone: true, collapsed: null }
+  );
 });
 
 test('CSV template headers match the import parser and template columns', () => {
@@ -143,4 +152,46 @@ test('dashboard and import page wire the checklist and CSV template', async () =
   assert.match(importPage, /buildCsvImportTemplate/);
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.match(server, /\/src\/lib\/seller-first-steps\.js/);
+});
+
+test('compact card: expanded first view, collapsed choice remembered, next-step CTA', async () => {
+  // First view (collapsed never set) expands; explicit choices stick.
+  assert.equal(resolveSellerFirstStepsExpanded({ collapsed: null }), true);
+  assert.equal(resolveSellerFirstStepsExpanded({}), true);
+  assert.equal(resolveSellerFirstStepsExpanded({ collapsed: false }), true);
+  assert.equal(resolveSellerFirstStepsExpanded({ collapsed: true }), false);
+  const roundTrip = parseSellerFirstStepsState(
+    serializeSellerFirstStepsState({ collapsed: true })
+  );
+  assert.equal(resolveSellerFirstStepsExpanded(roundTrip), false);
+
+  // Next step is the first incomplete completable step, never import.
+  const fresh = buildSellerFirstSteps({ profile: null, listings: [] });
+  assert.equal(fresh.nextStep.id, 'profile');
+  assert.equal(fresh.expanded, true);
+  const afterProfile = buildSellerFirstSteps({ profile: completeProfile, listings: [] });
+  assert.equal(afterProfile.nextStep.id, 'first-listing');
+  const afterListing = buildSellerFirstSteps({
+    profile: completeProfile,
+    listings: [{ id: 'l1', photoUrls: [] }],
+    collapsed: true
+  });
+  assert.equal(afterListing.nextStep.id, 'photo');
+  assert.equal(afterListing.expanded, false);
+  const allDone = buildSellerFirstSteps({
+    profile: completeProfile,
+    listings: [{ id: 'l1', photoUrls: ['https://img.test/a.jpg'] }],
+    shareDone: true
+  });
+  assert.equal(allDone.nextStep, null);
+
+  const dashboard = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  assert.match(dashboard, /seller-first-steps-toggle/);
+  assert.match(dashboard, /aria-expanded/);
+  assert.match(dashboard, /aria-controls="seller-first-steps-body"/);
+  assert.match(dashboard, /seller-first-steps-next/);
+  assert.match(dashboard, /الخطوة الجاية/);
+  assert.match(dashboard, /collapsed: expanded/);
+  assert.match(dashboard, /md:grid-cols-2/);
+  assert.match(dashboard, /hidden sm:block text-xs/);
 });

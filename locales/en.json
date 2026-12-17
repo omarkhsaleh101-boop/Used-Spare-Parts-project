@@ -1694,5 +1694,7 @@
   "أيوه، نفس العربية": "Yes, same car",
   "كرر الإعلان": "Clone listing",
   "دي نسخة من إعلان سابق — هيتنشر كإعلان جديد ومش هيغيّر الإعلان الأصلي. ضيف صورة القطعة الجديدة، وعدّل السعر لو حابب.": "This is a copy of a previous listing — it will publish as a new listing and won't change the original. Add a photo of the new part, and adjust the price if you like.",
-  "رجعنا المسودة اللي كنت شغال عليها — الصور مش بتتحفظ في المسودة، فلو كنت ضفت صور ضيفها تاني في خطوة الصور.": "We restored your draft — photos aren't saved in drafts, so re-add any photos in the Photos step."
+  "رجعنا المسودة اللي كنت شغال عليها — الصور مش بتتحفظ في المسودة، فلو كنت ضفت صور ضيفها تاني في خطوة الصور.": "We restored your draft — photos aren't saved in drafts, so re-add any photos in the Photos step.",
+  "عرض الخطوات": "Show steps",
+  "إخفاء الخطوات": "Hide steps"
 }
