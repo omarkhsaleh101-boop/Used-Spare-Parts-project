@@ -89,7 +89,7 @@ test('migration 036: nullable price, >0 check, legacy 0 -> NULL, guard without p
   assert.match(sql, /OLD\.status = 'draft' AND NEW\.status IN \('pending', 'approved'\)/);
 });
 
-test('every creation page wires the reminder; SW v154', async () => {
+test('every creation page wires the reminder; SW v155', async () => {
   for (const page of [
     'seller_bulk_photo/code.html', 'seller_product_creation/code.html',
     'seller_product_import/code.html', 'seller_dashboard/code.html'
@@ -99,7 +99,7 @@ test('every creation page wires the reminder; SW v154', async () => {
     assert.doesNotMatch(src, /لازم تحط سعر أكبر من صفر قبل النشر/, page);
   }
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v154/);
+  assert.match(sw, /seller-app-shell-v155/);
   assert.match(sw, /\/src\/lib\/optional-price\.js/);
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['السعر عند التواصل'], 'Price on contact');
