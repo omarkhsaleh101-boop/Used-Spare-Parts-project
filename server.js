@@ -125,6 +125,20 @@ import {
   verifyOrderCapabilityToken
 } from './src/lib/order-proof-tokens.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
+import { readFile } from 'node:fs/promises';
+import {
+  SITEMAP_LISTING_CAP,
+  SITEMAP_SELLER_CAP,
+  buildFallbackSeo,
+  buildListingSeo,
+  buildSellerSeo,
+  buildSitemapXml,
+  injectSeoMeta,
+  isPublicListingRow,
+  isPublicSellerRow,
+  isSeoUuid,
+  resolveSeoOrigin
+} from './src/lib/seo-meta.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -9009,9 +9023,145 @@ export function createApp({
     }
   }));
 
-  // SEO crawl directives and XML sitemap
+  // SEO crawl directives, dynamic XML sitemap, and server-side share
+  // previews (meta/OG/Twitter/JSON-LD) for product + seller pages so
+  // WhatsApp/Google crawlers — which do not run our JS — see the real
+  // part photo, price and seller instead of generic site defaults.
+  const seoTemplateCache = new Map();
+  async function loadSeoTemplate(filePath) {
+    if (!seoTemplateCache.has(filePath)) {
+      seoTemplateCache.set(filePath, readFile(filePath, 'utf8'));
+    }
+    try {
+      return await seoTemplateCache.get(filePath);
+    } catch (err) {
+      seoTemplateCache.delete(filePath);
+      throw err;
+    }
+  }
+
+  function getSeoAdminClient() {
+    try {
+      return getAdminClient(env);
+    } catch {
+      return null;
+    }
+  }
+
+  const SEO_LISTING_SELECT_TIERS = [
+    'id, seller_id, seller_profile_id, part_name, part_number, make, model, year, category, condition, price, quantity, reserved_quantity, track_inventory, warranty_days, photo_urls, seller_name, seller_location, fitment_evidence, status, is_available, created_at, updated_at',
+    'id, seller_id, seller_profile_id, part_name, part_number, make, model, year, category, condition, price, quantity, reserved_quantity, track_inventory, warranty_days, photo_urls, seller_name, seller_location, fitment_evidence, status, is_available, created_at'
+  ];
+
+  function isMissingSeoColumnError(error) {
+    const code = String(error?.code || '');
+    return code === '42703' || code === 'PGRST204';
+  }
+
+  async function fetchSeoListing(adminClient, listingId) {
+    let lastError = null;
+    for (const selectColumns of SEO_LISTING_SELECT_TIERS) {
+      const { data, error } = await adminClient
+        .from('listings')
+        .select(selectColumns)
+        .eq('id', listingId)
+        .maybeSingle();
+      if (!error) return data || null;
+      lastError = error;
+      if (!isMissingSeoColumnError(error)) throw error;
+    }
+    if (lastError) throw lastError;
+    return null;
+  }
+
+  // Only a verified, non-suspended seller makes a listing public — the same
+  // gate the product page applies before showing a part to buyers.
+  async function fetchSeoSellerForListing(adminClient, listing) {
+    const candidateIds = [...new Set(
+      [listing?.seller_profile_id, listing?.seller_id]
+        .map(id => String(id || '').trim())
+        .filter(id => isSeoUuid(id))
+    )];
+    for (const sellerId of candidateIds) {
+      const profiles = await loadActiveSellerProfiles(adminClient, { sellerId });
+      if (profiles[0] && isPublicSellerRow(profiles[0])) return profiles[0];
+    }
+    return null;
+  }
+
+  async function countSellerActiveListings(adminClient, sellerId) {
+    try {
+      const { data, error } = await adminClient
+        .from('listings')
+        .select('id, seller_id, seller_profile_id, quantity, reserved_quantity, track_inventory, status, is_available')
+        .eq('seller_id', sellerId)
+        .eq('status', 'approved')
+        .eq('is_available', true)
+        .limit(1000);
+      if (error) throw error;
+      const verified = new Set([String(sellerId)]);
+      return (Array.isArray(data) ? data : [])
+        .filter(row => isPublicListingRow(row, verified)).length;
+    } catch {
+      return null;
+    }
+  }
+
+  async function resolveSeoForRequest(req, kind) {
+    const origin = resolveSeoOrigin(req, env);
+    const rawId = kind === 'seller'
+      ? (req.query?.id || req.query?.sellerId)
+      : (req.query?.id || req.query?.listingId || req.query?.productId || req.query?.partId);
+    const id = typeof rawId === 'string' ? rawId.trim() : '';
+    const fallback = buildFallbackSeo({ origin, kind });
+    if (!id) return { seo: fallback, noindex: false };
+    // Dummy/demo ids and malformed ids never leak into previews.
+    if (!isSeoUuid(id)) return { seo: fallback, noindex: true };
+
+    const adminClient = getSeoAdminClient();
+    if (!adminClient) return { seo: fallback, noindex: false };
+
+    try {
+      if (kind === 'seller') {
+        const profiles = await loadActiveSellerProfiles(adminClient, { sellerId: id });
+        const seller = profiles[0] || null;
+        if (!seller || !isPublicSellerRow(seller)) return { seo: fallback, noindex: true };
+        const activeListingsCount = await countSellerActiveListings(adminClient, id);
+        return { seo: buildSellerSeo({ seller, origin, activeListingsCount }), noindex: false };
+      }
+      const listing = await fetchSeoListing(adminClient, id);
+      if (!listing || !isPublicListingRow(listing)) return { seo: fallback, noindex: true };
+      const seller = await fetchSeoSellerForListing(adminClient, listing);
+      if (!seller) return { seo: fallback, noindex: true };
+      return { seo: buildListingSeo({ listing, seller, origin }), noindex: false };
+    } catch (err) {
+      // A transient DB failure must not noindex a real listing or leak a
+      // draft: serve honest site defaults and let crawlers retry.
+      logger?.warn?.(`SEO meta lookup failed (${kind}): ${err?.message || err}`);
+      return { seo: fallback, noindex: false };
+    }
+  }
+
+  async function sendSeoPage(req, res, next, { kind, filePath }) {
+    try {
+      const [{ seo, noindex }, template] = await Promise.all([
+        resolveSeoForRequest(req, kind),
+        loadSeoTemplate(filePath)
+      ]);
+      if (req.timedOut || res.headersSent) return;
+      res.set('Link', `<${seo.canonical}>; rel="canonical"`);
+      res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      if (noindex) res.set('X-Robots-Tag', 'noindex, follow');
+      res.set('Content-Type', 'text/html; charset=utf-8');
+      res.status(200).send(injectSeoMeta(template, seo, { noindex }));
+    } catch (err) {
+      if (res.headersSent) return;
+      next(err);
+    }
+  }
+
   instance.get('/robots.txt', (req, res) => {
-    const origin = resolveSiteOrigin(req, env);
+    const origin = resolveSeoOrigin(req, env);
     res.set('Cache-Control', resolveCacheControl('/robots.txt'));
     res.status(200).type('text/plain; charset=utf-8').send([
       'User-agent: *',
@@ -9038,21 +9188,73 @@ export function createApp({
     ].join('\n'));
   });
 
-  instance.get('/sitemap.xml', (req, res) => {
-    const origin = resolveSiteOrigin(req, env);
-    const urls = [
-      { path: '/', changefreq: 'daily', priority: '1.0' },
-      { path: '/listing_page', changefreq: 'hourly', priority: '0.9' },
-      { path: '/sellers', changefreq: 'daily', priority: '0.85' },
-      { path: '/product_info_page', changefreq: 'daily', priority: '0.8' }
+  // Bounded in-memory sitemap cache: crawlers poll this URL and the DB
+  // queries behind it are the widest public reads we serve.
+  let sitemapCache = { origin: '', xml: '', expiresAt: 0 };
+  const SITEMAP_CACHE_TTL_MS = 5 * 60 * 1000;
+
+  async function fetchSitemapRows(adminClient) {
+    const sellerSelectTiers = [
+      'id, is_verified, is_suspended, created_at, updated_at',
+      'id, is_verified, is_suspended, created_at',
+      'id, is_verified, created_at'
     ];
-    const xmlEntries = urls.map(entry =>
-      `  <url>\n    <loc>${origin}${entry.path}</loc>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
-    ).join('\n');
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${xmlEntries}\n</urlset>\n`;
-    res.set('Cache-Control', resolveCacheControl('/sitemap.xml'));
+    const listingSelectTiers = [
+      'id, seller_id, seller_profile_id, quantity, reserved_quantity, track_inventory, status, is_available, created_at, updated_at',
+      'id, seller_id, seller_profile_id, quantity, reserved_quantity, track_inventory, status, is_available, created_at'
+    ];
+    const runTiered = async (table, tiers, apply) => {
+      let lastError = null;
+      for (const selectColumns of tiers) {
+        const { data, error } = await apply(adminClient.from(table).select(selectColumns));
+        if (!error) return Array.isArray(data) ? data : [];
+        lastError = error;
+        if (!isMissingSeoColumnError(error)) throw error;
+      }
+      if (lastError) throw lastError;
+      return [];
+    };
+    const [sellers, listings] = await Promise.all([
+      runTiered('seller_profiles', sellerSelectTiers, query =>
+        query.eq('is_verified', true).order('created_at', { ascending: false }).limit(SITEMAP_SELLER_CAP)),
+      runTiered('listings', listingSelectTiers, query =>
+        query.eq('status', 'approved').eq('is_available', true)
+          .order('created_at', { ascending: false }).limit(SITEMAP_LISTING_CAP))
+    ]);
+    return { sellers, listings };
+  }
+
+  instance.get('/sitemap.xml', asyncHandler(async (req, res) => {
+    const origin = resolveSeoOrigin(req, env);
+    if (sitemapCache.xml && sitemapCache.origin === origin && Date.now() < sitemapCache.expiresAt) {
+      res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+      res.status(200).type('application/xml; charset=utf-8').send(sitemapCache.xml);
+      return;
+    }
+    let xml;
+    let complete = false;
+    const adminClient = getSeoAdminClient();
+    if (adminClient) {
+      try {
+        const { sellers, listings } = await fetchSitemapRows(adminClient);
+        xml = buildSitemapXml({ origin, listings, sellers });
+        complete = true;
+      } catch (err) {
+        logger?.warn?.(`Sitemap dynamic rows unavailable: ${err?.message || err}`);
+      }
+    }
+    if (!xml) xml = buildSitemapXml({ origin, listings: [], sellers: [] });
+    if (complete) {
+      sitemapCache = { origin, xml, expiresAt: Date.now() + SITEMAP_CACHE_TTL_MS };
+    }
+    if (req.timedOut || res.headersSent) return;
+    // Static-only fallback gets a short cache so real URLs appear quickly
+    // once the DB is reachable again.
+    res.set('Cache-Control', complete
+      ? 'public, max-age=3600, stale-while-revalidate=86400'
+      : 'public, max-age=60');
     res.status(200).type('application/xml; charset=utf-8').send(xml);
-  });
+  }));
 
   const setCanonicalLink = (req, res, canonicalPath) => {
     const origin = resolveSiteOrigin(req, env);
@@ -9076,13 +9278,17 @@ export function createApp({
   });
 
   instance.get(['/seller_profile', '/seller_profile/', '/merchant', '/merchant/'], (req, res, next) => {
-    setCanonicalLink(req, res, '/seller_profile');
-    sendStaticFile(res, path.join(__dirname, 'seller_profile', 'code.html'), next);
+    void sendSeoPage(req, res, next, {
+      kind: 'seller',
+      filePath: path.join(__dirname, 'seller_profile', 'code.html')
+    });
   });
 
   instance.get(['/product', '/product/', '/product_info_page', '/product_info_page/'], (req, res, next) => {
-    setCanonicalLink(req, res, '/product_info_page');
-    sendStaticFile(res, path.join(__dirname, 'product_info_page', 'code.html'), next);
+    void sendSeoPage(req, res, next, {
+      kind: 'product',
+      filePath: path.join(__dirname, 'product_info_page', 'code.html')
+    });
   });
 
   instance.get(['/explorer', '/explorer/', '/visual_finder', '/visual_finder/'], (req, res, next) => {
@@ -9348,6 +9554,13 @@ export function createApp({
       } else if (CANONICAL_DIR_ROUTES[dirName]) {
         setCanonicalLink(req, res, CANONICAL_DIR_ROUTES[dirName]);
       }
+      if (dirName === 'product_info_page' || dirName === 'seller_profile') {
+        void sendSeoPage(req, res, next, {
+          kind: dirName === 'seller_profile' ? 'seller' : 'product',
+          filePath: path.join(__dirname, dirName, 'code.html')
+        });
+        return;
+      }
       sendStaticFile(res, path.join(__dirname, dirName, 'code.html'), next);
     });
   }
@@ -9361,6 +9574,7 @@ export function createApp({
       reqPath === '/error-monitoring.js' ||
       reqPath === '/rate-limit-store.js' ||
       reqPath === '/src/lib/supabase-server.js' ||
+      reqPath === '/src/lib/seo-meta.js' ||
       reqPath === '/src/lib/order-proof-tokens.js' ||
       reqPath === '/src/lib/gemini-handwritten-server.js' ||
       reqPath === '/src/lib/gemini-batch-photos-server.js' ||

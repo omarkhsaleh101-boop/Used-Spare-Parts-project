@@ -93,7 +93,15 @@ test('application routes serve the canonical pages and shared assets', async t =
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(response.headers.get('x-frame-options'), expectedHeaders['X-Frame-Options'] ?? null);
     assert.equal(response.headers.get('content-security-policy'), expectedHeaders['Content-Security-Policy']);
-    assert.equal(await response.text(), await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), route);
+    const body = await response.text();
+    if (route === '/product_info_page') {
+      // Server-side SEO injection rewrites the head meta (absolute canonical/
+      // OG URLs) instead of serving the template byte-for-byte.
+      assert.match(body, new RegExp(`rel="canonical" href="${base}/product_info_page"`), route);
+      assert.match(body, /property="og:url"/, route);
+    } else {
+      assert.equal(body, await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), route);
+    }
   }
 
   // Verify local Supabase UMD bundle and public config endpoint are served cleanly

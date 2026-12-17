@@ -584,6 +584,11 @@
 <span>اتصال مباشر</span>
 </a>
 </div>
+<!-- Share this part on WhatsApp (preview card comes from server-side OG meta) -->
+<a id="detail-share-whatsapp-btn" class="w-full min-h-[46px] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]" href="/product_info_page" target="_blank" rel="noopener noreferrer">
+<span class="material-symbols-outlined text-[19px] text-emerald-700" aria-hidden="true">share</span>
+<span>شارك القطعة على واتساب</span>
+</a>
 <!-- Desktop Copy-Number Inline Popover (shown on desktop click of Direct Call for signed-in users) -->
 <div id="detail-phone-copy-toast" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900 shadow-sm space-y-2" role="status" aria-live="polite">
   <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -1274,6 +1279,13 @@
   });
 
   const detailWaBtnEl = document.getElementById("detail-whatsapp-btn");
+  const detailShareWhatsAppBtnEl = document.getElementById("detail-share-whatsapp-btn");
+  const updateWhatsAppShareLink = (shareText) => {
+    if (!detailShareWhatsAppBtnEl) return;
+    const text = String(shareText || "").trim() || `${document.title} ${window.location.href}`;
+    detailShareWhatsAppBtnEl.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  };
+  updateWhatsAppShareLink("");
   const detailTelBtnEl = document.getElementById("detail-tel-btn");
   const sellerContactAuthModal = document.getElementById("seller-contact-auth-modal");
   const sellerContactAuthClose = document.getElementById("seller-contact-auth-close");
@@ -2387,6 +2399,9 @@
       const fullSeoTitle = `${partTitle}${vehicleLabel ? " - " + vehicleLabel : ""} | سوق الأصلي`;
       const fullSeoDesc = `${partTitle}${vehicleLabel ? " متوافق مع " + vehicleLabel : ""} — ${cleanFitmentEvidence || `قطعة غيار أصلية مع ${dynamicWarrantyText} من تجار سوق الأصلي المعتمدين.`}`.slice(0, 160);
       const canonicalHref = `${window.location.origin}/product_info_page?id=${encodeURIComponent(item.id)}`;
+      updateWhatsAppShareLink(
+        `${partTitle}${vehicleLabel ? " — " + vehicleLabel : ""}${Number(item.price) > 0 ? ` بسعر ${Number(item.price).toLocaleString("en-US")} جنيه` : ""} | سوق الأصلي\n${canonicalHref}`
+      );
       const canonicalEl = document.querySelector('link[rel="canonical"]');
       if (canonicalEl) canonicalEl.setAttribute("href", canonicalHref);
       const descMeta = document.querySelector('meta[name="description"]');
