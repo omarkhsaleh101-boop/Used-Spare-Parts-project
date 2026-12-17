@@ -190,11 +190,13 @@
       outline: 2px solid #111827;
       outline-offset: 2px;
     }
-    #listing-quick-chips {
+    #listing-quick-chips,
+    .recently-viewed-strip {
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
     }
-    #listing-quick-chips::-webkit-scrollbar { display: none; }
+    #listing-quick-chips::-webkit-scrollbar,
+    .recently-viewed-strip::-webkit-scrollbar { display: none; }
     @media (min-width: 1024px) {
       #listing-main-grid {
         grid-template-columns: minmax(264px, 296px) minmax(0, 1fr);
@@ -752,27 +754,29 @@
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (Desktop Main Column) ================= -->
 <section id="listings-section" class="lg:col-span-9 space-y-2 scroll-mt-20">
-<!-- Compact header: chips + count/sort/page-size in one tight row -->
+<!-- Header: quick chips + results count/sort/page-size cleanly aligned across all screens -->
 <div id="listing-header" class="flex flex-wrap items-center gap-2">
 <!-- Quick chips row: part type / photos / favourites (single source of truth) -->
-<div id="listing-quick-chips" role="group" aria-label="فلاتر سريعة" class="flex items-center gap-2 overflow-x-auto flex-1 min-w-[200px] py-0.5">
-  <div id="top-filter-part-type" role="group" aria-label="نوع القطعة" class="inline-flex items-center gap-1 shrink-0">
-    <button type="button" data-top-part-type="" aria-pressed="true" class="min-h-[44px] px-4 py-1 rounded-full text-sm font-bold bg-zinc-900 text-white transition-colors cursor-pointer whitespace-nowrap" data-preserve-language>الكل</button>
-    <button type="button" data-top-part-type="used" aria-pressed="false" class="min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface-variant transition-colors cursor-pointer whitespace-nowrap" data-preserve-language>استيراد</button>
-    <button type="button" data-top-part-type="new" aria-pressed="false" class="min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface-variant transition-colors cursor-pointer whitespace-nowrap" data-preserve-language>جديد</button>
+<div id="listing-quick-chips" role="group" aria-label="فلاتر سريعة" class="w-full flex flex-wrap items-center gap-1.5 sm:gap-2 py-1">
+  <div id="top-filter-part-type" role="group" aria-label="نوع القطعة" class="inline-flex flex-wrap items-center gap-1.5">
+    <button type="button" data-top-part-type="" aria-pressed="true" class="relative inline-flex items-center justify-center h-8 px-2.5 sm:px-3 rounded-full text-xs font-bold bg-zinc-900 text-white transition-colors cursor-pointer whitespace-nowrap after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden" data-preserve-language>الكل</button>
+    <button type="button" data-top-part-type="used" aria-pressed="false" class="relative inline-flex items-center justify-center h-8 px-2.5 sm:px-3 rounded-full border border-outline-variant bg-white text-xs font-bold text-on-surface-variant transition-colors cursor-pointer whitespace-nowrap after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden" data-preserve-language>استيراد</button>
+    <button type="button" data-top-part-type="new" aria-pressed="false" class="relative inline-flex items-center justify-center h-8 px-2.5 sm:px-3 rounded-full border border-outline-variant bg-white text-xs font-bold text-on-surface-variant transition-colors cursor-pointer whitespace-nowrap after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden" data-preserve-language>جديد</button>
   </div>
-  <button id="top-filter-photos-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap shrink-0">
-    <span class="material-symbols-outlined text-[17px] text-zinc-700" aria-hidden="true">photo_camera</span>
+  <button id="top-filter-photos-btn" type="button" aria-pressed="false" class="relative inline-flex items-center gap-1 h-8 px-2.5 sm:px-3 rounded-full border border-outline-variant bg-white text-xs font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap shrink-0 after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden">
+    <span class="material-symbols-outlined text-[15px] text-zinc-700" aria-hidden="true">photo_camera</span>
     <span id="top-filter-photos-label" data-preserve-language>بصور</span>
   </button>
-  <button id="top-filter-favourites-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap shrink-0">
-    <span class="material-symbols-outlined text-[17px] text-red-700" aria-hidden="true">favorite</span>
+  <button id="top-filter-favourites-btn" type="button" aria-pressed="false" class="relative inline-flex items-center gap-1 h-8 px-2.5 sm:px-3 rounded-full border border-outline-variant bg-white text-xs font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap shrink-0 after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden">
+    <span class="material-symbols-outlined text-[15px] text-red-700" aria-hidden="true">favorite</span>
     <span id="top-filter-favourites-label" data-preserve-language>المفضلة</span>
   </button>
 </div>
-<div id="listings-results-bar" class="flex flex-wrap items-center gap-x-3 gap-y-1 scroll-mt-20 shrink-0">
-  <p id="listings-results-summary" class="text-sm font-bold text-on-surface tabular-nums" aria-live="polite"></p>
-  <span id="listings-page-indicator" class="text-xs font-medium text-on-surface-variant tabular-nums"></span>
+<div id="listings-results-bar" class="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 scroll-mt-20">
+  <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+    <p id="listings-results-summary" class="text-sm font-bold text-on-surface tabular-nums" aria-live="polite"></p>
+    <span id="listings-page-indicator" class="text-xs font-medium text-on-surface-variant tabular-nums"></span>
+  </div>
   <div class="ms-auto flex items-center gap-2">
     <label class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-on-surface-variant">
       <span>في الصفحة</span>
@@ -782,7 +786,7 @@
         <option value="96">96</option>
       </select>
     </label>
-    <div id="desktop-sort-slot"><label id="top-filter-sort-wrap" class="inline-flex items-center gap-1.5 bg-white border border-outline-variant rounded-xl px-2.5 min-h-[46px] text-xs font-bold text-on-surface transition-colors">
+    <div id="desktop-sort-slot" class="empty:hidden"><label id="top-filter-sort-wrap" class="inline-flex items-center gap-1.5 bg-white border border-outline-variant rounded-xl px-2.5 min-h-[46px] text-xs font-bold text-on-surface transition-colors">
   <span class="material-symbols-outlined text-[16px] text-on-surface-variant shrink-0" aria-hidden="true">swap_vert</span>
   <select id="top-filter-sort" aria-label="ترتيب النتائج" class="bg-transparent border-0 py-1 pe-6 ps-1 text-xs font-bold text-on-surface focus:ring-0 cursor-pointer" data-preserve-language>
     <option value="recommended">الترتيب: الأنسب</option>
@@ -805,7 +809,7 @@
 <!-- Conditional Required Engine CC Prompt (only for CC-sensitive parts) -->
 <div id="engine-cc-required-banner" class="hidden" role="region" aria-live="polite"></div>
 <!-- ================= PRODUCT CARDS ================= -->
-<div id="recently-viewed-section" class="hidden bg-surface rounded-xl border border-outline-variant p-3 shadow-sm"></div>
+<div id="recently-viewed-section" class="hidden w-fit max-w-full bg-surface rounded-xl border border-outline-variant px-2.5 py-1.5 shadow-sm"></div>
 <div id="compare-bar" class="hidden sticky bottom-3 z-40 bg-zinc-900 text-white rounded-xl px-3.5 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2"></div>
 <div id="compare-modal" class="hidden fixed inset-0 z-[80] bg-black/50 p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title"></div>
 <script>
@@ -2742,8 +2746,8 @@
             : (en ? "All" : "الكل");
       }
       btn.className = active
-        ? "min-h-[44px] px-4 py-1 rounded-full text-sm font-bold bg-zinc-900 text-white transition-colors cursor-pointer whitespace-nowrap"
-        : "min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap";
+        ? "relative inline-flex items-center justify-center h-8 px-2.5 sm:px-3 rounded-full text-xs font-bold bg-zinc-900 text-white transition-colors cursor-pointer whitespace-nowrap after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden"
+        : "relative inline-flex items-center justify-center h-8 px-2.5 sm:px-3 rounded-full border border-outline-variant bg-white text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden";
     });
 
     const priceLabelEl = document.getElementById("top-filter-price-label");
@@ -2831,10 +2835,19 @@
       if (labelEl) labelEl.textContent = en ? enText : arText;
       const shape = variant === "sidebar"
         ? "w-full inline-flex items-center gap-2 min-h-[48px] px-3 py-2 rounded-lg text-sm"
-        : "inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1 rounded-full text-sm whitespace-nowrap shrink-0";
+        : "relative inline-flex items-center gap-1 h-8 px-2.5 sm:px-3 rounded-full text-xs whitespace-nowrap shrink-0 after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden";
       btn.className = active
         ? `${shape} font-bold bg-zinc-900 text-white transition-colors cursor-pointer`
         : `${shape} font-bold border border-outline-variant bg-white text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer`;
+      const icon = btn.querySelector(".material-symbols-outlined");
+      if (icon && variant === "chip") {
+        if (btn.id === "top-filter-favourites-btn") {
+          icon.className = `material-symbols-outlined text-[15px] ${active ? "text-red-400" : "text-red-700"}`;
+          icon.style.fontVariationSettings = active ? '"FILL" 1' : '"FILL" 0';
+        } else if (btn.id === "top-filter-photos-btn") {
+          icon.className = `material-symbols-outlined text-[15px] ${active ? "text-white" : "text-zinc-700"}`;
+        }
+      }
     };
 
     syncToggleBtn(topVerifiedBtn, null, verifiedOnly, "تاجر موثق", "Verified seller", "sidebar");
@@ -3177,18 +3190,23 @@
       return;
     }
     section.innerHTML = `
-      <div class="flex items-center justify-between gap-2 mb-2">
-        <h2 class="text-sm font-extrabold text-primary">${en ? "Recently viewed" : "شفتها من قريب"}</h2>
-        <button type="button" data-clear-recently-viewed class="inline-flex items-center min-h-[44px] px-2 text-xs font-bold text-secondary hover:underline cursor-pointer">${en ? "Clear" : "مسح"}</button>
-      </div>
-      <div class="flex gap-2.5 overflow-x-auto pb-1" dir="${en ? "ltr" : "rtl"}">
-        ${items.map(item => `
-          <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="shrink-0 w-36 rounded-lg border border-outline-variant bg-surface-container-lowest p-2 hover:border-primary transition-colors">
-            ${item.photo ? `<img src="${escapeHtml(item.photo)}" alt="" width="128" height="96" loading="lazy" decoding="async" class="w-full h-20 object-cover rounded-md border border-outline-variant bg-surface-container-low">` : ""}
-            <p class="mt-1.5 text-[11px] font-bold text-primary line-clamp-2" data-preserve-language>${escapeHtml(item.title || "")}</p>
-            <p class="text-[11px] font-extrabold text-on-surface tabular-nums">${escapeHtml(snapshotPriceLabel(item, en))}</p>
-          </a>
-        `).join("")}
+      <div class="flex items-center gap-2 min-w-0" dir="${en ? "ltr" : "rtl"}">
+        <div class="flex items-center gap-1 shrink-0">
+          <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">history</span>
+          <h2 class="text-xs font-extrabold text-primary whitespace-nowrap">${en ? "Recently viewed" : "شفتها من قريب"}</h2>
+        </div>
+        <div class="recently-viewed-strip flex items-center gap-1.5 overflow-x-auto min-w-0 flex-1 py-0.5">
+          ${items.map(item => `
+            <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="inline-flex items-center gap-2 shrink-0 min-h-[44px] max-w-[200px] rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 hover:border-primary transition-colors">
+              ${item.photo ? `<img src="${escapeHtml(item.photo)}" alt="" width="32" height="32" loading="lazy" decoding="async" class="w-8 h-8 object-cover rounded border border-outline-variant bg-surface-container-low shrink-0">` : ""}
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold text-primary truncate leading-tight" data-preserve-language>${escapeHtml(item.title || "")}</p>
+                <p class="text-[10px] font-semibold text-on-surface-variant tabular-nums truncate leading-tight mt-0.5">${escapeHtml(snapshotPriceLabel(item, en))}</p>
+              </div>
+            </a>
+          `).join("")}
+        </div>
+        <button type="button" data-clear-recently-viewed class="shrink-0 inline-flex items-center min-h-[44px] px-1.5 text-[11px] font-bold text-secondary hover:underline cursor-pointer">${en ? "Clear" : "مسح"}</button>
       </div>
     `;
     section.classList.remove("hidden");
@@ -3282,12 +3300,41 @@
     unlockPageScroll("listing-compare-modal");
   }
 
+  const CARD_ICON_BTN_BASE = "relative z-10 inline-flex min-h-[44px] min-w-[44px] w-11 items-center justify-center rounded-[8px] border transition-colors shrink-0";
+  const CARD_COMPARE_BTN_BASE = "relative z-10 inline-flex flex-1 min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[8px] border px-2.5 py-2 text-[12px] font-semibold transition-colors whitespace-nowrap";
+
+  function syncCardFavouriteBtn(btn, isFavourite) {
+    if (!btn) return;
+    const en = document.documentElement.lang === "en";
+    const label = en
+      ? (isFavourite ? "Remove from favourites" : "Add to favourites")
+      : (isFavourite ? "شيل من المفضلة" : "ضيف للمفضلة");
+    btn.setAttribute("aria-pressed", String(Boolean(isFavourite)));
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("title", label);
+    btn.className = `${CARD_ICON_BTN_BASE} ${isFavourite ? "border-red-200 bg-red-50 text-red-700" : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"}`;
+    const icon = btn.querySelector(".material-symbols-outlined");
+    if (icon) icon.style.fontVariationSettings = isFavourite ? '"FILL" 1' : '"FILL" 0';
+  }
+
+  function syncCardCompareBtn(btn, isCompared) {
+    if (!btn) return;
+    const en = document.documentElement.lang === "en";
+    const label = en
+      ? (isCompared ? "Remove from compare" : "Add to compare")
+      : (isCompared ? "شيل من المقارنة" : "ضيف للمقارنة");
+    btn.setAttribute("aria-pressed", String(Boolean(isCompared)));
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("title", label);
+    btn.className = `${CARD_COMPARE_BTN_BASE} ${isCompared ? "border-blue-200 bg-blue-50 text-blue-700" : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"}`;
+  }
+
   document.getElementById("compare-bar")?.addEventListener("click", e => {
     if (e.target?.closest?.("[data-open-compare]")) openCompareModal();
     if (e.target?.closest?.("[data-clear-compare]")) {
       clearCompareListings();
       renderCompareBar();
-      if (hasLoadedListings) void filterLoadedListings({ resetPage: false });
+      document.querySelectorAll("#listings-container [data-compare-toggle]").forEach(btn => syncCardCompareBtn(btn, false));
     }
   });
   document.getElementById("compare-modal")?.addEventListener("click", e => {
@@ -3308,13 +3355,24 @@
     const favBtn = e.target?.closest?.("[data-favourite-toggle]");
     if (favBtn) {
       e.preventDefault();
-      const item = currentCardItem(favBtn.getAttribute("data-id"));
+      const targetId = favBtn.getAttribute("data-id");
+      const item = currentCardItem(targetId);
       const { isFavourite } = toggleFavouriteListing(item);
-      favBtn.setAttribute("aria-pressed", String(isFavourite));
+      syncCardFavouriteBtn(favBtn, isFavourite);
+      const favTotal = loadFavouriteListings().length;
+      if (listingPageResult?.facets) {
+        const prev = Number(listingPageResult.facets.favourites || 0);
+        listingPageResult.facets.favourites = Math.max(0, Math.min(favTotal, prev + (isFavourite ? 1 : -1)));
+      }
       if (getUrlParams().favouritesOnly) {
+        if (!isFavourite) favBtn.closest("[data-listing-card]")?.remove();
         void filterLoadedListings({ resetPage: false });
       } else if (listingPageResult) {
         populateFacetControls(listingPageResult, getUrlParams());
+      } else {
+        const en = document.documentElement.lang === "en";
+        const favouritesLabel = document.getElementById("top-filter-favourites-label");
+        if (favouritesLabel) favouritesLabel.textContent = en ? `Favourites (${favTotal})` : `المفضلة (${favTotal})`;
       }
       return;
     }
@@ -3324,11 +3382,11 @@
       const item = currentCardItem(compareBtn.getAttribute("data-id"));
       const result = toggleCompareListing(item);
       if (result.full) {
-        compareBtn.setAttribute("aria-pressed", "false");
+        syncCardCompareBtn(compareBtn, false);
         const en = document.documentElement.lang === "en";
         compareBtn.title = en ? "Compare holds up to 3 parts — clear one first" : "المقارنة بتاخد 3 قطع بس — امسح واحدة الأول";
       } else {
-        compareBtn.setAttribute("aria-pressed", String(result.added));
+        syncCardCompareBtn(compareBtn, result.added);
       }
       renderCompareBar();
       return;

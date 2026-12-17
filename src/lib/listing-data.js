@@ -66,8 +66,25 @@ const CANDIDATE_SELECT_TIERS = [
    photo_urls, warranty_days, created_at`
 ];
 
+const CANDIDATE_CACHE_TTL_MS = 60_000;
+const UNFILTERED_FILTER_KEY = JSON.stringify(normalizeListingFilters({}));
+
 let sellerDirectoryCache = null;
 let sellerDirectoryPromise = null;
+let candidateRowsCache = new Map();
+let cardByIdCache = new Map();
+
+function isFreshCacheEntry(entry) {
+  return Boolean(entry && (Date.now() - entry.at) < CANDIDATE_CACHE_TTL_MS);
+}
+
+function getCandidateCacheKey(filters, { favouriteIds = [], savedCar = null } = {}) {
+  const favPart = filters.favouritesOnly
+    ? [...(Array.isArray(favouriteIds) ? favouriteIds : [])].map(String).sort().join(',')
+    : '';
+  const carPart = savedCar ? `${savedCar.make || ''}|${savedCar.model || ''}|${savedCar.year || ''}` : '';
+  return `${JSON.stringify(filters)}::fav=${favPart}::car=${carPart}`;
+}
 
 /** Verified-seller directory (ratings/governorate) from /api/sellers. */
 export async function fetchSellerDirectory({ forceRefresh = false } = {}) {
@@ -272,9 +289,26 @@ export async function fetchListingPage(rawFilters = {}, {
   const safePerPage = [10, 24, 25, 48, 50, 96, 100].includes(Number(perPage)) ? Number(perPage) : LISTING_PAGE_SIZE;
   const car = filters.fitsMyCar ? normalizeSavedCar(savedCar) : null;
 
+  if (forceRefresh) {
+    candidateRowsCache.clear();
+    cardByIdCache.clear();
+  }
+
+  const candidateKey = getCandidateCacheKey(filters, { favouriteIds, savedCar: car });
+  const unfilteredEntry = !forceRefresh ? candidateRowsCache.get(UNFILTERED_FILTER_KEY) : null;
+  const exactEntry = !forceRefresh ? candidateRowsCache.get(candidateKey) : null;
+  const cachedCandidateRows = isFreshCacheEntry(exactEntry)
+    ? exactEntry.rows
+    : (isFreshCacheEntry(unfilteredEntry) ? unfilteredEntry.rows : null);
+
   const [sellerDirectory, candidateResult] = await Promise.all([
     fetchSellerDirectory({ forceRefresh }),
-    fetchCandidateRows(filters, { favouriteIds, savedCar: car })
+    cachedCandidateRows
+      ? Promise.resolve({ rows: cachedCandidateRows, serverCount: null })
+      : fetchCandidateRows(filters, { favouriteIds, savedCar: car }).then(result => {
+          candidateRowsCache.set(candidateKey, { rows: result.rows, at: Date.now() });
+          return result;
+        })
   ]);
 
   const candidates = enrichWithDirectory(
@@ -340,7 +374,19 @@ export async function fetchListingPage(rawFilters = {}, {
 
   // Full cards only for the rendered page; demo rows already are cards.
   const realIds = pageSlice.filter(item => !item.isVirtualDummy).map(item => item.id);
-  const cards = realIds.length ? await fetchListingCardsByIds(realIds) : [];
+  const allCardsCached = !forceRefresh && realIds.every(id => isFreshCacheEntry(cardByIdCache.get(String(id))));
+  let cards = [];
+  if (realIds.length) {
+    if (allCardsCached) {
+      cards = realIds.map(id => cardByIdCache.get(String(id)).card);
+    } else {
+      cards = await fetchListingCardsByIds(realIds);
+      const now = Date.now();
+      for (const card of cards) {
+        if (card?.id != null) cardByIdCache.set(String(card.id), { card, at: now });
+      }
+    }
+  }
   const cardById = new Map(cards.map(card => [String(card.id), card]));
   const items = enrichWithDirectory(
     pageSlice.map(item => {

@@ -476,7 +476,7 @@ export function renderMarketplaceProductCard(item, {
         <a href="${vm.productHref}" data-product-link class="hover:underline"><span class="absolute inset-0 z-[1]" aria-hidden="true"></span>${esc(vm.partName)}</a>
       </h3>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
-        ${vm.vehicleLabel ? `<span data-vehicle-badge class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-amber-50 border border-amber-200 text-amber-900 text-[12px] font-bold whitespace-nowrap" data-preserve-language><span class="material-symbols-outlined text-[13px] text-amber-700" aria-hidden="true">directions_car</span><span>${esc(vm.vehicleLabel)}</span></span>` : ''}
+        ${vm.vehicleLabel ? `<span data-vehicle-badge class="inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-[6px] bg-amber-50 border border-amber-200 text-amber-900 text-[12px] font-bold leading-snug" data-preserve-language><span class="material-symbols-outlined text-[13px] text-amber-700 shrink-0" aria-hidden="true">directions_car</span><span>${esc(vm.vehicleLabel)}</span></span>` : ''}
         <span data-part-condition-badge data-part-type="${esc(vm.conditionBadge.partType)}" class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#EFF6FF] text-[#1D4ED8] text-[12px] font-medium whitespace-nowrap">
           ${esc(vm.conditionBadge.shortLabel)}
         </span>
@@ -508,19 +508,21 @@ export function renderMarketplaceProductCard(item, {
   const compared = Boolean(isCompared ?? item?.isCompared);
   const shareTarget = String(shareUrl || '').trim() || vm.productHref;
   const whatsAppShareHref = `https://wa.me/?text=${encodeURIComponent(`${vm.partName}\n${shareTarget}`)}`;
-  const actionBaseClass = 'relative z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[8px] border px-2.5 py-2 text-[12px] font-semibold transition-colors';
+  const iconBtnBase = 'relative z-10 inline-flex min-h-[44px] min-w-[44px] w-11 items-center justify-center rounded-[8px] border transition-colors shrink-0';
+  const compareBtnBase = 'relative z-10 inline-flex flex-1 min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[8px] border px-2.5 py-2 text-[12px] font-semibold transition-colors whitespace-nowrap';
+  const favLabel = en ? (favourite ? 'Remove from favourites' : 'Add to favourites') : (favourite ? 'شيل من المفضلة' : 'ضيف للمفضلة');
+  const shareLabel = en ? 'Share on WhatsApp' : 'مشاركة عبر واتساب';
+  const compareLabel = en ? (compared ? 'Remove from compare' : 'Add to compare') : (compared ? 'شيل من المقارنة' : 'ضيف للمقارنة');
   const actionsHtml = showActions ? `
-    <div class="flex flex-wrap items-center gap-2 mt-3" data-card-actions>
-      <button type="button" data-favourite-toggle data-id="${esc(vm.id)}" aria-pressed="${favourite ? 'true' : 'false'}" aria-label="${esc(en ? (favourite ? 'Remove from favourites' : 'Add to favourites') : (favourite ? 'شيل من المفضلة' : 'ضيف للمفضلة'))}" class="${actionBaseClass} ${favourite ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'}">
-        <span class="material-symbols-outlined text-[18px] leading-none" style="font-variation-settings: &quot;FILL&quot; ${favourite ? '1' : '0'};" aria-hidden="true">favorite</span>
-        <span>${en ? 'Favourite' : 'المفضلة'}</span>
+    <div class="flex items-center gap-1.5 mt-2.5" data-card-actions>
+      <button type="button" data-favourite-toggle data-id="${esc(vm.id)}" aria-pressed="${favourite ? 'true' : 'false'}" aria-label="${esc(favLabel)}" title="${esc(favLabel)}" class="${iconBtnBase} ${favourite ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'}">
+        <span class="material-symbols-outlined text-[19px] leading-none" style="font-variation-settings: &quot;FILL&quot; ${favourite ? '1' : '0'};" aria-hidden="true">favorite</span>
       </button>
-      <a data-share-listing data-id="${esc(vm.id)}" href="${esc(whatsAppShareHref)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(en ? 'Share on WhatsApp' : 'مشاركة عبر واتساب')}" class="${actionBaseClass} border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]">
+      <a data-share-listing data-id="${esc(vm.id)}" href="${esc(whatsAppShareHref)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(shareLabel)}" title="${esc(shareLabel)}" class="${iconBtnBase} border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]">
         <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">share</span>
-        <span>${en ? 'Share' : 'مشاركة'}</span>
       </a>
-      <button type="button" data-compare-toggle data-id="${esc(vm.id)}" aria-pressed="${compared ? 'true' : 'false'}" aria-label="${esc(en ? (compared ? 'Remove from compare' : 'Add to compare') : (compared ? 'شيل من المقارنة' : 'ضيف للمقارنة'))}" class="${actionBaseClass} ${compared ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'}">
-        <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">compare_arrows</span>
+      <button type="button" data-compare-toggle data-id="${esc(vm.id)}" aria-pressed="${compared ? 'true' : 'false'}" aria-label="${esc(compareLabel)}" title="${esc(compareLabel)}" class="${compareBtnBase} ${compared ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'}">
+        <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">compare_arrows</span>
         <span>${en ? 'Compare' : 'مقارنة'}</span>
       </button>
     </div>` : '';

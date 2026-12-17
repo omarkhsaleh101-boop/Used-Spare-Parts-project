@@ -196,6 +196,11 @@ test('favourite/share/compare hooks with pressed state, 44px targets and escapin
   );
   assert.match(html, /<button type="button" data-favourite-toggle data-id="listing-1" aria-pressed="true"/);
   assert.match(html, /<button type="button" data-compare-toggle data-id="listing-1" aria-pressed="false"/);
+  // Favourite and Share are compact icon-only buttons; Compare keeps its short label.
+  const favBtnHtml = /<button[^>]*data-favourite-toggle[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] || '';
+  const shareLinkHtml = /<a[^>]*data-share-listing[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] || '';
+  assert.doesNotMatch(favBtnHtml, />المفضلة</);
+  assert.doesNotMatch(shareLinkHtml, />مشاركة</);
   assert.match(html, /المفضلة/);
   assert.match(html, /مقارنة/);
   assert.doesNotMatch(html, /<script>alert/);
@@ -215,11 +220,12 @@ test('favourite/share/compare hooks with pressed state, 44px targets and escapin
     assert.match(tag, /min-w-\[44px\]/, hook);
   }
 
-  // Without shareUrl the relative product href is shared; English labels render.
+  // Without shareUrl the relative product href is shared; English aria-labels and Compare label render.
   const en = renderMarketplaceProductCard(baseItem, { lang: 'en' });
   assert.match(en, /aria-pressed="false" aria-label="Add to favourites"/);
-  assert.match(en, />Favourite</);
-  assert.match(en, />Share</);
+  assert.match(en, /data-share-listing[^>]*aria-label="Share on WhatsApp"/);
+  assert.doesNotMatch(en, />Favourite</);
+  assert.doesNotMatch(en, />Share</);
   assert.match(en, />Compare</);
   const enShare = /data-share-listing[^>]*href="([^"]+)"/.exec(en)[1];
   assert.ok(decodeURIComponent(enShare).includes('/product_info_page?id=listing-1'));
