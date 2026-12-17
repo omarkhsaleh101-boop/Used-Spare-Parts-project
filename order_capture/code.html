@@ -408,6 +408,7 @@
     import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
     import { apiUrl } from '/api-client.js';
     import { openCameraCaptureModal, supportsLiveCamera } from '/camera-capture.js';
+    import { blobToDataUrl, compressImage, imageExtensionForType } from '/src/lib/image-compress.js';
     import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
     import {
       MIN_INSPECTION_PHOTOS,
@@ -656,55 +657,22 @@
       }
     });
 
-    async function compressPhotoForWorker(file) {
-      return await new Promise((resolve, reject) => {
-        const img = new Image();
-        const objectUrl = URL.createObjectURL(file);
-        img.onload = async () => {
-          try {
-            const maxDim = 1280;
-            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-            const width = Math.max(1, Math.round((img.width || 800) * scale));
-            const height = Math.max(1, Math.round((img.height || 600) * scale));
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) throw new Error('تعذر ضغط الصورة على هذا المتصفح.');
-            ctx.drawImage(img, 0, 0, width, height);
-
-            const blob = await new Promise((res) => canvas.toBlob((b) => res(b), 'image/jpeg', 0.8));
-            if (!blob) throw new Error('تعذر تحويل الصورة.');
-
-            let dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-            if (dataUrl.length > MAX_INSPECTION_PHOTO_DATA_URL_LENGTH - 15000) {
-              const smallCanvas = document.createElement('canvas');
-              const sRatio = 0.65;
-              smallCanvas.width = Math.max(320, Math.round(width * sRatio));
-              smallCanvas.height = Math.max(240, Math.round(height * sRatio));
-              const sCtx = smallCanvas.getContext('2d');
-              if (sCtx) {
-                sCtx.drawImage(img, 0, 0, smallCanvas.width, smallCanvas.height);
-                dataUrl = smallCanvas.toDataURL('image/jpeg', 0.62);
-              }
-              smallCanvas.width = 0;
-              smallCanvas.height = 0;
-            }
-            canvas.width = 0;
-            canvas.height = 0;
-            resolve({ blob, dataUrl });
-          } catch (err) {
-            reject(err);
-          } finally {
-            URL.revokeObjectURL(objectUrl);
-          }
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(objectUrl);
-          reject(new Error('تعذر قراءة ملف الصورة. تأكد أنه بصيغة JPG أو PNG أو WebP.'));
-        };
-        img.src = objectUrl;
-      });
+    // Shared compression: max 1600px, WebP/JPEG q~0.8, target <400KB,
+    // EXIF orientation baked in, already-small files untouched. On failure
+    // the original is uploaded as-is (server presign validation still
+    // applies), except undecodable HEIC/HEIF or oversized originals, which
+    // keep the previous Arabic error instead of uploading an unusable file.
+    async function prepareInspectionPhoto(file) {
+      const result = await compressImage(file);
+      if (!result.compressed && !result.skipped) {
+        const type = String(file?.type || '').toLowerCase();
+        const uploadableOriginal = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(type) &&
+          file.size <= 5 * 1024 * 1024;
+        if (!uploadableOriginal) {
+          throw new Error('تعذر قراءة ملف الصورة. تأكد أنه بصيغة JPG أو PNG أو WebP.');
+        }
+      }
+      return result;
     }
 
     async function requestWorkerPresignedUpload(contentType, sizeBytes) {
@@ -723,14 +691,16 @@
     }
 
     async function uploadInspectionImage(file) {
-      const { blob, dataUrl } = await compressPhotoForWorker(file);
+      const prepared = await prepareInspectionPhoto(file);
+      const blob = prepared.blob || file;
+      const contentType = prepared.contentType || String(file.type || 'image/jpeg').toLowerCase();
 
       try {
-        const presign = await requestWorkerPresignedUpload('image/jpeg', blob.size);
+        const presign = await requestWorkerPresignedUpload(contentType, blob.size);
         if (presign?.uploadUrl && presign?.publicUrl) {
           const putRes = await fetch(presign.uploadUrl, {
             method: presign.method || 'PUT',
-            headers: presign.headers || { 'Content-Type': 'image/jpeg' },
+            headers: presign.headers || { 'Content-Type': contentType },
             body: blob
           });
           if (putRes.ok) {
@@ -745,7 +715,7 @@
 
       if (mediaConfig?.provider === 'cloudinary' && mediaConfig?.cloudinary?.cloudName && mediaConfig?.cloudinary?.uploadPreset) {
         const formData = new FormData();
-        formData.append('file', blob, 'order-inspection.jpg');
+        formData.append('file', blob, `order-inspection.${imageExtensionForType(contentType)}`);
         formData.append('upload_preset', mediaConfig.cloudinary.uploadPreset);
         if (mediaConfig.cloudinary.folder) {
           formData.append('folder', mediaConfig.cloudinary.folder);
@@ -758,6 +728,12 @@
         }
       }
 
+      // Inline fallback must fit the per-photo data-URL budget, so re-encode
+      // tighter than the upload budget only on this degraded path.
+      const inline = blob.size <= 180_000
+        ? prepared
+        : await compressImage(file, { maxDimension: 1280, targetBytes: 180_000 });
+      const dataUrl = await blobToDataUrl(inline.blob || file).catch(() => '');
       if (dataUrl && dataUrl.length <= MAX_INSPECTION_PHOTO_DATA_URL_LENGTH) {
         return dataUrl;
       }

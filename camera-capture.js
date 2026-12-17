@@ -6,6 +6,8 @@
  * with a retry button and an instant device camera/gallery fallback.
  */
 
+import { scaledDimensions } from './src/lib/image-compress.js';
+
 let activeModalCleanup = null;
 
 function isEnglishMode() {
@@ -239,8 +241,9 @@ export async function openCameraCaptureModal({ onCapture, onFallback, onError } 
 
   snapBtn.addEventListener('click', () => {
     if (!videoEl || closed) return;
-    const width = videoEl.videoWidth || 1280;
-    const height = videoEl.videoHeight || 720;
+    // Cap the snap at the shared upload dimension; downstream upload paths
+    // compress to their byte budget from here.
+    const { width, height } = scaledDimensions(videoEl.videoWidth || 1280, videoEl.videoHeight || 720, 1600);
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;

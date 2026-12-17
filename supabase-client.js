@@ -4,10 +4,12 @@ import { initCapacitorNative } from './capacitor-init.js';
 import { createTimedCache, dedupeInFlight, extractVehicleOptions } from './client-cache.js';
 import {
   DEFAULT_RATE_LIMITS,
+  MAX_IMAGE_DATA_URL_LENGTH,
   assertListingPayloadSize,
   createClientRateLimiter,
   validateImageFile
 } from './limits-and-guards.js';
+import { blobToDataUrl, compressImage, imageExtensionForType } from './src/lib/image-compress.js';
 import {
   DEFAULT_CONNECTION_LIMITS,
   DEFAULT_TIMEOUTS,
@@ -2719,93 +2721,43 @@ export async function updateOrderShippingStatus(orderId, shippingStatus) {
 // Image Compression & Stateless Cloud Storage (S3/R2 -> Cloudinary -> Supabase Storage)
 // ---------------------------------------------------------------------------
 
-function canvasToBlobAsync(canvas, mimeType, quality) {
-  return new Promise(resolve => {
-    canvas.toBlob(blob => resolve(blob || null), mimeType, quality);
-  });
-}
-
-function compressImageFile(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
-    img.onload = async () => {
-      URL.revokeObjectURL(objectUrl);
-      const maxDim = 960;
-      let { width, height } = img;
-      if (width > maxDim || height > maxDim) {
-        if (width >= height) {
-          height = Math.round((height * maxDim) / width);
-          width = maxDim;
-        } else {
-          width = Math.round((width * maxDim) / height);
-          height = maxDim;
-        }
-      }
-      const canvas = document.createElement('canvas');
-      try {
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const targetMaxBlobBytes = 195_000;
-        let quality = 0.78;
-        if (typeof canvas.toBlob === 'function') {
-          let blob = await canvasToBlobAsync(canvas, 'image/jpeg', quality);
-          while (blob && blob.size > targetMaxBlobBytes && quality > 0.35) {
-            quality = Math.max(0.35, Number((quality - 0.14).toFixed(2)));
-            blob = await canvasToBlobAsync(canvas, 'image/jpeg', quality);
-          }
-          // Skip synchronous base64 dataUrl encoding when Blob succeeded; media-storage converts lazily only on fallback
-          resolve({ blob, dataUrl: blob ? null : canvas.toDataURL('image/jpeg', quality), contentType: 'image/jpeg' });
-        } else {
-          let dataUrl = canvas.toDataURL('image/jpeg', quality);
-          while (dataUrl.length > 260000 && quality > 0.35) {
-            quality = Math.max(0.35, Number((quality - 0.14).toFixed(2)));
-            dataUrl = canvas.toDataURL('image/jpeg', quality);
-          }
-          resolve({ blob: null, dataUrl, contentType: 'image/jpeg' });
-        }
-      } catch (err) {
-        reject(err);
-      } finally {
-        // Release GPU/RAM backing store immediately (critical on mobile Safari)
-        canvas.width = 0;
-        canvas.height = 0;
-      }
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('تعذر قراءة الصورة. جرّب صورة أخرى.'));
-    };
-    img.src = objectUrl;
-  });
-}
-
+// Listing photos are compressed client-side before upload (shared helper:
+// max 1600px, WebP/JPEG q~0.8, target <400KB, EXIF orientation baked in,
+// already-small files untouched). Compression never blocks the upload: on
+// failure the original file is uploaded and server validation still applies.
+// The one exception is an undecodable HEIC/HEIF original, which buyer
+// browsers cannot display, so it keeps the previous Arabic error.
 export async function uploadListingPhoto(file, { compressedWebp = false } = {}) {
   validateImageFile(file);
   const seller = await ensureSellerAuth();
   if (compressedWebp && (file.type !== 'image/webp' || file.size > 250 * 1024)) {
     throw new Error('صورة WebP المضغوطة يجب ألا تتجاوز 250 كيلوبايت.');
   }
-  const { blob, dataUrl, contentType } = compressedWebp
-    ? { blob: file, dataUrl: null, contentType: 'image/webp' }
-    : await compressImageFile(file);
+  let blob = file;
+  let contentType = 'image/webp';
+  if (!compressedWebp) {
+    const compressed = await compressImage(file);
+    if (!compressed.compressed && !compressed.skipped &&
+        ['image/heic', 'image/heif'].includes(String(file.type || '').toLowerCase())) {
+      throw new Error('تعذر قراءة الصورة. جرّب صورة أخرى بصيغة JPG أو PNG.');
+    }
+    blob = compressed.blob || file;
+    contentType = compressed.contentType || String(file.type || 'image/jpeg').toLowerCase();
+  }
 
   const result = await uploadCompressedPhoto({
     blob,
-    dataUrl,
+    dataUrl: null,
     contentType,
     sizeBytes: blob?.size || file.size,
     getAccessToken,
     uploadToSupabaseStorage: async (uploadBlob, mime) => {
       const safeUid = String(seller.uid || 'seller').replace(/[^a-zA-Z0-9_-]/g, '');
-      const objectPath = `listings/${safeUid}/${generateProductUuid()}.${contentType === 'image/webp' ? 'webp' : 'jpg'}`;
+      const objectPath = `listings/${safeUid}/${generateProductUuid()}.${imageExtensionForType(contentType)}`;
       const { error: uploadError } = await supabase.storage
         .from(LISTING_PHOTOS_BUCKET)
         .upload(objectPath, uploadBlob, {
-          contentType: mime || 'image/jpeg',
+          contentType: mime || contentType,
           cacheControl: '31536000',
           upsert: false
         });
@@ -2819,6 +2771,18 @@ export async function uploadListingPhoto(file, { compressedWebp = false } = {}) 
     }
   });
 
+  // Inline data-URL fallback (cloud storage unavailable): a <400KB photo
+  // base64-inflates past the per-photo inline budget and would eat the whole
+  // listing payload, so re-encode tighter just for this degraded path.
+  if (result.storage === 'inline-fallback' && result.url.length > MAX_IMAGE_DATA_URL_LENGTH) {
+    try {
+      const small = await compressImage(file, { maxDimension: 960, targetBytes: 150_000 });
+      const smallUrl = await blobToDataUrl(small.blob || file);
+      if (smallUrl && smallUrl.length < result.url.length) return smallUrl;
+    } catch {
+      // Keep the original inline URL; listing validation still applies.
+    }
+  }
   return result.url;
 }
 

@@ -2,6 +2,7 @@ import { supabase, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettin
 import { apiUrl } from './api-client.js';
 import { escapeHtml } from './html-utils.js';
 import { validateImageFile } from './limits-and-guards.js';
+import { compressImage, scaledDimensions } from './src/lib/image-compress.js';
 import { parseYearField } from './csv-import.js';
 import { createVehicleComboboxPair } from './src/lib/vehicle-combobox.js';
 import { resolveCanonicalVehicle } from './src/lib/vehicle-catalog.js';
@@ -56,40 +57,22 @@ function canvasBlob(canvas, quality) {
   return new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
 }
 
+// Batch photos double as the AI analysis payload and the stored listing
+// photo, so they keep the stricter <=250KB WebP budget (shared helper).
 export async function compressBatchPhoto(file) {
   validateImageFile(file, { maxBytes: 25 * 1024 * 1024 });
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = () => reject(new Error('تعذر قراءة الصورة.'));
-      image.src = objectUrl;
-    });
-    const canvas = document.createElement('canvas');
-    let scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
-    try {
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error('تعذر ضغط الصورة في هذا المتصفح.');
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        for (const quality of [0.82, 0.7, 0.58, 0.46]) {
-          const blob = await canvasBlob(canvas, quality);
-          if (!blob || blob.type !== 'image/webp') throw new Error('المتصفح لا يدعم ضغط صور WebP.');
-          if (blob.size <= MAX_WEBP_BYTES) return new File([blob], 'batch-part.webp', { type: 'image/webp' });
-        }
-        scale *= 0.75;
-      }
-      throw new Error('تعذر ضغط الصورة إلى 250 كيلوبايت.');
-    } finally {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
-  } finally {
-    URL.revokeObjectURL(objectUrl);
+  const result = await compressImage(file, {
+    maxDimension: 1280,
+    targetBytes: MAX_WEBP_BYTES,
+    mimeTypes: ['image/webp'],
+    encodeGif: true
+  });
+  if (result.blob && result.blob.type === 'image/webp' && result.blob.size <= MAX_WEBP_BYTES) {
+    return new File([result.blob], 'batch-part.webp', { type: 'image/webp' });
   }
+  if (result.reason === 'decode-failed') throw new Error('تعذر قراءة الصورة.');
+  if (result.reason === 'encode-failed') throw new Error('المتصفح لا يدعم ضغط صور WebP.');
+  throw new Error('تعذر ضغط الصورة إلى 250 كيلوبايت.');
 }
 
 function readDataUrl(file) {
@@ -367,11 +350,12 @@ export function mountBatchCapture({ button, onPublished } = {}) {
     snapping = true;
     try {
       const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      const snapSize = scaledDimensions(video.videoWidth, video.videoHeight, 1280);
+      canvas.width = snapSize.width;
+      canvas.height = snapSize.height;
       const context = canvas.getContext('2d');
       if (!context) { show('تعذر التقاط الصورة.', true); return; }
-      context.drawImage(video, 0, 0);
+      context.drawImage(video, 0, 0, snapSize.width, snapSize.height);
       const blob = await canvasBlob(canvas, 0.9);
       canvas.width = 0;
       canvas.height = 0;

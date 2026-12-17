@@ -1,3 +1,5 @@
+import { compressImage } from './image-compress.js';
+
 // Pure helpers for AI photo prefill (buyer custom request + seller creation).
 // Suggestions are advisory: they only fill empty fields, never overwrite
 // values the user typed, and low-confidence fields are left for review.
@@ -54,44 +56,27 @@ export function buildBuyerPartDescription(suggestion = {}) {
 const MAX_ANALYSIS_BYTES = 250 * 1024;
 
 // Compress an image File to a <=250KB WebP for analysis (same limits the
-// server validates). Browser-only; throws Arabic errors for the UI.
+// server validates), via the shared image helper. This payload is separate
+// from the stored listing photo, which is compressed once at upload time to
+// the larger 1600px/<400KB budget, so analysis never double-compresses it.
+// Browser-only; throws Arabic errors for the UI.
 export async function compressPhotoForAnalysis(file) {
   if (!file || !String(file.type || '').startsWith('image/')) {
     throw new Error('اختار صورة صالحة للقطعة.');
   }
   if (file.size > 25 * 1024 * 1024) throw new Error('الصورة كبيرة جداً (الحد الأقصى 25 ميجابايت).');
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = () => reject(new Error('تعذر قراءة الصورة.'));
-      image.src = objectUrl;
-    });
-    const canvas = document.createElement('canvas');
-    let scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
-    try {
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error('تعذر ضغط الصورة في هذا المتصفح.');
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        for (const quality of [0.82, 0.7, 0.58, 0.46]) {
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
-          if (!blob || blob.type !== 'image/webp') throw new Error('المتصفح لا يدعم ضغط صور WebP.');
-          if (blob.size <= MAX_ANALYSIS_BYTES) return blob;
-        }
-        scale *= 0.75;
-      }
-      throw new Error('تعذر ضغط الصورة للتحليل.');
-    } finally {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
-  } finally {
-    URL.revokeObjectURL(objectUrl);
+  const result = await compressImage(file, {
+    maxDimension: 1280,
+    targetBytes: MAX_ANALYSIS_BYTES,
+    mimeTypes: ['image/webp'],
+    encodeGif: true
+  });
+  if (result.blob && result.blob.type === 'image/webp' && result.blob.size <= MAX_ANALYSIS_BYTES) {
+    return result.blob;
   }
+  if (result.reason === 'decode-failed') throw new Error('تعذر قراءة الصورة.');
+  if (result.reason === 'encode-failed') throw new Error('المتصفح لا يدعم ضغط صور WebP.');
+  throw new Error('تعذر ضغط الصورة للتحليل.');
 }
 
 export async function photoAnalysisPayload(file) {
