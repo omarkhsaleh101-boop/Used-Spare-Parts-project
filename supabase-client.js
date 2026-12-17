@@ -583,7 +583,9 @@ export function mapListingRowToClient(row) {
     quantity: Number(row.quantity ?? 1),
     reservedQuantity: Number(row.reserved_quantity ?? 0),
     trackInventory: Boolean(row.track_inventory),
-    warrantyDays: normalizeWarrantyDays(row.warranty_days, DEFAULT_WARRANTY_DAYS),
+    warrantyDays: row.warranty_days === null || row.warranty_days === undefined || row.warranty_days === ''
+      ? null
+      : normalizeWarrantyDays(row.warranty_days, DEFAULT_WARRANTY_DAYS),
     photoUrls,
     shippingVideoUrl: row.shipping_video_url || row.inspection_video_url || row.video_url || '',
     shippingVideoDuration: row.shipping_video_duration || row.video_duration || '',
@@ -594,6 +596,9 @@ export function mapListingRowToClient(row) {
     sellerContact: row.seller_contact || joinedSeller?.phone || '',
     sellerLocation,
     sellerIsVerified: Boolean(joinedSeller?.is_verified),
+    sellerGovernorate: joinedSeller?.governorate || '',
+    sellerArea: joinedSeller?.area || '',
+    sellerRatingSummary: row.seller_rating_summary || joinedSeller?.rating_summary || null,
     sellerStockedMakes: sellerSpecialties.stockedMakes,
     sellerStockedModels: sellerSpecialties.stockedModels,
     status: row.status || 'pending',
@@ -1344,15 +1349,14 @@ const LISTING_CARD_SELECT = `
   warranty_days,
   photo_urls,
   seller_name,
-  seller_contact,
   seller_location,
   status,
   is_available,
   last_verified_date,
   created_at,
+  updated_at,
   seller_profile:seller_profiles (
     store_name,
-    phone,
     address,
     governorate,
     area,
@@ -1381,15 +1385,14 @@ const LISTING_CARD_VERIFIED_SELECT = `
   warranty_days,
   photo_urls,
   seller_name,
-  seller_contact,
   seller_location,
   status,
   is_available,
   last_verified_date,
   created_at,
+  updated_at,
   seller_profile:seller_profiles (
     store_name,
-    phone,
     address,
     governorate,
     area,
@@ -1418,15 +1421,14 @@ const LISTING_CARD_LEGACY_SELECT = `
   warranty_days,
   photo_urls,
   seller_name,
-  seller_contact,
   seller_location,
   status,
   is_available,
   last_verified_date,
   created_at,
+  updated_at,
   seller_profile:seller_profiles (
     store_name,
-    phone,
     address,
     governorate,
     area,
@@ -1481,7 +1483,7 @@ export function isMissingVerifiedColumnError(error) {
   );
 }
 
-async function runListingSelectWithFallback(kind, executeWithSelect, { timeoutMs = DEFAULT_TIMEOUTS.dbReadMs, label = 'supabase:listings' } = {}) {
+export async function runListingSelectWithFallback(kind, executeWithSelect, { timeoutMs = DEFAULT_TIMEOUTS.dbReadMs, label = 'supabase:listings' } = {}) {
   const tierKey = LISTING_SELECT_TIERS[kind] ? kind : 'card';
   const tiers = LISTING_SELECT_TIERS[tierKey];
   const startIdx = Math.min(activeListingSelectTierByKind[tierKey] || 0, tiers.length - 1);
@@ -1747,6 +1749,32 @@ export async function fetchApprovedListings(filters = {}) {
 
   const listings = await fetchAllApprovedListingsCached({ forceRefresh });
   return (await loadFilterParts())(listings, filters);
+}
+
+/**
+ * Fetches only the requested listing cards (one rendered page) using the
+ * slim card select: no seller phone/contact fields are transferred.
+ * Input order is preserved; missing/non-visible rows are omitted.
+ */
+export async function fetchListingCardsByIds(ids = []) {
+  const orderedIds = [...new Set((Array.isArray(ids) ? ids : []).map(id => String(id || '').trim()).filter(isUuid))];
+  if (orderedIds.length === 0) return [];
+  const { data, error } = await runListingSelectWithFallback(
+    'card',
+    (selectClause) => supabase
+      .from('listings')
+      .select(selectClause)
+      .in('id', orderedIds)
+      .eq('status', 'approved')
+      .eq('is_available', true),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-listing-cards-page' }
+  );
+  if (error) {
+    if (isSchemaPendingError(error)) return [];
+    throw mapSupabaseError(error, 'تعذر تحميل القطع المعتمدة.');
+  }
+  const byId = new Map((data || []).map(row => [String(row.id), mapListingRowToClient(row)]));
+  return orderedIds.map(id => byId.get(id)).filter(item => item && isListingVisibleOnMarketplace(item));
 }
 
 export async function fetchListingById(id) {

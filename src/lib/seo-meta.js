@@ -5,7 +5,15 @@
 // non-suspended sellers). Anything missing, draft, suspended or dummy falls
 // back to honest site defaults — never invented prices, photos or ratings.
 
-import { formatVehicleDisplay, getMakeLabel } from './vehicle-catalog.js';
+import {
+  VEHICLE_YEAR_MAX,
+  VEHICLE_YEAR_MIN,
+  formatVehicleDisplay,
+  getMakeLabel,
+  resolveCanonicalMake,
+  resolveCanonicalModel
+} from './vehicle-catalog.js';
+import { getCategoryRecord, getPartRecord } from '../../product-categories.js';
 
 export const SEO_SITE_NAME = 'سوق الأصلي';
 export const SEO_DEFAULT_IMAGE_PATH = '/seller-app-icon.png';
@@ -321,6 +329,167 @@ export function buildFallbackSeo({ origin, kind = 'product' }) {
   };
 }
 
+// Only these listing filters describe an indexable collection; everything
+// else (free-text q, sort, page, price bounds, seller, myCar, favourites,
+// governorate, year ranges, …) is dropped from the canonical URL so search
+// engines see one stable page per make/model/year/category/part.
+export const LISTING_COLLECTION_CANONICAL_PARAMS = Object.freeze([
+  'category',
+  'make',
+  'model',
+  'part',
+  'year'
+]);
+
+function collectionQueryValue(query, ...names) {
+  for (const name of names) {
+    let value = '';
+    if (query instanceof URLSearchParams) value = query.get(name) || '';
+    else if (typeof query === 'string') value = new URLSearchParams(query).get(name) || '';
+    else if (query && typeof query === 'object') value = query[name] ?? '';
+    const cleaned = cleanSeoText(value, 80);
+    if (cleaned && cleaned.toLowerCase() !== 'all') return cleaned;
+  }
+  return '';
+}
+
+function collectionYear(value) {
+  const text = String(value ?? '').replace(/[٠-٩۰-۹]/g, ch => '٠١٢٣٤٥٦٧٨٩'.indexOf(ch) >= 0
+    ? String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch))
+    : String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch))).trim();
+  if (!/^\d{4}$/.test(text)) return '';
+  const year = Number(text);
+  return year >= VEHICLE_YEAR_MIN && year <= VEHICLE_YEAR_MAX ? text : '';
+}
+
+function humanizeTaxonomyFallback(value) {
+  const text = cleanSeoText(value, 60);
+  if (/^[a-z0-9_\-\s]+$/i.test(text)) {
+    return text.replace(/[_-]+/g, ' ').replace(/\b[a-z]/g, ch => ch.toUpperCase());
+  }
+  return text;
+}
+
+/**
+ * SEO for a filtered listing collection (/listing_page?make=…&model=…).
+ *
+ * `query` may be a URLSearchParams, a query string, or a plain object with
+ * make/model/year/yearFrom/yearTo/category/part/q/governorate (categoryId /
+ * partId aliases accepted). Title/description are built only from the
+ * filters actually present — no invented location or warranty claims:
+ * the copy invites comparing prices, photos and the seller warranty as
+ * stated on each listing. Same return shape as buildListingSeo, with
+ * type 'website' and no price, so injectSeoMeta works unchanged.
+ */
+export function buildListingCollectionSeo({ origin, query } = {}) {
+  const base = String(origin || '').replace(/\/+$/, '');
+
+  const rawMake = collectionQueryValue(query, 'make');
+  const rawModel = collectionQueryValue(query, 'model');
+  const rawCategory = collectionQueryValue(query, 'category', 'categoryId');
+  const rawPart = collectionQueryValue(query, 'part', 'partId');
+  const year = collectionYear(collectionQueryValue(query, 'year'));
+  const yearFrom = collectionYear(collectionQueryValue(query, 'yearFrom', 'year_from'));
+  const yearTo = collectionYear(collectionQueryValue(query, 'yearTo', 'year_to'));
+  const searchText = collectionQueryValue(query, 'q', 'query');
+  const governorate = collectionQueryValue(query, 'governorate');
+
+  // Canonical values: catalog slugs/ids when the filter resolves, so
+  // ?make=هيونداي and ?make=hyundai share one canonical URL.
+  const makeEntry = resolveCanonicalMake(rawMake);
+  const modelRes = resolveCanonicalModel(makeEntry ? makeEntry.slug : rawMake, rawModel);
+  const categoryRecord = rawCategory ? getCategoryRecord(rawCategory) : null;
+  const partRecord = rawPart ? getPartRecord(rawPart, rawCategory) : null;
+
+  const canonicalValues = {
+    category: categoryRecord ? categoryRecord.id : rawCategory,
+    make: makeEntry ? makeEntry.slug : rawMake,
+    model: modelRes
+      ? (modelRes.isLegacyFamily ? modelRes.family.legacySlugs[0] : modelRes.model.slug)
+      : rawModel,
+    part: partRecord ? partRecord.id : rawPart,
+    year
+  };
+  const canonicalParams = new URLSearchParams();
+  for (const name of LISTING_COLLECTION_CANONICAL_PARAMS) {
+    if (canonicalValues[name]) canonicalParams.set(name, canonicalValues[name]);
+  }
+  const canonicalQuery = canonicalParams.toString();
+  const canonical = `${base}/listing_page${canonicalQuery ? `?${canonicalQuery}` : ''}`;
+
+  const partLabel = partRecord
+    ? cleanSeoText(partRecord.name_ar, 60)
+    : humanizeTaxonomyFallback(rawPart);
+  const categoryLabel = categoryRecord
+    ? cleanSeoText(categoryRecord.name_ar, 60)
+    : humanizeTaxonomyFallback(rawCategory);
+  const vehicle = cleanSeoText(
+    formatVehicleDisplay({ make: rawMake, model: rawModel, year, lang: 'ar' }),
+    70
+  );
+  const yearRange = !year && (yearFrom || yearTo)
+    ? (yearFrom && yearTo
+      ? (yearFrom === yearTo ? `موديل ${yearFrom}` : `من ${yearFrom} لـ${yearTo}`)
+      : yearFrom ? `من ${yearFrom}` : `لحد ${yearTo}`)
+    : '';
+
+  // Subject phrase, most specific first. Free-text q only headlines the
+  // page when no structured filter does.
+  let subject;
+  if (partLabel) subject = partLabel;
+  else if (categoryLabel) subject = `قطع غيار ${categoryLabel}`;
+  else if (vehicle || yearRange) subject = 'قطع غيار';
+  else if (searchText) subject = `قطع غيار ${cleanSeoText(searchText, 50)}`;
+  else subject = 'قطع غيار سيارات أصلية';
+
+  const heading = cleanSeoText(
+    [subject, vehicle, yearRange, governorate ? `في ${governorate}` : '']
+      .filter(Boolean)
+      .join(' '),
+    95
+  );
+  const title = cleanSeoText(`${heading} | ${SEO_SITE_NAME}`, 110);
+  const description = cleanSeoText(
+    `تصفح ${heading} على ${SEO_SITE_NAME}، وقارن الأسعار والصور وضمان البائع المكتوب في كل إعلان قبل ما تطلب.`,
+    175
+  );
+
+  const breadcrumbItems = [
+    { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${base}/` },
+    { '@type': 'ListItem', position: 2, name: 'قطع الغيار', item: `${base}/listing_page` }
+  ];
+  if (canonicalQuery) {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: heading,
+      item: canonical
+    });
+  }
+
+  return {
+    title,
+    description,
+    canonical,
+    image: `${base}${SEO_DEFAULT_IMAGE_PATH}`,
+    type: 'website',
+    price: '',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          name: heading,
+          description,
+          url: canonical,
+          isPartOf: { '@type': 'WebSite', name: SEO_SITE_NAME, url: `${base}/` }
+        },
+        { '@type': 'BreadcrumbList', itemListElement: breadcrumbItems }
+      ]
+    }
+  };
+}
+
 function replaceMetaContent(html, attr, key, value) {
   const pattern = new RegExp(
     `(<meta\\b[^>]*\\b${attr}=["']${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'][^>]*\\bcontent=["'])[^"']*(["'])`,
@@ -373,6 +542,11 @@ export function injectSeoMeta(html, seo, { noindex = false } = {}) {
       `<meta property="product:price:amount" content="${escapeHtml(seo.price)}">\n<meta property="product:price:currency" content="EGP">`,
       /<meta\b[^>]*\bproperty=["']product:price:amount["'][^>]*>(?:\s*<meta\b[^>]*\bproperty=["']product:price:currency["'][^>]*>)?/i
     );
+  } else {
+    // Collection/seller/fallback pages carry no price: strip any stale
+    // product-price tags baked into the template so previews never show
+    // a price this page does not have.
+    out = out.replace(/\s*<meta\b[^>]*\bproperty=["']product:price:(?:amount|currency)["'][^>]*>/gi, '');
   }
   if (noindex) {
     out = upsertHeadTag(

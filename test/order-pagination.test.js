@@ -169,7 +169,7 @@ test('renderPaginationControls renders 10/25/50/100 size selector, numbered cont
   assert.deepEqual(selectedSizes, [50]);
 });
 
-test('all listing pages across the app wire pagination and 10/25/50/100 page-size controls cleanly', async () => {
+test('all listing pages across the app wire pagination and page-size controls cleanly (marketplace 24/48/96)', async () => {
   const [listingHtml, dashboardHtml, buyerHtml, importHtml] = await Promise.all([
     readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
@@ -180,11 +180,11 @@ test('all listing pages across the app wire pagination and 10/25/50/100 page-siz
   // 1. Marketplace listings page
   assert.match(listingHtml, /id="listings-pagination"/);
   assert.match(listingHtml, /id="listings-results-bar"/);
-  assert.match(listingHtml, /LISTINGS_PAGE_SIZE\s*=\s*10/);
+  assert.match(listingHtml, /LISTINGS_PAGE_SIZE\s*=\s*24/);
   assert.match(listingHtml, /renderPaginationControls/);
   assert.match(listingHtml, /parsePageParam/);
   assert.match(listingHtml, /parsePageSizeParam/);
-  assert.match(listingHtml, /DEFAULT_PAGE_SIZE_OPTIONS/);
+  assert.match(listingHtml, /LISTING_PAGE_SIZE_OPTIONS\s*=\s*\[24, 48, 96\]/);
   assert.match(listingHtml, /pageSizeSelectId:\s*["']listings-page-size["']/);
   assert.match(listingHtml, /onPageSizeChange:/);
 

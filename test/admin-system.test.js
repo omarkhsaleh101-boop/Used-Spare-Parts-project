@@ -958,6 +958,6 @@ test('admin listing moderation invalidates cross-tab marketplace cache and warns
   assert.match(adminJs, /data-listing-hidden-reason/);
 
   assert.match(listingHtml, /APPROVED_LISTINGS_INVALIDATED_AT_KEY/);
-  assert.match(listingHtml, /fetchApprovedListings\(\{\s*forceRefresh\s*\}\)/);
+  assert.match(listingHtml, /fetchListingPage\(activeFilters/);
   assert.match(listingHtml, /window\.addEventListener\("storage"/);
 });
