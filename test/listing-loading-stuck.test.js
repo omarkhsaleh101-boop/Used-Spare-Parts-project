@@ -24,3 +24,18 @@ test('listing skeleton has a watchdog that replaces it with error + retry', () =
   assert.match(listingPage, /تعذر تحميل القطع دلوقتي/);
   assert.match(listingPage, /clearTimeout\(window\.__listingWatchdog\)/);
 });
+
+test('top campaign banner removed, other custom-request entries kept', () => {
+  assert.doesNotMatch(listingPage, /مش لاقي قطعتك؟ اطلب خدمة البحث عن قطعتك/);
+  assert.match(listingPage, /sidebar-custom-request-card/);
+  assert.match(listingPage, /listings-custom-request-banner/);
+});
+
+test('compact header: chips, sort and page-size in one tight row', () => {
+  assert.match(listingPage, /id="listing-header" class="flex flex-wrap items-center gap-2"/);
+  assert.match(listingPage, /id="listings-section" class="lg:col-span-9 space-y-2 /);
+  const header = listingPage.slice(listingPage.indexOf('id="listing-header"'), listingPage.indexOf('id="mobile-location-banner-slot"'));
+  assert.match(header, /listing-quick-chips/);
+  assert.match(header, /listings-page-size-header/);
+  assert.match(header, /top-filter-sort/);
+});
