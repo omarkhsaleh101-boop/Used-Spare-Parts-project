@@ -1,7 +1,8 @@
 // Real available-parts row for the landing page.
 //
 // Data comes from fetchApprovedListings() (approved + is_available listings
-// from Supabase). Only listings with a real photo and a real price are shown,
+// from Supabase). Only listings with a real photo are shown (price is
+// optional — no-price parts show «السعر عند التواصل»),
 // dummy/virtual listings are always excluded, and the section hides itself
 // when there is nothing real to show — never pad with sample parts.
 
@@ -31,7 +32,6 @@ export function selectAvailableParts(listings, limit = AVAILABLE_PARTS_LIMIT) {
     if (item.status && item.status !== 'approved') return false;
     if (item.isAvailable === false || item.is_available === false) return false;
     if (item.quantity !== undefined && item.quantity !== null && Number(item.quantity) <= 0) return false;
-    if (!(Number(item.price) > 0)) return false;
     if (!String(item.partName || item.part_name || '').trim()) return false;
     return Boolean(realPhotoUrl(item));
   });
@@ -56,7 +56,7 @@ export function renderAvailablePartCard(item) {
 <h3 class="font-label-md text-label-md font-bold text-on-surface" data-preserve-language>${escapeHtml(partName)}</h3>
 ${vehicle ? `<span class="text-xs text-on-surface-variant" data-preserve-language>${escapeHtml(vehicle)}</span>` : ''}
 ${sellerName ? `<span class="text-xs text-on-surface-variant" data-preserve-language>${escapeHtml(sellerName)}</span>` : ''}
-<span class="mt-auto pt-1 font-headline-sm text-headline-sm font-extrabold text-on-surface tabular-nums" dir="ltr">${price.toLocaleString('en-US')} ج.م</span>
+${price > 0 ? `<span class="mt-auto pt-1 font-headline-sm text-headline-sm font-extrabold text-on-surface tabular-nums" dir="ltr">${price.toLocaleString('en-US')} ج.م</span>` : `<span class="mt-auto pt-1 font-headline-sm text-headline-sm font-extrabold text-amber-700">السعر عند التواصل</span>`}
 <a href="${href}" class="mt-1 min-h-[44px] py-2 bg-surface-container-low border border-outline-variant hover:border-secondary text-on-surface font-label-md text-label-md rounded text-center flex items-center justify-center transition-colors">شوف القطعة</a>
 </div>
 </article>`;

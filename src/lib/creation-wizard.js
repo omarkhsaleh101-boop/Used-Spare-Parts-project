@@ -56,8 +56,8 @@ export function validateWizardStep(step, values = {}) {
       if (!Number.isInteger(warranty) || warranty < 1 || warranty > 365) {
         return fail('create-warranty-days', 'مدة الضمان لازم تكون من 1 إلى 365 يوم.', 'Warranty must be between 1 and 365 days.');
       }
-      if (s(values.price) !== '' && !(Number(values.price) >= 0)) {
-        return fail('create-price', 'اكتب سعر صحيح أو سيبه فاضي.', 'Enter a valid price or leave it empty.');
+      if (s(values.price) !== '' && !(Number(values.price) > 0 && Number(values.price) <= 100000000)) {
+        return fail('create-price', 'السعر لازم يكون أكبر من صفر أو سيبه فاضي.', 'Price must be greater than zero, or leave it empty.');
       }
       if (values.trackInventory && !(Number.isInteger(Number(values.quantity)) && Number(values.quantity) >= 1)) {
         return fail('create-quantity', 'عدد القطع لازم يكون 1 أو أكتر.', 'Quantity must be 1 or more.');
@@ -142,7 +142,7 @@ export function buildClonePrefill(listing = {}) {
     conditionGrade: s(listing.conditionGrade) || 'good',
     manufacturerCountry: s(listing.manufacturerCountry),
     manufacturerCountryCustom: '',
-    price: listing.price === undefined || listing.price === null ? '' : String(listing.price),
+    price: !(Number(listing.price) > 0) ? '' : String(listing.price),
     warrantyDays: listing.warrantyDays === undefined || listing.warrantyDays === null ? '' : String(listing.warrantyDays),
     quantity: '1',
     halfCutComponents: [],

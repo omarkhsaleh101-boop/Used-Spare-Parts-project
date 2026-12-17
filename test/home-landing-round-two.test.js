@@ -23,7 +23,7 @@ const real = (overrides = {}) => ({
   ...overrides
 });
 
-test('available parts row shows only real priced parts with real photos', () => {
+test('available parts row shows real parts with real photos (price optional)', () => {
   const selected = selectAvailableParts([
     real(),
     real({ id: 'dummy-v2__x', isVirtualDummy: true }),
@@ -33,7 +33,7 @@ test('available parts row shows only real priced parts with real photos', () => 
     real({ id: '55555555-5555-4555-8555-555555555555', quantity: 0 }),
     real({ id: '66666666-6666-4666-8666-666666666666', status: 'pending' })
   ]);
-  assert.equal(selected.length, 1);
+  assert.equal(selected.length, 2, 'priced + no-price (السعر عند التواصل) both show');
   const html = renderAvailablePartCard(selected[0]);
   assert.match(html, /2,500 ج\.م/);
   assert.match(html, /\/product_info_page\?id=11111111/);

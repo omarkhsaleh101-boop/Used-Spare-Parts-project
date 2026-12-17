@@ -1787,12 +1787,16 @@
   "مسودات": "Drafts",
   "راجع وانشر": "Review & publish",
   "اكتب اسم القطعة قبل النشر.": "Type the part name before publishing.",
-  "لازم تحط سعر أكبر من صفر قبل النشر.": "You must set a price above zero before publishing.",
   "السعر أكبر من الحد المسموح.": "The price is above the allowed limit.",
   "اختار التصنيف الرئيسي قبل النشر.": "Choose the main category before publishing.",
   "اختار نوع القطعة قبل النشر.": "Choose the part type before publishing.",
   "اختار ماركة العربية قبل النشر.": "Choose the car make before publishing.",
   "اختار موديل العربية قبل النشر.": "Choose the car model before publishing.",
   "وصلت لحد تحليل الصور بالذكاء الاصطناعي (30 صورة في الساعة). كمّلنا باقي الصور كمسودات يدوية تملّي بياناتها بنفسك، أو حاول تاني بعد ساعة.": "You reached the AI photo analysis limit (30 photos per hour). We finished the remaining photos as manual drafts for you to fill in, or try again in an hour.",
-  "المسودة مش موجودة أو مش بتاعتك أو اتنشرت خلاص. حدّث الصفحة وحاول تاني.": "This draft does not exist, is not yours, or was already published. Refresh and try again."
+  "المسودة مش موجودة أو مش بتاعتك أو اتنشرت خلاص. حدّث الصفحة وحاول تاني.": "This draft does not exist, is not yours, or was already published. Refresh and try again.",
+  "السعر لازم يكون أكبر من صفر أو سيبه فاضي.": "Price must be greater than zero, or leave it empty.",
+  "السعر (جنيه) — اختياري": "Price (EGP) — optional",
+  "السعر عند التواصل": "Price on contact",
+  "المسودات مش ظاهرة للزبائن. راجع كل مسودة وانشرها — السعر اختياري، ولو سيبته فاضي المشتري هيشوف «السعر عند التواصل».": "Drafts are not visible to buyers. Review each draft and publish it — price is optional, and if you leave it empty buyers will see “Price on contact”.",
+  "اتشال السعر — المشتري هيشوف «السعر عند التواصل».": "Price removed — buyers will see “Price on contact”."
 }

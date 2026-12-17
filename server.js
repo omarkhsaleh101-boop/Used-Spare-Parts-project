@@ -191,6 +191,7 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/lib/saved-car-ui.js' ||
     cleanPath === '/src/lib/image-compress.js' ||
     cleanPath === '/src/lib/bulk-photo-listing.js' ||
+    cleanPath === '/src/lib/optional-price.js' ||
     cleanPath === '/src/lib/visual-diagrams.js' ||
     cleanPath === '/src/data/visualDiagrams.js' ||
     cleanPath === '/src/data/engineDisplacements.js' ||
@@ -9634,6 +9635,10 @@ export function createApp({
 
   instance.get('/src/lib/creation-wizard.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'creation-wizard.js'), next);
+  });
+
+  instance.get('/src/lib/optional-price.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'optional-price.js'), next);
   });
 
   instance.get('/src/lib/photo-prefill.js', (req, res, next) => {

@@ -87,7 +87,8 @@ export function applyTopBarFilters(listings = [], filters = {}) {
     if (minPrice !== null || maxPrice !== null) {
       const price = Number(item.price);
       if (!Number.isFinite(price) || price <= 0) {
-        if (minPrice !== null && minPrice > 0) return false;
+        // No-price («السعر عند التواصل») parts cannot match a price filter.
+        return false;
       } else {
         if (minPrice !== null && price < minPrice) return false;
         if (maxPrice !== null && price > maxPrice) return false;

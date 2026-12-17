@@ -38,7 +38,7 @@ test('draft from suggestion is draft-only, prefilled, price unset', () => {
   const draft = draftFromSuggestion(suggestion, { photoUrl: 'https://example.com/p.jpg' });
   assert.equal(draft.status, 'draft');
   assert.equal(draft.isAvailable, false);
-  assert.equal(draft.price, 0, 'AI never sets a price');
+  assert.equal(draft.price, null, 'AI never sets a price');
   assert.equal(draft.category, someCategory);
   assert.equal(draft.subcategory, someParts[0]);
   assert.equal(draft.make, 'هيونداي');
@@ -73,16 +73,18 @@ test('row mapping keeps drafts as drafts and unavailable; others pending', () =>
   assert.equal(normalRow.status, 'pending', 'client cannot self-approve on create');
 });
 
-test('publish validation requires price, title, category pair, make and model', () => {
+test('publish validation: price optional, title/category pair/make/model required', () => {
   const complete = {
     partName: 'دينامو', price: 1500, category: someCategory,
     subcategory: someParts[0], make: 'هيونداي', model: 'النترا'
   };
   assert.equal(validateDraftForPublish(complete).ok, true);
+  assert.equal(validateDraftForPublish({ ...complete, price: '' }).ok, true, 'no price publishes (NULL)');
+  assert.equal(validateDraftForPublish({ ...complete, price: null }).ok, true);
+  assert.equal(validateDraftForPublish({ ...complete, price: 0 }).ok, true, 'legacy stored 0 = no price');
   for (const [patch, pattern] of [
-    [{ price: 0 }, /سعر/],
+    [{ price: '0' }, /أكبر من صفر أو سيبه فاضي/],
     [{ price: -5 }, /سعر/],
-    [{ price: '' }, /سعر/],
     [{ partName: '  ' }, /اسم القطعة/],
     [{ category: '' }, /التصنيف/],
     [{ category: 'تصنيف وهمي' }, /التصنيف/],
@@ -217,7 +219,7 @@ test('migration 035: draft status, no auto-publish, publish completeness', async
   assert.match(sql, /status = 'draft' OR char_length\(btrim\(make\)\) >= 1/, 'empty make only for drafts');
 });
 
-test('bulk page + routing + dashboard wiring, SW v152', async () => {
+test('bulk page + routing + dashboard wiring, SW v153', async () => {
   const page = await readFile(new URL('../seller_bulk_photo/code.html', import.meta.url), 'utf8');
   assert.match(page, /\/api\/seller\/analyze-photo/, 'reuses existing AI endpoint/quota');
   assert.match(page, /runBulkPhotoQueue/);
@@ -238,10 +240,10 @@ test('bulk page + routing + dashboard wiring, SW v152', async () => {
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v152/);
+  assert.match(sw, /seller-app-shell-v153/);
   assert.match(sw, /\/src\/lib\/bulk-photo-listing\.js/);
 
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['إضافة قطع بالصور دفعة واحدة'], 'Bulk add parts from photos');
-  assert.ok(en['لازم تحط سعر أكبر من صفر قبل النشر.']);
+  assert.ok(en['السعر لازم يكون أكبر من صفر أو سيبه فاضي.']);
 });
