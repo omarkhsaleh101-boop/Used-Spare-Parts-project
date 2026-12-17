@@ -217,7 +217,7 @@ test('migration 035: draft status, no auto-publish, publish completeness', async
   assert.match(sql, /status = 'draft' OR char_length\(btrim\(make\)\) >= 1/, 'empty make only for drafts');
 });
 
-test('bulk page + routing + dashboard wiring, SW v150', async () => {
+test('bulk page + routing + dashboard wiring, SW v151', async () => {
   const page = await readFile(new URL('../seller_bulk_photo/code.html', import.meta.url), 'utf8');
   assert.match(page, /\/api\/seller\/analyze-photo/, 'reuses existing AI endpoint/quota');
   assert.match(page, /runBulkPhotoQueue/);
@@ -238,7 +238,7 @@ test('bulk page + routing + dashboard wiring, SW v150', async () => {
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v150/);
+  assert.match(sw, /seller-app-shell-v151/);
   assert.match(sw, /\/src\/lib\/bulk-photo-listing\.js/);
 
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));

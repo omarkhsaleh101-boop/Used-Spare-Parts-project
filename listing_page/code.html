@@ -940,7 +940,8 @@
   import { apiUrl } from "/api-client.js";
   import {
     filterListingsForSavedCar,
-    loadSavedCar,
+    hasLoggedInSession,
+    loadSavedCarForLoggedInUser,
     normalizeSavedCarFilterFlag,
     savedCarLabel
   } from "/src/lib/saved-car.js";
@@ -1468,8 +1469,8 @@
     if (activeFilters.hasPhotos) {
       chips.push({ key: "hasPhotos", label: en ? "With photos" : "بصور" });
     }
-    if (activeFilters.fitsMyCar) {
-      const carLabel = savedCarLabel(loadSavedCar(), lang);
+    if (activeFilters.fitsMyCar && hasLoggedInSession()) {
+      const carLabel = savedCarLabel(loadSavedCarForLoggedInUser(), lang);
       chips.push({
         key: "fitsMyCar",
         label: carLabel
@@ -1629,7 +1630,7 @@
     const fallback = buildZeroResultFallback(loadedListings, activeFilters);
     const defaultImg = "https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg";
 
-    const savedCar = loadSavedCar();
+    const savedCar = loadSavedCarForLoggedInUser();
     const myCarActive = Boolean(activeFilters.fitsMyCar && savedCar);
     const savedCarText = myCarActive ? savedCarLabel(savedCar, lang) : "";
     const didYouMeanHtml = !myCarActive && fallback.didYouMean.length > 0
@@ -1783,7 +1784,7 @@
 
   function buildCustomRequestHref(activeFilters, lang = document.documentElement.lang || "ar") {
     const filters = activeFilters || {};
-    const savedCar = !filters.make ? loadSavedCar() : null;
+    const savedCar = !filters.make ? loadSavedCarForLoggedInUser() : null;
     const vehicle = {
       make: filters.make || savedCar?.make || "",
       model: filters.model || savedCar?.model || "",
@@ -1810,7 +1811,7 @@
       link.setAttribute("href", href);
     });
     const expParams = new URLSearchParams();
-    const expSavedCar = !activeFilters?.make ? loadSavedCar() : null;
+    const expSavedCar = !activeFilters?.make ? loadSavedCarForLoggedInUser() : null;
     const expMake = activeFilters?.make || expSavedCar?.make || "";
     const expModel = activeFilters?.model || expSavedCar?.model || "";
     const expYear = activeFilters?.year || expSavedCar?.year || "";
@@ -1952,7 +1953,7 @@
     // "يناسب عربيتي": only filters when a car is actually saved; a shared
     // ?myCar=1 link without a saved car must never hide everything.
     const savedCarResult = activeFilters.fitsMyCar
-      ? filterListingsForSavedCar(topBarCombined, loadSavedCar())
+      ? filterListingsForSavedCar(topBarCombined, loadSavedCarForLoggedInUser())
       : { listings: topBarCombined, matched: null, total: null, applied: false };
     savedCarCounts = { matched: savedCarResult.matched, total: savedCarResult.total };
     const combined = savedCarResult.listings;
@@ -3018,7 +3019,12 @@
   }
   syncTopFilterBar(getUrlParams());
 
-  savedCarBar = mountSavedCarBar(document.getElementById("listing-saved-car"), {
+  // عربيتي is logged-in only: guests see no bar and get no saved-car
+  // prefill/filter (loadSavedCarForLoggedInUser returns null for them).
+  if (!hasLoggedInSession()) {
+    document.getElementById("listing-saved-car")?.remove();
+  }
+  savedCarBar = hasLoggedInSession() ? mountSavedCarBar(document.getElementById("listing-saved-car"), {
     variant: "listing",
     onToggleFilter: active => {
       applyStructuredFilters({ fitsMyCar: Boolean(active) });
@@ -3038,7 +3044,7 @@
         syncSavedCarBar();
       }
     }
-  });
+  }) : null;
   syncSavedCarBar();
 
   // Load listings on mount

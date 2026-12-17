@@ -26,7 +26,7 @@ import {
   saveLastVehicle
 } from '../../parts-search.js';
 import { prioritizeListingsWithUploadedPhotos } from './part-placeholders.js';
-import { loadSavedCar } from './saved-car.js';
+import { loadSavedCarForLoggedInUser } from './saved-car.js';
 import {
   getMakeBySlug,
   getModelsForMake,
@@ -370,7 +370,7 @@ export function parseVisualFinderUrlState(search = '', { storage, includeConsuma
   if (!hasActiveVehicleFilter(urlVehicle) && !explicitlyCleared) {
     // The explicitly saved car ("عربيتي") wins over the implicit
     // last-searched vehicle as the diagram's vehicle context.
-    const savedCar = storage ? loadSavedCar(storage) : loadSavedCar();
+    const savedCar = loadSavedCarForLoggedInUser(storage || undefined);
     const saved = savedCar?.make
       ? savedCar
       : (storage ? loadLastVehicle(storage) : loadLastVehicle());

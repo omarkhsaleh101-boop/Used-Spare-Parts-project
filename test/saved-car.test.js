@@ -2,17 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
+  AUTH_STORAGE_KEY,
   SAVED_CAR_FILTER_PARAM,
   SAVED_CAR_STORAGE_KEY,
   clearSavedCar,
   filterListingsForSavedCar,
   isSameSavedCar,
+  hasLoggedInSession,
   listingFitsSavedCar,
   loadSavedCar,
+  loadSavedCarForLoggedInUser,
   normalizeSavedCar,
   normalizeSavedCarFilterFlag,
   parseSavedCar,
   saveSavedCar,
+  savedCarDraftFromLastSearch,
   savedCarLabel,
   savedCarPrefill
 } from '../src/lib/saved-car.js';
@@ -165,8 +169,14 @@ test('saved-car filter flag normalization', () => {
   }
 });
 
-test('explorer diagram context falls back to the saved car before last vehicle', () => {
+const LOGGED_IN = JSON.stringify({
+  user: { email: '01012345678@buyer-login.souqalasli.com', is_anonymous: false },
+  expires_at: 4102444800
+});
+
+test('explorer diagram context falls back to the saved car before last vehicle (logged in)', () => {
   const storage = mockStorage({
+    [AUTH_STORAGE_KEY]: LOGGED_IN,
     [SAVED_CAR_STORAGE_KEY]: JSON.stringify(ELANTRA_MD_2013),
     souq_last_vehicle_v1: JSON.stringify({ make: 'kia', model: 'cerato', year: '2015' })
   });
@@ -184,27 +194,86 @@ test('explorer diagram context falls back to the saved car before last vehicle',
   assert.equal(cleared.make, '');
 });
 
-test('home and listing pages wire the saved-car bar, toggle and locales', async () => {
-  const [home, listing, enLocaleRaw, sw] = await Promise.all([
+test('saved car is logged-in only: guests get no prefill/filter, data kept', () => {
+  const guest = mockStorage({ [SAVED_CAR_STORAGE_KEY]: JSON.stringify(ELANTRA_MD_2013) });
+  assert.equal(hasLoggedInSession(guest), false);
+  assert.equal(loadSavedCarForLoggedInUser(guest), null);
+  // Stored car is not deleted for guests — it works again after login.
+  assert.deepEqual(loadSavedCar(guest), ELANTRA_MD_2013);
+
+  const anon = mockStorage({
+    [AUTH_STORAGE_KEY]: JSON.stringify({ user: { is_anonymous: true } }),
+    [SAVED_CAR_STORAGE_KEY]: JSON.stringify(ELANTRA_MD_2013)
+  });
+  assert.equal(loadSavedCarForLoggedInUser(anon), null);
+
+  const expired = mockStorage({
+    [AUTH_STORAGE_KEY]: JSON.stringify({ user: { is_anonymous: false }, expires_at: 1000 }),
+    [SAVED_CAR_STORAGE_KEY]: JSON.stringify(ELANTRA_MD_2013)
+  });
+  assert.equal(hasLoggedInSession(expired), false);
+  assert.equal(loadSavedCarForLoggedInUser(expired), null);
+
+  const loggedIn = mockStorage({
+    [AUTH_STORAGE_KEY]: LOGGED_IN,
+    [SAVED_CAR_STORAGE_KEY]: JSON.stringify(ELANTRA_MD_2013)
+  });
+  assert.equal(hasLoggedInSession(loggedIn), true);
+  assert.deepEqual(loadSavedCarForLoggedInUser(loggedIn), ELANTRA_MD_2013);
+
+  // Diagram: guest falls back to last vehicle, never the saved car.
+  const guestDiagram = mockStorage({
+    [SAVED_CAR_STORAGE_KEY]: JSON.stringify(ELANTRA_MD_2013),
+    souq_last_vehicle_v1: JSON.stringify({ make: 'kia', model: 'cerato', year: '2015' })
+  });
+  const state = parseVisualFinderUrlState('', { storage: guestDiagram });
+  assert.equal(state.make, 'kia');
+});
+
+test('add-car draft prefills from last search without saving', () => {
+  assert.deepEqual(
+    savedCarDraftFromLastSearch({ make: 'هيونداي', model: 'إلنترا MD', year: '2013' }),
+    ELANTRA_MD_2013
+  );
+  assert.deepEqual(savedCarDraftFromLastSearch({ make: 'kia' }), { make: 'kia', model: '', year: '' });
+  assert.equal(savedCarDraftFromLastSearch(null), null);
+  assert.equal(savedCarDraftFromLastSearch({ make: 'not-a-make' }), null);
+});
+
+test('placement: no home bar, listing bar auth-gated, profile section present', async () => {
+  const [home, listing, buyer, enLocaleRaw, sw] = await Promise.all([
     readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../locales/en.json', import.meta.url), 'utf8'),
     readFile(new URL('../sw.js', import.meta.url), 'utf8')
   ]);
   const enLocale = JSON.parse(enLocaleRaw);
 
-  assert.match(home, /id="home-saved-car"/);
-  assert.match(home, /mountSavedCarBar/);
+  // Home: bar gone entirely; request prefill is logged-in only.
+  assert.doesNotMatch(home, /home-saved-car/);
+  assert.doesNotMatch(home, /mountSavedCarBar/);
+  assert.match(home, /loadSavedCarForLoggedInUser/);
+
+  // Listing: bar + toggle kept, but mounted only for logged-in users.
   assert.match(listing, /id="listing-saved-car"/);
   assert.match(listing, /mountSavedCarBar/);
+  assert.match(listing, /hasLoggedInSession\(\) \? mountSavedCarBar/);
   assert.match(listing, /fitsMyCar/);
-  assert.match(listing, /filterListingsForSavedCar/);
-  assert.match(listing, /data-clear-my-car/);
+  assert.match(listing, /filterListingsForSavedCar\(topBarCombined, loadSavedCarForLoggedInUser\(\)\)/);
+  assert.doesNotMatch(listing, /[^a-zA-Z]loadSavedCar\(\)/);
+
+  // Buyer account/profile page: عربيتي section, draft from last search.
+  assert.match(buyer, /id="buyer-saved-car-panel"/);
+  assert.match(buyer, /id="buyer-saved-car"/);
+  assert.match(buyer, /variant: 'profile'/);
+  assert.match(buyer, /savedCarDraftFromLastSearch\(loadLastVehicle\(\)\)/);
+  assert.match(buyer, /hasLoggedInSession/);
 
   for (const arabic of ['عربيتي', 'يناسب عربيتي', 'احفظ عربيتك', 'شيل عربيتي', 'إلغاء الفلتر']) {
     assert.ok(enLocale[arabic], `locales/en.json missing English for ${arabic}`);
   }
-  assert.match(sw, /seller-app-shell-v150/);
+  assert.match(sw, /seller-app-shell-v151/);
   assert.match(sw, /\/src\/lib\/saved-car\.js/);
   assert.match(sw, /\/src\/lib\/saved-car-ui\.js/);
 });
