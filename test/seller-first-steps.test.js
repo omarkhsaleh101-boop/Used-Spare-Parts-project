@@ -195,3 +195,19 @@ test('compact card: expanded first view, collapsed choice remembered, next-step 
   assert.match(dashboard, /md:grid-cols-2/);
   assert.match(dashboard, /hidden sm:block text-xs/);
 });
+
+test('onboarding card loader and CTAs are black, not green', async () => {
+  const dashboard = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  const cardStart = dashboard.indexOf('id="seller-first-steps"');
+  const cardEnd = dashboard.indexOf('id="seller-monthly-roi"');
+  assert.ok(cardStart > -1 && cardEnd > cardStart);
+  const card = dashboard.slice(cardStart, cardEnd);
+  assert.doesNotMatch(card, /emerald|green/);
+  assert.match(card, /id="seller-first-steps-progress" class="h-full bg-black/);
+  assert.match(card, /id="seller-first-steps-next"[^>]*bg-black text-white[^>]*hover:bg-neutral-800/);
+  // Rendered step rows (done state) also carry no green.
+  const renderStart = dashboard.indexOf('list.innerHTML = state.steps.map');
+  const renderEnd = dashboard.indexOf("const shareLink = list.querySelector", renderStart);
+  assert.ok(renderStart > -1 && renderEnd > renderStart);
+  assert.doesNotMatch(dashboard.slice(renderStart, renderEnd), /emerald|green/);
+});
