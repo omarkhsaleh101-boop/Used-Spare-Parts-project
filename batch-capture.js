@@ -10,6 +10,7 @@ import { ENGINE_CC_OPTIONS, normalizeEngineCC } from './src/data/engineDisplacem
 import { PRODUCT_CATEGORIES, POSITION_TYPES, getPartPositionType, getPartPositionOptions, normalizePositionValue, isListingEngineCCSensitive } from './product-categories.js';
 import { validatePartCondition, formatPartConditionForStorage } from './src/lib/part-condition.js';
 import { DEFAULT_INSURED_DELIVERY_TERMS, formatWarrantyLabel, resolveSellerWarrantyDaysForCategory } from './src/lib/warranty-policy.js';
+import { parseOptionalPrice, confirmMissingPrice } from './src/lib/optional-price.js';
 
 const MAX_ROWS = 30;
 const MAX_GALLERY_SELECTION = 20;
@@ -46,8 +47,9 @@ export function validateBatchRow(row) {
     manufacturerCountry: row.manufacturerCountry
   });
   if (!['used', 'new'].includes(row.partType) || !condition.ok) errors.push('حدد نوع القطعة وحالتها.');
-  const price = Number(row.price);
-  if (!String(row.price ?? '').trim() || !Number.isFinite(price) || price <= 0 || price > 100000000) errors.push('أدخل سعراً صالحاً.');
+  // Price is optional: empty publishes as NULL («السعر عند التواصل»)
+  // after a reminder confirm; explicit 0/negative is an error.
+  if (!parseOptionalPrice(row.price).ok) errors.push('السعر لازم يكون أكبر من صفر أو سيبه فاضي.');
   if (row.state === 'queued' || row.state === 'analyzing') errors.push('انتظر تحليل الصورة.');
   if (row.confidence !== 'high' && !row.confirmed) errors.push('راجع بيانات القطعة وأكدها.');
   return errors;
@@ -404,6 +406,7 @@ export function mountBatchCapture({ button, onPublished } = {}) {
     rows.forEach(row => { row.errors = validateBatchRow(row); });
     const valid = rows.filter(row => row.errors.length === 0);
     if (!valid.length) { paint(); show('لا توجد صفوف صالحة للنشر. راجع البيانات المطلوبة.', true); return; }
+    if (!confirmMissingPrice(valid)) { paint(); return; }
     saving = true;
     stopCamera();
     paint();
@@ -423,7 +426,7 @@ export function mountBatchCapture({ button, onPublished } = {}) {
             engineCC: normalizeEngineCC(row.engineCC) || 'all', category: row.category, subcategory: row.subcategory,
             position: row.position || null, partType: condition.partType, conditionGrade: condition.conditionGrade,
             manufacturerCountry: condition.manufacturerCountry, condition: formatPartConditionForStorage(condition),
-            price: Number(row.price), quantity: 1, trackInventory: Boolean(profile.trackInventory), warrantyDays,
+            price: parseOptionalPrice(row.price).price, quantity: 1, trackInventory: Boolean(profile.trackInventory), warrantyDays,
             photoUrls: [row.photoUrl], deliveryTerms: DEFAULT_INSURED_DELIVERY_TERMS,
             returnTerms: formatWarrantyLabel(warrantyDays, 'ar'), sellerName: profile.sellerName || profile.storeName || seller.displayName || '',
             sellerContact: profile.phone || '', sellerLocation: profile.address || '', isAvailable: true

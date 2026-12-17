@@ -6,6 +6,7 @@
 
 import { planPhotoPrefill } from './photo-prefill.js';
 import { isValidCategory, isValidSubcategory } from '../../product-categories.js';
+import { parseOptionalPrice } from './optional-price.js';
 
 export const MAX_BULK_PHOTOS = 20;
 export const BULK_QUOTA_MESSAGE = 'وصلت لحد تحليل الصور بالذكاء الاصطناعي (30 صورة في الساعة). كمّلنا باقي الصور كمسودات يدوية تملّي بياناتها بنفسك، أو حاول تاني بعد ساعة.';
@@ -34,7 +35,7 @@ export function draftFromSuggestion(suggestion, { photoUrl = '', seller = {} } =
     make: apply.make || '',
     model: apply.model || '',
     year: '',
-    price: 0,
+    price: null,
     quantity: 1,
     photoUrls: photoUrl ? [photoUrl] : [],
     sellerName: seller.sellerName || '',
@@ -46,13 +47,14 @@ export function draftFromSuggestion(suggestion, { photoUrl = '', seller = {} } =
 }
 
 // A draft may only be published once the seller has reviewed it into a
-// complete listing. Price is mandatory (AI never suggests one).
+// complete listing. Price is OPTIONAL (AI never suggests one): empty
+// publishes as NULL («السعر عند التواصل») after a reminder confirm in
+// the UI; an explicitly entered 0/negative price is an error.
 export function validateDraftForPublish(draft = {}) {
   const errors = [];
-  const price = Number(draft.price);
+  const price = parseOptionalPrice(draft.price);
   if (!String(draft.partName || '').trim()) errors.push('اكتب اسم القطعة قبل النشر.');
-  if (!Number.isFinite(price) || price <= 0) errors.push('لازم تحط سعر أكبر من صفر قبل النشر.');
-  if (Number.isFinite(price) && price > 100000000) errors.push('السعر أكبر من الحد المسموح.');
+  if (!price.ok) errors.push(price.error);
   const category = String(draft.category || '').trim();
   const subcategory = String(draft.subcategory || '').trim();
   if (!category || !isValidCategory(category)) errors.push('اختار التصنيف الرئيسي قبل النشر.');

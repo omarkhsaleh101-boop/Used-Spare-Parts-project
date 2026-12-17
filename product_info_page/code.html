@@ -1184,7 +1184,7 @@
       const numericPrice = Number(item?.price);
       priceEl.textContent = Number.isFinite(numericPrice) && numericPrice > 0
         ? `${numericPrice.toLocaleString("en-US")} ${lang === "en" ? "EGP" : "ج.م"}`
-        : (lang === "en" ? "Contact for price" : "عند التواصل");
+        : (lang === "en" ? "Contact for price" : "السعر عند التواصل");
     }
     if (posWrap && posEl) {
       const posLabel = item?.position ? getPositionLabel(item.position, lang) : "";
@@ -2524,7 +2524,7 @@
               ${card.hasPrice ? `
                 <span class="font-headline-sm text-headline-sm font-bold text-on-surface"><span dir="ltr" class="ltr-isolate tabular-nums">${escapeHtml(card.formattedPrice)}</span> <span class="text-xs font-normal">ج.م</span></span>
               ` : `
-                <span class="text-xs font-bold text-amber-700">تواصل للسعر</span>
+                <span class="text-xs font-bold text-amber-700">السعر عند التواصل</span>
               `}
             </div>
           </div>

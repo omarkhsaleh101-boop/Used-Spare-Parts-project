@@ -787,6 +787,7 @@
   import { buildDefaultPartName, formatVehicleDisplay, resolvePartName, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/lib/vehicle-catalog.js";
   import { createVehicleComboboxPair } from "/src/lib/vehicle-combobox.js";
   import { clampStep, canJumpToStep, validateWizardStep, serializeDraft, parseDraft, parseLastCar, serializeLastCar, WIZARD_DRAFT_KEY, WIZARD_LAST_CAR_KEY, WIZARD_CLONE_KEY } from "/src/lib/creation-wizard.js";
+  import { parseOptionalPrice, confirmMissingPrice } from "/src/lib/optional-price.js";
   import {
     DEFAULT_INSURED_DELIVERY_TERMS,
     formatWarrantyLabel,
@@ -1840,7 +1841,7 @@
     });
     const partNumber = document.getElementById('create-part-number').value.trim();
     const source = document.getElementById('create-source').value.trim();
-    const price = Number(document.getElementById('create-price').value) || 0;
+    const price = parseOptionalPrice(document.getElementById('create-price').value).price;
     const quantity = sellerTrackInventory ? Number(document.getElementById('create-quantity').value) : 1;
     const partType = getSelectedPartType();
     const conditionGrade = partType === PART_TYPES.USED ? getSelectedConditionGrade() : null;
@@ -1921,6 +1922,12 @@
     if (!yearParsed.isValid) {
       showCreationToast(yearParsed.error, true);
       openSelectDropdown(yearInput);
+      restoreButtons();
+      return;
+    }
+
+    if (!confirmMissingPrice([{ partName, price }], { lang: document.documentElement.lang === 'en' ? 'en' : 'ar' })) {
+      document.getElementById('create-price')?.focus();
       restoreButtons();
       return;
     }

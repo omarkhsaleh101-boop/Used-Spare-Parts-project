@@ -1045,7 +1045,7 @@
       if (minPrice !== null || maxPrice !== null) {
         const price = Number(item.price);
         if (!Number.isFinite(price) || price <= 0) {
-          if (minPrice !== null && minPrice > 0) return false;
+          return false; // no-price parts cannot match a price filter
         } else {
           if (minPrice !== null && price < minPrice) return false;
           if (maxPrice !== null && price > maxPrice) return false;
@@ -1708,7 +1708,7 @@
                     <p class="text-xs font-bold text-primary truncate" data-preserve-language>${escapeHtml(item.partName || "")}</p>
                     ${Number(item.price) > 0
                       ? `<p dir="ltr" class="text-xs font-extrabold text-on-surface font-mono tabular-nums mt-1 text-right">${Number(item.price).toLocaleString()} <span class="font-sans text-[10px] font-bold text-secondary">ج.م</span></p>`
-                      : `<p class="text-[11px] font-bold text-amber-700 mt-1">تواصل لمعرفة السعر</p>`}
+                      : `<p class="text-[11px] font-bold text-amber-700 mt-1">السعر عند التواصل</p>`}
                   </div>
                 </a>
               `;

@@ -224,7 +224,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
           <span dir="ltr" class="font-heading text-[15px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString()}</span>
           <span class="text-[11px] font-medium text-[#64748B]">${lang === 'en' ? 'EGP' : 'ج.م'}</span>
         </div>`
-      : `<span class="font-heading text-[12px] font-semibold text-amber-700 whitespace-nowrap">${lang === 'en' ? 'Contact for price' : 'تواصل للسعر'}</span>`;
+      : `<span class="font-heading text-[12px] font-semibold text-amber-700 whitespace-nowrap">${lang === 'en' ? 'Contact for price' : 'السعر عند التواصل'}</span>`;
 
     return `
       <a href="${vm.productHref}" data-visual-product-card data-id="${esc(vm.id)}"${vm.isPlaceholder ? ' data-placeholder-card="true"' : ''} class="group block bg-white rounded-[10px] border border-[#CBD5E1] p-3 hover:border-[#2B6CB0] hover:shadow-sm transition-all">
@@ -306,7 +306,7 @@ export function renderMarketplaceProductCard(item, { lang = 'ar', index = 0, var
         <span class="text-[12px] font-medium text-[#64748B]">${lang === 'en' ? 'EGP' : 'ج.م'}</span>
       </div>
       ` : `
-      <span class="font-heading text-[13px] font-semibold text-amber-700 whitespace-nowrap">${lang === 'en' ? 'Contact for price' : 'تواصل للسعر'}</span>
+      <span class="font-heading text-[13px] font-semibold text-amber-700 whitespace-nowrap">${lang === 'en' ? 'Contact for price' : 'السعر عند التواصل'}</span>
       `}
       <a href="${vm.productHref}" class="min-h-[38px] px-3.5 py-2 bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] rounded-[8px] text-[13px] font-semibold hover:bg-[#0F172A] hover:text-white hover:border-[#0F172A] transition-colors duration-150 text-center inline-flex items-center justify-center whitespace-nowrap shrink-0">
         ${lang === 'en' ? 'Place Order' : 'طلب شراء'}

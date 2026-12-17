@@ -26,7 +26,8 @@ test('batch review validates vehicle, price, CC, position and uncertain suggesti
     position: '', partType: 'used', conditionGrade: 'good', price: '1500', confidence: 'high', state: 'ready'
   };
   assert.deepEqual(validateBatchRow(row), []);
-  assert.ok(validateBatchRow({ ...row, price: '' }).some(error => error.includes('سعراً')));
+  assert.ok(!validateBatchRow({ ...row, price: '' }).some(error => error.includes('سعر')), 'empty price publishes as NULL');
+  assert.ok(validateBatchRow({ ...row, price: '0' }).some(error => error.includes('أكبر من صفر أو سيبه فاضي')));
   assert.ok(validateBatchRow({ ...row, confidence: 'low' }).some(error => error.includes('راجع')));
   assert.deepEqual(validateBatchRow({ ...row, confidence: 'low', confirmed: true }), []);
   assert.ok(validateBatchRow({ ...row, category: 'محرك وفتيس ونقل حركة', subcategory: 'موتور كامل' }).some(error => error.includes('المحرك')));
