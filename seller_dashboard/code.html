@@ -500,7 +500,7 @@
   </div>
   <a id="seller-first-steps-next" href="#" class="hidden mt-2 items-center gap-2 rounded-lg bg-black text-white text-sm font-bold px-3 py-2 hover:bg-neutral-800 transition-colors"></a>
   <div id="seller-first-steps-body" class="mt-2">
-    <div id="seller-first-steps-complete" class="hidden rounded-lg border border-neutral-900 bg-neutral-900 px-3 py-2 text-xs sm:text-sm font-bold text-white" role="status">🎉 تمام، متجرك جاهز! خلصت كل خطوات البداية، بالتوفيق في البيع.</div>
+    <div id="seller-first-steps-complete" class="hidden rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-xs sm:text-sm font-bold text-emerald-900" role="status">تمام، متجرك جاهز! خلصت كل خطوات البداية، بالتوفيق في البيع.</div>
     <ol id="seller-first-steps-list" class="grid gap-2 md:grid-cols-2"></ol>
   </div>
 </section>
@@ -1586,7 +1586,7 @@
         window.localStorage.getItem(sellerFirstStepsStorageKey(currentSellerId))
       );
     } catch {
-      return { dismissed: false, shareDone: false, collapsed: null };
+      return { dismissed: false, shareDone: false, collapsed: null, completedSeen: false };
     }
   }
 
@@ -1602,21 +1602,37 @@
     }
   }
 
+  let sellerFirstStepsWasIncomplete = false;
+  let sellerFirstStepsCompletedThisView = false;
+
   function renderSellerFirstSteps() {
     const section = document.getElementById('seller-first-steps');
     const list = document.getElementById('seller-first-steps-list');
     if (!section || !list) return;
     const en = document.documentElement.lang === 'en';
     const persisted = readSellerFirstStepsState();
-    const state = buildSellerFirstSteps({
+    const buildState = () => buildSellerFirstSteps({
       profile: currentSellerProfile,
       listings: allListings,
       sellerId: currentSellerId,
       origin: window.location.origin,
       shareDone: persisted.shareDone,
       dismissed: persisted.dismissed,
-      collapsed: persisted.collapsed
+      collapsed: persisted.collapsed,
+      completedSeen: persisted.completedSeen,
+      completedThisView: sellerFirstStepsCompletedThisView
     });
+    let state = buildState();
+    if (!state.allDone) sellerFirstStepsWasIncomplete = true;
+    if (state.allDone && !persisted.completedSeen) {
+      // Persist immediately so a refresh / screen change hides the card;
+      // it only stays for this view if the last step finished here.
+      writeSellerFirstStepsState({ completedSeen: true });
+      if (sellerFirstStepsWasIncomplete && !sellerFirstStepsCompletedThisView) {
+        sellerFirstStepsCompletedThisView = true;
+        state = buildState();
+      }
+    }
     // First view starts expanded; remember that so later visits keep the
     // seller's own collapsed/expanded choice.
     if (persisted.collapsed === null && state.show) {
@@ -1629,9 +1645,10 @@
     list.classList.toggle('hidden', state.allDone);
     const expanded = resolveSellerFirstStepsExpanded(persisted);
     const body = document.getElementById('seller-first-steps-body');
-    if (body) body.classList.toggle('hidden', !expanded);
+    if (body) body.classList.toggle('hidden', !expanded && !state.allDone);
     const toggleBtn = document.getElementById('seller-first-steps-toggle');
     if (toggleBtn) {
+      toggleBtn.classList.toggle('hidden', state.allDone);
       toggleBtn.setAttribute('aria-expanded', String(expanded));
       toggleBtn.textContent = en
         ? (expanded ? 'Hide steps' : 'Show steps')
@@ -1660,9 +1677,9 @@
     }
     const dismissBtn = document.getElementById('seller-first-steps-dismiss');
     if (dismissBtn) {
-      dismissBtn.textContent = en
-        ? (state.allDone ? 'Hide' : 'Not now')
-        : (state.allDone ? 'إخفاء' : 'مش دلوقتي');
+      // Completed card disappears on its own next refresh — no hide button.
+      dismissBtn.classList.toggle('hidden', state.allDone);
+      dismissBtn.textContent = en ? 'Not now' : 'مش دلوقتي';
       dismissBtn.onclick = () => {
         writeSellerFirstStepsState({ dismissed: true });
         renderSellerFirstSteps();
