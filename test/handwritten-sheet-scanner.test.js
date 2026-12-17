@@ -356,7 +356,7 @@ test('handwritten scanner modal renders above seller sidebar, separates inventor
 
   // Products dropdown menu keeps inventory scanner; sales-order scanner moved into Create Order modal on #seller-orders
   assert.match(dashboardHtml, /id="add-part-dropdown-menu"[\s\S]*?id="menu-scan-inventory-btn"[^>]*data-open-handwritten-scanner="inventory"/i);
-  assert.match(dashboardHtml, /id="menu-scan-inventory-btn"[\s\S]*?جرد وإضافة مخزون/);
+  assert.match(dashboardHtml, /id="menu-scan-inventory-btn"[\s\S]*?جرد من ورقة مكتوبة/);
   const addPartDropdownHtml = dashboardHtml.match(/<div id="add-part-dropdown-menu"[\s\S]*?<\/div>\s*<\/div>/)?.[0] || '';
   assert.equal(addPartDropdownHtml.includes('orders-scan-handwritten-btn'), false);
   const ordersHeaderSection = dashboardHtml.match(/<section id="seller-orders"[\s\S]*?<div id="seller-orders-list"/)?.[0] || '';
@@ -369,15 +369,15 @@ test('handwritten scanner modal renders above seller sidebar, separates inventor
   assert.match(modalJs, /data-hws-save-sales-order/);
   assert.match(dashboardHtml, /onApplySalesOrder:\s*mode === 'sales_order'/);
   // Import page menu also includes inventory scan and ingests dashboard handoff
-  assert.match(importHtml, /data-open-inventory-scanner[\s\S]*?جرد وإضافة مخزون/);
+  assert.match(importHtml, /data-open-inventory-scanner[\s\S]*?جرد من ورقة مكتوبة/);
   assert.match(importHtml, /souq_pending_handwritten_inventory_v1/);
-  assert.match(dashboardHtml, /onOpenBatchCapture:\s*mode === 'inventory' \? \(\) => batchCapture\.open\(\) : null/);
-  assert.match(importHtml, /onOpenBatchCapture:\s*\(\) => batchCapture\.open\(\)/);
-  assert.match(modalJs, /data-hws-batch-capture[\s\S]*?تصوير سريع للمخزون/);
-  assert.match(modalJs, /data-hws-batch-capture[^>]*\bbg-neutral-800\b[^>]*\btext-white\b/);
+  // Paper-sheet only: quick capture merged into the bulk photo page, so
+  // the modal has no batch-capture entry and is titled for the sheet.
+  assert.doesNotMatch(dashboardHtml, /onOpenBatchCapture|mountBatchCapture/);
+  assert.doesNotMatch(importHtml, /onOpenBatchCapture|mountBatchCapture/);
+  assert.doesNotMatch(modalJs, /data-hws-batch-capture|تصوير سريع/);
+  assert.match(modalJs, /title: 'جرد من ورقة مكتوبة'/);
   assert.match(css, /\.bg-neutral-800\{[^}]*background-color:/);
-  assert.match(modalJs, /batchSection\.hidden = state\.mode !== SCAN_MODES\.INVENTORY/);
-  assert.match(modalJs, /window\.confirm\('سيتم فقد بيانات الورقة غير المحفوظة/);
 
   // Client image compression & timeout safeguards for fast mobile scanning
   assert.match(modalJs, /DIRECT_UPLOAD_MAX_BYTES\s*=\s*300\s*\*\s*1024/);

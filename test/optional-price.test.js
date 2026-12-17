@@ -6,7 +6,6 @@ import {
 } from '../src/lib/optional-price.js';
 import { validateDraftForPublish, draftFromSuggestion } from '../src/lib/bulk-photo-listing.js';
 import { validateWizardStep } from '../src/lib/creation-wizard.js';
-import { validateBatchRow } from '../batch-capture.js';
 import { validateImportRow } from '../csv-import.js';
 import { selectAvailableParts, renderAvailablePartCard } from '../home-available-parts.js';
 import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
@@ -62,15 +61,7 @@ test('wizard step 4: empty price ok, 0 rejected', () => {
   assert.equal(validateWizardStep(4, { ...base, price: '500' }).ok, true);
 });
 
-test('batch capture + csv import: empty price ok, 0 rejected', () => {
-  const row = {
-    partName: 'دينامو', category: 'كهرباء', subcategory: 'دينامو', make: 'هيونداي', model: 'النترا',
-    year: '2015', position: '', engineCC: '', partType: 'used', conditionGrade: 'good',
-    manufacturerCountry: '', price: '', state: 'done', confidence: 'high', confirmed: true
-  };
-  assert.ok(!validateBatchRow(row).some(e => e.includes('سعر')), validateBatchRow(row).join());
-  assert.ok(validateBatchRow({ ...row, price: '0' }).some(e => e.includes('أكبر من صفر أو سيبه فاضي')));
-
+test('csv import: empty price ok, 0 rejected (batch capture merged into bulk drafts)', () => {
   const csvRow = { partName: 'دينامو', make: 'هيونداي', model: 'النترا', price: '' };
   assert.ok(!validateImportRow(csvRow).errors.some(e => e.includes('price')));
   assert.ok(validateImportRow({ ...csvRow, price: '0' }).errors.some(e => e.includes('أكبر من صفر أو سيبه فاضي')));
@@ -98,17 +89,17 @@ test('migration 036: nullable price, >0 check, legacy 0 -> NULL, guard without p
   assert.match(sql, /OLD\.status = 'draft' AND NEW\.status IN \('pending', 'approved'\)/);
 });
 
-test('every creation page wires the reminder; SW v153', async () => {
+test('every creation page wires the reminder; SW v154', async () => {
   for (const page of [
     'seller_bulk_photo/code.html', 'seller_product_creation/code.html',
-    'seller_product_import/code.html', 'seller_dashboard/code.html', 'batch-capture.js'
+    'seller_product_import/code.html', 'seller_dashboard/code.html'
   ]) {
     const src = await readFile(new URL(`../${page}`, import.meta.url), 'utf8');
     assert.match(src, /confirmMissingPrice/, page);
     assert.doesNotMatch(src, /لازم تحط سعر أكبر من صفر قبل النشر/, page);
   }
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v153/);
+  assert.match(sw, /seller-app-shell-v154/);
   assert.match(sw, /\/src\/lib\/optional-price\.js/);
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['السعر عند التواصل'], 'Price on contact');
