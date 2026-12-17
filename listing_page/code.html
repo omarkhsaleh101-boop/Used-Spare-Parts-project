@@ -804,7 +804,6 @@
 <div id="search-intent-banner" class="hidden"></div>
 <!-- Conditional Required Engine CC Prompt (only for CC-sensitive parts) -->
 <div id="engine-cc-required-banner" class="hidden" role="region" aria-live="polite"></div>
-</div>
 <!-- ================= PRODUCT CARDS ================= -->
 <div id="recently-viewed-section" class="hidden bg-surface rounded-xl border border-outline-variant p-3 shadow-sm"></div>
 <div id="compare-bar" class="hidden sticky bottom-3 z-40 bg-zinc-900 text-white rounded-xl px-3.5 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2"></div>
@@ -813,6 +812,24 @@
   // Watchdog: the skeleton must never spin forever. If the module script
   // fails to load (stale cache / partial deploy) or data hangs, replace the
   // skeleton with an error + retry instead of infinite loading.
+  // Self-heal for stale/partial deploys: clear SW + caches so the reload
+  // fetches one consistent set of HTML/JS instead of a mixed old/new pair.
+  window.__listingHardReload = function () {
+    var done = function () { window.location.reload(); };
+    var jobs = [];
+    if ('serviceWorker' in navigator) {
+      jobs.push(navigator.serviceWorker.getRegistrations()
+        .then(function (regs) { return Promise.all(regs.map(function (r) { return r.unregister(); })); })
+        .catch(function () {}));
+    }
+    if (window.caches) {
+      jobs.push(caches.keys()
+        .then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
+        .catch(function () {}));
+    }
+    Promise.all(jobs).then(done, done);
+    setTimeout(done, 3000);
+  };
   window.__listingWatchdog = setTimeout(function () {
     var container = document.getElementById('listings-container');
     if (!container || !container.querySelector('[data-skeleton="listings"]')) return;
@@ -820,11 +837,11 @@
     container.innerHTML = '<div class="p-8 text-center bg-surface rounded-xl border border-outline-variant space-y-3">'
       + '<p class="font-bold">تعذر تحميل القطع دلوقتي</p>'
       + '<p class="text-xs text-on-surface-variant">جرّب تحدّث الصفحة، ولو المشكلة فضلت موجودة امسح كاش المتصفح.</p>'
-      + '<button type="button" onclick="window.location.reload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button>'
+      + '<button type="button" onclick="window.__listingHardReload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button>'
       + '</div>';
-  }, 20000);
+  }, 12000);
 </script>
-<div id="listings-container" class="space-y-[14px] min-h-[400px] scroll-mt-20" aria-busy="true">
+<div id="listings-container" class="space-y-[14px] min-h-[200px] scroll-mt-20" aria-busy="true">
   <div data-skeleton="listings" role="status" aria-live="polite" class="space-y-[14px]">
     <span class="sr-only">جاري تحميل قطع الغيار المتاحة...</span>
     <article class="bg-white rounded-[12px] border border-[#E2E8F0] px-5 py-4 animate-pulse" aria-hidden="true">
@@ -963,7 +980,6 @@
     APPROVED_LISTINGS_INVALIDATED_AT_KEY,
     getAvailableListingQuantity
   } from "/supabase-client.js";
-  import { fetchListingPage } from "/src/lib/listing-data.js";
   import { LISTING_GOVERNORATES } from "/src/lib/listing-query.js";
   import {
     buildListingShareUrl,
@@ -1345,6 +1361,19 @@
     await refreshListingPage(filters, { forceRefresh });
   }
 
+  // Dynamic import: a stale/partial deploy missing listing-data.js must
+  // surface as an immediate error state, not kill the whole module and
+  // leave the skeleton spinning until the watchdog fires.
+  let fetchListingPagePromise = null;
+  function loadFetchListingPage() {
+    if (!fetchListingPagePromise) {
+      fetchListingPagePromise = import("/src/lib/listing-data.js")
+        .then(mod => mod.fetchListingPage)
+        .catch(err => { fetchListingPagePromise = null; throw err; });
+    }
+    return fetchListingPagePromise;
+  }
+
   // Server-narrowed page fetch (see /src/lib/listing-data.js): exact total,
   // 24 cards per page by default, stale responses dropped by sequence.
   async function refreshListingPage(activeFilters, { forceRefresh = false } = {}) {
@@ -1353,6 +1382,7 @@
     const container = document.getElementById("listings-container");
     if (container) container.setAttribute("aria-busy", "true");
     try {
+      const fetchListingPage = await loadFetchListingPage();
       const result = await fetchListingPage(activeFilters, {
         page: currentPage,
         perPage: currentPageSize,
@@ -1390,7 +1420,7 @@
           <div class="p-8 text-center text-error bg-surface rounded-xl border border-outline-variant space-y-3">
             <p class="font-bold">تعذر تحميل القطع من قاعدة بيانات المتجر</p>
             <p class="text-xs text-on-surface-variant">${escapeHtml(err.message || "")}</p>
-            <button type="button" onclick="window.location.reload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button>
+            <button type="button" onclick="window.__listingHardReload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button>
           </div>
         `;
       }
@@ -3340,7 +3370,7 @@
     if (window.__listingWatchdog) { clearTimeout(window.__listingWatchdog); window.__listingWatchdog = null; }
     if (container) {
       container.setAttribute("aria-busy", "false");
-      container.innerHTML = `<div class="p-8 text-center bg-surface rounded-xl border border-outline-variant space-y-3"><p class="font-bold">تعذر تحميل القطع دلوقتي</p><button type="button" onclick="window.location.reload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button></div>`;
+      container.innerHTML = `<div class="p-8 text-center bg-surface rounded-xl border border-outline-variant space-y-3"><p class="font-bold">تعذر تحميل القطع دلوقتي</p><button type="button" onclick="window.__listingHardReload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button></div>`;
     }
   });
 </script>
