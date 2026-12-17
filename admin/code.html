@@ -1263,6 +1263,15 @@
         <span id="nav-badge-pending-listings" class="font-mono text-xs font-semibold tabular-nums text-amber-700">0</span>
       </button>
 
+
+      <button type="button" role="tab" data-admin-tab="moderation" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">shield_person</span>
+          <span class="truncate">Moderation Queue</span>
+        </span>
+        <span id="nav-badge-moderation-queue" class="font-mono text-xs font-semibold tabular-nums text-amber-700">0</span>
+      </button>
+
       <button type="button" role="tab" data-admin-tab="supply" aria-selected="false" class="admin-nav-btn w-full flex items-center justify-between gap-2.5 min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer">
         <span class="flex items-center gap-2.5 min-w-0">
           <span class="material-symbols-outlined text-[19px]" aria-hidden="true">inventory_2</span>
@@ -1417,6 +1426,7 @@
         <div class="flex items-center gap-1.5 w-max" role="tablist">
           <button type="button" role="tab" data-admin-tab="overview" aria-selected="true" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 text-white whitespace-nowrap cursor-pointer">Overview</button>
           <button type="button" role="tab" data-admin-tab="listings" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Listings</button>
+          <button type="button" role="tab" data-admin-tab="moderation" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Moderation Queue</button>
           <button type="button" role="tab" data-admin-tab="supply" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Supply Moderation</button>
           <button id="mobile-tab-reviews" type="button" role="tab" data-admin-tab="reviews" aria-selected="false" class="admin-mobile-tab hidden min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Reviews</button>
           <button type="button" role="tab" data-admin-tab="requests" aria-selected="false" class="admin-mobile-tab min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 hover:bg-neutral-100 whitespace-nowrap cursor-pointer">Custom Requests</button>
@@ -1592,6 +1602,45 @@
       <!-- ============================================================ -->
       <!-- TAB 2B: SUPPLY MODERATION                                    -->
       <!-- ============================================================ -->
+
+      <!-- TAB: MODERATION QUEUE (pending sellers/listings + recent photo review) -->
+      <section data-admin-panel="moderation" class="hidden space-y-5">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm text-amber-950 leading-relaxed">
+          <p><strong>Hints only — nothing is auto-approved or auto-rejected.</strong> Badges flag possible duplicates or suspicious items for your review.</p>
+        </div>
+
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3" id="moderation-queue-counts"></div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-neutral-900">Pending sellers</h2>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="mod-bulk-approve-sellers" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Approve selected (<span id="mod-selected-sellers-count" class="tabular-nums">0</span>)</button>
+              <button type="button" id="mod-bulk-reject-sellers" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Reject selected</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-neutral-500">Rejecting a seller keeps them unverified and suspends the profile (reversible in the Sellers tab); the reason is saved in the audit log.</p>
+          <div id="moderation-pending-sellers" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-neutral-900">Pending listings</h2>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="mod-bulk-approve-listings" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Approve selected (<span id="mod-selected-listings-count" class="tabular-nums">0</span>)</button>
+              <button type="button" id="mod-bulk-reject-listings" disabled class="min-h-[38px] px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Reject selected</button>
+            </div>
+          </div>
+          <div id="moderation-pending-listings" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-neutral-900">Recent approved listings — photo spot-check</h2>
+          <p class="text-[11px] text-neutral-500">Rejecting one here takes it down with a recorded reason.</p>
+          <div id="moderation-recent-listings" class="space-y-2"></div>
+        </div>
+      </section>
+
       <section data-admin-panel="supply" class="hidden space-y-5">
         <!-- 4 Supply Health KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -2447,6 +2496,21 @@
   <!-- ============================================================ -->
 
   <!-- Reject Listing(s) Modal -->
+
+  <dialog id="moderation-reject-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="moderation-reject-title">
+    <div class="p-5 space-y-4">
+      <h2 id="moderation-reject-title" class="text-base font-bold">Reject</h2>
+      <div class="space-y-1.5">
+        <label for="moderation-reject-reason" class="block text-xs font-semibold text-neutral-700">Reason (required) — shown in the audit log; write it so the seller knows what to fix</label>
+        <textarea id="moderation-reject-reason" rows="3" required minlength="4" maxlength="500" placeholder="Why is this rejected, and how can the seller fix it?" class="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0"></textarea>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" data-close-dialog="moderation-reject-dialog" class="min-h-[40px] px-4 py-2 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">Cancel</button>
+        <button type="button" id="moderation-reject-submit" class="min-h-[40px] px-4 py-2 rounded-lg bg-red-700 text-white text-xs font-semibold hover:bg-red-800 cursor-pointer">Reject</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="reject-listing-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-xl backdrop:bg-black/50" aria-labelledby="reject-dialog-title">
     <form id="reject-listing-form" class="p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-2">
