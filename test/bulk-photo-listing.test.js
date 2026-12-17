@@ -50,7 +50,7 @@ test('draft from suggestion is draft-only, prefilled, price unset', () => {
   const draft = draftFromSuggestion(suggestion, { photoUrl: 'https://example.com/p.jpg' });
   assert.equal(draft.status, 'draft');
   assert.equal(draft.isAvailable, false);
-  assert.equal(draft.price, 0, 'AI never sets a price');
+  assert.equal(draft.price, null, 'AI never sets a price');
   assert.equal(draft.category, someCategory);
   assert.equal(draft.subcategory, someParts[0]);
   assert.equal(draft.make, 'هيونداي');
@@ -117,17 +117,19 @@ test('batch vehicle defaults fill only lacking fields, make/model as a pair', ()
   assert.equal(halfFilled.draft.year, '2015', 'year/CC still fill independently');
 });
 
-test('publish validation requires price, title, category pair, make and model', () => {
+test('publish validation: price optional, strict title/category/vehicle/condition required', () => {
   const complete = {
     partName: 'دينامو', price: 1500, category: someCategory,
     subcategory: someParts[0], make: 'هيونداي', model: 'النترا',
     year: '2015-2022', engineCC: '1600', partType: 'used', conditionGrade: 'good'
   };
   assert.equal(validateDraftForPublish(complete).ok, true);
+  assert.equal(validateDraftForPublish({ ...complete, price: '' }).ok, true, 'no price publishes (NULL)');
+  assert.equal(validateDraftForPublish({ ...complete, price: null }).ok, true);
+  assert.equal(validateDraftForPublish({ ...complete, price: 0 }).ok, true, 'legacy stored 0 = no price');
   for (const [patch, pattern] of [
-    [{ price: 0 }, /سعر/],
+    [{ price: '0' }, /أكبر من صفر أو سيبه فاضي/],
     [{ price: -5 }, /سعر/],
-    [{ price: '' }, /سعر/],
     [{ partName: '  ' }, /اسم القطعة/],
     [{ category: '' }, /التصنيف/],
     [{ category: 'تصنيف وهمي' }, /التصنيف/],
@@ -333,7 +335,7 @@ test('migration 035: draft status, no auto-publish, publish completeness', async
   assert.match(sql, /status = 'draft' OR char_length\(btrim\(make\)\) >= 1/, 'empty make only for drafts');
 });
 
-test('bulk page: camera, defaults, editable cards, retry, SW v153', async () => {
+test('bulk page: camera, defaults, editable cards, retry, optional price, SW v154', async () => {
   const page = await readFile(new URL('../seller_bulk_photo/code.html', import.meta.url), 'utf8');
   assert.match(page, /\/api\/seller\/analyze-photo/, 'reuses existing AI endpoint');
   assert.match(page, /source: 'bulk'/, 'bulk draws on its own quota bucket');
@@ -366,6 +368,15 @@ test('bulk page: camera, defaults, editable cards, retry, SW v153', async () => 
   assert.match(page, /bulkPublishDefaults/, 'warranty/delivery/return/track defaults on publish');
   assert.match(page, /fetchSellerWarrantySettings/);
   assert.match(page, /120 صورة في الساعة/);
+  // Optional price (PR #70) survives the quick-capture merge: reminder on
+  // single + selected publish, empty price input, typed 0 stays a string
+  // so validation rejects it instead of coercing to "no price".
+  assert.match(page, /confirmMissingPrice\(\[values\]/, 'single publish reminder');
+  assert.match(page, /confirmMissingPrice\(missingPriceDrafts/, 'selected publish reminder');
+  assert.match(page, /skipPriceReminder: true/, 'no double reminder in batch');
+  assert.match(page, /السعر \(جنيه\) — اختياري/);
+  assert.match(page, /price: get\('price'\)/, 'raw price string preserved');
+  assert.doesNotMatch(page, /لازم تحط سعر أكبر من صفر/);
 
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.match(server, /'\/seller_bulk_photo', '\/seller_bulk_photo\/', '\/seller\/bulk-photos'/);
@@ -378,13 +389,14 @@ test('bulk page: camera, defaults, editable cards, retry, SW v153', async () => 
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v153/);
+  assert.match(sw, /seller-app-shell-v154/);
   assert.match(sw, /\/src\/lib\/bulk-photo-listing\.js/);
 
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['إضافة قطع بالصور دفعة واحدة'], 'Bulk add parts from photos');
   assert.equal(en['جرد من ورقة مكتوبة'], 'Inventory from a handwritten sheet');
-  assert.ok(en['لازم تحط سعر أكبر من صفر قبل النشر.']);
+  assert.ok(en['السعر لازم يكون أكبر من صفر أو سيبه فاضي.']);
+  assert.ok(en['السعر (جنيه) — اختياري']);
   assert.ok(en['راجعت بيانات القطعة دي ومتأكد إنها صح']);
   assert.ok(en['إعادة تحليل الصورة']);
 });

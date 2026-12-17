@@ -655,6 +655,7 @@
     getSubcategories
   } from '/product-categories.js';
   import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js';
+  import { confirmMissingPrice } from '/src/lib/optional-price.js';
   import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
@@ -1288,7 +1289,7 @@
               setCategoryExpanded(parentGroup, true);
               syncQuickImportModalState();
             }
-            showToast(`يرجى إدخال سعر صحيح أكبر من صفر للقطعة: ${part.partName}`, true);
+            showToast(`السعر لازم يكون أكبر من صفر أو سيبه فاضي للقطعة: ${part.partName}`, true);
             priceInput?.focus();
             return;
           }
@@ -2258,6 +2259,10 @@
       return;
     }
 
+    if (!confirmMissingPrice(validRows.map(r => ({ partName: r.data.partName, price: r.data.price })), { lang: document.documentElement.lang === 'en' ? 'en' : 'ar' })) {
+      return;
+    }
+
     confirmBtn.disabled = true;
     confirmBtn.innerHTML = `
       <span class="material-symbols-outlined animate-spin text-base">progress_activity</span>
@@ -2298,7 +2303,7 @@
           manufacturerCountry: parsedCond.manufacturerCountry,
           condition: conditionStr,
           // Empty price means the buyer should contact the seller for a quote
-          price: d.price?.trim() ? Number(d.price) : 0,
+          price: d.price?.trim() ? Number(d.price) : null,
           warrantyDays: warrantyDays,
           quantity: d.quantity ? Number(d.quantity) : 1,
           photoUrls: item.imageDataUrl ? [item.imageDataUrl] : (safePhotoUrl ? [safePhotoUrl] : []),

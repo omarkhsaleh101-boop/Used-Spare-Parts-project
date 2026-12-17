@@ -1371,6 +1371,7 @@
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
   import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js';
+  import { parseOptionalPrice, confirmMissingPrice } from '/src/lib/optional-price.js';
   import { apiUrl } from '/api-client.js';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
   import { formatOrderDate, formatOrderDeliveredDate } from '/order-date.js';
@@ -3025,7 +3026,7 @@
           <td class="px-3 py-2 align-middle whitespace-nowrap inventory-inline-control-cell">
             <div class="flex items-center gap-1 whitespace-nowrap">
               <div class="relative w-24">
-                <input id="price-input-${escapeHtml(item.id)}" dir="ltr" class="w-full py-1 px-1.5 pl-6 font-currency-display text-sm font-bold text-on-surface tabular-nums bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-left rounded transition-colors" type="number" value="${escapeHtml(item.price || 0)}" disabled>
+                <input id="price-input-${escapeHtml(item.id)}" dir="ltr" class="w-full py-1 px-1.5 pl-6 font-currency-display text-sm font-bold text-on-surface tabular-nums bg-transparent border border-transparent disabled:opacity-100 disabled:text-on-surface focus:border-secondary focus:bg-surface-container-lowest focus:ring-0 text-left rounded transition-colors" type="number" value="${item.price > 0 ? escapeHtml(item.price) : ''}" placeholder="عند التواصل" disabled>
                 <span class="absolute left-1.5 top-1.5 text-[10px] font-bold text-on-surface-variant">ج.م</span>
               </div>
               <button data-action="edit-price" data-id="${escapeHtml(item.id)}" class="h-8 w-8 inline-flex items-center justify-center rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors cursor-pointer shrink-0" title="تعديل السعر">
@@ -3554,17 +3555,22 @@
         const container = btn.parentElement;
         const input = container.querySelector('input[type="number"]');
         if (!input) return;
-        const newPrice = Number(input.value);
-        if (isNaN(newPrice) || newPrice <= 0) {
-          showToast('يرجى إدخال سعر صحيح أكبر من الصفر', 'error');
+        const parsedPrice = parseOptionalPrice(input.value);
+        if (!parsedPrice.ok) {
+          showToast(parsedPrice.error, 'error');
           return;
+        }
+        const newPrice = parsedPrice.price;
+        if (newPrice === null) {
+          const item = allListings.find(i => i.id === id);
+          if (!confirmMissingPrice([{ partName: item?.partName || '', price: null }], { lang: document.documentElement.lang === 'en' ? 'en' : 'ar' })) return;
         }
         btn.disabled = true;
         try {
           await updateListing(id, { price: newPrice });
           const item = allListings.find(i => i.id === id);
           if (item) item.price = newPrice;
-          showToast(`تم تحديث سعر القطعة إلى ${newPrice.toLocaleString()} ج.م`);
+          showToast(newPrice === null ? 'اتشال السعر — المشتري هيشوف «السعر عند التواصل».' : `تم تحديث سعر القطعة إلى ${newPrice.toLocaleString()} ج.م`);
           btn.disabled = false;
 
           if (input) {

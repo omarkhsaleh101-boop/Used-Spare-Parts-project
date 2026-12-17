@@ -52,6 +52,7 @@ import {
 } from './product-categories.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 import { publishStatusForSeller, validateDraftForPublish } from './src/lib/bulk-photo-listing.js';
+import { parseOptionalPrice } from './src/lib/optional-price.js';
 import {
   normalizeVisualStatus,
   sanitizeInspectionMediaUrl,
@@ -578,7 +579,7 @@ export function mapListingRowToClient(row) {
     partType: parsedCondition.partType,
     conditionGrade: parsedCondition.conditionGrade,
     manufacturerCountry: parsedCondition.manufacturerCountry,
-    price: Number(row.price ?? 0),
+    price: parseOptionalPrice(row.price).price,
     quantity: Number(row.quantity ?? 1),
     reservedQuantity: Number(row.reserved_quantity ?? 0),
     trackInventory: Boolean(row.track_inventory),
@@ -607,7 +608,7 @@ export function mapListingRowToClient(row) {
 export function mapListingClientToRow(listingData = {}, sellerId = null) {
   const quantity = Math.max(0, Number.isFinite(Number(listingData.quantity)) ? Math.floor(Number(listingData.quantity)) : 1);
   const reservedQuantity = Math.max(0, Math.min(quantity, Number.isFinite(Number(listingData.reservedQuantity)) ? Math.floor(Number(listingData.reservedQuantity)) : 0));
-  const price = Math.max(0, Number.isFinite(Number(listingData.price)) ? Number(listingData.price) : 0);
+  const price = parseOptionalPrice(listingData.price).price; // NULL = «السعر عند التواصل»
   const warrantyDays = Math.min(999, Math.max(0, Number.isFinite(Number(listingData.warrantyDays)) ? Math.floor(Number(listingData.warrantyDays)) : 14));
   const trackInventory = Boolean(listingData.trackInventory);
   const isAvailable = trackInventory ? (listingData.isAvailable !== false && quantity - reservedQuantity > 0) : listingData.isAvailable !== false;
@@ -2036,7 +2037,11 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
     }
     safeUpdates.status = normalizedStatus;
   }
-  if (updates.price !== undefined) safeUpdates.price = Number(updates.price);
+  if (updates.price !== undefined) {
+    const parsedPrice = parseOptionalPrice(updates.price);
+    if (!parsedPrice.ok) throw new Error(parsedPrice.error);
+    safeUpdates.price = parsedPrice.price;
+  }
   if (updates.quantity !== undefined) safeUpdates.quantity = Math.max(0, Math.floor(Number(updates.quantity)));
   if (updates.trackInventory !== undefined) safeUpdates.track_inventory = Boolean(updates.trackInventory);
   if (updates.isAvailable !== undefined) safeUpdates.is_available = Boolean(updates.isAvailable);
@@ -2177,7 +2182,7 @@ export async function publishDraftListing(id, draft = {}, { isVerified = false }
   const status = publishStatusForSeller(isVerified);
   const data = await runGuardedDraftUpdate(id, {
     partName: draft.partName,
-    price: Number(draft.price),
+    price: parseOptionalPrice(draft.price).price,
     category: draft.category,
     subcategory: draft.subcategory,
     position: draft.position || null,

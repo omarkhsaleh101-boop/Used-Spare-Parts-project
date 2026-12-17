@@ -734,7 +734,7 @@ export function validateImportRow(row) {
   if (row.price?.trim()) {
     const price = Number(row.price);
     if (!Number.isFinite(price) || price <= 0) {
-      errors.push('السعر غير صالح (price)');
+      errors.push('السعر لازم يكون أكبر من صفر أو سيبه فاضي (price)');
     }
   }
   if (row.warrantyDays?.trim() && (!Number.isSafeInteger(Number(row.warrantyDays)) || Number(row.warrantyDays) < 1)) {

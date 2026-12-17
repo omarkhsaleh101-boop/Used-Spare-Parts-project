@@ -1781,7 +1781,6 @@
   "مسودات": "Drafts",
   "راجع وانشر": "Review & publish",
   "اكتب اسم القطعة قبل النشر.": "Type the part name before publishing.",
-  "لازم تحط سعر أكبر من صفر قبل النشر.": "You must set a price above zero before publishing.",
   "السعر أكبر من الحد المسموح.": "The price is above the allowed limit.",
   "اختار التصنيف الرئيسي قبل النشر.": "Choose the main category before publishing.",
   "اختار نوع القطعة قبل النشر.": "Choose the part type before publishing.",
@@ -1804,7 +1803,6 @@
   "حتى 20 صورة في المرة من كل المصادر (JPG, PNG, WebP — حد أقصى 5 ميجابايت للصورة)": "Up to 20 photos at a time from all sources (JPG, PNG, WebP — max 5 MB per photo)",
   "اعمل مسودات من الصور دي": "Create drafts from these photos",
   "امسح الصور المختارة": "Clear selected photos",
-  "المسودات مش ظاهرة للزبائن. راجع كل مسودة، حط السعر، وبعدين انشرها. الضمان والتوصيل والاسترجاع هيتطبّقوا من إعدادات متجرك وقت النشر.": "Drafts are not visible to buyers. Review each draft, set the price, then publish it. Warranty, delivery and returns come from your store settings at publish time.",
   "مفيش مسودات لسه. صوّر أو ارفع صور القطع من فوق وهنعملّك مسودة لكل صورة.": "No drafts yet. Photograph or upload part photos above and we will create a draft for each photo.",
   "سعة المحرك (اختياري)": "Engine size (optional)",
   "سعة المحرك": "Engine size",
@@ -1841,5 +1839,11 @@
   "اكتب بلد التصنيع للقطعة الجديدة قبل النشر.": "Enter the country of manufacture for the new part before publishing.",
   "اختار حالة القطعة المستعملة قبل النشر.": "Choose the used part's condition before publishing.",
   "راجع بيانات القطعة دي وأكّد إنها صح قبل النشر.": "Review this part's details and confirm they are correct before publishing.",
-  "وصلت لحد تحليل الصور بالذكاء الاصطناعي (120 صورة في الساعة). كمّلنا باقي الصور كمسودات يدوية تملّي بياناتها بنفسك، أو حاول تاني بعد ساعة.": "You reached the AI photo analysis limit (120 photos per hour). We finished the remaining photos as manual drafts for you to fill in, or try again in an hour."
+  "وصلت لحد تحليل الصور بالذكاء الاصطناعي (120 صورة في الساعة). كمّلنا باقي الصور كمسودات يدوية تملّي بياناتها بنفسك، أو حاول تاني بعد ساعة.": "You reached the AI photo analysis limit (120 photos per hour). We finished the remaining photos as manual drafts for you to fill in, or try again in an hour.",
+  "السعر لازم يكون أكبر من صفر أو سيبه فاضي.": "Price must be greater than zero, or leave it empty.",
+  "السعر (جنيه) — اختياري": "Price (EGP) — optional",
+  "السعر عند التواصل": "Price on contact",
+  "المسودات مش ظاهرة للزبائن. راجع كل مسودة وانشرها — السعر اختياري، ولو سيبته فاضي المشتري هيشوف «السعر عند التواصل».": "Drafts are not visible to buyers. Review each draft and publish it — price is optional, and if you leave it empty buyers will see “Price on contact”.",
+  "اتشال السعر — المشتري هيشوف «السعر عند التواصل».": "Price removed — buyers will see “Price on contact”.",
+  "المسودات مش ظاهرة للزبائن. راجع كل مسودة وانشرها — السعر اختياري، ولو سيبته فاضي المشتري هيشوف «السعر عند التواصل». الضمان والتوصيل والاسترجاع هيتطبّقوا من إعدادات متجرك وقت النشر.": "Drafts are not visible to buyers. Review each draft and publish it — price is optional, and if you leave it empty buyers will see “Price on contact”. Warranty, delivery and returns come from your store settings at publish time."
 }

@@ -223,7 +223,7 @@
         <button type="button" id="bulk-publish-selected" class="min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-sm font-bold hover:bg-secondary transition-colors cursor-pointer disabled:opacity-50" disabled>نشر المحدد</button>
       </div>
     </div>
-    <p id="bulk-review-note" class="text-sm font-bold text-on-surface-variant">المسودات مش ظاهرة للزبائن. راجع كل مسودة، حط السعر، وبعدين انشرها. الضمان والتوصيل والاسترجاع هيتطبّقوا من إعدادات متجرك وقت النشر.</p>
+    <p id="bulk-review-note" class="text-sm font-bold text-on-surface-variant">المسودات مش ظاهرة للزبائن. راجع كل مسودة وانشرها — السعر اختياري، ولو سيبته فاضي المشتري هيشوف «السعر عند التواصل». الضمان والتوصيل والاسترجاع هيتطبّقوا من إعدادات متجرك وقت النشر.</p>
     <div id="bulk-drafts-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     <p id="bulk-drafts-empty" class="hidden rounded-xl border border-outline-variant bg-surface-container-lowest p-6 text-center text-sm font-bold text-on-surface-variant">مفيش مسودات لسه. صوّر أو ارفع صور القطع من فوق وهنعملّك مسودة لكل صورة.</p>
   </section>
@@ -234,6 +234,7 @@
   import { apiUrl } from "/api-client.js";
   import { photoAnalysisPayload } from "/src/lib/photo-prefill.js";
   import { MAX_BULK_PHOTOS, applyBatchVehicleDefaults, applySuggestionToDraft, bulkPublishDefaults, capBulkPhotos, draftFromSuggestion, runBulkPhotoQueue, validateDraftForPublish } from "/src/lib/bulk-photo-listing.js";
+  import { confirmMissingPrice } from "/src/lib/optional-price.js";
   import { guardSellerPage } from "/seller-auth-guard.js";
   import { PRODUCT_CATEGORIES, getPartPositionOptions, getPositionLabel } from "/product-categories.js";
   import { escapeHtml, sanitizeImageUrl } from "/html-utils.js";
@@ -552,8 +553,8 @@
             </div>`}
           </div>
           <div>
-            <label class="${labelClass}">${escapeHtml(t('السعر (جنيه) — لازم قبل النشر'))}</label>
-            <input type="number" data-field="price" dir="ltr" min="0" step="any" inputmode="decimal" value="${draft.price > 0 ? escapeHtml(draft.price) : ''}" placeholder="0" class="${fieldClass} tabular-nums">
+            <label class="${labelClass}">${escapeHtml(t('السعر (جنيه) — اختياري'))}</label>
+            <input type="number" data-field="price" dir="ltr" min="0" step="any" inputmode="decimal" value="${draft.price > 0 ? escapeHtml(draft.price) : ''}" placeholder="السعر عند التواصل" class="${fieldClass} tabular-nums">
           </div>
           ${needsConfirm ? `
           <label class="min-h-[44px] inline-flex items-center gap-2 text-sm font-extrabold text-on-surface cursor-pointer">
@@ -600,7 +601,7 @@
       partType,
       conditionGrade: partType === 'used' ? (get('conditionGrade') || null) : null,
       manufacturerCountry: partType === 'new' ? get('manufacturerCountry') : '',
-      price: Number(get('price')) || 0,
+      price: get('price'),
       confirmedReview: Boolean(card.querySelector('[data-field="confirmedReview"]')?.checked)
     };
   }
@@ -652,7 +653,7 @@
     return warrantyPolicyPromise;
   }
 
-  async function publishCard(card) {
+  async function publishCard(card, { skipPriceReminder = false } = {}) {
     const id = card.dataset.draftId;
     const draft = syncCard(card) || {};
     const meta = draftMeta.get(id) || {};
@@ -660,6 +661,10 @@
     const check = validateDraftForPublish(values);
     if (!check.ok) {
       showCardError(card, check.errors[0]);
+      return false;
+    }
+    if (!skipPriceReminder && !confirmMissingPrice([values], { lang: document.documentElement.lang === 'en' ? 'en' : 'ar' })) {
+      card.querySelector('[data-field="price"]')?.focus();
       return false;
     }
     showCardError(card, '');
@@ -716,7 +721,7 @@
       partType: draft.partType === 'new' ? 'new' : 'used',
       conditionGrade: draft.conditionGrade || null,
       manufacturerCountry: draft.manufacturerCountry || '',
-      price: Number(draft.price) || 0
+      price: draft.price > 0 ? draft.price : null
     };
   }
 
@@ -790,6 +795,13 @@
       setStatus('حدّد مسودة واحدة على الأقل عشان تنشرها.');
       return;
     }
+    const selectedCards = ids
+      .map((id) => grid.querySelector(`[data-draft-id="${CSS.escape(id)}"]`))
+      .filter(Boolean);
+    const missingPriceDrafts = selectedCards
+      .map((card) => ({ ...(drafts.find((item) => item.id === card.dataset.draftId) || {}), ...readCard(card) }))
+      .filter((values) => validateDraftForPublish(values).ok);
+    if (!confirmMissingPrice(missingPriceDrafts, { lang: document.documentElement.lang === 'en' ? 'en' : 'ar' })) return;
     publishSelectedBtn.disabled = true;
     let published = 0;
     let blocked = 0;
@@ -798,7 +810,7 @@
         const card = grid.querySelector(`[data-draft-id="${CSS.escape(id)}"]`);
         if (!card) continue;
         try {
-          if (await publishCard(card)) published += 1;
+          if (await publishCard(card, { skipPriceReminder: true })) published += 1;
           else blocked += 1;
         } catch (err) {
           blocked += 1;
@@ -806,7 +818,7 @@
         }
       }
       setStatus(blocked
-        ? `اتنشر ${published}، ولسه ${blocked} مسودة محتاجة تكملة (سعر أو بيانات ناقصة).`
+        ? `اتنشر ${published}، ولسه ${blocked} مسودة محتاجة تكملة بيانات.`
         : `اتنشرت ${published} قطعة بنجاح.`);
     } finally {
       publishSelectedBtn.disabled = drafts.length === 0;
@@ -917,7 +929,7 @@
       if (summary.manualCount) parts.push(`${summary.manualCount} منهم يدوية من غير تحليل`);
       if (summary.failed.length) parts.push(`${summary.failed.length} صورة مقدرناش نعملها`);
       if (summary.cancelled) parts.push(`ولغيت الباقي (${summary.remaining} صورة متعملتش)`);
-      setStatus(`${parts.join('، ')}. راجع المسودات تحت وحط الأسعار قبل النشر.${summary.quotaMessage ? ` ${summary.quotaMessage}` : ''}`);
+      setStatus(`${parts.join('، ')}. راجع المسودات تحت قبل النشر — السعر اختياري.${summary.quotaMessage ? ` ${summary.quotaMessage}` : ''}`);
       syncAllCards();
       await loadDrafts().catch(() => {});
     } catch (err) {

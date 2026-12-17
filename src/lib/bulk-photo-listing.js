@@ -19,6 +19,7 @@ import {
   isValidSubcategory,
   normalizePositionValue
 } from '../../product-categories.js';
+import { parseOptionalPrice } from './optional-price.js';
 import { resolveCanonicalVehicle } from './vehicle-catalog.js';
 import { parseYearField } from '../../year-field.js';
 import { normalizeEngineCC } from '../data/engineDisplacements.js';
@@ -91,7 +92,7 @@ export function draftFromSuggestion(suggestion, { photoUrl = '', seller = {}, ve
     model: apply.model || '',
     year: '',
     engineCC: null,
-    price: 0,
+    price: null,
     quantity: 1,
     photoUrls: photoUrl ? [photoUrl] : [],
     sellerName: seller.sellerName || '',
@@ -144,18 +145,19 @@ export function bulkPublishDefaults({ profile = null, warrantyPolicy = null, cat
 // complete listing. Stricter checks ported from quick capture: canonical
 // make/model, valid year/range, position when the part has one, engine
 // CC when fitment depends on it, and a complete condition (grade for
-// used, manufacturer country for new). Price stays mandatory here —
-// if/when optional price lands, relax only the price lines below.
+// used, manufacturer country for new). Price is OPTIONAL (AI never
+// suggests one): empty publishes as NULL («السعر عند التواصل») after a
+// reminder confirm in the UI; an explicitly entered 0/negative price
+// is an error.
 // Low/medium-confidence AI drafts (confidence recorded at creation or
 // retry time) additionally need the seller's explicit review confirm;
 // drafts loaded from storage carry no confidence and publish on the
 // seller's review of the card itself.
 export function validateDraftForPublish(draft = {}) {
   const errors = [];
-  const price = Number(draft.price);
+  const price = parseOptionalPrice(draft.price);
   if (!cleanText(draft.partName)) errors.push('اكتب اسم القطعة قبل النشر.');
-  if (!Number.isFinite(price) || price <= 0) errors.push('لازم تحط سعر أكبر من صفر قبل النشر.');
-  if (Number.isFinite(price) && price > 100000000) errors.push('السعر أكبر من الحد المسموح.');
+  if (!price.ok) errors.push(price.error);
   const category = cleanText(draft.category);
   const subcategory = cleanText(draft.subcategory);
   if (!category || !isValidCategory(category)) errors.push('اختار التصنيف الرئيسي قبل النشر.');
