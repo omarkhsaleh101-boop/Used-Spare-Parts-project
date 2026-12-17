@@ -1466,12 +1466,23 @@
     if (make || category) saveRecentSearch({ make, model, year, category, part });
   });
 </script>
+<!-- Separate module scripts on purpose: supabase-client.js has a top-level
+     await that loads the Supabase vendor script, so a static import of it
+     here would block BOTH sections (skeletons forever) if that load hangs.
+     Trusted sellers only needs /api/sellers; available parts imports
+     supabase-client.js dynamically inside its timed fetch. -->
 <script type="module">
   import { initHomeTrustedSellers } from '/home-trusted-sellers.js';
-  import { initHomeAvailableParts } from '/home-available-parts.js';
-  import { fetchApprovedListings } from '/supabase-client.js';
   initHomeTrustedSellers();
-  initHomeAvailableParts({ fetchListings: () => fetchApprovedListings() });
+</script>
+<script type="module">
+  import { initHomeAvailableParts } from '/home-available-parts.js';
+  initHomeAvailableParts({
+    fetchListings: async () => {
+      const { fetchApprovedListings } = await import('/supabase-client.js');
+      return fetchApprovedListings();
+    }
+  });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>
