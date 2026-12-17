@@ -162,6 +162,7 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/lib/supply-moderation.js' ||
     cleanPath === '/src/lib/seller-onboarding-checklist.js' ||
     cleanPath === '/src/lib/seller-first-steps.js' ||
+    cleanPath === '/src/lib/creation-wizard.js' ||
     cleanPath === '/src/lib/visual-diagrams.js' ||
     cleanPath === '/src/data/visualDiagrams.js' ||
     cleanPath === '/src/data/engineDisplacements.js' ||
@@ -9164,6 +9165,10 @@ export function createApp({
 
   instance.get('/src/lib/seller-first-steps.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'seller-first-steps.js'), next);
+  });
+
+  instance.get('/src/lib/creation-wizard.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'creation-wizard.js'), next);
   });
 
   instance.get('/src/lib/visual-diagrams.js', (req, res, next) => {
