@@ -737,9 +737,9 @@ async function loadUsersDirectory() {
         }
       } else if (st === 'rejected') {
         stats.rejected += 1;
-      } else {
+      } else if (st === 'pending') {
         stats.pending += 1;
-      }
+      } // drafts are seller-private work in progress, not moderation queue
       stats.lastActivityAt = pickLatestIso(stats.lastActivityAt, l.updated_at, l.created_at);
       listingStatsBySeller.set(l.seller_id, stats);
     }
@@ -1185,6 +1185,9 @@ function renderStatusDot(status) {
   if (normalized === 'accepted' || normalized === 'contacted') {
     return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800"><span class="h-2 w-2 rounded-full bg-blue-600" aria-hidden="true"></span>${escapeHtml(normalized.charAt(0).toUpperCase() + normalized.slice(1))}</span>`;
   }
+  if (normalized === 'draft') {
+    return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600"><span class="h-2 w-2 rounded-full bg-neutral-400" aria-hidden="true"></span>Draft (seller only)</span>`;
+  }
   if (normalized === 'closed') {
     return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600"><span class="h-2 w-2 rounded-full bg-neutral-400" aria-hidden="true"></span>Closed</span>`;
   }
@@ -1201,7 +1204,7 @@ function renderListingsTable() {
     const st = String(item.status || 'pending').toLowerCase();
     if (st === 'approved') counts.approved += 1;
     else if (st === 'rejected') counts.rejected += 1;
-    else counts.pending += 1;
+    else if (st === 'pending') counts.pending += 1;
   }
   for (const key of Object.keys(counts)) {
     const el = document.querySelector(`[data-count-listings="${key}"]`);

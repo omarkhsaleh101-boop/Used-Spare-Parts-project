@@ -190,6 +190,7 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/lib/saved-car.js' ||
     cleanPath === '/src/lib/saved-car-ui.js' ||
     cleanPath === '/src/lib/image-compress.js' ||
+    cleanPath === '/src/lib/bulk-photo-listing.js' ||
     cleanPath === '/src/lib/visual-diagrams.js' ||
     cleanPath === '/src/data/visualDiagrams.js' ||
     cleanPath === '/src/data/engineDisplacements.js' ||
@@ -394,6 +395,7 @@ const PRIVATE_PAGE_DIRS = new Set([
   'seller_dashboard',
   'seller_product_creation',
   'seller_product_import',
+  'seller_bulk_photo',
   'order_capture',
   'order_proof'
 ]);
@@ -888,6 +890,7 @@ const PUBLIC_PAGE_DIRS = [
   'seller_dashboard',
   'seller_product_creation',
   'seller_product_import',
+  'seller_bulk_photo',
   'order_capture',
   'order_proof'
 ];
@@ -1083,7 +1086,7 @@ export function createApp({
     searchLimiter
   );
   instance.use(
-    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller/create', '/seller/import', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*', '/api/import', '/api/import/*', '/api/scan-handwritten-sheet', '/api/seller/orders'],
+    ['/seller_product_creation', '/seller_product_creation/*', '/seller_product_import', '/seller_product_import/*', '/seller_bulk_photo', '/seller_bulk_photo/*', '/seller/create', '/seller/import', '/seller/bulk-photos', '/api/listings', '/api/listings/*', '/api/media', '/api/media/*', '/api/import', '/api/import/*', '/api/scan-handwritten-sheet', '/api/seller/orders'],
     listingWriteLimiter
   );
   instance.use(['/api/monitoring', '/api/monitoring/*'], clientErrorLimiter);
@@ -9367,6 +9370,7 @@ export function createApp({
       'Disallow: /seller_products',
       'Disallow: /seller_product_creation',
       'Disallow: /seller_product_import',
+      'Disallow: /seller_bulk_photo',
       'Disallow: /order_capture',
       'Disallow: /seller_quote',
       'Disallow: /order_proof',
@@ -9547,6 +9551,11 @@ export function createApp({
   instance.get(['/seller_product_import', '/seller_product_import/', '/seller/import'], (req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, nofollow');
     sendStaticFile(res, path.join(__dirname, 'seller_product_import', 'code.html'), next);
+  });
+
+  instance.get(['/seller_bulk_photo', '/seller_bulk_photo/', '/seller/bulk-photos'], (req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    sendStaticFile(res, path.join(__dirname, 'seller_bulk_photo', 'code.html'), next);
   });
 
   instance.get(['/order_capture', '/order_capture/', '/capture_order', '/capture_order/', '/seller_quote', '/seller_quote/'], (req, res, next) => {

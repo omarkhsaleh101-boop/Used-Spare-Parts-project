@@ -17,6 +17,7 @@ module.exports = {
     './seller_dashboard/**/*.html',
     './seller_product_creation/**/*.html',
     './seller_product_import/**/*.html',
+    './seller_bulk_photo/**/*.html',
     './order_capture/**/*.html',
     './order_proof/**/*.html',
     './*.js',
