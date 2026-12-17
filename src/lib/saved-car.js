@@ -27,6 +27,10 @@ export const SAVED_CAR_STORAGE_KEY = 'souq_saved_car_v1';
 export const SAVED_CAR_CHANGED_EVENT = 'souq-saved-car-changed';
 // URL flag for the "يناسب عربيتي" listing filter, e.g. /listing_page?myCar=1
 export const SAVED_CAR_FILTER_PARAM = 'myCar';
+// Supabase auth session storage key (see src/lib/supabase.js). عربيتي is a
+// logged-in-only feature: guests never see the bar and never get saved-car
+// prefill/filtering, even if an old saved car is still in localStorage.
+export const AUTH_STORAGE_KEY = 'souq_alasli_supabase_auth';
 
 function getDefaultStorage() {
   try {
@@ -90,6 +94,27 @@ export function parseSavedCar(raw) {
     return normalizeSavedCar(JSON.parse(String(raw)));
   } catch {
     return null;
+  }
+}
+
+/**
+ * True when localStorage holds a non-anonymous, unexpired Supabase session.
+ * Mirrors the buyer-account boot check; an expired session counts as guest.
+ */
+export function hasLoggedInSession(storage = getDefaultStorage(), nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (!storage || typeof storage.getItem !== 'function') return false;
+  try {
+    const raw = storage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    const session = parsed && (parsed.user ? parsed : (parsed.currentSession || null));
+    const user = session && session.user ? session.user : null;
+    if (!user || user.is_anonymous) return false;
+    const expiresAt = Number(session.expires_at);
+    if (Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= nowSeconds) return false;
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -216,4 +241,24 @@ export function normalizeSavedCarFilterFlag(raw) {
   if (raw === true || raw === 1) return true;
   const text = String(raw ?? '').trim().toLowerCase();
   return text === '1' || text === 'true' || text === 'yes';
+}
+
+/**
+ * The saved car as benefits may use it: only for logged-in users. Guests get
+ * null (no prefill, no fits-my-car filter) and the stored car is left
+ * untouched, so it works again if the same person logs back in.
+ */
+export function loadSavedCarForLoggedInUser(storage = getDefaultStorage()) {
+  const store = storage || getDefaultStorage();
+  if (!hasLoggedInSession(store)) return null;
+  return loadSavedCar(store);
+}
+
+/**
+ * Editable add-car draft from the buyer's last searched vehicle
+ * (souq_last_vehicle_v1). Returns a normalized car or null; never saves —
+ * the buyer reviews it in the profile form and confirms with the save click.
+ */
+export function savedCarDraftFromLastSearch(lastVehicle) {
+  return normalizeSavedCar(lastVehicle);
 }

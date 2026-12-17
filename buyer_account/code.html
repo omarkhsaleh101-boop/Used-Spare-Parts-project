@@ -413,6 +413,12 @@
         </div>
       </div>
 
+      <section id="buyer-saved-car-panel" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="text-lg font-extrabold text-slate-900">عربيتي</h2>
+        <p class="mt-1 text-sm text-slate-600">احفظ عربيتك مرة واحدة، وهنملّي بياناتها في البحث وطلبات القطع ونفلترلك اللي يناسبها.</p>
+        <div id="buyer-saved-car" class="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3"></div>
+      </section>
+
       <section id="buyer-orders-panel" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-5 sm:px-6">
           <div>
@@ -1769,5 +1775,27 @@
   <script type="module" src="/buyer-navigation.js"></script>
   <script src="/seller-locale.js"></script>
     <script type="module" src="/seller-app-install.js"></script>
+  <script type="module">
+    // عربيتي lives on the account page (logged-in buyers only — this panel is
+    // inside the auth-gated account section). With no saved car yet, the
+    // add form is prefilled from the last search for review, never auto-saved.
+    import { mountSavedCarBar } from '/src/lib/saved-car-ui.js';
+    import { hasLoggedInSession, isSameSavedCar, loadSavedCar, savedCarDraftFromLastSearch } from '/src/lib/saved-car.js';
+    import { clearLastVehicle, loadLastVehicle, saveLastVehicle } from '/parts-search.js';
+
+    if (hasLoggedInSession()) {
+      mountSavedCarBar(document.getElementById('buyer-saved-car'), {
+        variant: 'profile',
+        initialDraft: loadSavedCar() ? null : savedCarDraftFromLastSearch(loadLastVehicle()),
+        onChange: (car, action, previousCar) => {
+          if (car) {
+            saveLastVehicle({ make: car.make, model: car.model, year: car.year });
+          } else if (previousCar && isSameSavedCar(loadLastVehicle(), previousCar)) {
+            clearLastVehicle();
+          }
+        }
+      });
+    }
+  </script>
 </body>
 </html>

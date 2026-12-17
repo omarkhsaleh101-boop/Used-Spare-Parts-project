@@ -20,7 +20,7 @@ import {
   resolveLegacyCategoryAndPart
 } from '/product-categories.js';
 import { openSelectDropdown } from '/html-utils.js';
-import { loadSavedCar, savedCarPrefill } from '/src/lib/saved-car.js';
+import { loadSavedCarForLoggedInUser, savedCarPrefill } from '/src/lib/saved-car.js';
 import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/lib/vehicle-combobox.js';
 import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js';
 import {
@@ -144,7 +144,7 @@ for (const form of forms) {
       const hasUrlVehicle = Boolean(initial.make || initial.model || initial.year);
       // Prefill precedence: explicit URL vehicle, then the buyer's saved
       // car ("عربيتي"), then the implicit last-searched vehicle.
-      const savedCar = loadSavedCar();
+      const savedCar = loadSavedCarForLoggedInUser();
       const lastVehicle = !hasUrlVehicle && !savedCar ? loadLastVehicle() : null;
       const initVehicle = savedCar
         ? savedCarPrefill(savedCar, {

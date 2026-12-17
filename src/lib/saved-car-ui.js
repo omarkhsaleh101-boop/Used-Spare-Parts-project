@@ -1,10 +1,13 @@
 /**
- * "عربيتي" saved-car bar: add / edit / remove UI shared by the home page
- * and the listing page. All persistence and validation go through the pure
+ * "عربيتي" saved-car bar: add / edit / remove UI for logged-in users only,
+ * shown on the buyer account/profile page and the listing page (never home).
+ * All persistence and validation go through the pure
  * helpers in saved-car.js; this module only renders and wires events.
  *
  * Variants:
- * - 'home':    shows the car plus a link to the fitting parts.
+ * - 'profile': shows the car plus a link to the fitting parts; when no car
+ *              is saved yet the editor is prefilled from `initialDraft`
+ *              (the buyer's last search) for review — never auto-saved.
  * - 'listing': shows the car plus the "يناسب عربيتي" filter toggle, the
  *              matched/total count and a one-tap clear. The page owns the
  *              filter state and pushes it in via controller.setFilterState().
@@ -54,7 +57,8 @@ const COPY = {
     clearFilter: 'إلغاء الفلتر',
     filterOnNoCar: 'الفلتر شغال بس لسه ما حفظتش عربية، فبنعرض كل القطع. احفظ عربيتك عشان نفلترلك.',
     showingCount: (matched, total) => `بيتعرض ${matched} من ${total} قطعة تناسب عربيتك`,
-    savedNote: 'محفوظة على جهازك، تقدر تعدّلها أو تشيلها في أي وقت.'
+    savedNote: 'محفوظة على جهازك، تقدر تعدّلها أو تشيلها في أي وقت.',
+    draftFromSearch: label => `لقينا آخر بحث ليك: ${label}. راجعه وعدّله لو محتاج، وبعدين احفظه كعربيتك.`
   },
   en: {
     myCar: 'My car',
@@ -80,7 +84,8 @@ const COPY = {
     clearFilter: 'Clear filter',
     filterOnNoCar: 'The filter is on but no car is saved yet, so all parts are shown. Save your car to filter.',
     showingCount: (matched, total) => `Showing ${matched} of ${total} parts that fit your car`,
-    savedNote: 'Saved on this device; edit or remove it anytime.'
+    savedNote: 'Saved on this device; edit or remove it anytime.',
+    draftFromSearch: label => `We found your last search: ${label}. Review or edit it, then save it as your car.`
   }
 };
 
@@ -108,7 +113,7 @@ const BTN_DARK = `${BTN_BASE} bg-[#0F172A] text-white hover:bg-black`;
 const BTN_GHOST = `${BTN_BASE} border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low`;
 const SELECT_CLASS = 'w-full min-h-[48px] px-3 py-2 text-base md:text-sm rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none';
 
-export function mountSavedCarBar(root, { variant = 'home', onChange = null, onToggleFilter = null } = {}) {
+export function mountSavedCarBar(root, { variant = 'profile', onChange = null, onToggleFilter = null, initialDraft = null } = {}) {
   if (!root) return null;
   barSequence += 1;
   const barId = `saved-car-bar-${barSequence}`;
@@ -139,6 +144,12 @@ export function mountSavedCarBar(root, { variant = 'home', onChange = null, onTo
     const heading = el('p', 'flex items-center gap-1.5 text-sm font-extrabold text-on-surface');
     heading.append(icon('directions_car', 'text-[20px] text-secondary'), el('span', '', t.myCar));
     wrap.appendChild(heading);
+    if (!car && initialDraft) {
+      const note = el('p', 'text-[11px] font-medium text-on-surface-variant leading-relaxed',
+        t.draftFromSearch(savedCarLabel(initialDraft, lang)));
+      note.setAttribute('role', 'status');
+      wrap.appendChild(note);
+    }
 
     const grid = el('div', 'grid grid-cols-1 sm:grid-cols-3 gap-2.5');
 
@@ -156,7 +167,8 @@ export function mountSavedCarBar(root, { variant = 'home', onChange = null, onTo
       otherGroup.appendChild(new Option(lang === 'en' ? make.en : make.ar, make.slug));
     }
     makeSelect.append(popularGroup, otherGroup);
-    if (car?.make) makeSelect.value = car.make;
+    const initial = car || initialDraft;
+    if (initial?.make) makeSelect.value = initial.make;
 
     const modelSelect = el('select', SELECT_CLASS);
     modelSelect.setAttribute('aria-label', t.model);
@@ -176,7 +188,7 @@ export function mountSavedCarBar(root, { variant = 'home', onChange = null, onTo
       }
       if (selectedModel) modelSelect.value = selectedModel;
     };
-    fillModels(car?.model || '');
+    fillModels(initial?.model || '');
     makeSelect.addEventListener('change', () => fillModels(''));
 
     const yearSelect = el('select', SELECT_CLASS);
@@ -185,7 +197,7 @@ export function mountSavedCarBar(root, { variant = 'home', onChange = null, onTo
     for (const year of getVehicleYears()) {
       yearSelect.appendChild(new Option(year, year));
     }
-    if (car?.year) yearSelect.value = car.year;
+    if (initial?.year) yearSelect.value = initial.year;
 
     const field = (labelText, control) => {
       const label = el('label', 'block text-xs font-bold text-on-surface-variant space-y-1');
@@ -261,7 +273,9 @@ export function mountSavedCarBar(root, { variant = 'home', onChange = null, onTo
     } else {
       textWrap.appendChild(el('p', 'text-sm font-extrabold text-on-surface', t.noCarTitle));
       textWrap.appendChild(el('p', 'text-[11px] font-medium text-on-surface-variant leading-relaxed',
-        variant === 'listing' && filterState.active ? t.filterOnNoCar : t.noCarHint));
+        variant === 'listing' && filterState.active
+          ? t.filterOnNoCar
+          : (initialDraft ? t.draftFromSearch(savedCarLabel(initialDraft, lang)) : t.noCarHint)));
     }
     main.appendChild(textWrap);
     wrap.appendChild(main);
