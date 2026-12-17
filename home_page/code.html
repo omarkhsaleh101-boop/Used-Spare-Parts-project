@@ -845,27 +845,8 @@
 </div>
 </div>
 </section>
-<!-- Real available parts: loaded from approved listings by
-     /home-available-parts.js. Hides itself when nothing real is available. -->
-<section class="py-10 bg-background" id="available-parts-section">
-<div class="max-w-7xl mx-auto px-4 md:px-6">
-<div class="flex flex-wrap items-end justify-between gap-2 mb-6">
-<div>
-<span class="font-label-md text-label-md text-secondary font-bold">متوفرة دلوقتي عند تجارنا</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">قطع متاحة للشراء</h2>
-</div>
-<a href="/listing_page" class="min-h-[44px] inline-flex items-center gap-1 text-sm font-bold text-[#B91C1C] hover:text-[#0F172A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] rounded transition-colors"><span>شوف كل القطع</span><span class="material-symbols-outlined text-[16px] rtl-mirror" aria-hidden="true">arrow_forward</span></a>
-</div>
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-5" id="home-available-parts-grid" aria-busy="true">
-<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
-<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
-<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
-<div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
-</div>
-</div>
-</section>
 <!-- Prominent custom-request entry (form itself lives below) -->
-<section class="pb-10 bg-background" id="custom-request-banner">
+<section class="py-8 md:py-10 bg-background" id="custom-request-banner">
 <div class="max-w-7xl mx-auto px-4 md:px-6">
 <a href="#custom-request-section" class="flex flex-col sm:flex-row sm:items-center gap-3 bg-[#0F172A] text-white rounded-2xl p-5 md:p-6 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] transition-colors">
 <span class="material-symbols-outlined text-3xl shrink-0" aria-hidden="true">search</span>
@@ -1466,23 +1447,10 @@
     if (make || category) saveRecentSearch({ make, model, year, category, part });
   });
 </script>
-<!-- Separate module scripts on purpose: supabase-client.js has a top-level
-     await that loads the Supabase vendor script, so a static import of it
-     here would block BOTH sections (skeletons forever) if that load hangs.
-     Trusted sellers only needs /api/sellers; available parts imports
-     supabase-client.js dynamically inside its timed fetch. -->
+<!-- Trusted sellers only needs /api/sellers; no supabase-client dependency. -->
 <script type="module">
   import { initHomeTrustedSellers } from '/home-trusted-sellers.js';
   initHomeTrustedSellers();
-</script>
-<script type="module">
-  import { initHomeAvailableParts } from '/home-available-parts.js';
-  initHomeAvailableParts({
-    fetchListings: async () => {
-      const { fetchApprovedListings } = await import('/supabase-client.js');
-      return fetchApprovedListings();
-    }
-  });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>

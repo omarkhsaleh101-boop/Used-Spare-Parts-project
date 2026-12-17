@@ -73,6 +73,16 @@ test('compact header: chips, sort and page-size in one tight row', () => {
   assert.match(header, /top-filter-sort/);
 });
 
+test('desktop filters sidebar supports hide/collapse and expand toggle', () => {
+  assert.match(listingPage, /#listing-main-grid\.is-sidebar-collapsed/);
+  const collapseBtnMatch = listingPage.match(/<button id="desktop-sidebar-collapse-btn"[\s\S]*?<\/button>/);
+  assert.ok(collapseBtnMatch, 'desktop-sidebar-collapse-btn exists');
+  assert.doesNotMatch(collapseBtnMatch[0], /إخفاء<\/span>|data-sidebar-collapse-label/);
+  assert.match(listingPage, /<h3[^>]*>العربية<\/h3>\s*<button[^>]*data-clear-all-filters[^>]*>مسح الكل<\/button>/);
+  assert.match(listingPage, /id="desktop-sidebar-expand-btn"/);
+  assert.match(listingPage, /id="desktop-filter-badge"/);
+});
+
 test('every local ES module imported by /listing_page and /supabase-client.js returns HTTP 200', async t => {
   const { app } = await import('../server.js');
   const server = app.listen(0, '127.0.0.1');

@@ -105,7 +105,8 @@ test('honest data: no invented location or warranty, exact contact-for-price lab
   const bare = renderMarketplaceProductCard({ ...baseItem, price: null });
   assert.doesNotMatch(bare, /القاهرة الكبرى/);
   assert.doesNotMatch(bare, /data-warranty-badge/);
-  assert.match(bare, />السعر عند التواصل</);
+  assert.match(bare, /data-contact-for-price[^>]*min-w-0[^>]*>السعر عند التواصل</);
+  assert.doesNotMatch(bare, /data-contact-for-price[^>]*whitespace-nowrap/);
 
   const bareEn = renderMarketplaceProductCard({ ...baseItem, price: null }, { lang: 'en' });
   assert.doesNotMatch(bareEn, /Greater Cairo/);

@@ -528,17 +528,17 @@ export function renderMarketplaceProductCard(item, {
     </div>` : '';
 
   const pricingActionHtml = `
-    <div class="w-full">
-      <div class="flex items-center justify-between gap-3 w-full">
+    <div class="w-full min-w-0">
+      <div class="flex items-center justify-between gap-2 w-full min-w-0">
         ${vm.priceNum > 0 ? `
-        <div class="flex items-baseline gap-1 whitespace-nowrap">
+        <div class="flex items-baseline gap-1 min-w-0 whitespace-nowrap">
           <span dir="ltr" class="inline-block font-heading text-[19px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString()}</span>
           <span class="text-[12px] font-medium text-[#64748B]">${en ? 'EGP' : 'ج.م'}</span>
         </div>
         ` : `
-        <span data-contact-for-price class="font-heading text-[13px] font-semibold text-amber-700 whitespace-nowrap">${en ? 'Contact for price' : 'السعر عند التواصل'}</span>
+        <span data-contact-for-price class="font-heading text-[12px] font-semibold text-amber-700 leading-snug min-w-0">${en ? 'Contact for price' : 'السعر عند التواصل'}</span>
         `}
-        <a href="${vm.productHref}" class="relative z-10 min-h-[44px] px-3.5 py-2 bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] rounded-[8px] text-[13px] font-semibold hover:bg-[#0F172A] hover:text-white hover:border-[#0F172A] transition-colors duration-150 text-center inline-flex items-center justify-center whitespace-nowrap shrink-0">
+        <a href="${vm.productHref}" class="relative z-10 min-h-[44px] px-3 py-2 bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] rounded-[8px] text-[13px] font-semibold hover:bg-[#0F172A] hover:text-white hover:border-[#0F172A] transition-colors duration-150 text-center inline-flex items-center justify-center whitespace-nowrap shrink-0">
           ${en ? 'Place Order' : 'طلب شراء'}
         </a>
       </div>

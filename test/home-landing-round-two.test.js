@@ -59,7 +59,9 @@ test('available parts section hides when empty or fetch fails', async () => {
 
 test('landing has FAQ, prominent request banner, and no chips/CTA/numbers regressions', async () => {
   const home = await readFile(new URL('../home_page/code.html', import.meta.url), 'utf8');
-  assert.match(home, /id="available-parts-section"/);
+  assert.doesNotMatch(home, /id="available-parts-section"/);
+  assert.doesNotMatch(home, /قطع متاحة للشراء/);
+  assert.doesNotMatch(home, /home-available-parts\.js/);
   assert.match(home, /id="faq-section"/);
   assert.equal((home.match(/<details/g) || []).length, 5);
   assert.match(home, /إمتى بدفع؟/);

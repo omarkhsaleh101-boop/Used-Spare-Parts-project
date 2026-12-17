@@ -201,14 +201,23 @@
       #listing-main-grid {
         grid-template-columns: minmax(264px, 296px) minmax(0, 1fr);
       }
+      #listing-main-grid.is-sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+      }
       #listing-filters-aside {
         display: block !important;
         grid-column: 1 / 2;
         width: 100%;
       }
+      #listing-main-grid.is-sidebar-collapsed #listing-filters-aside {
+        display: none !important;
+      }
       #listings-section {
         grid-column: 2 / 3;
         min-width: 0;
+      }
+      #listing-main-grid.is-sidebar-collapsed #listings-section {
+        grid-column: 1 / -1;
       }
       #listing-filters-fields-grid {
         grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -629,7 +638,9 @@
 <div id="listing-filters-header" class="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
   <h2 class="font-bold text-base">الفلاتر</h2>
   <div class="flex items-center gap-1">
-    <button type="button" data-clear-all-filters class="inline-flex items-center min-h-[44px] px-2 text-xs font-bold text-zinc-600 hover:text-zinc-900 hover:underline cursor-pointer">مسح الكل</button>
+    <button id="desktop-sidebar-collapse-btn" type="button" aria-expanded="true" aria-controls="listing-filters-aside" aria-label="إخفاء الفلاتر" title="إخفاء الفلاتر" class="hidden lg:inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors cursor-pointer">
+      <span class="material-symbols-outlined text-[20px] rtl-mirror" aria-hidden="true">dock_to_right</span>
+    </button>
     <button id="mobile-filter-close-btn" type="button" aria-label="إغلاق التصفية" class="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
       <span class="material-symbols-outlined" aria-hidden="true">close</span>
     </button>
@@ -638,7 +649,10 @@
 <div id="listing-filters-scroll-body" class="px-4 pb-4">
 <div id="listing-saved-car" class="mb-1"></div>
 <section aria-label="العربية" class="py-3 border-t border-outline-variant/60">
-<h3 class="text-xs font-extrabold text-on-surface-variant mb-2.5">العربية</h3>
+<div class="flex items-center justify-between gap-2 mb-2.5">
+  <h3 class="text-xs font-extrabold text-on-surface-variant">العربية</h3>
+  <button type="button" data-clear-all-filters class="inline-flex items-center min-h-[32px] px-1 text-xs font-bold text-zinc-600 hover:text-zinc-900 hover:underline cursor-pointer">مسح الكل</button>
+</div>
 <div id="listing-filters-fields-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
 <label class="block text-sm lg:text-xs font-bold">ماركة السيارة<select name="make" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-surface-container-low"><option value="">كل الماركات</option></select></label>
 <label class="block text-sm lg:text-xs font-bold">الموديل<select name="model" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-white"><option value="">كل الموديلات</option></select></label>
@@ -758,6 +772,11 @@
 <div id="listing-header" class="flex flex-wrap items-center gap-2">
 <!-- Quick chips row: part type / photos / favourites (single source of truth) -->
 <div id="listing-quick-chips" role="group" aria-label="فلاتر سريعة" class="w-full flex flex-wrap items-center gap-1.5 sm:gap-2 py-1">
+  <button id="desktop-sidebar-expand-btn" type="button" aria-expanded="false" aria-controls="listing-filters-aside" class="hidden items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-full border border-zinc-900 bg-white text-xs font-bold text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer whitespace-nowrap shrink-0">
+    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">tune</span>
+    <span data-sidebar-expand-label data-preserve-language>إظهار الفلاتر</span>
+    <span id="desktop-filter-badge" class="hidden inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-zinc-900 text-white text-[10px] font-bold tabular-nums">0</span>
+  </button>
   <div id="top-filter-part-type" role="group" aria-label="نوع القطعة" class="inline-flex flex-wrap items-center gap-1.5">
     <button type="button" data-top-part-type="" aria-pressed="true" class="relative inline-flex items-center justify-center h-8 px-2.5 sm:px-3 rounded-full text-xs font-bold bg-zinc-900 text-white transition-colors cursor-pointer whitespace-nowrap after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden" data-preserve-language>الكل</button>
     <button type="button" data-top-part-type="used" aria-pressed="false" class="relative inline-flex items-center justify-center h-8 px-2.5 sm:px-3 rounded-full border border-outline-variant bg-white text-xs font-bold text-on-surface-variant transition-colors cursor-pointer whitespace-nowrap after:content-[''] after:absolute after:-inset-y-1 after:inset-x-0 md:after:hidden" data-preserve-language>استيراد</button>
@@ -2446,6 +2465,47 @@
         : "mb-1 rounded-xl border border-outline-variant bg-surface p-3 shadow-sm space-y-2");
   }
 
+  const SIDEBAR_COLLAPSED_STORAGE_KEY = "souq_listing_sidebar_collapsed_v1";
+  const listingMainGrid = document.getElementById("listing-main-grid");
+  const desktopSidebarCollapseBtn = document.getElementById("desktop-sidebar-collapse-btn");
+  const desktopSidebarExpandBtn = document.getElementById("desktop-sidebar-expand-btn");
+  const desktopFilterBadge = document.getElementById("desktop-filter-badge");
+
+  function readSidebarCollapsedPref() {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function applyDesktopSidebarCollapsed(collapsed, { persist = true, focusTarget = false } = {}) {
+    const isCollapsed = Boolean(collapsed);
+    listingMainGrid?.classList.toggle("is-sidebar-collapsed", isCollapsed);
+    desktopSidebarCollapseBtn?.setAttribute("aria-expanded", String(!isCollapsed));
+    if (desktopSidebarExpandBtn) {
+      desktopSidebarExpandBtn.setAttribute("aria-expanded", String(!isCollapsed));
+      desktopSidebarExpandBtn.classList.toggle("lg:inline-flex", isCollapsed);
+    }
+    if (persist) {
+      try {
+        if (isCollapsed) localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, "1");
+        else localStorage.removeItem(SIDEBAR_COLLAPSED_STORAGE_KEY);
+      } catch {}
+    }
+    if (focusTarget) {
+      (isCollapsed ? desktopSidebarExpandBtn : desktopSidebarCollapseBtn)?.focus?.();
+    }
+  }
+
+  desktopSidebarCollapseBtn?.addEventListener("click", () => {
+    applyDesktopSidebarCollapsed(true, { persist: true, focusTarget: true });
+  });
+  desktopSidebarExpandBtn?.addEventListener("click", () => {
+    applyDesktopSidebarCollapsed(false, { persist: true, focusTarget: true });
+  });
+  applyDesktopSidebarCollapsed(readSidebarCollapsedPref(), { persist: false, focusTarget: false });
+
   function syncResponsiveFilterLayout() {
     const isDesktop = window.innerWidth >= 1024;
     if (isDesktop) {
@@ -2459,8 +2519,13 @@
       filterPanel?.removeAttribute("aria-modal");
       filterOpenBtn?.setAttribute("aria-expanded", "false");
       unlockPageScroll("listing-filter-drawer");
-    } else if (mobileSortSlot && topSortWrap && topSortWrap.parentNode !== mobileSortSlot) {
-      mobileSortSlot.appendChild(topSortWrap);
+    } else {
+      if (mobileSortSlot && topSortWrap && topSortWrap.parentNode !== mobileSortSlot) {
+        mobileSortSlot.appendChild(topSortWrap);
+      }
+      if (!filterPanel?.classList?.contains("is-mobile-drawer")) {
+        filterAside?.classList.add("hidden");
+      }
     }
     syncLocationBannerHost();
   }
@@ -2472,9 +2537,10 @@
       f.partType, f.minPrice, f.maxPrice, f.conditionGrade, f.seller, f.governorate,
       f.verifiedOnly ? "1" : "", f.hasPhotos ? "1" : "", f.favouritesOnly ? "1" : "", f.fitsMyCar ? "1" : ""
     ].filter(Boolean).length;
-    if (filterBadge) {
-      filterBadge.textContent = String(count);
-      filterBadge.classList.toggle("hidden", count === 0);
+    for (const badge of [filterBadge, desktopFilterBadge]) {
+      if (!badge) continue;
+      badge.textContent = String(count);
+      badge.classList.toggle("hidden", count === 0);
     }
   }
 
@@ -2872,6 +2938,13 @@
       "المفضلة",
       "Favourites"
     );
+    if (desktopSidebarCollapseBtn) {
+      const collapseTitle = en ? "Hide filters" : "إخفاء الفلاتر";
+      desktopSidebarCollapseBtn.setAttribute("aria-label", collapseTitle);
+      desktopSidebarCollapseBtn.setAttribute("title", collapseTitle);
+    }
+    const expandLabelEl = desktopSidebarExpandBtn?.querySelector("[data-sidebar-expand-label]");
+    if (expandLabelEl) expandLabelEl.textContent = en ? "Show filters" : "إظهار الفلاتر";
 
     if (sort === "nearest" && !buyerLocation && !topBarLocationStatusMessage) {
       setTopBarLocationStatus(
