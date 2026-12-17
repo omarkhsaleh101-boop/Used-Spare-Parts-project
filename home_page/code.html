@@ -685,6 +685,8 @@
 </div>
 <p data-search-error role="alert" class="hidden text-error text-sm">مش عارفين نحمّل اختيارات العربيات دلوقتي. جرّب تدوّر باسم القطعة.</p>
 </form>
+<!-- "عربيتي" saved car: add/edit/remove, prefills search + custom request -->
+<div id="home-saved-car" class="mt-3 rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-3"></div>
 <!-- Visual Part Finder Interactive Illustration Entry -->
 <div class="mt-4 pt-4 border-t border-surface-container">
 <div id="home-visual-explorer-cta" class="home-vpf-card group">
@@ -784,7 +786,9 @@
     let year = form.elements.year && form.elements.year.value ? form.elements.year.value.trim() : '';
     if (!make) {
       try {
-        const savedRaw = localStorage.getItem('souq_last_vehicle_v1');
+        // Diagram context: the saved car ("عربيتي") first, then last search.
+        const savedRaw = localStorage.getItem('souq_saved_car_v1')
+          || localStorage.getItem('souq_last_vehicle_v1');
         if (savedRaw) {
           const saved = JSON.parse(savedRaw);
           if (saved?.make) {
@@ -1183,6 +1187,7 @@
   import { submitCustomRequest } from '/supabase-client.js';
   import { validateCustomRequestInput } from '/custom-requests.js';
   import { photoAnalysisPayload, planPhotoPrefill, buildBuyerPartDescription } from '/src/lib/photo-prefill.js';
+  import { SAVED_CAR_CHANGED_EVENT, loadSavedCar, savedCarLabel } from '/src/lib/saved-car.js';
 
   const reqForm = document.getElementById('custom-request-form');
   const reqFeedback = document.getElementById('custom-request-feedback');
@@ -1357,6 +1362,21 @@
     });
   }
   if (prefillPart && partInput && !partInput.value) partInput.value = prefillPart;
+  // Prefill from the saved car ("عربيتي") when no URL prefill was given,
+  // and keep it in sync when the buyer saves/edits it above. A value the
+  // buyer typed themselves is never overwritten.
+  let lastSavedCarLabel = '';
+  function prefillCarFromSavedCar() {
+    if (!carInput) return;
+    const label = savedCarLabel(loadSavedCar(), document.documentElement.lang || 'ar');
+    if (label && (!carInput.value.trim() || carInput.value.trim() === lastSavedCarLabel)) {
+      carInput.value = label;
+    }
+    lastSavedCarLabel = label;
+  }
+  if (!prefillCarParam && !prefillMake) prefillCarFromSavedCar();
+  window.addEventListener(SAVED_CAR_CHANGED_EVENT, prefillCarFromSavedCar);
+  window.addEventListener('seller-language-changed', prefillCarFromSavedCar);
   if (window.location.hash === '#custom-request-section') {
     window.setTimeout(() => {
       const section = document.getElementById('custom-request-section');
@@ -1454,6 +1474,32 @@
   import { fetchApprovedListings } from '/supabase-client.js';
   initHomeTrustedSellers();
   initHomeAvailableParts({ fetchListings: () => fetchApprovedListings() });
+</script>
+<script type="module">
+  import { mountSavedCarBar } from '/src/lib/saved-car-ui.js';
+  import { clearLastVehicle, loadLastVehicle, saveLastVehicle } from '/parts-search.js';
+  import { isSameSavedCar } from '/src/lib/saved-car.js';
+
+  mountSavedCarBar(document.getElementById('home-saved-car'), {
+    variant: 'home',
+    onChange: (car, action, previousCar) => {
+      const form = document.getElementById('home-parts-search');
+      if (car) {
+        // Prefill the hero vehicle search + diagram context right away.
+        form?.__splitNestedVehicleSearch?.vehicle?.setState({
+          make: car.make, model: car.model, year: car.year
+        });
+        saveLastVehicle({ make: car.make, model: car.model, year: car.year });
+        window.dispatchEvent(new CustomEvent('home-vehicle-updated', { detail: { ...car } }));
+      } else if (!car) {
+        // Only drop the implicit last-vehicle when it was the saved car.
+        if (previousCar && isSameSavedCar(loadLastVehicle(), previousCar)) {
+          clearLastVehicle();
+        }
+        window.dispatchEvent(new CustomEvent('home-vehicle-updated', { detail: {} }));
+      }
+    }
+  });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>

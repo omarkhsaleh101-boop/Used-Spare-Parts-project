@@ -653,6 +653,8 @@
 </aside>
 <!-- ================= LISTINGS & COMPARISON MATRIX (Desktop Main Column) ================= -->
 <section id="listings-section" class="lg:col-span-9 space-y-4 scroll-mt-20">
+<!-- "عربيتي" saved car + "يناسب عربيتي" filter toggle -->
+<div id="listing-saved-car" class="bg-surface rounded-xl border border-outline-variant p-3 shadow-sm"></div>
 <!-- Top Filter & Sort Bar (Desktop >= 768px inline; controls relocate into mobile modal < 768px) -->
 <div id="listing-top-filter-bar" role="region" aria-label="تصفية وترتيب النتائج" class="bg-surface rounded-xl border border-outline-variant p-3 shadow-sm">
   <div id="listing-top-filter-controls" class="space-y-2.5">
@@ -937,6 +939,13 @@
   import { renderMarketplaceProductCard } from "/src/lib/product-card.js";
   import { apiUrl } from "/api-client.js";
   import {
+    filterListingsForSavedCar,
+    loadSavedCar,
+    normalizeSavedCarFilterFlag,
+    savedCarLabel
+  } from "/src/lib/saved-car.js";
+  import { mountSavedCarBar } from "/src/lib/saved-car-ui.js";
+  import {
     EGYPT_AREA_COORDINATES,
     calculateDistanceKm,
     isValidCoordinatePair,
@@ -1124,6 +1133,8 @@
   let buyerLocation = null;
   let sellerLocationsById = {};
   let sellerLocationsLoaded = false;
+  let savedCarBar = null;
+  let savedCarCounts = { matched: null, total: null };
   let topBarLocationStatusMessage = "";
   let topBarLocationStatusIsError = false;
 
@@ -1160,7 +1171,8 @@
       conditionGrade,
       seller,
       verifiedOnly: normalizeBooleanFilter(params.get("verified")),
-      hasPhotos: normalizeBooleanFilter(params.get("photos"))
+      hasPhotos: normalizeBooleanFilter(params.get("photos")),
+      fitsMyCar: normalizeSavedCarFilterFlag(params.get("myCar"))
     };
   }
 
@@ -1197,6 +1209,7 @@
     const sellerVal = String(merged.seller ?? "").trim();
     const verifiedVal = normalizeBooleanFilter(merged.verifiedOnly);
     const photosVal = normalizeBooleanFilter(merged.hasPhotos);
+    const fitsMyCarVal = normalizeSavedCarFilterFlag(merged.fitsMyCar);
     const map = {
       q: sanitizeQueryInput(merged.queryText ?? ""),
       make: String(merged.make ?? "").trim(),
@@ -1213,7 +1226,8 @@
       conditionGrade: conditionGradeVal,
       seller: sellerVal,
       verified: verifiedVal ? "1" : "",
-      photos: photosVal ? "1" : ""
+      photos: photosVal ? "1" : "",
+      myCar: fitsMyCarVal ? "1" : ""
     };
     if (!map.category) {
       map.part = "";
@@ -1251,9 +1265,11 @@
       conditionGrade: conditionGradeVal,
       seller: sellerVal,
       verifiedOnly: verifiedVal,
-      hasPhotos: photosVal
+      hasPhotos: photosVal,
+      fitsMyCar: fitsMyCarVal
     });
     updateMobileFilterBadge();
+    syncSavedCarBar({ fitsMyCar: fitsMyCarVal });
     if (map.make) {
       saveLastVehicle({ make: map.make, model: map.model, year: map.year, engineCC: map.engine_cc });
     }
@@ -1452,6 +1468,15 @@
     if (activeFilters.hasPhotos) {
       chips.push({ key: "hasPhotos", label: en ? "With photos" : "بصور" });
     }
+    if (activeFilters.fitsMyCar) {
+      const carLabel = savedCarLabel(loadSavedCar(), lang);
+      chips.push({
+        key: "fitsMyCar",
+        label: carLabel
+          ? (en ? `Fits my car: ${carLabel}` : `يناسب عربيتي: ${carLabel}`)
+          : (en ? "Fits my car (no car saved yet)" : "يناسب عربيتي (لسه ما حفظتش عربية)")
+      });
+    }
     if (activeFilters.sort && activeFilters.sort !== "recommended") {
       const sortMap = {
         price_asc: en ? "Price: Low to High" : "السعر: من الأقل للأعلى",
@@ -1604,7 +1629,10 @@
     const fallback = buildZeroResultFallback(loadedListings, activeFilters);
     const defaultImg = "https://lh3.googleusercontent.com/aida-public/AB6AXuDMZH7t8HEjo9bnenYTOGCOJiuQUts83D2Udvlhegxq5D6cjsd8TDADzZCU3RVE3ywYWY0bBXuKdzVZQTN2m-IqsQxEEeemUcJ6brwSXU2d2hMBeqEXfTlzTSyne8-EdYDWxHfyp9DP5xZwsJWtxVOv3pCt_5yKaDKWXIuzsmMjr8qqB8XF_da4NLyfVzdA8s7EDRmG28DQWWqqWSCwwrDOxb_qMazMjqz-D5lEoRg";
 
-    const didYouMeanHtml = fallback.didYouMean.length > 0
+    const savedCar = loadSavedCar();
+    const myCarActive = Boolean(activeFilters.fitsMyCar && savedCar);
+    const savedCarText = myCarActive ? savedCarLabel(savedCar, lang) : "";
+    const didYouMeanHtml = !myCarActive && fallback.didYouMean.length > 0
       ? `
         <div class="pt-2">
           <p class="text-xs font-bold text-on-surface-variant mb-2">${en ? "Did you mean:" : "هل تقصد:"}</p>
@@ -1620,7 +1648,7 @@
       `
       : "";
 
-    const relaxationsHtml = fallback.relaxations.length > 0
+    const relaxationsHtml = !myCarActive && fallback.relaxations.length > 0
       ? `
         <div class="pt-3 border-t border-outline-variant/60">
           <p class="text-xs font-bold text-on-surface-variant mb-2">${en ? "Broaden your search to see available stock:" : "وسّع بحثك بخطوة واحدة لعرض القطع المتوفرة:"}</p>
@@ -1646,9 +1674,13 @@
     const reqParams = new URLSearchParams();
     if (localizedVehicle) reqParams.set("car", localizedVehicle);
     else if (fallback.customRequestPrefill.car) reqParams.set("car", fallback.customRequestPrefill.car);
+    else if (savedCarText) reqParams.set("car", savedCarText);
     if (activeFilters.make) reqParams.set("make", activeFilters.make);
+    else if (savedCar?.make) reqParams.set("make", savedCar.make);
     if (activeFilters.model) reqParams.set("model", activeFilters.model);
+    else if (savedCar?.model) reqParams.set("model", savedCar.model);
     if (activeFilters.year) reqParams.set("year", activeFilters.year);
+    else if (savedCar?.year) reqParams.set("year", savedCar.year);
     if (fallback.customRequestPrefill.part) reqParams.set("part", fallback.customRequestPrefill.part);
     const customRequestHref = `/${reqParams.toString() ? `?${reqParams.toString()}` : ""}#custom-request-section`;
 
@@ -1685,7 +1717,11 @@
       `
       : "";
 
-    const emptyHeading = localizedVehicle
+    const emptyHeading = myCarActive
+      ? (en
+          ? `No parts currently fit your car (${savedCarText})`
+          : `مفيش قطع متاحة دلوقتي تناسب عربيتك (${savedCarText})`)
+      : localizedVehicle
       ? (en
           ? `No matching results for ${localizedVehicle}`
           : `لا توجد نتائج مطابقة حالياً لسيارة ${localizedVehicle}`)
@@ -1712,6 +1748,18 @@
               ? "Try a suggested correction below or relax one filter, or send us the part details and our team will find it and connect you with an approved seller."
               : "جرّب أحد الاقتراحات أدناه أو وسّع التصفية، أو ابعتلنا بيانات القطعة وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد."}
           </p>
+          ${myCarActive ? `
+          <p class="text-xs font-bold text-emerald-800 tabular-nums" data-preserve-language>
+            ${en
+              ? `The "Fits my car" filter is on: 0 of ${savedCarCounts.total ?? 0} parts match. Clear it to see everything.`
+              : `فلتر "يناسب عربيتي" شغال: 0 من ${savedCarCounts.total ?? 0} قطعة مطابقة. شيله عشان تشوف كل القطع.`}
+          </p>
+          <div class="pt-1">
+            <button type="button" data-clear-my-car class="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition-colors shadow-sm cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">filter_alt_off</span>
+              <span>${en ? "Show all parts (clear my-car filter)" : "شوف كل القطع (إلغاء فلتر عربيتي)"}</span>
+            </button>
+          </div>` : ""}
           ${didYouMeanHtml}
           ${relaxationsHtml}
           <div class="pt-3 flex flex-wrap items-center justify-center gap-2.5">
@@ -1735,16 +1783,18 @@
 
   function buildCustomRequestHref(activeFilters, lang = document.documentElement.lang || "ar") {
     const filters = activeFilters || {};
-    const localizedVehicle = formatVehicleDisplay({
-      make: filters.make,
-      model: filters.model,
-      year: filters.year
-    }, lang);
+    const savedCar = !filters.make ? loadSavedCar() : null;
+    const vehicle = {
+      make: filters.make || savedCar?.make || "",
+      model: filters.model || savedCar?.model || "",
+      year: filters.year || savedCar?.year || ""
+    };
+    const localizedVehicle = formatVehicleDisplay(vehicle, lang);
     const reqParams = new URLSearchParams();
     if (localizedVehicle) reqParams.set("car", localizedVehicle);
-    if (filters.make) reqParams.set("make", filters.make);
-    if (filters.model) reqParams.set("model", filters.model);
-    if (filters.year) reqParams.set("year", filters.year);
+    if (vehicle.make) reqParams.set("make", vehicle.make);
+    if (vehicle.model) reqParams.set("model", vehicle.model);
+    if (vehicle.year) reqParams.set("year", vehicle.year);
     if (filters.engineCC && filters.engineCC !== "all") reqParams.set("engine_cc", filters.engineCC);
     const rawPart = (filters.part || filters.queryText || "").trim();
     const partValue = filters.part && filters.position
@@ -1760,9 +1810,13 @@
       link.setAttribute("href", href);
     });
     const expParams = new URLSearchParams();
-    if (activeFilters?.make) expParams.set("make", activeFilters.make);
-    if (activeFilters?.model) expParams.set("model", activeFilters.model);
-    if (activeFilters?.year) expParams.set("year", activeFilters.year);
+    const expSavedCar = !activeFilters?.make ? loadSavedCar() : null;
+    const expMake = activeFilters?.make || expSavedCar?.make || "";
+    const expModel = activeFilters?.model || expSavedCar?.model || "";
+    const expYear = activeFilters?.year || expSavedCar?.year || "";
+    if (expMake) expParams.set("make", expMake);
+    if (expModel) expParams.set("model", expModel);
+    if (expYear) expParams.set("year", expYear);
     if (activeFilters?.engineCC && activeFilters.engineCC !== "all") expParams.set("engine_cc", activeFilters.engineCC);
     const explorerHref = expParams.toString() ? `/explorer?${expParams.toString()}` : "/explorer";
     document.querySelectorAll("a[data-explorer-link]").forEach(link => {
@@ -1876,6 +1930,14 @@
     return sanitizeQueryInput(mobileSearchInput?.value || searchInput?.value || "");
   }
 
+  function syncSavedCarBar(filters = getUrlParams()) {
+    savedCarBar?.setFilterState({
+      active: Boolean(filters.fitsMyCar),
+      matched: savedCarCounts.matched,
+      total: savedCarCounts.total
+    });
+  }
+
   function filterLoadedListings({ resetPage = false } = {}) {
     if (resetPage) currentPage = 1;
     const activeFilters = { ...getUrlParams(), queryText: getActiveSearchValue() };
@@ -1886,7 +1948,15 @@
     );
     const sellerOptionPool = applyTopBarFilters(vehicleAndPartMatches, { ...activeFilters, seller: "" });
     populateSellerFilterSelect(sellerOptionPool.length > 0 ? sellerOptionPool : loadedListings, activeFilters.seller);
-    const combined = applyTopBarFilters(vehicleAndPartMatches, activeFilters);
+    const topBarCombined = applyTopBarFilters(vehicleAndPartMatches, activeFilters);
+    // "يناسب عربيتي": only filters when a car is actually saved; a shared
+    // ?myCar=1 link without a saved car must never hide everything.
+    const savedCarResult = activeFilters.fitsMyCar
+      ? filterListingsForSavedCar(topBarCombined, loadSavedCar())
+      : { listings: topBarCombined, matched: null, total: null, applied: false };
+    savedCarCounts = { matched: savedCarResult.matched, total: savedCarResult.total };
+    const combined = savedCarResult.listings;
+    syncSavedCarBar(activeFilters);
     // Keep exact position & exact engine CC matches strictly above compatible set / universal-CC matches while prioritizing uploaded photos within each tier
     const hasSpecificCCFilter = Boolean(activeFilters.engineCC && activeFilters.engineCC !== "all");
     const sortWithinTier = (items) => {
@@ -2068,7 +2138,7 @@
         queryText: "", make: "", model: "", year: "", engineCC: "",
         category: "", part: "", position: "",
         sort: "recommended", partType: "", minPrice: "", maxPrice: "",
-        conditionGrade: "", seller: "", verifiedOnly: false, hasPhotos: false
+        conditionGrade: "", seller: "", verifiedOnly: false, hasPhotos: false, fitsMyCar: false
       });
       return;
     }
@@ -2095,7 +2165,7 @@
     } else if (key === "priceRange") {
       cur.minPrice = "";
       cur.maxPrice = "";
-    } else if (key === "verifiedOnly" || key === "hasPhotos") {
+    } else if (key === "verifiedOnly" || key === "hasPhotos" || key === "fitsMyCar") {
       cur[key] = false;
     } else if (key === "sort") {
       cur.sort = "recommended";
@@ -2143,6 +2213,10 @@
   });
 
   document.getElementById("listings-container")?.addEventListener("click", e => {
+    if (e.target?.closest?.("[data-clear-my-car]")) {
+      applyStructuredFilters({ fitsMyCar: false });
+      return;
+    }
     const dymBtn = e.target?.closest?.("[data-did-you-mean]");
     if (dymBtn) {
       const term = dymBtn.getAttribute("data-did-you-mean") || "";
@@ -2317,7 +2391,7 @@
     const count = [
       f.make, f.model, f.year, f.engineCC, f.category, f.part, f.position,
       f.partType, f.minPrice, f.maxPrice, f.conditionGrade, f.seller,
-      f.verifiedOnly ? "1" : "", f.hasPhotos ? "1" : ""
+      f.verifiedOnly ? "1" : "", f.hasPhotos ? "1" : "", f.fitsMyCar ? "1" : ""
     ].filter(Boolean).length;
     if (filterBadge) {
       filterBadge.textContent = String(count);
@@ -2363,6 +2437,7 @@
       conditionGrade: partType === "new" ? "" : normalizeConditionGradeFilter(rawCondition),
       verifiedOnly: topVerifiedBtn?.getAttribute("aria-pressed") === "true",
       hasPhotos: topPhotosBtn?.getAttribute("aria-pressed") === "true",
+      fitsMyCar: getUrlParams().fitsMyCar,
       sort: normalizeSortOption(topSortSelect?.value)
     };
   }
@@ -2942,6 +3017,29 @@
     });
   }
   syncTopFilterBar(getUrlParams());
+
+  savedCarBar = mountSavedCarBar(document.getElementById("listing-saved-car"), {
+    variant: "listing",
+    onToggleFilter: active => {
+      applyStructuredFilters({ fitsMyCar: Boolean(active) });
+    },
+    onChange: (car, action) => {
+      if (car) saveLastVehicle({ make: car.make, model: car.model, year: car.year });
+      const { fitsMyCar } = getUrlParams();
+      if (car && action === "save" && !fitsMyCar) {
+        // Saving a car here means "show me what fits it".
+        applyStructuredFilters({ fitsMyCar: true });
+      } else if (!car && fitsMyCar) {
+        // Never leave the filter on with no car behind it.
+        applyStructuredFilters({ fitsMyCar: false });
+      } else if (hasLoadedListings) {
+        filterLoadedListings({ resetPage: true });
+      } else {
+        syncSavedCarBar();
+      }
+    }
+  });
+  syncSavedCarBar();
 
   // Load listings on mount
   loadData({ forceRefresh: true });

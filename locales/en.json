@@ -1706,5 +1706,21 @@
   "بنحلّل أول صورة بالذكاء الاصطناعي عشان نملّي بيانات القطعة...": "Analysing the first photo with AI to fill in the part details...",
   "اقتراح الذكاء الاصطناعي — راجع التصنيف وبيانات القطعة في الخطوات الجاية وعدّلها قبل النشر.": "AI suggestion — review the category and part details in the next steps and edit before publishing.",
   "مقدرناش نحدد القطعة من الصورة بثقة. كمّل بياناتها يدوياً في الخطوات الجاية.": "We couldn't identify the part confidently from the photo. Fill in its details manually in the next steps.",
-  "شارك القطعة على واتساب": "Share this part on WhatsApp"
+  "شارك القطعة على واتساب": "Share this part on WhatsApp",
+  "عربيتي": "My car",
+  "يناسب عربيتي": "Fits my car",
+  "احفظ عربيتك": "Save your car",
+  "احفظ عربيتك مرة واحدة": "Save your car once",
+  "هنملّي بياناتها في البحث وطلبات القطع، ونفلترلك اللي يناسبها على طول.": "We will prefill it in search and part requests, and filter parts that fit it.",
+  "شيل عربيتي": "Remove my car",
+  "احفظ العربية": "Save car",
+  "مش متأكد من السنة": "Not sure of the year",
+  "اختار الماركة الأول": "Choose the make first",
+  "الأكثر انتشاراً": "Most common",
+  "اختار الماركة والموديل الأول عشان نحفظ عربيتك.": "Choose the make and model first so we can save your car.",
+  "شوف القطع اللي تناسبها": "See parts that fit it",
+  "إلغاء الفلتر": "Clear filter",
+  "الفلتر شغال بس لسه ما حفظتش عربية، فبنعرض كل القطع. احفظ عربيتك عشان نفلترلك.": "The filter is on but no car is saved yet, so all parts are shown. Save your car to filter.",
+  "محفوظة على جهازك، تقدر تعدّلها أو تشيلها في أي وقت.": "Saved on this device; edit or remove it anytime.",
+  "شوف كل القطع (إلغاء فلتر عربيتي)": "Show all parts (clear my-car filter)"
 }
