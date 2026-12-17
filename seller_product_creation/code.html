@@ -646,6 +646,7 @@
 
 <!-- Uploaded Thumbnails Preview Gallery -->
 <div id="create-photos-gallery" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 hidden"></div>
+<p id="create-photo-ai-note" role="status" aria-live="polite" class="hidden rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-bold text-on-surface"></p>
 </div>
 <!-- الخطوة 6: شروط الضمان والاستلام -->
 <div class="space-y-4" data-wizard-step="4">
@@ -756,7 +757,9 @@
 
 
 <script type="module">
-  import { createListing, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, auth, onAuthStateChanged } from "/supabase-client.js";
+  import { createListing, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, auth, onAuthStateChanged, getAccessToken } from "/supabase-client.js";
+  import { apiUrl } from "/api-client.js";
+  import { photoAnalysisPayload, planPhotoPrefill } from "/src/lib/photo-prefill.js";
   import { guardSellerPage } from "/seller-auth-guard.js";
   import {
     OTHER_CATEGORY_NAME,
@@ -1615,6 +1618,89 @@
     photosFeedback.classList.toggle('hidden', !translated);
   }
 
+
+  // AI photo prefill: analyse the first added photo once, fill only empty
+  // fields in later steps, never overwrite seller-entered values.
+  let photoAiAnalyzed = false;
+  let conditionManuallySet = false;
+  let partTypeManuallySet = false;
+  document.querySelectorAll('input[name="create-condition-grade"]').forEach(el =>
+    el.addEventListener('change', () => { conditionManuallySet = true; }));
+  document.querySelectorAll('input[name="create-part-type"]').forEach(el =>
+    el.addEventListener('change', () => { partTypeManuallySet = true; }));
+  function setPhotoAiNote(message) {
+    const note = document.getElementById('create-photo-ai-note');
+    if (!note) return;
+    note.textContent = window.sellerTranslate?.(message) || message;
+    note.classList.toggle('hidden', !message);
+  }
+  async function analyzeFirstPhotoForPrefill(file) {
+    if (photoAiAnalyzed || !file) return;
+    photoAiAnalyzed = true;
+    setPhotoAiNote('بنحلّل أول صورة بالذكاء الاصطناعي عشان نملّي بيانات القطعة...');
+    try {
+      const [image, token] = await Promise.all([photoAnalysisPayload(file), getAccessToken()]);
+      if (!token) throw new Error('سجّل دخولك كتاجر عشان نفعّل تحليل الصورة.');
+      const response = await fetch(apiUrl('/api/seller/analyze-photo'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ image })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'تعذر تحليل الصورة. كمّل بياناتك يدوياً.');
+      const suggestion = result.suggestion || {};
+      const checkedCondition = document.querySelector('input[name="create-condition-grade"]:checked')?.value || '';
+      const checkedPartType = document.querySelector('input[name="create-part-type"]:checked')?.value || '';
+      const { apply, review } = planPhotoPrefill({
+        partName: partNameManuallyEdited ? partNameInput?.value : '',
+        category: categorySelect?.value || '',
+        subcategory: subcategorySelect?.value || '',
+        position: selectedPosition || '',
+        conditionGrade: conditionManuallySet ? checkedCondition : '',
+        partType: partTypeManuallySet ? checkedPartType : '',
+        make: makeSelect?.value || '',
+        model: modelSelect?.value || ''
+      }, suggestion);
+      let filled = false;
+      if (apply.make || apply.model) {
+        vehiclePair.setValues({ make: apply.make || makeSelect?.value || '', model: apply.model || modelSelect?.value || '' }, { silent: true });
+        filled = true;
+      }
+      if (apply.category && apply.subcategory) {
+        categorySelect.value = apply.category;
+        populateSubcategories(apply.category);
+        subcategorySelect.value = apply.subcategory;
+        selectedPosition = apply.position || '';
+        syncCustomPartNameUI();
+        syncPositionSelectorUI();
+        applyPolicyWarrantyToInput();
+        syncCreateEngineCCHint({ autoDefault: true });
+        updatePartNamePreview({ autoPopulate: true });
+        filled = true;
+      } else if (apply.partName && partNameInput && !partNameManuallyEdited && !partNameInput.value.trim()) {
+        partNameInput.value = apply.partName;
+        filled = true;
+      }
+      if (apply.conditionGrade && !conditionManuallySet) {
+        document.querySelectorAll('input[name="create-condition-grade"]').forEach(el => { el.checked = el.value === apply.conditionGrade; });
+        filled = true;
+      }
+      if (apply.partType && !partTypeManuallySet) {
+        document.querySelectorAll('input[name="create-part-type"]').forEach(el => { el.checked = el.value === apply.partType; });
+        syncPartTypeAndGradeUI();
+        filled = true;
+      }
+      if (review.length) {
+        for (const el of [categorySelect, subcategorySelect]) el?.classList.add('ring-2', 'ring-amber-400');
+      }
+      setPhotoAiNote(filled
+        ? 'اقتراح الذكاء الاصطناعي — راجع التصنيف وبيانات القطعة في الخطوات الجاية وعدّلها قبل النشر.'
+        : 'مقدرناش نحدد القطعة من الصورة بثقة. كمّل بياناتها يدوياً في الخطوات الجاية.');
+    } catch (err) {
+      setPhotoAiNote(err?.message || 'تعذر تحليل الصورة. كمّل بياناتك يدوياً.');
+    }
+  }
+
   async function addPhotos(files) {
     showPhotoFeedback('');
     const remainingSlots = Math.max(0, MAX_PHOTOS_PER_LISTING - uploadedPhotos.length);
@@ -1623,6 +1709,7 @@
       showPhotoFeedback(`يمكنك رفع حتى ${MAX_PHOTOS_PER_LISTING} صور كحد أقصى لكل قطعة.`);
     }
     const candidates = incoming.slice(0, remainingSlots);
+    if (candidates.length && uploadedPhotos.length === 0) void analyzeFirstPhotoForPrefill(candidates[0]);
     const validFiles = [];
     for (const file of candidates) {
       try {

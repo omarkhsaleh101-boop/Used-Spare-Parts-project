@@ -997,6 +997,16 @@
 <!-- Quick Form -->
 <div class="lg:col-span-7 bg-background border border-outline-variant p-4 sm:p-6 rounded-lg">
 <form id="custom-request-form" novalidate>
+<div class="mb-4 rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest p-3">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-photo">صوّر القطعة القديمة وهنملّي البيانات عنك (اختياري)</label>
+<div class="flex items-center gap-3">
+<input id="custom-request-photo" type="file" accept="image/*" class="hidden">
+<button type="button" id="custom-request-photo-btn" class="min-h-[44px] shrink-0 rounded-lg bg-black px-4 py-2 text-sm font-bold text-white hover:bg-neutral-800 transition-colors cursor-pointer">ارفع صورة القطعة</button>
+<img id="custom-request-photo-preview" alt="صورة القطعة" class="hidden h-12 w-16 rounded-lg object-cover border border-outline-variant">
+<button type="button" id="custom-request-photo-remove" class="hidden min-h-[44px] text-xs font-bold text-error cursor-pointer">شيل الصورة</button>
+</div>
+<p id="custom-request-photo-status" role="status" aria-live="polite" class="hidden mt-2 text-xs font-bold text-on-surface-variant"></p>
+</div>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
 <div>
 <label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="custom-request-car">عربيتك: الماركة والموديل والسنة *</label>
@@ -1172,6 +1182,7 @@
 <script type="module">
   import { submitCustomRequest } from '/supabase-client.js';
   import { validateCustomRequestInput } from '/custom-requests.js';
+  import { photoAnalysisPayload, planPhotoPrefill, buildBuyerPartDescription } from '/src/lib/photo-prefill.js';
 
   const reqForm = document.getElementById('custom-request-form');
   const reqFeedback = document.getElementById('custom-request-feedback');
@@ -1183,6 +1194,71 @@
   const nameInput = document.getElementById('custom-request-name');
   const phoneInput = document.getElementById('custom-request-phone');
   let isSubmitting = false;
+
+  // Buyer photo -> AI prefill (advisory only; form stays fully editable and
+  // submittable manually if analysis fails). Photo is analysed in-memory
+  // server-side and not stored with the request.
+  const photoInput = document.getElementById('custom-request-photo');
+  const photoBtn = document.getElementById('custom-request-photo-btn');
+  const photoPreview = document.getElementById('custom-request-photo-preview');
+  const photoRemove = document.getElementById('custom-request-photo-remove');
+  const photoStatus = document.getElementById('custom-request-photo-status');
+  let photoPreviewUrl = '';
+  function setPhotoStatus(message) {
+    if (!photoStatus) return;
+    photoStatus.textContent = window.sellerTranslate?.(message) || message;
+    photoStatus.classList.toggle('hidden', !message);
+  }
+  function clearPhoto() {
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    photoPreviewUrl = '';
+    if (photoInput) photoInput.value = '';
+    photoPreview?.classList.add('hidden');
+    photoRemove?.classList.add('hidden');
+    setPhotoStatus('');
+  }
+  photoBtn?.addEventListener('click', () => photoInput?.click());
+  photoRemove?.addEventListener('click', clearPhoto);
+  photoInput?.addEventListener('change', async () => {
+    const file = photoInput.files?.[0];
+    if (!file) return;
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    photoPreviewUrl = URL.createObjectURL(file);
+    if (photoPreview) { photoPreview.src = photoPreviewUrl; photoPreview.classList.remove('hidden'); }
+    photoRemove?.classList.remove('hidden');
+    photoBtn.disabled = true;
+    setPhotoStatus('بنحلّل الصورة بالذكاء الاصطناعي...');
+    try {
+      const image = await photoAnalysisPayload(file);
+      const response = await fetch('/api/custom-requests/analyze-photo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'تعذر تحليل الصورة. كمّل بياناتك يدوياً.');
+      const suggestion = result.suggestion || {};
+      const { apply } = planPhotoPrefill(
+        { partName: partInput?.value || '', make: carInput?.value || '', model: carInput?.value || '' },
+        suggestion
+      );
+      let filled = false;
+      if (partInput && !partInput.value.trim()) {
+        const text = buildBuyerPartDescription({ ...suggestion, partName: apply.partName || suggestion.partName });
+        if (text && (apply.partName || apply.subcategory)) { partInput.value = text; filled = true; }
+      }
+      if (carInput && !carInput.value.trim() && apply.make) {
+        carInput.value = [apply.make, apply.model].filter(Boolean).join(' ');
+        filled = true;
+      }
+      setPhotoStatus(filled
+        ? 'اقتراح الذكاء الاصطناعي — راجعه وعدّله قبل الإرسال.'
+        : 'مقدرناش نحدد القطعة من الصورة بثقة. اكتب بياناتها يدوياً، وابعت الصورة على واتساب لما نتواصل معاك.');
+    } catch (err) {
+      setPhotoStatus(err?.message || 'تعذر تحليل الصورة. كمّل بياناتك يدوياً.');
+    } finally {
+      photoBtn.disabled = false;
+    }
+  });
 
   function showRequestFeedback(message, isError = false, referenceCode = '') {
     if (!reqFeedback) return;

@@ -78,6 +78,7 @@ import {
 } from './src/lib/handwritten-sheet-scanner.js';
 import { scanHandwrittenSheetWithGemini } from './src/lib/gemini-handwritten-server.js';
 import { classifyBatchPhotos, validateBatchPhotoImages } from './src/lib/gemini-batch-photos-server.js';
+import { analyzePartPhoto } from './src/lib/gemini-photo-prefill-server.js';
 import { normalizePhotoResponseMinutes } from './src/lib/photo-response-badge.js';
 import {
   buildSellerGeocodeQueries,
@@ -163,6 +164,7 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/src/lib/seller-onboarding-checklist.js' ||
     cleanPath === '/src/lib/seller-first-steps.js' ||
     cleanPath === '/src/lib/creation-wizard.js' ||
+    cleanPath === '/src/lib/photo-prefill.js' ||
     cleanPath === '/src/lib/visual-diagrams.js' ||
     cleanPath === '/src/data/visualDiagrams.js' ||
     cleanPath === '/src/data/engineDisplacements.js' ||
@@ -690,7 +692,7 @@ export function createRequestTimeoutMiddleware(timeoutMs = DEFAULT_TIMEOUTS.serv
       return;
     }
 
-    const isVisionRoute = req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/classify-photos';
+    const isVisionRoute = req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/classify-photos' || req.path === '/api/seller/analyze-photo' || req.path === '/api/custom-requests/analyze-photo';
     const routeTimeoutMs = isVisionRoute && effectiveMs >= DEFAULT_TIMEOUTS.serverRequestMs
       ? Math.max(effectiveMs, 60_000)
       : effectiveMs;
@@ -884,6 +886,7 @@ export function createApp({
   whatsappFetcher = fetch,
   scanHandwrittenSheet = scanHandwrittenSheetWithGemini,
   classifyPhotos = classifyBatchPhotos,
+  analyzePhoto = analyzePartPhoto,
   errorMonitor = createErrorMonitor({ env, logger })
 } = {}) {
   const instance = express();
@@ -925,6 +928,14 @@ export function createApp({
     windowMs: rateLimitOverrides.sellerXlsxWindowMs ?? DEFAULT_RATE_LIMITS.sellerXlsxWindowMs,
     maxAttempts: rateLimitOverrides.sellerXlsxMax ?? DEFAULT_RATE_LIMITS.sellerXlsxMax,
     maxKeys: 2_000
+  });
+
+  // Guest buyer photo analysis is a paid AI call: strict per-IP quota,
+  // checked before Gemini. Logged-in buyers share the same IP bucket.
+  const buyerPhotoQuota = createClientRateLimiter({
+    windowMs: rateLimitOverrides.buyerPhotoWindowMs ?? 60 * 60 * 1000,
+    maxAttempts: rateLimitOverrides.buyerPhotoMax ?? 5,
+    maxKeys: 5_000
   });
 
   // Authenticated + active (non-suspended) seller profile, or null after
@@ -1010,7 +1021,7 @@ export function createApp({
   // Cap incoming JSON and form payloads to prevent memory exhaustion
   const defaultJsonParser = express.json({ limit: jsonBodyLimit });
   instance.use((req, res, next) => {
-    if (req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/classify-photos') {
+    if (req.path === '/api/scan-handwritten-sheet' || req.path === '/api/seller/classify-photos' || req.path === '/api/seller/analyze-photo' || req.path === '/api/custom-requests/analyze-photo') {
       next();
       return;
     }
@@ -1742,6 +1753,57 @@ export function createApp({
         res.status(unavailable ? 503 : 502).json({ error: message });
       }
     }
+  }));
+
+
+  // Single-photo AI prefill shared by buyer custom requests (guest, strict
+  // per-IP quota) and seller creation (active seller + scan quota). The
+  // image is analysed in-memory only; nothing is stored or logged.
+  async function handlePhotoPrefill(req, res) {
+    let images;
+    try {
+      images = validateBatchPhotoImages([req.body?.image]);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
+    try {
+      const suggestion = await analyzePhoto({ image: images[0], env, abortSignal: req.abortSignal });
+      if (!req.timedOut && !res.headersSent) res.status(200).json({ suggestion });
+    } catch (err) {
+      logger?.error?.(JSON.stringify({ event: 'photo_prefill_failed', requestId: req.requestId || null, status: Number(err?.status || err?.statusCode) || null }));
+      if (!req.timedOut && !res.headersSent) {
+        const unavailable = Number(err?.status || err?.statusCode) === 503;
+        const message = err?.code === 'GEMINI_NOT_CONFIGURED'
+          ? 'خدمة تحليل الصور غير مفعّلة حالياً. كمّل بياناتك يدوياً.'
+          : unavailable
+            ? 'خدمة تحليل الصور مشغولة حالياً. كمّل بياناتك يدوياً أو حاول بعد قليل.'
+            : 'تعذر تحليل الصورة حالياً. كمّل بياناتك يدوياً.';
+        res.status(unavailable ? 503 : 502).json({ error: message });
+      }
+    }
+  }
+
+  instance.post('/api/custom-requests/analyze-photo', express.json({ limit: '1mb' }), asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+    if (!enforceSellerQuota(buyerPhotoQuota, req.ip || 'unknown', res, 'وصلت لحد تحليل الصور. كمّل بياناتك يدوياً أو حاول بعد ساعة.')) return;
+    await handlePhotoPrefill(req, res);
+  }));
+
+  instance.post('/api/seller/analyze-photo', batchPhotoLimiter, express.json({ limit: '1mb' }), asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req, env)) {
+      res.status(403).json({ error: 'مصدر الطلب غير مسموح به.' });
+      return;
+    }
+    const ctx = await requireActiveSeller(req, res, 'تحليل الصور');
+    if (!ctx) return;
+    if (!enforceSellerQuota(sellerScanQuota, ctx.claims.uid, res, 'وصلت لحد تحليل الصور بالذكاء الاصطناعي. حاول بعد ساعة.')) return;
+    await handlePhotoPrefill(req, res);
   }));
 
   // POST /api/admin/auth/send-otp — verifies email is an authorized admin before requesting a Supabase Email OTP
@@ -9171,6 +9233,10 @@ export function createApp({
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'creation-wizard.js'), next);
   });
 
+  instance.get('/src/lib/photo-prefill.js', (req, res, next) => {
+    sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'photo-prefill.js'), next);
+  });
+
   instance.get('/src/lib/visual-diagrams.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'visual-diagrams.js'), next);
   });
@@ -9298,6 +9364,7 @@ export function createApp({
       reqPath === '/src/lib/order-proof-tokens.js' ||
       reqPath === '/src/lib/gemini-handwritten-server.js' ||
       reqPath === '/src/lib/gemini-batch-photos-server.js' ||
+      reqPath === '/src/lib/gemini-photo-prefill-server.js' ||
       reqPath.startsWith('/supabase/') ||
       reqPath.startsWith('/test/') ||
       reqPath.startsWith('/node_modules/') ||
