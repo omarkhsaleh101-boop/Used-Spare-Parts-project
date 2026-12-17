@@ -38,6 +38,13 @@ import { buildCustomRequestPayload } from './custom-requests.js';
 import { createErrorMonitor } from './error-monitoring.js';
 import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from './rate-limit-store.js';
 import { ADMIN_MAX_BULK_ITEMS, validateAdminListingDraft } from './admin-helpers.js';
+import {
+  computeModerationHints,
+  isPendingSeller,
+  planListingTransition,
+  planSellerTransition,
+  validateModerationDecision
+} from './moderation-queue.js';
 import { isValidPartPlaceholderSlug, renderPartPlaceholderSvg } from './src/lib/part-placeholder-svgs.js';
 import {
   MAX_MODERATION_NOTE_LENGTH,
@@ -166,6 +173,7 @@ export function resolveCacheControl(reqPath = '/') {
     cleanPath === '/supabase-client.js' ||
     cleanPath === '/admin-dashboard.js' ||
     cleanPath === '/admin-helpers.js' ||
+    cleanPath === '/moderation-queue.js' ||
     cleanPath === '/order-date.js' ||
     cleanPath === '/product-detail-helpers.js' ||
     cleanPath === '/parts-search-ui.js' ||
@@ -824,6 +832,7 @@ const PUBLIC_ROOT_FILES = [
   'capacitor-init.js',
   'admin-dashboard.js',
   'admin-helpers.js',
+  'moderation-queue.js',
   'platform-settings-ui.js',
   'client-cache.js',
   'limits-and-guards.js',
@@ -2414,6 +2423,182 @@ export function createApp({
         : 'Seller verification removed. Store profile and listings are now hidden from the marketplace.'
     });
   }));
+
+
+  // ---------------------------------------------------------------------------
+  // Admin Moderation Queue: pending sellers + pending/recent listings with
+  // advisory duplicate/suspicious hints. Hints never auto-act; every decision
+  // is an explicit admin action, server-authorized and audit-logged.
+  // ---------------------------------------------------------------------------
+
+  // GET /api/admin/moderation-queue — admin only
+  instance.get('/api/admin/moderation-queue', asyncHandler(async (req, res) => {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const listingCols = 'id, seller_id, part_name, part_number, make, model, year, category, subcategory, price, quantity, photo_urls, status, is_available, rejection_reason, seller_name, seller_contact, created_at, updated_at';
+    const sellerCols = 'id, seller_name, store_name, phone, governorate, area, is_verified, is_suspended, created_at, updated_at';
+    const [sellersRes, listingsRes, pendingSellersRes, pendingListingsRes, recentListingsRes] = await Promise.all([
+      // Context rows for hint computation (shared phone, duplicates, medians)
+      adminClient.from('seller_profiles').select(sellerCols)
+        .order('created_at', { ascending: false }).limit(500),
+      adminClient.from('listings').select(listingCols)
+        .order('created_at', { ascending: false }).limit(5000),
+      // Queue rows fetched directly so caps never hide the oldest pending items
+      adminClient.from('seller_profiles').select(sellerCols)
+        .eq('is_verified', false).eq('is_suspended', false)
+        .order('created_at', { ascending: true }).limit(300),
+      adminClient.from('listings').select(listingCols)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true }).limit(300),
+      adminClient.from('listings').select(listingCols)
+        .eq('status', 'approved')
+        .order('created_at', { ascending: false }).limit(50)
+    ]);
+    if (req.timedOut || res.headersSent) return;
+    if (sellersRes.error || listingsRes.error || pendingSellersRes.error || pendingListingsRes.error || recentListingsRes.error) {
+      logger?.error?.(JSON.stringify({
+        level: 'error', event: 'admin_moderation_queue_failed',
+        timestamp: new Date().toISOString(), requestId: req.requestId || null,
+        userId: ctx.claims.uid,
+        message: sellersRes.error?.message || listingsRes.error?.message || pendingSellersRes.error?.message || pendingListingsRes.error?.message || recentListingsRes.error?.message || 'query failed'
+      }));
+      res.status(500).json({ error: 'Failed to load the moderation queue.' });
+      return;
+    }
+
+    // Merge queue rows into the hint context so capped context queries can
+    // never leave a queued item without its hints (e.g. no_photo).
+    const mergeById = (...groups) => {
+      const byId = new Map();
+      for (const group of groups) for (const row of group || []) if (row?.id) byId.set(row.id, row);
+      return [...byId.values()];
+    };
+    const sellers = mergeById(sellersRes.data, pendingSellersRes.data);
+    const listings = mergeById(listingsRes.data, pendingListingsRes.data, recentListingsRes.data);
+    const { listingHints, sellerHints } = computeModerationHints({ listings, sellers });
+    const sellerById = new Map(sellers.map(s => [s.id, s]));
+    const listingCountBySeller = new Map();
+    for (const l of listings) listingCountBySeller.set(l.seller_id, (listingCountBySeller.get(l.seller_id) || 0) + 1);
+
+    const shapeListing = l => ({
+      id: l.id, sellerId: l.seller_id,
+      sellerName: sellerById.get(l.seller_id)?.store_name || sellerById.get(l.seller_id)?.seller_name || l.seller_name || '',
+      sellerVerified: Boolean(sellerById.get(l.seller_id)?.is_verified),
+      partName: l.part_name || '', partNumber: l.part_number || '',
+      make: l.make || '', model: l.model || '', year: l.year || '',
+      category: l.category || '', subcategory: l.subcategory || '',
+      price: Number(l.price) || 0, quantity: Number(l.quantity ?? 1),
+      photoUrls: Array.isArray(l.photo_urls) ? l.photo_urls.slice(0, 5) : [],
+      status: String(l.status || 'pending').toLowerCase(),
+      rejectionReason: l.rejection_reason || null,
+      createdAt: l.created_at || null,
+      hints: listingHints.get(l.id) || []
+    });
+
+    const pendingListings = (pendingListingsRes.data || []).map(shapeListing);
+    // Recently approved listings for photo/spot review (takedown = reject).
+    const recentListings = (recentListingsRes.data || []).map(shapeListing);
+    const pendingSellers = (pendingSellersRes.data || []).filter(isPendingSeller).map(s => ({
+      id: s.id, sellerName: s.seller_name || '', storeName: s.store_name || '',
+      phone: s.phone || '', governorate: s.governorate || '', area: s.area || '',
+      listingCount: listingCountBySeller.get(s.id) || 0,
+      createdAt: s.created_at || null,
+      hints: sellerHints.get(s.id) || []
+    }));
+
+    res.status(200).json({
+      pendingSellers, pendingListings, recentListings,
+      counts: {
+        pendingSellers: pendingSellers.length,
+        pendingListings: pendingListings.length,
+        recentListings: recentListings.length,
+        flaggedListings: pendingListings.filter(l => l.hints.length).length,
+        flaggedSellers: pendingSellers.filter(s => s.hints.length).length
+      }
+    });
+  }));
+
+  // Shared bulk-decision handler for listings/sellers moderation.
+  async function handleModerationDecision(req, res, kind) {
+    const ctx = await authenticateAdminRequest(req, res, { requireAdmin: true });
+    if (!ctx) return;
+    const adminClient = requireConfiguredAdminClient(ctx, res);
+    if (!adminClient) return;
+
+    const validated = validateModerationDecision(req.body || {});
+    if (!validated.ok) { res.status(400).json({ error: validated.error }); return; }
+    const { decision, reason, ids } = validated;
+    if (ids.some(id => !ADMIN_UUID_REGEX.test(id))) {
+      res.status(400).json({ error: 'Invalid id format.' });
+      return;
+    }
+
+    const table = kind === 'listings' ? 'listings' : 'seller_profiles';
+    const cols = kind === 'listings' ? 'id, seller_id, part_name, status' : 'id, store_name, seller_name, is_verified, is_suspended';
+    const { data: rows, error: lookupErr } = await adminClient.from(table).select(cols).in('id', ids);
+    if (req.timedOut || res.headersSent) return;
+    if (lookupErr) { res.status(500).json({ error: 'Failed to look up records.' }); return; }
+    const rowById = new Map((rows || []).map(r => [r.id, r]));
+
+    const results = [];
+    const toUpdate = [];
+    for (const id of ids) {
+      const row = rowById.get(id);
+      if (!row) { results.push({ id, ok: false, error: 'Not found.' }); continue; }
+      const plan = kind === 'listings'
+        ? planListingTransition(row.status, decision, reason)
+        : planSellerTransition(row, decision);
+      if (!plan.ok) { results.push({ id, ok: false, error: plan.error }); continue; }
+      toUpdate.push({ id, patch: plan.patch });
+      results.push({ id, ok: true, status: decision });
+    }
+
+    if (toUpdate.length) {
+      // One patch shape per decision, so a single bulk update covers all rows.
+      const { error: updateErr } = await adminClient.from(table)
+        .update({ ...toUpdate[0].patch, updated_at: new Date().toISOString() })
+        .in('id', toUpdate.map(u => u.id));
+      if (req.timedOut || res.headersSent) return;
+      if (updateErr) {
+        logger?.error?.(JSON.stringify({
+          level: 'error', event: 'admin_moderation_update_failed', kind, decision,
+          timestamp: new Date().toISOString(), requestId: req.requestId || null,
+          userId: ctx.claims.uid, message: updateErr.message || 'update failed'
+        }));
+        res.status(500).json({ error: 'Failed to apply the moderation decision.' });
+        return;
+      }
+      await writeAdminAuditLog(adminClient, {
+        adminId: ctx.claims.uid,
+        adminEmail: ctx.access.email,
+        action: kind === 'listings'
+          ? (decision === 'approved' ? 'listing.approve' : 'listing.reject')
+          : (decision === 'approved' ? 'seller.approve' : 'seller.reject'),
+        targetType: kind === 'listings' ? 'listing' : 'seller',
+        targetId: toUpdate.length === 1 ? toUpdate[0].id : `${toUpdate.length}_${kind}`,
+        details: { decision, reason: reason || null, count: toUpdate.length, ids: toUpdate.map(u => u.id).slice(0, 100), via: 'moderation-queue' }
+      }, { logger });
+    }
+
+    if (req.timedOut || res.headersSent) return;
+    res.status(200).json({
+      decision,
+      updated: toUpdate.length,
+      results,
+      message: decision === 'approved'
+        ? 'تمت الموافقة. / Approved.'
+        : 'تم الرفض وتسجيل السبب. / Rejected with reason recorded.'
+    });
+  }
+
+  // POST /api/admin/moderation/listings — { ids[], decision, reason } admin only
+  instance.post('/api/admin/moderation/listings', asyncHandler((req, res) => handleModerationDecision(req, res, 'listings')));
+  // POST /api/admin/moderation/sellers — { ids[], decision, reason } admin only.
+  // Reject = unverified + suspended (reversible in Sellers tab), reason in audit log.
+  instance.post('/api/admin/moderation/sellers', asyncHandler((req, res) => handleModerationDecision(req, res, 'sellers')));
 
   function isMissingAssignmentColumnError(err) {
     if (!err) return false;
