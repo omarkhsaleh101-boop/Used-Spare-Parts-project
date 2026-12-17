@@ -25,10 +25,43 @@ test('listing skeleton has a watchdog that replaces it with error + retry', () =
   assert.match(listingPage, /clearTimeout\(window\.__listingWatchdog\)/);
 });
 
+test('listing-data is dynamically imported so a 404 errors immediately', () => {
+  assert.doesNotMatch(listingPage, /import \{ fetchListingPage \} from "\/src\/lib\/listing-data\.js"/);
+  assert.match(listingPage, /import\("\/src\/lib\/listing-data\.js"\)/);
+  assert.match(listingPage, /__listingHardReload/);
+  assert.match(listingPage, /caches\.delete/);
+  assert.match(listingPage, /r\.unregister\(\)/);
+});
+
 test('top campaign banner removed, other custom-request entries kept', () => {
   assert.doesNotMatch(listingPage, /مش لاقي قطعتك؟ اطلب خدمة البحث عن قطعتك/);
   assert.match(listingPage, /sidebar-custom-request-card/);
   assert.match(listingPage, /listings-custom-request-banner/);
+});
+
+test('listing grid/section nesting is balanced (no stray closing div)', () => {
+  // Regression: an extra </div> after the header banners closed
+  // #listing-main-grid early, pushing the results section out of the
+  // sidebar grid (full-width cards, huge gaps).
+  const gridStart = listingPage.indexOf('<div id="listing-main-grid"');
+  const gridEnd = listingPage.indexOf('</main>');
+  assert.ok(gridStart > -1 && gridEnd > gridStart);
+  const slice = listingPage.slice(gridStart, gridEnd)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<script[\s\S]*?<\/script>/g, '');
+  const voidTags = new Set(['meta', 'link', 'input', 'br', 'hr', 'img', 'source', 'col', 'wbr']);
+  const stack = [];
+  for (const match of slice.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*?(\/?)>/g)) {
+    const [, closing, tag, selfClosing] = match;
+    const name = tag.toLowerCase();
+    if (voidTags.has(name) || selfClosing) continue;
+    if (!closing) { stack.push(name); continue; }
+    assert.equal(stack.pop(), name, `mismatched closing </${name}> in listing grid`);
+  }
+  assert.deepEqual(stack, [], 'listing grid markup must be balanced');
+  const sectionAt = slice.indexOf('id="listings-section"');
+  const cardsAt = slice.indexOf('id="listings-container"');
+  assert.ok(sectionAt > -1 && cardsAt > sectionAt, 'cards stay inside the results section');
 });
 
 test('compact header: chips, sort and page-size in one tight row', () => {

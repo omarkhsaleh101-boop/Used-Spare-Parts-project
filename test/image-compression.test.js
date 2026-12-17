@@ -205,6 +205,6 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
   // Module is served, no-cached, precached, and the SW cache version moved.
   assert.match(server, /instance\.get\('\/src\/lib\/image-compress\.js'/);
   assert.match(server, /cleanPath === '\/src\/lib\/image-compress\.js'/);
-  assert.match(sw, /seller-app-shell-v158/);
+  assert.match(sw, /seller-app-shell-v159/);
   assert.match(sw, /'\/src\/lib\/image-compress\.js'/);
 });
