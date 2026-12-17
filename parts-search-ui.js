@@ -20,6 +20,7 @@ import {
   resolveLegacyCategoryAndPart
 } from '/product-categories.js';
 import { openSelectDropdown } from '/html-utils.js';
+import { loadSavedCar, savedCarPrefill } from '/src/lib/saved-car.js';
 import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/lib/vehicle-combobox.js';
 import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js';
 import {
@@ -141,12 +142,21 @@ for (const form of forms) {
 
     if (vehicleRoot && partRoot) {
       const hasUrlVehicle = Boolean(initial.make || initial.model || initial.year);
-      const savedVehicle = !hasUrlVehicle ? loadLastVehicle() : null;
-      const initVehicle = {
-        make: initial.make || savedVehicle?.make || '',
-        model: initial.model || (initial.make ? '' : savedVehicle?.model) || '',
-        year: initial.year || (initial.make ? '' : savedVehicle?.year) || ''
-      };
+      // Prefill precedence: explicit URL vehicle, then the buyer's saved
+      // car ("عربيتي"), then the implicit last-searched vehicle.
+      const savedCar = loadSavedCar();
+      const lastVehicle = !hasUrlVehicle && !savedCar ? loadLastVehicle() : null;
+      const initVehicle = savedCar
+        ? savedCarPrefill(savedCar, {
+          make: initial.make || '',
+          model: initial.model || '',
+          year: initial.year || ''
+        })
+        : {
+          make: initial.make || lastVehicle?.make || '',
+          model: initial.model || (initial.make ? '' : lastVehicle?.model) || '',
+          year: initial.year || (initial.make ? '' : lastVehicle?.year) || ''
+        };
       const initPartState = {
         category: initialCategory,
         part: initialPart
