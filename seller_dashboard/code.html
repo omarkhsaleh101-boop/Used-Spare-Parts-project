@@ -480,18 +480,18 @@
 <section id="seller-first-steps" class="hidden rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 shadow-sm" aria-labelledby="seller-first-steps-title">
   <div class="flex items-center gap-2">
     <h2 id="seller-first-steps-title" class="font-headline-sm text-sm font-bold text-on-surface truncate">خطواتك الأولى عشان تبدأ تبيع</h2>
-    <span id="seller-first-steps-progress-label" class="text-xs font-bold text-emerald-700 tabular-nums shrink-0"></span>
+    <span id="seller-first-steps-progress-label" class="text-xs font-bold text-black tabular-nums shrink-0"></span>
     <span class="flex items-center gap-1.5 shrink-0 ms-auto">
       <button type="button" id="seller-first-steps-toggle" aria-expanded="true" aria-controls="seller-first-steps-body" class="text-xs font-bold text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-full px-2.5 py-1 transition-colors">إخفاء الخطوات</button>
       <button type="button" id="seller-first-steps-dismiss" class="text-xs font-bold text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-full px-2.5 py-1 transition-colors">مش دلوقتي</button>
     </span>
   </div>
   <div class="h-1.5 rounded-full bg-surface-container overflow-hidden mt-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="seller-first-steps-progressbar">
-    <div id="seller-first-steps-progress" class="h-full bg-emerald-600 rounded-full transition-all" style="width:0%"></div>
+    <div id="seller-first-steps-progress" class="h-full bg-black rounded-full transition-all" style="width:0%"></div>
   </div>
-  <a id="seller-first-steps-next" href="#" class="hidden mt-2 items-center gap-2 rounded-lg bg-emerald-700 text-white text-sm font-bold px-3 py-2 hover:bg-emerald-800 transition-colors"></a>
+  <a id="seller-first-steps-next" href="#" class="hidden mt-2 items-center gap-2 rounded-lg bg-black text-white text-sm font-bold px-3 py-2 hover:bg-neutral-800 transition-colors"></a>
   <div id="seller-first-steps-body" class="mt-2">
-    <div id="seller-first-steps-complete" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs sm:text-sm font-bold text-emerald-900" role="status">🎉 تمام، متجرك جاهز! خلصت كل خطوات البداية، بالتوفيق في البيع.</div>
+    <div id="seller-first-steps-complete" class="hidden rounded-lg border border-neutral-900 bg-neutral-900 px-3 py-2 text-xs sm:text-sm font-bold text-white" role="status">🎉 تمام، متجرك جاهز! خلصت كل خطوات البداية، بالتوفيق في البيع.</div>
     <ol id="seller-first-steps-list" class="grid gap-2 md:grid-cols-2"></ol>
   </div>
 </section>
@@ -1663,10 +1663,10 @@
     if (label) label.textContent = `${state.progressPercent}%`;
     list.innerHTML = state.steps.map((step) => `
       <li>
-        <a href="${escapeHtml(step.href)}" data-first-step="${escapeHtml(step.id)}"${step.external ? ' target="_blank" rel="noopener noreferrer"' : ''} class="flex items-start gap-2 rounded-lg border ${step.done ? 'border-emerald-200 bg-emerald-50/60' : 'border-outline-variant bg-surface-container-low hover:border-primary/40'} px-3 py-2 transition-colors">
-          <span class="material-symbols-outlined text-[18px] ${step.done ? 'text-emerald-700' : 'text-outline'} shrink-0 mt-0.5" aria-hidden="true">${step.done ? 'check_circle' : 'radio_button_unchecked'}</span>
+        <a href="${escapeHtml(step.href)}" data-first-step="${escapeHtml(step.id)}"${step.external ? ' target="_blank" rel="noopener noreferrer"' : ''} class="flex items-start gap-2 rounded-lg border ${step.done ? 'border-neutral-300 bg-neutral-100' : 'border-outline-variant bg-surface-container-low hover:border-primary/40'} px-3 py-2 transition-colors">
+          <span class="material-symbols-outlined text-[18px] ${step.done ? 'text-black' : 'text-outline'} shrink-0 mt-0.5" aria-hidden="true">${step.done ? 'check_circle' : 'radio_button_unchecked'}</span>
           <span class="min-w-0">
-            <span class="block text-sm font-bold ${step.done ? 'text-emerald-900 line-through decoration-emerald-300' : 'text-on-surface'}">${escapeHtml(en ? step.labelEn : step.labelAr)}</span>
+            <span class="block text-sm font-bold ${step.done ? 'text-neutral-600 line-through decoration-neutral-400' : 'text-on-surface'}">${escapeHtml(en ? step.labelEn : step.labelAr)}</span>
             <span class="hidden sm:block text-xs text-on-surface-variant mt-0.5">${escapeHtml(en ? step.hintEn : step.hintAr)}</span>
           </span>
         </a>
