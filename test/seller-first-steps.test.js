@@ -74,7 +74,13 @@ test('card persists until all steps done or dismissed; 100% reachable', () => {
     profile: completeProfile, listings: withPhoto, shareDone: true
   });
   assert.equal(allDone.allDone, true);
-  assert.equal(allDone.show, true);
+  // Already 100% on a fresh load: card is gone, no manual hide needed.
+  assert.equal(allDone.show, false);
+  // Finished the last step in this view: completion message shows once.
+  const justCompleted = buildSellerFirstSteps({
+    profile: completeProfile, listings: withPhoto, shareDone: true, completedThisView: true
+  });
+  assert.equal(justCompleted.show, true);
   assert.equal(allDone.progressPercent, 100);
   assert.equal(allDone.steps.find((s) => s.id === 'share').done, true);
 
@@ -92,18 +98,18 @@ test('card persists until all steps done or dismissed; 100% reachable', () => {
 test('persisted onboarding state is per-seller and round-trips', () => {
   assert.equal(sellerFirstStepsStorageKey('s1'), 'seller-first-steps:s1');
   assert.notEqual(sellerFirstStepsStorageKey('s1'), sellerFirstStepsStorageKey('s2'));
-  const raw = serializeSellerFirstStepsState({ dismissed: true, shareDone: true, collapsed: true });
-  assert.deepEqual(parseSellerFirstStepsState(raw), { dismissed: true, shareDone: true, collapsed: true });
-  assert.deepEqual(parseSellerFirstStepsState(null), { dismissed: false, shareDone: false, collapsed: null });
-  assert.deepEqual(parseSellerFirstStepsState('not json'), { dismissed: false, shareDone: false, collapsed: null });
+  const raw = serializeSellerFirstStepsState({ dismissed: true, shareDone: true, collapsed: true, completedSeen: true });
+  assert.deepEqual(parseSellerFirstStepsState(raw), { dismissed: true, shareDone: true, collapsed: true, completedSeen: true });
+  assert.deepEqual(parseSellerFirstStepsState(null), { dismissed: false, shareDone: false, collapsed: null, completedSeen: false });
+  assert.deepEqual(parseSellerFirstStepsState('not json'), { dismissed: false, shareDone: false, collapsed: null, completedSeen: false });
   assert.deepEqual(
     parseSellerFirstStepsState('{"dismissed":"yes","collapsed":"yes"}'),
-    { dismissed: false, shareDone: false, collapsed: null }
+    { dismissed: false, shareDone: false, collapsed: null, completedSeen: false }
   );
   // Legacy state from before the compact card keeps working.
   assert.deepEqual(
     parseSellerFirstStepsState('{"dismissed":false,"shareDone":true}'),
-    { dismissed: false, shareDone: true, collapsed: null }
+    { dismissed: false, shareDone: true, collapsed: null, completedSeen: false }
   );
 });
 
@@ -210,4 +216,32 @@ test('onboarding card loader and CTAs are black, not green', async () => {
   const renderEnd = dashboard.indexOf("const shareLink = list.querySelector", renderStart);
   assert.ok(renderStart > -1 && renderEnd > renderStart);
   assert.doesNotMatch(dashboard.slice(renderStart, renderEnd), /emerald|green/);
+});
+
+test('completed card auto-hides on refresh; banner neutral, no emoji, no hide button', async () => {
+  const withPhoto = [{ id: 'l1', photoUrls: ['https://img.test/a.jpg'] }];
+  const base = { profile: completeProfile, listings: withPhoto, shareDone: true };
+  // Fresh load already complete (never seen or seen before): hidden.
+  assert.equal(buildSellerFirstSteps(base).show, false);
+  assert.equal(buildSellerFirstSteps({ ...base, completedSeen: true }).show, false);
+  // Last step finished in this view: shown once, then persisted seen hides it.
+  assert.equal(buildSellerFirstSteps({ ...base, completedThisView: true }).show, true);
+  const seen = parseSellerFirstStepsState(serializeSellerFirstStepsState({ completedSeen: true }));
+  assert.equal(seen.completedSeen, true);
+  assert.equal(buildSellerFirstSteps({ ...base, completedSeen: seen.completedSeen }).show, false);
+  // Incomplete again (e.g. listing deleted): card returns to help.
+  assert.equal(buildSellerFirstSteps({ profile: completeProfile, listings: [], completedSeen: true }).show, true);
+
+  const dashboard = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  const banner = dashboard.match(/id="seller-first-steps-complete"[^>]*>[^<]*/)[0];
+  assert.doesNotMatch(banner, /🎉|emerald|green/);
+  assert.match(banner, /bg-neutral-900/);
+  assert.match(banner, /تمام، متجرك جاهز! خلصت كل خطوات البداية، بالتوفيق في البيع\./);
+  assert.match(dashboard, /completedSeen: true/);
+  assert.match(dashboard, /sellerFirstStepsCompletedThisView/);
+  assert.match(dashboard, /dismissBtn\.classList\.toggle\('hidden', state\.allDone\)/);
+  assert.doesNotMatch(dashboard, /state\.allDone \? 'إخفاء'/);
+  const locales = await readFile(new URL('../locales/en.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(locales, /🎉 تمام، متجرك جاهز/);
+  assert.match(locales, /"تمام، متجرك جاهز![^"]*": "All set, your store is ready!/);
 });
