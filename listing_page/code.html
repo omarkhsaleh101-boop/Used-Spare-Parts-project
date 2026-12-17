@@ -170,18 +170,32 @@
       padding-left: 0.25rem !important;
     }
     html[dir="rtl"] #top-filter-condition:not([multiple]):not([size]),
+    html[dir="rtl"] #top-filter-governorate:not([multiple]):not([size]),
     html[dir="rtl"] #top-filter-seller:not([multiple]):not([size]) {
       background-position: left 0.5rem center !important;
       padding-left: 2rem !important;
       padding-right: 0.75rem !important;
     }
     html[dir="ltr"] #top-filter-condition:not([multiple]):not([size]),
+    html[dir="ltr"] #top-filter-governorate:not([multiple]):not([size]),
     html[dir="ltr"] #top-filter-seller:not([multiple]):not([size]) {
       background-position: right 0.5rem center !important;
       padding-right: 2rem !important;
       padding-left: 0.75rem !important;
     }
-    @media (min-width: 768px) {
+    #listing-filters-aside :focus-visible,
+    #listing-quick-chips :focus-visible,
+    #listings-results-bar :focus-visible,
+    #mobile-top-controls-row :focus-visible {
+      outline: 2px solid #111827;
+      outline-offset: 2px;
+    }
+    #listing-quick-chips {
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    #listing-quick-chips::-webkit-scrollbar { display: none; }
+    @media (min-width: 1024px) {
       #listing-main-grid {
         grid-template-columns: minmax(264px, 296px) minmax(0, 1fr);
       }
@@ -202,9 +216,16 @@
       }
       #mobile-top-controls-row,
       #mobile-filter-close-btn,
-      #listing-filters-backdrop,
-      #mobile-modal-top-filters-section {
+      #listing-filters-backdrop {
         display: none !important;
+      }
+      #listing-filters-aside {
+        position: sticky;
+        top: 5.5rem;
+        max-height: calc(100dvh - 6.5rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
       }
       #listing-filters-panel {
         position: static !important;
@@ -219,10 +240,7 @@
         font-size: 0.8125rem;
       }
     }
-    @media (max-width: 767.98px) {
-      #listing-top-filter-bar {
-        display: none !important;
-      }
+    @media (max-width: 1023.98px) {
       #sidebar-custom-request-card {
         display: none !important;
       }
@@ -273,6 +291,16 @@
         overflow-y: auto;
         overscroll-behavior: contain;
         padding: 1rem;
+      }
+      #listing-filters-panel.is-mobile-drawer #listing-filters-footer {
+        flex-shrink: 0;
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        background-color: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+        box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
       }
       #listing-filters-panel.is-mobile-drawer #listing-filters-submit-wrap {
         flex-shrink: 0;
@@ -586,28 +614,34 @@
 </section>
 <!-- MAIN VIEWPORT -->
 <main class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex-1 w-full">
-<!-- Mobile Compact Top Bar (< 768px: Filter trigger + Sort dropdown only, keeping product cards above the fold) -->
-<div id="mobile-top-controls-row" class="md:hidden mb-3 flex items-center justify-between gap-2 sticky top-[calc(env(safe-area-inset-top)+4.25rem)] z-40 bg-background/95 backdrop-blur py-1.5 -mx-1 px-1">
-  <button id="mobile-filter-open-btn" type="button" aria-expanded="false" aria-controls="listing-filters-aside" class="flex-1 min-w-0 inline-flex items-center justify-center gap-2 min-h-[46px] px-3.5 py-2 rounded-xl border border-outline-variant bg-surface text-primary text-sm font-bold shadow-sm hover:border-secondary transition-colors cursor-pointer">
-    <span class="material-symbols-outlined text-lg text-secondary shrink-0" aria-hidden="true">tune</span>
-    <span class="truncate">تصفية النتائج</span>
-    <span id="mobile-filter-badge" class="hidden inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-secondary text-white text-[11px] font-bold tabular-nums shrink-0">0</span>
+<!-- Mobile/tablet sticky bar (<1024px: الفلاتر drawer trigger + sort) -->
+<div id="mobile-top-controls-row" class="lg:hidden mb-3 flex items-center justify-between gap-2 sticky top-[calc(env(safe-area-inset-top)+4.25rem)] z-40 bg-background/95 backdrop-blur py-1.5 -mx-1 px-1">
+  <button id="mobile-filter-open-btn" type="button" aria-expanded="false" aria-controls="listing-filters-panel" aria-haspopup="dialog" class="flex-1 min-w-0 inline-flex items-center justify-center gap-2 min-h-[46px] px-3.5 py-2 rounded-xl bg-zinc-900 text-white text-sm font-bold shadow-sm hover:bg-neutral-800 transition-colors cursor-pointer">
+    <span class="material-symbols-outlined text-lg shrink-0" aria-hidden="true">tune</span>
+    <span class="truncate">الفلاتر</span>
+    <span id="mobile-filter-badge" class="hidden inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-zinc-900 text-[11px] font-bold tabular-nums shrink-0">0</span>
   </button>
   <div id="mobile-sort-slot" class="shrink-0"></div>
 </div>
 <div id="listing-main-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-<!-- ================= SIDEBAR: CLEAN FILTERS (Desktop Right Column / Mobile Modal) ================= -->
-<aside id="listing-filters-aside" class="hidden lg:block lg:col-span-3 space-y-4">
-<div id="listing-filters-backdrop" class="hidden fixed inset-0 z-[65] bg-black/50 lg:hidden" aria-hidden="true"></div>
+<!-- ================= SIDEBAR (desktop >=1024px) / FILTER DRAWER (mobile+tablet) ================= -->
+<aside id="listing-filters-aside" class="hidden lg:block lg:col-span-3 space-y-4" aria-label="الفلاتر">
+<div id="listing-filters-backdrop" class="hidden fixed inset-0 z-[65] bg-black/50 lg:hidden"></div>
 <div id="listing-filters-panel" class="lg:static lg:z-auto lg:w-auto lg:max-h-none lg:overflow-visible">
-<form data-parts-search data-auto-search="false" action="/listing_page" method="GET" class="bg-surface p-4 rounded-xl border border-outline-variant space-y-3 shadow-sm">
-<div id="listing-filters-header" class="flex items-center justify-between gap-2">
-  <h2 class="font-bold text-base">تصفية النتائج</h2>
-  <button id="mobile-filter-close-btn" type="button" aria-label="إغلاق التصفية" class="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
-    <span class="material-symbols-outlined" aria-hidden="true">close</span>
-  </button>
+<form data-parts-search data-auto-search="false" action="/listing_page" method="GET" class="bg-surface rounded-2xl border border-outline-variant shadow-sm overflow-hidden">
+<div id="listing-filters-header" class="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+  <h2 class="font-bold text-base">الفلاتر</h2>
+  <div class="flex items-center gap-1">
+    <button type="button" data-clear-all-filters class="inline-flex items-center min-h-[44px] px-2 text-xs font-bold text-zinc-600 hover:text-zinc-900 hover:underline cursor-pointer">مسح الكل</button>
+    <button id="mobile-filter-close-btn" type="button" aria-label="إغلاق التصفية" class="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </div>
 </div>
-<div id="listing-filters-scroll-body" class="space-y-3">
+<div id="listing-filters-scroll-body" class="px-4 pb-4">
+<div id="listing-saved-car" class="mb-1"></div>
+<section aria-label="العربية" class="py-3 border-t border-outline-variant/60">
+<h3 class="text-xs font-extrabold text-on-surface-variant mb-2.5">العربية</h3>
 <div id="listing-filters-fields-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
 <label class="block text-sm lg:text-xs font-bold">ماركة السيارة<select name="make" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-surface-container-low"><option value="">كل الماركات</option></select></label>
 <label class="block text-sm lg:text-xs font-bold">الموديل<select name="model" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-white"><option value="">كل الموديلات</option></select></label>
@@ -616,6 +650,11 @@
 <label class="block text-sm lg:text-xs font-bold">سنة من<select name="year_from" id="filter-year-from" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-white"><option value="">من سنة</option></select></label>
 <label class="block text-sm lg:text-xs font-bold">سنة إلى<select name="year_to" id="filter-year-to" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-white"><option value="">إلى سنة</option></select></label>
 </div>
+</div>
+</section>
+<section aria-label="القطعة" class="py-3 border-t border-outline-variant/60">
+<h3 class="text-xs font-extrabold text-on-surface-variant mb-2.5">القطعة</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
 <label class="block text-sm lg:text-xs font-bold">تصنيف القطعة<select name="category" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-white"><option value="">كل التصنيفات</option></select></label>
 <label class="block text-sm lg:text-xs font-bold sm:col-span-2 lg:col-span-1">نوع القطعة<select name="part" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-white" disabled><option value="">كل الأنواع</option></select></label>
 <label data-position-filter-wrap class="hidden block text-sm lg:text-xs font-bold sm:col-span-2 lg:col-span-1">الجهة / الموضع<select name="position" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-white" disabled><option value="">كل الجهات</option></select></label>
@@ -627,108 +666,39 @@
   <select name="engine_cc" class="mt-1 w-full min-h-[48px] px-3 py-2 text-base lg:text-sm rounded-lg border border-outline-variant bg-white"><option value="">جميع المحركات (اختياري)</option></select>
   <p data-engine-cc-error role="alert" class="hidden mt-1 text-[11px] font-semibold text-error">يرجى تحديد سعة المحرك (CC) لأن هذه القطعة تختلف حسب المحرك.</p>
 </label>
+<label class="block text-sm lg:text-xs font-bold">حالة القطعة
+<select id="top-filter-condition" aria-label="حالة القطعة" class="mt-1 w-full min-h-[48px] rounded-lg border border-outline-variant bg-white px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors" data-preserve-language>
+  <option value="">كل الحالات</option>
+  <option value="perfect">ممتازة (كسر زيرو)</option>
+  <option value="good">جيدة جداً</option>
+  <option value="fair">جيدة (اقتصادية)</option>
+</select></label>
 </div>
-<div id="mobile-modal-top-filters-section" class="pt-3 border-t border-outline-variant/70 space-y-2.5">
-  <p id="mobile-modal-top-filters-heading" class="text-xs font-extrabold text-on-surface-variant" data-preserve-language>خيارات إضافية</p>
-  <div id="mobile-modal-top-filters-slot"></div>
-  <div id="mobile-modal-location-banner-slot"></div>
+</section>
+<div id="listing-sidebar-controls">
+<section aria-label="السعر والمكان" class="py-3 border-t border-outline-variant/60 space-y-3">
+<h3 class="text-xs font-extrabold text-on-surface-variant">السعر والمكان</h3>
+<div id="top-filter-price-wrap" class="grid grid-cols-2 gap-2">
+  <label class="block text-sm lg:text-xs font-bold"><span id="top-filter-price-from-label" data-preserve-language>السعر من</span>
+  <input id="top-filter-min-price" type="number" min="0" step="50" inputmode="numeric" dir="auto" placeholder="الأدنى" aria-label="الحد الأدنى للسعر" class="mt-1 w-full min-h-[48px] rounded-lg border border-outline-variant bg-white px-3 py-2 text-base lg:text-sm font-bold text-on-surface focus:border-zinc-900 focus:ring-0 focus:outline-none placeholder:text-zinc-400"></label>
+  <label class="block text-sm lg:text-xs font-bold"><span id="top-filter-price-to-label" data-preserve-language>إلى</span>
+  <input id="top-filter-max-price" type="number" min="0" step="50" inputmode="numeric" dir="auto" placeholder="الأعلى" aria-label="الحد الأقصى للسعر" class="mt-1 w-full min-h-[48px] rounded-lg border border-outline-variant bg-white px-3 py-2 text-base lg:text-sm font-bold text-on-surface focus:border-zinc-900 focus:ring-0 focus:outline-none placeholder:text-zinc-400"></label>
+  <span id="top-filter-price-label" class="hidden" data-preserve-language>السعر:</span>
 </div>
-<input type="hidden" name="q" value="">
-<p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
-</div>
-<div id="listing-filters-submit-wrap" class="pt-1">
-  <button type="submit" data-parts-search-submit data-filter-dirty="false" class="w-full min-h-[48px] rounded-lg bg-slate-200 hover:bg-slate-300 px-4 py-3 text-slate-500 font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span><span data-parts-search-submit-label>عرض النتائج</span></button>
-</div>
-</form>
-<div id="sidebar-custom-request-card" class="mt-4 bg-surface p-4 rounded-xl border border-outline-variant shadow-sm space-y-2.5">
-<div class="flex items-center gap-2">
-<span class="w-8 h-8 rounded-lg bg-surface-container-low text-primary flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-lg" aria-hidden="true">campaign</span>
-</span>
-<span class="text-[11px] font-bold text-secondary">خدمة البحث عن قطعتك — مجانًا</span>
-</div>
-<h3 class="font-heading text-sm font-bold text-primary">مش لاقي القطعة اللي بتدور عليها؟</h3>
-<p class="text-xs text-on-surface-variant leading-relaxed">اكتب بيانات عربيتك ومواصفات القطعة، وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد عندنا.</p>
-<a data-custom-request-link href="/#custom-request-section" class="w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-primary hover:text-white hover:border-primary text-primary text-xs font-bold transition-colors">
-<span>ابعتلنا تفاصيل قطعتك الآن</span>
-<span class="material-symbols-outlined text-sm rtl-mirror" aria-hidden="true">arrow_forward</span>
-</a>
-</div>
-</div>
-</aside>
-<!-- ================= LISTINGS & COMPARISON MATRIX (Desktop Main Column) ================= -->
-<section id="listings-section" class="lg:col-span-9 space-y-4 scroll-mt-20">
-<!-- "عربيتي" saved car + "يناسب عربيتي" filter toggle -->
-<div id="listing-saved-car" class="bg-surface rounded-xl border border-outline-variant p-3 shadow-sm"></div>
-<!-- Top Filter & Sort Bar (Desktop >= 768px inline; controls relocate into mobile modal < 768px) -->
-<div id="listing-top-filter-bar" role="region" aria-label="تصفية وترتيب النتائج" class="bg-surface rounded-xl border border-outline-variant p-3 shadow-sm">
-  <div id="listing-top-filter-controls" class="space-y-2.5">
-    <div id="listing-top-filter-row-1" class="flex flex-wrap items-center gap-2">
-      <div id="top-filter-part-type" role="group" aria-label="نوع القطعة" class="inline-flex items-center rounded-lg border border-outline-variant bg-surface-container-low p-0.5 shrink-0">
-        <button type="button" data-top-part-type="" aria-pressed="true" class="min-h-[44px] px-3 py-1 rounded-md text-xs font-bold bg-zinc-900 text-white shadow-sm transition-colors cursor-pointer" data-preserve-language>الكل</button>
-        <button type="button" data-top-part-type="used" aria-pressed="false" class="min-h-[44px] px-3 py-1 rounded-md text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" data-preserve-language>استيراد</button>
-        <button type="button" data-top-part-type="new" aria-pressed="false" class="min-h-[44px] px-3 py-1 rounded-md text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer" data-preserve-language>جديد</button>
-      </div>
-
-      <div id="top-filter-price-wrap" class="flex flex-wrap items-center gap-1.5 bg-white border border-outline-variant rounded-lg px-2.5 py-1 min-h-[44px] transition-colors">
-        <span id="top-filter-price-label" class="text-[11px] font-bold text-on-surface-variant whitespace-nowrap" data-preserve-language>السعر:</span>
-        <span id="top-filter-price-from-label" class="text-[11px] font-semibold text-on-surface-variant" data-preserve-language>من</span>
-        <input id="top-filter-min-price" type="number" min="0" step="50" inputmode="numeric" dir="auto" placeholder="الأدنى" aria-label="الحد الأدنى للسعر" class="w-20 min-h-[44px] rounded-md border border-outline-variant bg-surface-container-low px-2 py-1 text-center text-xs font-bold text-on-surface focus:bg-white focus:border-primary focus:ring-0 focus:outline-none placeholder:text-zinc-400">
-        <span id="top-filter-price-to-label" class="text-[11px] font-semibold text-on-surface-variant" data-preserve-language>إلى</span>
-        <input id="top-filter-max-price" type="number" min="0" step="50" inputmode="numeric" dir="auto" placeholder="الأعلى" aria-label="الحد الأقصى للسعر" class="w-20 min-h-[44px] rounded-md border border-outline-variant bg-surface-container-low px-2 py-1 text-center text-xs font-bold text-on-surface focus:bg-white focus:border-primary focus:ring-0 focus:outline-none placeholder:text-zinc-400">
-      </div>
-
-      <button id="top-filter-nearest-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-xs font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap">
-        <span class="material-symbols-outlined text-[16px] text-emerald-700" aria-hidden="true">near_me</span>
-        <span id="top-filter-nearest-label" data-preserve-language>الأقرب لموقعي</span>
-      </button>
-
-      <label id="top-filter-sort-wrap" class="inline-flex items-center gap-1.5 bg-white border border-outline-variant rounded-lg px-2.5 min-h-[44px] text-xs font-bold text-on-surface ms-auto transition-colors">
-        <span class="material-symbols-outlined text-[16px] text-on-surface-variant shrink-0" aria-hidden="true">swap_vert</span>
-        <select id="top-filter-sort" aria-label="ترتيب النتائج" class="bg-transparent border-0 py-1 pe-6 ps-1 text-xs font-bold text-on-surface focus:ring-0 cursor-pointer" data-preserve-language>
-          <option value="recommended">الترتيب: الأنسب</option>
-          <option value="newest">الأحدث</option>
-          <option value="photos_first">بصور أولاً</option>
-          <option value="price_asc">السعر: من الأقل للأعلى</option>
-          <option value="price_desc">السعر: من الأعلى للأقل</option>
-          <option value="nearest">الأقرب لموقعي</option>
-        </select>
-      </label>
-    </div>
-
-    <div id="listing-top-filter-row-2" class="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant/60">
-      <select id="top-filter-condition" aria-label="حالة القطعة" class="min-h-[44px] rounded-lg border border-outline-variant bg-white px-2.5 py-1 text-xs font-bold text-on-surface cursor-pointer transition-colors" data-preserve-language>
-        <option value="">كل الحالات</option>
-        <option value="perfect">ممتازة (كسر زيرو)</option>
-        <option value="good">جيدة جداً</option>
-        <option value="fair">جيدة (اقتصادية)</option>
-      </select>
-
-      <select id="top-filter-seller" aria-label="تصفية حسب التاجر" class="min-h-[44px] max-w-[210px] rounded-lg border border-outline-variant bg-white px-2.5 py-1 text-xs font-bold text-on-surface cursor-pointer transition-colors truncate" data-preserve-language>
-        <option value="">كل التجار</option>
-      </select>
-
-      <select id="top-filter-governorate" aria-label="تصفية حسب المحافظة" class="min-h-[44px] max-w-[210px] rounded-lg border border-outline-variant bg-white px-2.5 py-1 text-xs font-bold text-on-surface cursor-pointer transition-colors truncate" data-preserve-language>
-        <option value="">كل المحافظات</option>
-      </select>
-
-      <button id="top-filter-favourites-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 py-1 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-xs font-bold text-on-surface transition-colors cursor-pointer">
-        <span class="material-symbols-outlined text-[15px] text-red-700" aria-hidden="true">favorite</span>
-        <span id="top-filter-favourites-label" data-preserve-language>المفضلة</span>
-      </button>
-
-      <button id="top-filter-verified-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 py-1 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-xs font-bold text-on-surface transition-colors cursor-pointer">
-        <span class="material-symbols-outlined text-[15px] text-emerald-700" aria-hidden="true">verified</span>
-        <span id="top-filter-verified-label" data-preserve-language>تاجر موثق</span>
-      </button>
-
-      <button id="top-filter-photos-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 py-1 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-xs font-bold text-on-surface transition-colors cursor-pointer">
-        <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">photo_camera</span>
-        <span id="top-filter-photos-label" data-preserve-language>بصور</span>
-      </button>
-    </div>
-  </div>
-  <div id="listing-location-banner" class="hidden mt-2.5 pt-2.5 border-t border-outline-variant/60 space-y-2" role="region" aria-live="polite" data-preserve-language>
+<label class="block text-sm lg:text-xs font-bold">المحافظة
+<select id="top-filter-governorate" aria-label="تصفية حسب المحافظة" class="mt-1 w-full min-h-[48px] rounded-lg border border-outline-variant bg-white px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors truncate" data-preserve-language>
+  <option value="">كل المحافظات</option>
+</select></label>
+<label class="block text-sm lg:text-xs font-bold">التاجر
+<select id="top-filter-seller" aria-label="تصفية حسب التاجر" class="mt-1 w-full min-h-[48px] rounded-lg border border-outline-variant bg-white px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors truncate" data-preserve-language>
+  <option value="">كل التجار</option>
+</select></label>
+<button id="top-filter-nearest-btn" type="button" aria-pressed="false" class="w-full inline-flex items-center justify-center gap-1.5 min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-sm font-bold text-on-surface transition-colors cursor-pointer">
+  <span class="material-symbols-outlined text-[18px] text-emerald-700" aria-hidden="true">near_me</span>
+  <span id="top-filter-nearest-label" data-preserve-language>الأقرب لموقعي</span>
+</button>
+<div id="sidebar-location-banner-slot">
+<div id="listing-location-banner" class="hidden mt-2.5 pt-2.5 border-t border-outline-variant/60 space-y-2" role="region" aria-live="polite" data-preserve-language>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p id="top-filter-location-status" class="text-[11px] font-semibold text-on-surface-variant" role="status" aria-live="polite" data-preserve-language></p>
       <div class="flex flex-wrap items-center gap-1.5">
@@ -750,7 +720,60 @@
     </div>
   </div>
 </div>
-<div id="mobile-location-banner-slot" class="md:hidden"></div>
+</section>
+<section aria-label="خيارات إضافية" class="py-3 border-t border-outline-variant/60 space-y-2">
+<h3 class="text-xs font-extrabold text-on-surface-variant">خيارات إضافية</h3>
+<button id="top-filter-verified-btn" type="button" aria-pressed="false" class="w-full inline-flex items-center gap-2 min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-sm font-bold text-on-surface transition-colors cursor-pointer">
+  <span class="material-symbols-outlined text-[18px] text-emerald-700" aria-hidden="true">verified</span>
+  <span id="top-filter-verified-label" data-preserve-language>تاجر موثق</span>
+</button>
+</section>
+</div>
+<input type="hidden" name="q" value="">
+<p data-search-error role="alert" class="hidden text-error text-xs">تعذر تحميل خيارات السيارات. يمكنك البحث حسب نوع القطعة.</p>
+</div>
+<div id="listing-filters-footer" class="px-4 pb-4 pt-3 border-t border-outline-variant/60 flex items-center gap-2">
+<div id="listing-filters-submit-wrap" class="flex-1">
+  <button type="submit" data-parts-search-submit data-filter-dirty="false" class="w-full min-h-[48px] rounded-lg bg-slate-200 hover:bg-slate-300 px-4 py-3 text-slate-500 font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span><span data-parts-search-submit-label>عرض النتائج</span></button>
+</div>
+<button type="button" data-clear-all-filters class="lg:hidden inline-flex items-center justify-center min-h-[48px] px-3 text-sm font-bold text-zinc-700 hover:underline cursor-pointer">مسح الكل</button>
+</div>
+</form>
+<div id="sidebar-custom-request-card" class="mt-4 bg-surface p-4 rounded-xl border border-outline-variant shadow-sm space-y-2.5">
+<div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-lg bg-surface-container-low text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-lg" aria-hidden="true">campaign</span>
+</span>
+<span class="text-[11px] font-bold text-secondary">خدمة البحث عن قطعتك — مجانًا</span>
+</div>
+<h3 class="font-heading text-sm font-bold text-primary">مش لاقي القطعة اللي بتدور عليها؟</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed">اكتب بيانات عربيتك ومواصفات القطعة، وفريقنا هيدور عليها ويجيبلك عرض من تاجر معتمد عندنا.</p>
+<a data-custom-request-link href="/#custom-request-section" class="w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-primary hover:text-white hover:border-primary text-primary text-xs font-bold transition-colors">
+<span>ابعتلنا تفاصيل قطعتك الآن</span>
+<span class="material-symbols-outlined text-sm rtl-mirror" aria-hidden="true">arrow_forward</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- ================= LISTINGS & COMPARISON MATRIX (Desktop Main Column) ================= -->
+<section id="listings-section" class="lg:col-span-9 space-y-4 scroll-mt-20">
+<!-- Quick chips row: part type / photos / favourites (single source of truth) -->
+<div id="listing-quick-chips" role="group" aria-label="فلاتر سريعة" class="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+  <div id="top-filter-part-type" role="group" aria-label="نوع القطعة" class="inline-flex items-center gap-1 shrink-0">
+    <button type="button" data-top-part-type="" aria-pressed="true" class="min-h-[44px] px-4 py-1 rounded-full text-sm font-bold bg-zinc-900 text-white transition-colors cursor-pointer whitespace-nowrap" data-preserve-language>الكل</button>
+    <button type="button" data-top-part-type="used" aria-pressed="false" class="min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface-variant transition-colors cursor-pointer whitespace-nowrap" data-preserve-language>استيراد</button>
+    <button type="button" data-top-part-type="new" aria-pressed="false" class="min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface-variant transition-colors cursor-pointer whitespace-nowrap" data-preserve-language>جديد</button>
+  </div>
+  <button id="top-filter-photos-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap shrink-0">
+    <span class="material-symbols-outlined text-[17px] text-zinc-700" aria-hidden="true">photo_camera</span>
+    <span id="top-filter-photos-label" data-preserve-language>بصور</span>
+  </button>
+  <button id="top-filter-favourites-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap shrink-0">
+    <span class="material-symbols-outlined text-[17px] text-red-700" aria-hidden="true">favorite</span>
+    <span id="top-filter-favourites-label" data-preserve-language>المفضلة</span>
+  </button>
+</div>
+<div id="mobile-location-banner-slot" class="lg:hidden"></div>
 <div id="quick-category-bar" class="hidden" hidden aria-hidden="true"></div>
 <!-- Removable Active Filter Chips -->
 <div id="active-filters-bar" role="region" aria-label="الفلاتر النشطة" class="hidden flex flex-wrap items-center gap-2 scroll-mt-20"></div>
@@ -758,10 +781,32 @@
 <div id="search-intent-banner" class="hidden"></div>
 <!-- Conditional Required Engine CC Prompt (only for CC-sensitive parts) -->
 <div id="engine-cc-required-banner" class="hidden" role="region" aria-live="polite"></div>
-<div id="listings-results-bar" class="hidden flex flex-wrap items-center justify-between gap-2 pb-1 text-xs text-on-surface-variant scroll-mt-20">
-  <p id="listings-results-summary" class="font-bold text-on-surface tabular-nums" aria-live="polite"></p>
-  <span id="listings-page-indicator" class="font-medium text-on-surface-variant tabular-nums"></span>
+<div id="listings-results-bar" class="flex flex-wrap items-center gap-x-3 gap-y-2 pb-1 scroll-mt-20">
+  <p id="listings-results-summary" class="text-sm font-bold text-on-surface tabular-nums" aria-live="polite"></p>
+  <span id="listings-page-indicator" class="text-xs font-medium text-on-surface-variant tabular-nums"></span>
+  <div class="ms-auto flex items-center gap-2">
+    <label class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-on-surface-variant">
+      <span>في الصفحة</span>
+      <select id="listings-page-size-header" aria-label="عدد القطع في الصفحة" class="min-h-[44px] rounded-lg border border-outline-variant bg-white px-2 py-1 text-xs font-bold text-on-surface cursor-pointer">
+        <option value="24">24</option>
+        <option value="48">48</option>
+        <option value="96">96</option>
+      </select>
+    </label>
+    <div id="desktop-sort-slot"></div>
+  </div>
 </div>
+<label id="top-filter-sort-wrap" class="inline-flex items-center gap-1.5 bg-white border border-outline-variant rounded-xl px-2.5 min-h-[46px] text-xs font-bold text-on-surface transition-colors">
+  <span class="material-symbols-outlined text-[16px] text-on-surface-variant shrink-0" aria-hidden="true">swap_vert</span>
+  <select id="top-filter-sort" aria-label="ترتيب النتائج" class="bg-transparent border-0 py-1 pe-6 ps-1 text-xs font-bold text-on-surface focus:ring-0 cursor-pointer" data-preserve-language>
+    <option value="recommended">الترتيب: الأنسب</option>
+    <option value="newest">الأحدث</option>
+    <option value="photos_first">بصور أولاً</option>
+    <option value="price_asc">السعر: من الأقل للأعلى</option>
+    <option value="price_desc">السعر: من الأعلى للأقل</option>
+    <option value="nearest">الأقرب لموقعي</option>
+  </select>
+</label>
 <!-- ================= PRODUCT CARDS ================= -->
 <div id="recently-viewed-section" class="hidden bg-surface rounded-xl border border-outline-variant p-3 shadow-sm"></div>
 <div id="compare-bar" class="hidden sticky bottom-3 z-40 bg-zinc-900 text-white rounded-xl px-3.5 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2"></div>
@@ -1845,6 +1890,15 @@
     });
   }
 
+  function updateFilterSubmitLabel(total) {
+    const label = document.querySelector("[data-parts-search-submit-label]");
+    if (!label) return;
+    const en = document.documentElement.lang === "en";
+    label.textContent = Number.isFinite(total)
+      ? (en ? `Show results (${total})` : `عرض النتائج (${total})`)
+      : (en ? "Show results" : "عرض النتائج");
+  }
+
   function renderCards(listings, activeFilters = null, pageResult = listingPageResult) {
     const container = document.getElementById("listings-container");
     const paginationEl = document.getElementById("listings-pagination");
@@ -1866,7 +1920,10 @@
         paginationEl.classList.add("hidden");
         paginationEl.innerHTML = "";
       }
-      if (resultsBar) resultsBar.classList.add("hidden");
+      if (resultsSummary) {
+        resultsSummary.textContent = document.documentElement.lang === "en" ? "0 parts" : "0 قطعة متاحة";
+      }
+      updateFilterSubmitLabel(0);
       if (customRequestBanner) customRequestBanner.classList.add("hidden");
       renderZeroResultState(container, effectiveFilters);
       return;
@@ -1905,8 +1962,10 @@
     currentPage = pageInfo.page;
     syncUrlPageParam(currentPage, true);
 
+    updateFilterSubmitLabel(totalCount);
+    const pageSizeHeader = document.getElementById("listings-page-size-header");
+    if (pageSizeHeader) pageSizeHeader.value = String(currentPageSize);
     if (resultsBar && resultsSummary && pageIndicator) {
-      resultsBar.classList.remove("hidden");
       resultsSummary.textContent = lang === "en"
         ? `Showing ${pageInfo.start + 1}–${pageInfo.end} of ${totalCount} verified parts`
         : `عرض ${pageInfo.start + 1}–${pageInfo.end} من ${totalCount} قطعة متاحة`;
@@ -2123,18 +2182,18 @@
   mobileSearchInput?.addEventListener("focus", initEnhancedSearch, { once: true });
 
   // Delegated handlers for active filter chips, auto-intent banner, and zero-result recovery
+  document.addEventListener("click", e => {
+    if (!e.target?.closest?.("[data-clear-all-filters]")) return;
+    setTopBarLocationStatus("");
+    applyStructuredFilters({
+      queryText: "", make: "", model: "", year: "", yearFrom: "", yearTo: "", engineCC: "",
+      category: "", part: "", position: "",
+      sort: "recommended", partType: "", minPrice: "", maxPrice: "",
+      conditionGrade: "", seller: "", verifiedOnly: false, hasPhotos: false,
+      governorate: "", favouritesOnly: false, fitsMyCar: false
+    });
+  });
   document.getElementById("active-filters-bar")?.addEventListener("click", e => {
-    if (e.target?.closest?.("[data-clear-all-filters]")) {
-      setTopBarLocationStatus("");
-      applyStructuredFilters({
-        queryText: "", make: "", model: "", year: "", yearFrom: "", yearTo: "", engineCC: "",
-        category: "", part: "", position: "",
-        sort: "recommended", partType: "", minPrice: "", maxPrice: "",
-        conditionGrade: "", seller: "", verifiedOnly: false, hasPhotos: false,
-        governorate: "", favouritesOnly: false, fitsMyCar: false
-      });
-      return;
-    }
     const btn = e.target?.closest?.("[data-remove-filter]");
     if (!btn) return;
     const key = btn.getAttribute("data-remove-filter");
@@ -2283,12 +2342,11 @@
   const filterCloseBtn = document.getElementById("mobile-filter-close-btn");
   const filterBadge = document.getElementById("mobile-filter-badge");
   const mobileSortSlot = document.getElementById("mobile-sort-slot");
-  const mobileModalTopFiltersSlot = document.getElementById("mobile-modal-top-filters-slot");
+  const desktopSortSlot = document.getElementById("desktop-sort-slot");
   const mobileLocationBannerSlot = document.getElementById("mobile-location-banner-slot");
-  const mobileModalLocationBannerSlot = document.getElementById("mobile-modal-location-banner-slot");
-  const topFilterBar = document.getElementById("listing-top-filter-bar");
-  const topFilterControls = document.getElementById("listing-top-filter-controls");
-  const topFilterRow1 = document.getElementById("listing-top-filter-row-1");
+  const sidebarLocationBannerSlot = document.getElementById("sidebar-location-banner-slot");
+  const sidebarControls = document.getElementById("listing-sidebar-controls");
+  const quickChips = document.getElementById("listing-quick-chips");
   const topPartTypeButtons = Array.from(document.querySelectorAll("button[data-top-part-type]"));
   const topMinPriceInput = document.getElementById("top-filter-min-price");
   const topMaxPriceInput = document.getElementById("top-filter-max-price");
@@ -2329,55 +2387,32 @@
 
   function syncLocationBannerHost() {
     if (!topLocationBanner) return;
-    const isDesktop = window.innerWidth >= 768;
+    const isDesktop = window.innerWidth >= 1024;
     const isDrawerOpen = Boolean(filterPanel?.classList?.contains("is-mobile-drawer"));
-    if (isDesktop) {
-      if (topFilterBar && topLocationBanner.parentNode !== topFilterBar) {
-        topFilterBar.appendChild(topLocationBanner);
-      }
-      topLocationBanner.className = topLocationBanner.classList.contains("hidden")
-        ? "hidden mt-2.5 pt-2.5 border-t border-outline-variant/60 space-y-2"
-        : "mt-2.5 pt-2.5 border-t border-outline-variant/60 space-y-2";
-    } else if (isDrawerOpen && mobileModalLocationBannerSlot) {
-      if (topLocationBanner.parentNode !== mobileModalLocationBannerSlot) {
-        mobileModalLocationBannerSlot.appendChild(topLocationBanner);
-      }
-      topLocationBanner.className = topLocationBanner.classList.contains("hidden")
-        ? "hidden mt-2 pt-2 border-t border-outline-variant/60 space-y-2"
-        : "mt-2 pt-2 border-t border-outline-variant/60 space-y-2";
-    } else if (mobileLocationBannerSlot) {
-      if (topLocationBanner.parentNode !== mobileLocationBannerSlot) {
-        mobileLocationBannerSlot.appendChild(topLocationBanner);
-      }
-      topLocationBanner.className = topLocationBanner.classList.contains("hidden")
-        ? "hidden mb-3 rounded-xl border border-outline-variant bg-surface p-3 shadow-sm space-y-2"
-        : "mb-3 rounded-xl border border-outline-variant bg-surface p-3 shadow-sm space-y-2";
-    }
+    const host = (isDesktop || isDrawerOpen) ? sidebarLocationBannerSlot : mobileLocationBannerSlot;
+    if (host && topLocationBanner.parentNode !== host) host.appendChild(topLocationBanner);
+    const hidden = topLocationBanner.classList.contains("hidden");
+    topLocationBanner.className = (hidden ? "hidden " : "")
+      + ((isDesktop || isDrawerOpen)
+        ? "mt-1 rounded-lg border border-outline-variant/60 bg-surface-container-low p-2.5 space-y-2"
+        : "mb-1 rounded-xl border border-outline-variant bg-surface p-3 shadow-sm space-y-2");
   }
 
   function syncResponsiveFilterLayout() {
-    const isDesktop = window.innerWidth >= 768;
+    const isDesktop = window.innerWidth >= 1024;
     if (isDesktop) {
-      if (topFilterBar && topFilterControls && topFilterControls.parentNode !== topFilterBar) {
-        topFilterBar.appendChild(topFilterControls);
+      if (desktopSortSlot && topSortWrap && topSortWrap.parentNode !== desktopSortSlot) {
+        desktopSortSlot.appendChild(topSortWrap);
       }
-      if (topFilterRow1 && topSortWrap && topSortWrap.parentNode !== topFilterRow1) {
-        topFilterRow1.appendChild(topSortWrap);
-      }
-      if (filterAside) {
-        filterAside.classList.remove("hidden");
-      }
+      filterAside?.classList.remove("hidden");
       filterBackdrop?.classList.add("hidden");
-      filterPanel?.classList.remove("is-mobile-drawer", "fixed", "inset-x-0", "bottom-0", "z-[70]", "max-h-[88dvh]", "overflow-y-auto", "overscroll-contain", "p-3", "safe-bottom");
+      filterPanel?.classList.remove("is-mobile-drawer");
+      filterPanel?.removeAttribute("role");
+      filterPanel?.removeAttribute("aria-modal");
       filterOpenBtn?.setAttribute("aria-expanded", "false");
       unlockPageScroll("listing-filter-drawer");
-    } else {
-      if (mobileSortSlot && topSortWrap && topSortWrap.parentNode !== mobileSortSlot) {
-        mobileSortSlot.appendChild(topSortWrap);
-      }
-      if (mobileModalTopFiltersSlot && topFilterControls && topFilterControls.parentNode !== mobileModalTopFiltersSlot) {
-        mobileModalTopFiltersSlot.appendChild(topFilterControls);
-      }
+    } else if (mobileSortSlot && topSortWrap && topSortWrap.parentNode !== mobileSortSlot) {
+      mobileSortSlot.appendChild(topSortWrap);
     }
     syncLocationBannerHost();
   }
@@ -2395,20 +2430,35 @@
     }
   }
 
+  let filterDrawerReturnFocus = null;
   function setMobileFiltersOpen(open) {
     if (!filterAside || !filterPanel || !filterBackdrop) return;
-    if (window.innerWidth >= 768) return;
+    if (window.innerWidth >= 1024) return;
     syncResponsiveFilterLayout();
     filterAside.classList.toggle("hidden", !open);
     filterBackdrop.classList.toggle("hidden", !open);
     filterPanel.classList.toggle("is-mobile-drawer", open);
+    if (open) {
+      filterPanel.setAttribute("role", "dialog");
+      filterPanel.setAttribute("aria-modal", "true");
+      filterPanel.setAttribute("aria-label", document.documentElement.lang === "en" ? "Filters" : "الفلاتر");
+    } else {
+      filterPanel.removeAttribute("role");
+      filterPanel.removeAttribute("aria-modal");
+    }
     filterOpenBtn?.setAttribute("aria-expanded", String(open));
     syncLocationBannerHost();
     if (open) {
+      filterDrawerReturnFocus = document.activeElement;
       lockPageScroll("listing-filter-drawer");
       scheduleComboboxPlaceholderSync();
+      filterCloseBtn?.focus();
     } else {
       unlockPageScroll("listing-filter-drawer");
+      if (filterDrawerReturnFocus && document.contains(filterDrawerReturnFocus)) {
+        filterDrawerReturnFocus.focus();
+      }
+      filterDrawerReturnFocus = null;
     }
   }
 
@@ -2445,7 +2495,19 @@
   filterOpenBtn?.addEventListener("click", () => setMobileFiltersOpen(true));
   filterCloseBtn?.addEventListener("click", () => setMobileFiltersOpen(false));
   filterBackdrop?.addEventListener("click", () => setMobileFiltersOpen(false));
-  document.addEventListener("keydown", e => { if (e.key === "Escape") setMobileFiltersOpen(false); });
+  document.addEventListener("keydown", e => {
+    const drawerOpen = filterPanel?.classList.contains("is-mobile-drawer");
+    if (e.key === "Escape" && drawerOpen) setMobileFiltersOpen(false);
+    if (e.key === "Tab" && drawerOpen && filterPanel) {
+      const focusables = [...filterPanel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        .filter(el => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
   document.querySelector("form[data-parts-search]")?.addEventListener("change", syncFilterSubmitState);
   document.querySelector("form[data-parts-search]")?.addEventListener("input", syncFilterSubmitState);
   document.querySelector("form[data-parts-search]")?.addEventListener("parts-search-hydrated", syncFilterSubmitState);
@@ -2624,9 +2686,6 @@
     const minPrice = filters.minPrice ? String(filters.minPrice) : "";
     const maxPrice = filters.maxPrice ? String(filters.maxPrice) : "";
 
-    const modalExtraHeading = document.getElementById("mobile-modal-top-filters-heading");
-    if (modalExtraHeading) modalExtraHeading.textContent = en ? "Additional filters" : "خيارات إضافية";
-
     topPartTypeButtons.forEach(btn => {
       const val = btn.getAttribute("data-top-part-type") || "";
       const active = val === partType;
@@ -2639,22 +2698,22 @@
             : (en ? "All" : "الكل");
       }
       btn.className = active
-        ? "min-h-[44px] px-3 py-1 rounded-md text-xs font-bold bg-zinc-900 text-white shadow-sm transition-colors cursor-pointer"
-        : "min-h-[44px] px-3 py-1 rounded-md text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer";
+        ? "min-h-[44px] px-4 py-1 rounded-full text-sm font-bold bg-zinc-900 text-white transition-colors cursor-pointer whitespace-nowrap"
+        : "min-h-[44px] px-4 py-1 rounded-full border border-outline-variant bg-white text-sm font-bold text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap";
     });
 
     const priceLabelEl = document.getElementById("top-filter-price-label");
     if (priceLabelEl) priceLabelEl.textContent = en ? "Price:" : "السعر:";
     const priceFromEl = document.getElementById("top-filter-price-from-label");
-    if (priceFromEl) priceFromEl.textContent = en ? "From" : "من";
+    if (priceFromEl) priceFromEl.textContent = en ? "Price from" : "السعر من";
     const priceToEl = document.getElementById("top-filter-price-to-label");
     if (priceToEl) priceToEl.textContent = en ? "To" : "إلى";
 
     const hasPriceFilter = Boolean(minPrice || maxPrice);
     if (topPriceWrap) {
       topPriceWrap.className = hasPriceFilter
-        ? "flex flex-wrap items-center gap-1.5 bg-emerald-50 border border-emerald-700 rounded-lg px-2.5 py-1 min-h-[44px] shadow-sm transition-colors"
-        : "flex flex-wrap items-center gap-1.5 bg-white border border-outline-variant rounded-lg px-2.5 py-1 min-h-[44px] transition-colors";
+        ? "grid grid-cols-2 gap-2 rounded-lg ring-1 ring-zinc-900/30 p-1.5 -m-1.5"
+        : "grid grid-cols-2 gap-2";
     }
     if (topMinPriceInput) {
       topMinPriceInput.placeholder = en ? "Min" : "الأدنى";
@@ -2670,15 +2729,15 @@
       topNearestBtn.setAttribute("aria-pressed", String(nearestActive));
       topNearestLabel.textContent = en ? "Nearest seller" : "الأقرب لموقعي";
       topNearestBtn.className = nearestActive
-        ? "inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border border-emerald-700 bg-emerald-50 text-xs font-bold text-emerald-900 ring-1 ring-emerald-500/25 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
-        : "inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-xs font-bold text-on-surface transition-colors cursor-pointer whitespace-nowrap";
+        ? "w-full inline-flex items-center justify-center gap-1.5 min-h-[48px] px-3 py-2 rounded-lg bg-zinc-900 text-sm font-bold text-white transition-colors cursor-pointer"
+        : "w-full inline-flex items-center justify-center gap-1.5 min-h-[48px] px-3 py-2 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-sm font-bold text-on-surface transition-colors cursor-pointer";
     }
 
     if (topSortWrap) {
       const sortActive = sort !== "recommended";
       topSortWrap.className = sortActive
-        ? "inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-700 rounded-lg px-2.5 min-h-[44px] text-xs font-bold text-emerald-900 ms-auto shadow-sm transition-colors"
-        : "inline-flex items-center gap-1.5 bg-white border border-outline-variant rounded-lg px-2.5 min-h-[44px] text-xs font-bold text-on-surface ms-auto transition-colors";
+        ? "inline-flex items-center gap-1.5 bg-zinc-900 border border-zinc-900 rounded-xl px-2.5 min-h-[46px] text-xs font-bold text-white transition-colors [&_select]:text-white"
+        : "inline-flex items-center gap-1.5 bg-white border border-outline-variant rounded-xl px-2.5 min-h-[46px] text-xs font-bold text-on-surface transition-colors";
     }
     if (topSortSelect) {
       const opts = topSortSelect.options;
@@ -2702,8 +2761,8 @@
       topConditionSelect.disabled = condDisabled;
       const condActive = Boolean(conditionGrade) && !condDisabled;
       topConditionSelect.className = condActive
-        ? "min-h-[44px] rounded-lg border border-emerald-700 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 shadow-sm cursor-pointer transition-colors"
-        : "min-h-[44px] rounded-lg border border-outline-variant bg-white px-2.5 py-1 text-xs font-bold text-on-surface cursor-pointer transition-colors";
+        ? "mt-1 w-full min-h-[48px] rounded-lg border border-zinc-900 bg-zinc-50 px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors"
+        : "mt-1 w-full min-h-[48px] rounded-lg border border-outline-variant bg-white px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors";
       topConditionSelect.classList.toggle("opacity-50", condDisabled);
     }
 
@@ -2718,20 +2777,23 @@
       }
       topSellerSelect.value = seller;
       topSellerSelect.className = seller
-        ? "min-h-[44px] max-w-[210px] rounded-lg border border-emerald-700 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 shadow-sm cursor-pointer transition-colors truncate"
-        : "min-h-[44px] max-w-[210px] rounded-lg border border-outline-variant bg-white px-2.5 py-1 text-xs font-bold text-on-surface cursor-pointer transition-colors truncate";
+        ? "mt-1 w-full min-h-[48px] rounded-lg border border-zinc-900 bg-zinc-50 px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors truncate"
+        : "mt-1 w-full min-h-[48px] rounded-lg border border-outline-variant bg-white px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors truncate";
     }
 
-    const syncToggleBtn = (btn, labelEl, active, arText, enText) => {
+    const syncToggleBtn = (btn, labelEl, active, arText, enText, variant = "chip") => {
       if (!btn) return;
       btn.setAttribute("aria-pressed", String(active));
       if (labelEl) labelEl.textContent = en ? enText : arText;
+      const shape = variant === "sidebar"
+        ? "w-full inline-flex items-center gap-2 min-h-[48px] px-3 py-2 rounded-lg text-sm"
+        : "inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1 rounded-full text-sm whitespace-nowrap shrink-0";
       btn.className = active
-        ? "inline-flex items-center gap-1.5 min-h-[44px] px-2.5 py-1 rounded-lg border border-emerald-700 bg-emerald-50 text-xs font-bold text-emerald-900 ring-1 ring-emerald-500/25 shadow-sm transition-colors cursor-pointer"
-        : "inline-flex items-center gap-1.5 min-h-[44px] px-2.5 py-1 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-xs font-bold text-on-surface transition-colors cursor-pointer";
+        ? `${shape} font-bold bg-zinc-900 text-white transition-colors cursor-pointer`
+        : `${shape} font-bold border border-outline-variant bg-white text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer`;
     };
 
-    syncToggleBtn(topVerifiedBtn, null, verifiedOnly, "تاجر موثق", "Verified seller");
+    syncToggleBtn(topVerifiedBtn, null, verifiedOnly, "تاجر موثق", "Verified seller", "sidebar");
     syncToggleBtn(topPhotosBtn, null, hasPhotos, "بصور", "With photos");
     const govSelect = document.getElementById("top-filter-governorate");
     if (govSelect) {
@@ -2743,8 +2805,8 @@
       }
       govSelect.value = govVal;
       govSelect.className = govVal
-        ? "min-h-[44px] max-w-[210px] rounded-lg border border-emerald-700 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 shadow-sm cursor-pointer transition-colors truncate"
-        : "min-h-[44px] max-w-[210px] rounded-lg border border-outline-variant bg-white px-2.5 py-1 text-xs font-bold text-on-surface cursor-pointer transition-colors truncate";
+        ? "mt-1 w-full min-h-[48px] rounded-lg border border-zinc-900 bg-zinc-50 px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors truncate"
+        : "mt-1 w-full min-h-[48px] rounded-lg border border-outline-variant bg-white px-3 py-2 text-base lg:text-sm font-bold text-on-surface cursor-pointer transition-colors truncate";
     }
     syncToggleBtn(
       document.getElementById("top-filter-favourites-btn"),
@@ -2909,7 +2971,7 @@
     }
   });
 
-  topFilterControls?.addEventListener("click", e => {
+  const handleFilterControlClick = e => {
     const partTypeBtn = e.target?.closest?.("button[data-top-part-type]");
     if (partTypeBtn) {
       const nextType = partTypeBtn.getAttribute("data-top-part-type") || "";
@@ -2944,6 +3006,17 @@
     if (e.target?.closest?.("#top-filter-favourites-btn")) {
       applyStructuredFilters({ favouritesOnly: !getUrlParams().favouritesOnly });
     }
+  };
+  sidebarControls?.addEventListener("click", handleFilterControlClick);
+  quickChips?.addEventListener("click", handleFilterControlClick);
+
+  document.getElementById("listings-page-size-header")?.addEventListener("change", e => {
+    const nextSize = Number(e.target?.value);
+    if (!LISTING_PAGE_SIZE_OPTIONS.includes(nextSize)) return;
+    currentPageSize = nextSize;
+    currentPage = 1;
+    syncUrlPageParam(1, false);
+    filterLoadedListings({ resetPage: false });
   });
 
   topSortSelect?.addEventListener("change", () => {
