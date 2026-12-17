@@ -112,24 +112,42 @@ test('sortAndEnrichListings sorts by price ascending/descending and nearest sell
   assert.match(cardHtml, /على بُعد/);
 });
 
-test('listing_page includes the top filter bar with price, nearest seller, manual area fallback, product type, condition, verified, and photo filters', async () => {
+test('listing_page: chips row on top, sidebar on desktop, drawer on mobile, no top filter bar', async () => {
   const html = await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('id="listing-top-filter-bar"'));
-  assert.ok(html.includes('data-top-part-type="used"'));
-  assert.ok(html.includes('data-top-part-type="new"'));
-  assert.ok(html.includes('id="top-filter-min-price"'));
-  assert.ok(html.includes('id="top-filter-max-price"'));
-  assert.ok(html.includes('id="top-filter-nearest-btn"'));
+  // No duplicated top filter bar / mobile modal slots
+  assert.ok(!html.includes('id="listing-top-filter-bar"'));
+  assert.ok(!html.includes('mobile-modal-top-filters'));
+  assert.ok(!html.includes('id="listing-top-filter-controls"'));
+  // Quick chips row above results: الكل/استيراد/جديد/بصور/المفضلة, single elements
+  assert.ok(html.includes('id="listing-quick-chips"'));
+  for (const id of ['top-filter-photos-btn', 'top-filter-favourites-btn']) {
+    assert.equal(html.split(`id="${id}"`).length - 1, 1, `${id} must exist exactly once`);
+  }
+  assert.ok(html.indexOf('id="listing-quick-chips"') < html.indexOf('id="listings-container"'));
+  assert.ok(html.indexOf('id="active-filters-bar"') < html.indexOf('id="listings-container"'));
+  // All other filters live once, inside the sidebar form
+  const aside = html.slice(html.indexOf('id="listing-filters-aside"'), html.indexOf('id="listings-section"'));
+  for (const id of ['top-filter-min-price', 'top-filter-max-price', 'top-filter-nearest-btn',
+    'top-filter-condition', 'top-filter-seller', 'top-filter-governorate', 'top-filter-verified-btn',
+    'location-manual-area-select', 'location-retry-gps-btn', 'listing-saved-car', 'filter-year-from']) {
+    assert.ok(aside.includes(`id="${id}"`), `${id} must be in the sidebar/drawer`);
+    assert.equal(html.split(`id="${id}"`).length - 1, 1, `${id} must exist exactly once`);
+  }
+  for (const heading of ['العربية', 'القطعة', 'السعر والمكان', 'خيارات إضافية', 'مسح الكل', 'عرض النتائج']) {
+    assert.ok(aside.includes(heading), `sidebar group: ${heading}`);
+  }
+  // Single filter form
+  assert.equal(html.split('data-parts-search data-auto-search').length - 1, 1);
+  // Drawer below lg, sidebar at lg; slim results header with count/sort/page-size
+  assert.match(html, /@media \(min-width: 1024px\)/);
+  assert.match(html, /@media \(max-width: 1023\.98px\)/);
+  assert.ok(html.includes('id="mobile-filter-open-btn"'));
+  assert.ok(html.includes('id="mobile-filter-badge"'));
+  assert.ok(html.includes('aria-haspopup="dialog"'));
+  assert.ok(html.includes('id="listings-page-size-header"'));
+  assert.ok(html.includes('id="desktop-sort-slot"'));
   assert.ok(html.includes('id="top-filter-sort"'));
-  assert.ok(html.includes('id="top-filter-condition"'));
-  assert.ok(html.includes('id="top-filter-verified-btn"'));
-  assert.ok(html.includes('id="top-filter-photos-btn"'));
-  assert.ok(html.includes('id="location-manual-area-select"'));
-  assert.ok(html.includes('id="location-retry-gps-btn"'));
-  assert.ok(
-    html.indexOf('id="listing-top-filter-bar"') < html.indexOf('id="listings-container"'),
-    'Top filter bar appears above the listings container'
-  );
+  assert.ok(html.includes('updateFilterSubmitLabel'));
 });
 
 test('sortAndEnrichListings resolves Egyptian district and governorate fallback coordinates when map API coords are absent', () => {

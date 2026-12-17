@@ -184,8 +184,9 @@ test('listing page wiring: server page fetch, lazy search, honest meta, 44px tar
   assert.match(html, /id="recently-viewed-section"/);
   assert.match(html, /id="compare-bar"/);
   assert.match(html, /sticky top-\[calc\(env\(safe-area-inset-top\)/);
-  const topBar = html.slice(html.indexOf('id="listing-top-filter-bar"'), html.indexOf('id="mobile-location-banner-slot"'));
-  assert.doesNotMatch(topBar, /min-h-\[(30|34|36|38)px\]/);
+  assert.doesNotMatch(html, /id="listing-top-filter-bar"/);
+  const chips = html.slice(html.indexOf('id="listing-quick-chips"'), html.indexOf('id="listings-container"'));
+  assert.doesNotMatch(chips, /min-h-\[(30|34|36|38)px\]/);
 });
 
 test('listing data layer: slim candidates, exact verification, page-only cards', async () => {
