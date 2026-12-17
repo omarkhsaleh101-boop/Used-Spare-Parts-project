@@ -811,6 +811,21 @@
 <div id="recently-viewed-section" class="hidden bg-surface rounded-xl border border-outline-variant p-3 shadow-sm"></div>
 <div id="compare-bar" class="hidden sticky bottom-3 z-40 bg-zinc-900 text-white rounded-xl px-3.5 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2"></div>
 <div id="compare-modal" class="hidden fixed inset-0 z-[80] bg-black/50 p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title"></div>
+<script>
+  // Watchdog: the skeleton must never spin forever. If the module script
+  // fails to load (stale cache / partial deploy) or data hangs, replace the
+  // skeleton with an error + retry instead of infinite loading.
+  window.__listingWatchdog = setTimeout(function () {
+    var container = document.getElementById('listings-container');
+    if (!container || !container.querySelector('[data-skeleton="listings"]')) return;
+    container.setAttribute('aria-busy', 'false');
+    container.innerHTML = '<div class="p-8 text-center bg-surface rounded-xl border border-outline-variant space-y-3">'
+      + '<p class="font-bold">تعذر تحميل القطع دلوقتي</p>'
+      + '<p class="text-xs text-on-surface-variant">جرّب تحدّث الصفحة، ولو المشكلة فضلت موجودة امسح كاش المتصفح.</p>'
+      + '<button type="button" onclick="window.location.reload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button>'
+      + '</div>';
+  }, 20000);
+</script>
 <div id="listings-container" class="space-y-[14px] min-h-[400px] scroll-mt-20" aria-busy="true">
   <div data-skeleton="listings" role="status" aria-live="polite" class="space-y-[14px]">
     <span class="sr-only">جاري تحميل قطع الغيار المتاحة...</span>
@@ -1384,6 +1399,7 @@
       return null;
     } finally {
       if (seq === listingRequestSeq) {
+        if (window.__listingWatchdog) { clearTimeout(window.__listingWatchdog); window.__listingWatchdog = null; }
         isFetchingListings = false;
         if (container) container.setAttribute("aria-busy", "false");
       }
@@ -3320,7 +3336,15 @@
   renderCompareBar();
 
   // Load listings on mount
-  loadData({ forceRefresh: true });
+  loadData({ forceRefresh: true }).catch(err => {
+    console.error("Error loading approved listings:", err);
+    const container = document.getElementById("listings-container");
+    if (window.__listingWatchdog) { clearTimeout(window.__listingWatchdog); window.__listingWatchdog = null; }
+    if (container) {
+      container.setAttribute("aria-busy", "false");
+      container.innerHTML = `<div class="p-8 text-center bg-surface rounded-xl border border-outline-variant space-y-3"><p class="font-bold">تعذر تحميل القطع دلوقتي</p><button type="button" onclick="window.location.reload()" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer">إعادة المحاولة</button></div>`;
+    }
+  });
 </script>
 <script type="module" src="/buyer-navigation.js"></script>
 <script type="module" src="/platform-settings-ui.js"></script>

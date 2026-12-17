@@ -52,17 +52,17 @@ import {
 const CANDIDATE_BATCH_SIZE = 500;
 const CANDIDATE_SELECT_TIERS = [
   `id, seller_id, seller_name, seller_location, part_name, part_number, make, model, year,
-   engine_cc, category, subcategory, position, part_type, condition_grade, condition,
+   status, engine_cc, category, subcategory, position, part_type, condition_grade, condition,
    price, quantity, reserved_quantity, track_inventory, is_available, photo_urls,
    warranty_days, last_verified_date, created_at, updated_at,
-   seller_profile:seller_profiles!listings_seller_id_fkey ( store_name, address, governorate, area, track_inventory, is_verified )`,
+   seller_profile:seller_profiles!seller_profile_id ( store_name, address, governorate, area, track_inventory, is_verified )`,
   `id, seller_id, seller_name, seller_location, part_name, part_number, make, model, year,
-   engine_cc, category, subcategory, position, condition,
+   status, engine_cc, category, subcategory, position, condition,
    price, quantity, reserved_quantity, track_inventory, is_available, photo_urls,
    warranty_days, last_verified_date, created_at,
-   seller_profile:seller_profiles!listings_seller_id_fkey ( store_name, address, governorate, area, track_inventory )`,
+   seller_profile:seller_profiles!seller_profile_id ( store_name, address, governorate, area, track_inventory )`,
   `id, seller_id, seller_name, seller_location, part_name, make, model, year,
-   category, subcategory, position, condition, price, quantity, is_available,
+   category, subcategory, position, condition, price, quantity, status, is_available,
    photo_urls, warranty_days, created_at`
 ];
 
