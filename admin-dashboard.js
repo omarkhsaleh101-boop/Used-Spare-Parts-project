@@ -1273,7 +1273,6 @@ function renderListingsTable() {
             <div class="min-w-0">
               <p class="font-semibold text-neutral-900 text-sm leading-snug break-words">${escapeHtml(item.part_name || 'Untitled part')}</p>
               <p class="text-xs text-neutral-500 mt-0.5">${escapeHtml(vehicle)}</p>
-              ${item.part_number ? `<p class="text-[11px] font-mono text-neutral-600 mt-0.5">OEM: ${escapeHtml(item.part_number)}</p>` : ''}
             </div>
           </div>
         </td>
@@ -1519,7 +1518,7 @@ function renderOrdersTable() {
         </td>
         <td class="px-4 py-3.5 align-top">
           <p class="text-xs font-semibold text-neutral-900">${escapeHtml(o.part_name || '—')}</p>
-          <p class="text-[11px] text-neutral-500 mt-0.5">Qty: ${escapeHtml(String(qty))}${o.part_number ? ` · OEM ${escapeHtml(o.part_number)}` : ''}</p>
+          <p class="text-[11px] text-neutral-500 mt-0.5">Qty: ${escapeHtml(String(qty))}</p>
         </td>
         <td class="px-4 py-3.5 align-top whitespace-nowrap">
           <p class="text-xs font-semibold text-neutral-900">${escapeHtml(o.buyer_name || '—')}</p>

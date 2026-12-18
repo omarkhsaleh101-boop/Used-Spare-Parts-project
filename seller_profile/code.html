@@ -410,6 +410,7 @@
           <div class="min-w-0 space-y-2">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 id="profile-store-name" class="font-heading text-2xl sm:text-3xl font-black text-primary leading-tight" data-preserve-language>—</h1>
+<div id="profile-favourite-slot" class="mt-2"></div>
               <span id="profile-verified-indicator" class="hidden items-center gap-1 text-emerald-700 text-xs sm:text-sm font-bold">
                 <span class="material-symbols-outlined text-lg" style="font-variation-settings:'FILL' 1;" aria-hidden="true">verified</span>
                 <span>تاجر موثق</span>
@@ -624,6 +625,8 @@
 <script type="module">
   import { auth, onAuthStateChanged, fetchPublicSellerProfile } from "/supabase-client.js";
   import { apiUrl } from '/api-client.js';
+  import { mountCart } from "/src/lib/cart-ui.js";
+  import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/lib/favourite-sellers-ui.js";
   import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, sanitizeTelHref, unlockPageScroll } from "/html-utils.js";
   import {
@@ -876,6 +879,9 @@
       }
     }
 
+    mountCart(); mountFavouriteSellers();
+    const favSlot = document.getElementById("profile-favourite-slot");
+    if (favSlot) { favSlot.innerHTML = favouriteSellerButtonHtml({ sellerId: seller.id, sellerName: seller.storeName, isVerified: seller.isVerified, governorate: seller.governorate || "", area: seller.location || "" }); paintFavouriteButtons(); }
     const nameEl = document.getElementById("profile-store-name");
     if (nameEl) nameEl.textContent = seller.storeName;
 
@@ -1120,7 +1126,6 @@
         const resolvedMeta = resolveLegacyCategoryAndPart(item.category, item.subcategory, item.position);
         const hay = normalizeVehicleSearchText([
           item.partName,
-          item.partNumber,
           item.make,
           item.model,
           item.year,

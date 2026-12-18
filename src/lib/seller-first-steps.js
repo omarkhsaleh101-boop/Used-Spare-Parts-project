@@ -11,7 +11,6 @@
 // IMPORT_TEMPLATE_COLUMNS) — a unit test asserts every header maps.
 export const CSV_TEMPLATE_HEADERS = Object.freeze([
   'partName',
-  'partNumber',
   'make',
   'model',
   'year',
@@ -24,6 +23,7 @@ export const CSV_TEMPLATE_HEADERS = Object.freeze([
   'manufacturerCountry',
   'source',
   'price',
+  'tradePrice',
   'warrantyDays',
   'quantity',
   'photoUrl'
@@ -41,7 +41,6 @@ function csvCell(value) {
 export function buildCsvImportTemplate() {
   const example = {
     partName: 'مثال — احذف السطر ده قبل الرفع: كباس تكييف سيراتو',
-    partNumber: '',
     make: 'kia',
     model: 'cerato',
     year: '2015',
@@ -54,6 +53,7 @@ export function buildCsvImportTemplate() {
     manufacturerCountry: '',
     source: '',
     price: '7400',
+    tradePrice: '',
     warrantyDays: '14',
     quantity: '1',
     photoUrl: ''

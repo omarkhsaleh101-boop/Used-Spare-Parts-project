@@ -1001,8 +1001,13 @@
 <script type="module">
   import {
     APPROVED_LISTINGS_INVALIDATED_AT_KEY,
-    getAvailableListingQuantity
+    attachTradePrices,
+    auth,
+    getAvailableListingQuantity,
+    getBuyerProfile
   } from "/supabase-client.js";
+  import { mountCart } from "/src/lib/cart-ui.js";
+  import { getFavouriteSellers, mountFavouriteSellers } from "/src/lib/favourite-sellers-ui.js";
   import { LISTING_GOVERNORATES } from "/src/lib/listing-query.js";
   import {
     buildListingShareUrl,
@@ -1416,6 +1421,22 @@
         forceRefresh
       });
       if (seq !== listingRequestSeq) return null;
+      // Workshop/trader accounts see trade prices on cards (RLS-gated).
+      try {
+        if (auth.currentUser && !auth.currentUser.isAnonymous) {
+          const profile = await getBuyerProfile().catch(() => null);
+          if (profile && (profile.accountType === "workshop" || profile.accountType === "trader")) {
+            result.items = (await attachTradePrices(result.items))
+              .map(item => item.tradePrice > 0 ? { ...item, showTradePrice: true } : item);
+          }
+        }
+      } catch { /* retail cards */ }
+      // Favourite-sellers filter (?favouriteSellers=1) applied client-side.
+      if (new URLSearchParams(window.location.search).get("favouriteSellers") === "1") {
+        const favIds = new Set(getFavouriteSellers().map(entry => entry.sellerId));
+        result.items = result.items.filter(item => favIds.has(item.sellerId));
+        result.total = result.items.length;
+      }
       listingPageResult = result;
       loadedListings = result.relatedCandidates;
       lastLoadedListingsAt = Date.now();
@@ -1818,7 +1839,7 @@
     const customRequestHref = `/${reqParams.toString() ? `?${reqParams.toString()}` : ""}#custom-request-section`;
 
     const waQuery = [fallback.customRequestPrefill.part, localizedVehicle || fallback.customRequestPrefill.car].filter(Boolean).join(" - ") || "قطعة غيار استيراد";
-    const waConciergeHref = `https://wa.me/201029988770?text=${encodeURIComponent(`السلام عليكم، أبحث عن: ${waQuery} ولم أجدها في النتائج، هل تتوفر لديكم؟`)}`;
+    const waConciergeHref = customRequestHref;
 
     const relatedHtml = fallback.relatedListings.length > 0
       ? `
@@ -1902,7 +1923,7 @@
             </a>
             <a href="${escapeHtml(waConciergeHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition-colors shadow-sm">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
-              <span>${en ? "Chat on WhatsApp" : "كلّمنا على واتساب"}</span>
+              <span>${en ? "Request this part" : "اطلب القطعة دي"}</span>
             </a>
             <a href="/listing_page" class="inline-flex items-center justify-center min-h-[48px] px-4 py-2.5 border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface text-xs font-bold rounded-lg transition-colors">
               ${en ? "Show all verified parts" : "عرض كافة القطع المعتمدة"}
@@ -3493,6 +3514,8 @@
 
   renderRecentlyViewedStrip();
   renderCompareBar();
+  mountCart();
+  mountFavouriteSellers();
 
   // Load listings on mount
   loadData({ forceRefresh: true }).catch(err => {

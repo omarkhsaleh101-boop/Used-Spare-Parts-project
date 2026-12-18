@@ -297,7 +297,7 @@ export function normalizeSearchValue(value) {
     .replace(/\s+/g, ' ');
 }
 
-export function normalizeOemCode(value) {
+export function normalizeCompactCode(value) {
   return normalizeSearchValue(value).replace(/[^a-z0-9\u0621-\u064a]/g, '');
 }
 
@@ -514,8 +514,6 @@ function getNormalizedListing(item) {
       year: '',
       engineCC: null,
       partName: '',
-      partNumber: '',
-      oemCode: '',
       category: '',
       subcategory: '',
       canonicalCategory: '',
@@ -536,7 +534,6 @@ function getNormalizedListing(item) {
     cached.rawYear === item.year &&
     cached.rawEngineCC === rawItemEngineCC &&
     cached.rawPartName === item.partName &&
-    cached.rawPartNumber === item.partNumber &&
     cached.rawCategory === item.category &&
     cached.rawSubcategory === item.subcategory &&
     cached.rawPosition === item.position &&
@@ -553,8 +550,6 @@ function getNormalizedListing(item) {
   const engineCCEn = engineCC && engineCC !== 'all' ? normalizeSearchValue(formatEngineCCLabel(engineCC, 'en')) : '';
   const engineCCCode = engineCC && engineCC !== 'all' ? normalizeSearchValue(engineCC) : '';
   const partName = normalizeSearchValue(item.partName);
-  const partNumber = normalizeSearchValue(item.partNumber);
-  const oemCode = normalizeOemCode(item.partNumber);
   const fitmentEvidence = normalizeSearchValue(item.fitmentEvidence);
   const category = normalizeSearchValue(item.category);
   const subcategory = normalizeSearchValue(item.subcategory);
@@ -578,7 +573,6 @@ function getNormalizedListing(item) {
 
   const searchFields = [
     partName,
-    partNumber,
     make,
     model,
     year,
@@ -604,7 +598,6 @@ function getNormalizedListing(item) {
     rawYear: item.year,
     rawEngineCC: rawItemEngineCC,
     rawPartName: item.partName,
-    rawPartNumber: item.partNumber,
     rawCategory: item.category,
     rawSubcategory: item.subcategory,
     rawPosition: item.position,
@@ -614,8 +607,6 @@ function getNormalizedListing(item) {
     year,
     engineCC,
     partName,
-    partNumber,
-    oemCode,
     fitmentEvidence,
     category,
     subcategory,
@@ -659,17 +650,10 @@ function getNormalizedCategoryTerms(category, resolvedCategory) {
   return normalized;
 }
 
-function scoreListingQueryMatch(item, norm, search, queryOem, tokens) {
+function scoreListingQueryMatch(item, norm, search, queryCode, tokens) {
   let score = 0;
 
-  // 1. Exact or normalized OEM part-number match (highest conversion intent)
-  if (queryOem.length >= 3 && norm.oemCode) {
-    if (norm.oemCode === queryOem) {
-      score += 120;
-    } else if (norm.oemCode.includes(queryOem)) {
-      score += 85;
-    }
-  }
+  // Exact title/code text match is handled by token scoring below.
 
   // 2. Contiguous full-phrase match on primary fields
   if (norm.partName === search) {
@@ -689,7 +673,6 @@ function scoreListingQueryMatch(item, norm, search, queryOem, tokens) {
 
     for (let i = 0; i < tokens.length; i += 1) {
       const token = tokens[i];
-      const tokenOem = normalizeOemCode(token);
       let bestForToken = 0;
 
       if (/^(19\d{2}|20\d{2})$/.test(token)) {
@@ -698,9 +681,6 @@ function scoreListingQueryMatch(item, norm, search, queryOem, tokens) {
         }
       }
 
-      if (bestForToken === 0 && tokenOem.length >= 3 && norm.oemCode && norm.oemCode.includes(tokenOem)) {
-        bestForToken = norm.oemCode === tokenOem ? 65 : 40;
-      }
 
       if (bestForToken === 0) {
         if (norm.partName.includes(token) || norm.subcategory.includes(token) || norm.canonicalSubcategory.includes(token)) {
@@ -848,7 +828,7 @@ export function filterParts(listings, filters = {}) {
     : sanitizedQuery;
 
   const search = normalizeSearchValue(effectiveQueryText);
-  const queryOem = normalizeOemCode(effectiveQueryText);
+  const queryCode = normalizeCompactCode(effectiveQueryText);
   const tokens = tokenizeSearchQuery(effectiveQueryText);
 
   const normMake = normalizeSearchValue(make);
@@ -941,7 +921,7 @@ export function filterParts(listings, filters = {}) {
 
     let score = 0;
     if (search) {
-      score = scoreListingQueryMatch(item, norm, search, queryOem, tokens);
+      score = scoreListingQueryMatch(item, norm, search, queryCode, tokens);
       if (score <= 0) continue;
     }
 
@@ -1291,15 +1271,13 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
   vehicleHits.sort((a, b) => (b.count - a.count) || a.label.localeCompare(b.label));
 
   // 3. Top matching direct product previews
-  const queryOem = normalizeOemCode(sanitized);
+  const queryCode = normalizeCompactCode(sanitized);
   const matchingListings = filterParts(safeListings, { queryText: sanitized });
   const productHits = matchingListings.slice(0, maxProducts).map((item) => {
     const norm = getNormalizedListing(item);
-    const matchedByOem = Boolean(queryOem.length >= 3 && norm.oemCode && norm.oemCode.includes(queryOem));
     return {
       id: item.id,
       partName: item.partName || '',
-      partNumber: item.partNumber || '',
       make: item.make || '',
       model: item.model || '',
       year: item.year || '',
@@ -1308,7 +1286,7 @@ export function buildSearchSuggestions(listings = [], queryText = '', {
       position: item.position || null,
       price: Number(item.price) || 0,
       photoUrl: Array.isArray(item.photoUrls) && item.photoUrls[0] ? item.photoUrls[0] : '',
-      matchedBy: matchedByOem ? 'oem' : 'text'
+      matchedBy: 'text'
     };
   });
 

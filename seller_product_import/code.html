@@ -169,7 +169,7 @@
             </div>
             <div class="flex flex-col min-w-0">
               <span class="font-bold text-zinc-900 text-sm">إضافة قطعة فردية</span>
-              <span class="text-xs text-zinc-500 mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة ورقم القطعة والصور</span>
+              <span class="text-xs text-zinc-500 mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة والصور</span>
             </div>
           </a>
           <a href="/seller_product_import" class="flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors">
@@ -531,7 +531,6 @@
             <th class="px-3 py-3 w-12 text-center whitespace-nowrap">#</th>
             <th class="px-3 py-3 w-20 whitespace-nowrap">الصورة</th>
             <th class="px-3 py-3 min-w-[210px] whitespace-nowrap">اسم القطعة *</th>
-            <th class="px-3 py-3 min-w-[140px] whitespace-nowrap">الرقم التعريفي (اختياري)</th>
             <th class="px-3 py-3 min-w-[165px] whitespace-nowrap">التصنيف</th>
             <th class="px-3 py-3 min-w-[180px] whitespace-nowrap">نوع القطعة</th>
             <th class="px-3 py-3 min-w-[155px] whitespace-nowrap">الجهة / الموضع</th>
@@ -541,6 +540,7 @@
             <th class="px-3 py-3 min-w-[140px] whitespace-nowrap">سعة المحرك (CC)</th>
             <th class="px-3 py-3 min-w-[200px] whitespace-nowrap">الحالة</th>
             <th class="px-3 py-3 min-w-[135px] whitespace-nowrap">السعر (ج.م)</th>
+            <th class="px-3 py-3 min-w-[135px] whitespace-nowrap">سعر الورشة (اختياري)</th>
             <th class="px-3 py-3 min-w-[90px] whitespace-nowrap">الكمية</th>
             <th class="px-3 py-3 min-w-[125px] whitespace-nowrap">الضمان (أيام)</th>
             <th class="px-3 py-3 text-center w-14 whitespace-nowrap">إجراء</th>
@@ -1114,13 +1114,11 @@
         });
         const numPrice = Number(matched?.price);
         const matchedPrice = Number.isFinite(numPrice) && numPrice > 0 ? numPrice : null;
-        const matchedPartNumber = String(matched?.partNumber ?? '').trim();
         return {
           ...part,
           _index: i,
           matchedPrice,
-          matchedPartNumber,
-          hasStockMatch: matchedPrice !== null || Boolean(matchedPartNumber)
+          hasStockMatch: matchedPrice !== null
         };
       });
 
@@ -1143,7 +1141,6 @@
       });
 
       const isEn = getActiveLanguage() === 'en';
-      const partNumberLabel = isEn ? 'Part Number (optional)' : 'الرقم التعريفي (اختياري)';
       const priceLabel = isEn ? 'Price (EGP)' : 'السعر (ج.م)';
       const pricePlaceholder = isEn ? 'Price (optional)' : 'السعر (اختياري)';
       const currencyUnit = isEn ? 'EGP' : 'ج.م';
@@ -1206,18 +1203,6 @@
                       ` : ''}
                     </div>
                     <div class="grid grid-cols-1 sm:flex sm:items-center gap-2 sm:gap-2.5 shrink-0">
-                      <div class="sm:w-44">
-                        <label class="block text-[10px] font-bold text-on-surface-variant mb-0.5">${escapeHtml(partNumberLabel)}</label>
-                        <input
-                          type="text"
-                          dir="ltr"
-                          data-part-index="${p._index}"
-                          value="${escapeHtml(p.matchedPartNumber)}"
-                          placeholder="${escapeHtml(partNumberLabel)}"
-                          aria-label="${escapeHtml(partNumberLabel)} - ${escapeHtml(displayPartName)}"
-                          class="part-number-input w-full min-h-[40px] rounded-lg border ${p.matchedPartNumber ? 'border-emerald-500 bg-emerald-50/40' : 'border-outline-variant bg-surface-container-lowest'} px-2.5 py-1.5 text-xs font-mono font-bold text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/30"
-                        >
-                      </div>
                       <div class="sm:w-36">
                         <label class="block text-[10px] font-bold text-on-surface-variant mb-0.5">${escapeHtml(priceLabel)}</label>
                         <div class="relative">
@@ -1299,14 +1284,11 @@
       const firstAddedRowNumber = parsedRows.length + 1;
       selectedParts.forEach((part) => {
         const priceInput = quickImportModalContent.querySelector(`.part-price-input[data-part-index="${part._index}"]`);
-        const partNumberInput = quickImportModalContent.querySelector(`.part-number-input[data-part-index="${part._index}"]`);
         const rawPrice = priceInput ? priceInput.value.trim() : '';
-        const rawPartNumber = partNumberInput ? partNumberInput.value.trim() : '';
 
         const index = parsedRows.length + 1;
         const rowData = {
           partName: part.partName,
-          partNumber: rawPartNumber,
           make: make,
           model: model,
           year: year,
@@ -1525,7 +1507,6 @@
       const partRec = it.part_id ? getPartRecord(it.part_id) : null;
       const rowData = {
         partName: it.part_name_ar || partRec?.name_ar || it.raw_text || '',
-        partNumber: '',
         make: '',
         model: '',
         year: '',
@@ -1600,7 +1581,6 @@
     const nextIndex = parsedRows.length + 1;
     const rowData = {
       partName: '',
-      partNumber: '',
       make: '',
       model: '',
       year: '',
@@ -1999,11 +1979,6 @@
             `<span class="font-bold text-on-surface leading-snug">${escapeHtml(d.partName)}</span>`)}
           ${errorStrip}
         </td>
-        <td class="px-3 py-3 min-w-[140px]" data-preserve-language>
-          ${cell(item, 'partNumber',
-            textControl(item, 'partNumber', 'الرقم التعريفي (اختياري)', 'dir="ltr"'),
-            `<span class="font-mono font-bold text-on-surface-variant" dir="ltr">${escapeHtml(d.partNumber || '—')}</span>`)}
-        </td>
         <td class="px-3 py-3 min-w-[165px]" data-preserve-language>
           ${cell(item, 'category',
             categorySelectControl(item, 'category', getCategories(), activeLang === 'en' ? 'Select category' : 'اختر التصنيف'),
@@ -2089,6 +2064,14 @@
             d.price?.trim()
               ? `<span class="font-bold font-cairo tabular-nums text-sm text-primary whitespace-nowrap">${parseFloat(d.price).toLocaleString()} ج.م</span>`
               : `<span class="text-[11px] text-amber-700 font-bold leading-tight">بدون سعر</span>`)}
+        </td>
+        <td class="px-3 py-3 min-w-[135px]">
+          ${cell(item, 'tradePrice',
+            `${textControl(item, 'tradePrice', 'بدون سعر ورشة', 'dir="ltr" inputmode="decimal"')}
+             <span class="text-[10px] text-emerald-700 font-bold block mt-1">بيظهر للورش والتجار بس</span>`,
+            d.tradePrice?.trim()
+              ? `<span class="font-bold tabular-nums text-sm text-emerald-700 whitespace-nowrap">${parseFloat(d.tradePrice).toLocaleString()} ج.م</span>`
+              : `<span class="text-[11px] text-on-surface-variant font-bold leading-tight">—</span>`)}
         </td>
         <td class="px-3 py-3 min-w-[90px]">
           ${cell(item, 'quantity',
@@ -2290,7 +2273,6 @@
         const listing = {
           ...(d.id?.trim() ? { id: d.id.trim() } : {}),
           partName: d.partName,
-          partNumber: d.partNumber ? d.partNumber.trim() : '',
           make: d.make.toLowerCase(),
           model: d.model.toLowerCase(),
           year: formatCompactYearField(d.year || ''),
@@ -2304,6 +2286,7 @@
           condition: conditionStr,
           // Empty price means the buyer should contact the seller for a quote
           price: d.price?.trim() ? Number(d.price) : null,
+          tradePrice: d.tradePrice?.trim() ? Number(d.tradePrice) : null,
           warrantyDays: warrantyDays,
           quantity: d.quantity ? Number(d.quantity) : 1,
           photoUrls: item.imageDataUrl ? [item.imageDataUrl] : (safePhotoUrl ? [safePhotoUrl] : []),
@@ -2312,7 +2295,7 @@
           sellerId: sellerId,
           sellerName: sellerName,
           sellerContact: sellerProfile?.phone || localStorage.getItem('boop_merchant_phone') || '',
-          sellerLocation: sellerProfile?.address || 'القاهرة الكبرى',
+          sellerLocation: sellerProfile?.address || '',
           status: 'pending',
           isAvailable: true,
           lastVerifiedDate: new Date().toISOString().split('T')[0]

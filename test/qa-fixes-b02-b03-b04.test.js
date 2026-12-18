@@ -9,7 +9,6 @@ import {
   buildCustomRequestPayload
 } from '../custom-requests.js';
 import {
-  formatOemCode,
   buildWhatsAppChatUrl,
   selectAlternativeOffers,
   buildAlternativeOfferCardData
@@ -107,13 +106,6 @@ test('B-02: buildCustomRequestPayload produces schema-strict payloads for guests
 
 // ---------- B-04: OEM Formatting & Alternative Offers Helpers ----------
 
-test('B-04: formatOemCode trims, strips duplicate hashes, and preserves exact LTR OEM code order', () => {
-  assert.equal(formatOemCode('45510-02200'), '#45510-02200');
-  assert.equal(formatOemCode('#45510-02200'), '#45510-02200');
-  assert.equal(formatOemCode('  ##A0032305011  '), '#A0032305011');
-  assert.equal(formatOemCode('', { fallback: 'OEM' }), '#OEM');
-  assert.equal(formatOemCode('45510-02200', { prefixHash: false }), '45510-02200');
-});
 
 test('B-04: buildWhatsAppChatUrl produces valid wa.me links or null when phone is missing/invalid', () => {
   const url = buildWhatsAppChatUrl('01029988770', 'مرحباً');
@@ -122,7 +114,7 @@ test('B-04: buildWhatsAppChatUrl produces valid wa.me links or null when phone i
   assert.equal(buildWhatsAppChatUrl('123', 'مرحباً'), null);
 });
 
-test('B-04: selectAlternativeOffers ranks exact OEM and vehicle matches, excludes self/unavailable/demo leaks, and returns empty array when none exist', () => {
+test('B-04: selectAlternativeOffers ranks same-part vehicle matches, excludes self/unavailable/demo leaks, and returns empty array when none exist', () => {
   const current = {
     id: 'real_1',
     partName: 'اسكترا دركسيون كهرباء تويوتا كورولا',
@@ -209,7 +201,9 @@ test('B-04: selectAlternativeOffers ranks exact OEM and vehicle matches, exclude
   const cardWithPhone = buildAlternativeOfferCardData(offers[0]);
   assert.equal(cardWithPhone.detailUrl, '/product_info_page?id=real_exact_oem');
   assert.match(cardWithPhone.chatUrl, /^https:\/\/wa\.me\/201011112222\?text=/);
-  assert.equal(cardWithPhone.oemDisplay, '#45510-02200');
+  assert.equal('oemDisplay' in cardWithPhone, false);
+  assert.equal(cardWithPhone.sellerLocation, '');
+  assert.equal(cardWithPhone.warrantyText, '');
 
   const cardWithoutPhone = buildAlternativeOfferCardData(offers[1]);
   assert.equal(cardWithoutPhone.detailUrl, '/product_info_page?id=real_same_car');
@@ -235,10 +229,11 @@ test('B-03: listing_page renders mobile search bar below breadcrumbs with RTL al
   assert.match(html, /\.ltr-isolate\s*\{[^}]*direction:\s*ltr;[^}]*unicode-bidi:\s*isolate;/s);
 });
 
-test('B-04: product_info_page isolates OEM codes in LTR, hides alternative offers until real data loads, and has zero href="#" placeholders', async () => {
+test('B-04: product_info_page has no OEM/part-number UI, hides alternative offers until real data loads, and has zero href="#" placeholders', async () => {
   const html = await readText('product_info_page/code.html');
   assert.match(html, /\.ltr-isolate\s*\{[^}]*direction:\s*ltr;[^}]*unicode-bidi:\s*isolate;/s);
-  assert.match(html, /id="detail-part-number"[\s\S]*?<bdi dir="ltr" class="ltr-isolate font-mono tabular-nums"/);
+  assert.doesNotMatch(html, /detail-part-number|#OEM|رقم القطعة \(OEM\)/);
+  assert.doesNotMatch(html, /01029988770/, 'no hardcoded fallback seller phone');
   assert.match(html, /id="alternative-offers-section"[^>]*class="hidden\b/);
   assert.match(html, /id="alternative-offers-grid"/);
   assert.doesNotMatch(html, /الشركة الهندسية لقطع الغيار الياباني/, 'hardcoded dummy alternative offer 1 must be removed');

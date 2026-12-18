@@ -15,7 +15,6 @@ import {
   getRecentSearchKey,
   loadLastVehicle,
   loadRecentSearches,
-  normalizeOemCode,
   normalizeSearchValue,
   partCategories,
   removeRecentSearch,
@@ -72,7 +71,7 @@ test('filters using canonical Arabic product categories and subcategories', () =
 });
 
 test('combines text search and exact year with structured filters', () => {
-  assert.deepEqual(ids(filterParts(listings, { category: 'steering-suspension', queryText: 'eps-5' })), ['a']);
+  assert.deepEqual(ids(filterParts(listings, { category: 'steering-suspension', queryText: 'كهرباء' })), ['a', 'b']);
   assert.deepEqual(ids(filterParts(listings, { year: '16' })), []);
   assert.deepEqual(ids(filterParts(listings, { queryText: 'اسكترا' })), ['a', 'b']);
   assert.equal(filterParts(listings).length, listings.length);
@@ -118,12 +117,10 @@ test('invalid or inconsistent category and part IDs never silently return all re
   }
 });
 
-test('handles Arabic normalization, OEM formatting insensitivity, multi-token cross-field ranking, and query sanitization', () => {
+test('handles Arabic normalization, multi-token cross-field ranking, and query sanitization', () => {
   // Arabic normalization: taa marbuta, alif forms, diacritics, tatweel, Eastern Arabic numerals
   assert.equal(normalizeSearchValue('بَطّارِيَّة ٢٠١٨'), normalizeSearchValue('بطاريه 2018'));
   assert.equal(normalizeSearchValue('إِسـكترا'), normalizeSearchValue('اسكترا'));
-  assert.equal(normalizeOemCode('81110-02E60'), '8111002e60');
-  assert.equal(normalizeOemCode('81110 02e60'), '8111002e60');
   assert.equal(sanitizeQueryInput('   ' + 'a'.repeat(200)).length, MAX_SEARCH_QUERY_LENGTH);
 
   const richCatalog = [
@@ -164,8 +161,8 @@ test('handles Arabic normalization, OEM formatting insensitivity, multi-token cr
 
   // Multi-token cross-field query in Arabic with stop-words & Eastern Arabic digits
   assert.deepEqual(ids(filterParts(richCatalog, { queryText: 'عايز فانوس كورولا ٢٠١٨' })), ['p1']);
-  // OEM search without hyphens matches hyphenated partNumber
-  assert.deepEqual(ids(filterParts(richCatalog, { queryText: '8111002e60' })), ['p1']);
+  // Part-number/OEM search was removed from the website: code-only query finds nothing
+  assert.deepEqual(ids(filterParts(richCatalog, { queryText: '8111002e60' })), []);
   // Arabic make alias matches English make field
   assert.deepEqual(ids(filterParts(richCatalog, { queryText: 'هيونداي تيل فرامل' })), ['p2']);
 });
@@ -212,11 +209,12 @@ test('builds grouped autocomplete suggestions, extracts structured intent, and c
   assert.equal(emptySugg.products.length, 0);
   assert.ok(emptySugg.popular.length >= 2);
 
-  // OEM query flags matchedBy: 'oem'
-  const oemSugg = buildSearchSuggestions(richCatalog, '8111002e60');
-  assert.equal(oemSugg.products.length, 1);
-  assert.equal(oemSugg.products[0].id, 'p1');
-  assert.equal(oemSugg.products[0].matchedBy, 'oem');
+  // Code-only query no longer matches (OEM removed); text query matches by text
+  const codeSugg = buildSearchSuggestions(richCatalog, '8111002e60');
+  assert.equal(codeSugg.products.length, 0);
+  const textSugg = buildSearchSuggestions(richCatalog, 'فانوس كورولا');
+  assert.equal(textSugg.products[0].id, 'p1');
+  assert.equal(textSugg.products[0].matchedBy, 'text');
 
   // Vehicle & category hits with live counts
   const vehicleSugg = buildSearchSuggestions(richCatalog, 'كورولا');

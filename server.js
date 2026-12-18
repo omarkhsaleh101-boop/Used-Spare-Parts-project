@@ -134,6 +134,7 @@ import {
   verifyOrderCapabilityToken
 } from './src/lib/order-proof-tokens.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
+import { isTradeAccount, resolveListingPrice, summarizeListingViews } from './src/lib/workshop-trade.js';
 import { readFile } from 'node:fs/promises';
 import {
   SITEMAP_LISTING_CAP,
@@ -2482,7 +2483,7 @@ export function createApp({
       id: l.id, sellerId: l.seller_id,
       sellerName: sellerById.get(l.seller_id)?.store_name || sellerById.get(l.seller_id)?.seller_name || l.seller_name || '',
       sellerVerified: Boolean(sellerById.get(l.seller_id)?.is_verified),
-      partName: l.part_name || '', partNumber: l.part_number || '',
+      partName: l.part_name || '',
       make: l.make || '', model: l.model || '', year: l.year || '',
       category: l.category || '', subcategory: l.subcategory || '',
       price: Number(l.price) || 0, quantity: Number(l.quantity ?? 1),
@@ -4810,7 +4811,6 @@ export function createApp({
       id: String(row.id || ''),
       sellerId: String(row.seller_id || ''),
       partName: String(row.part_name || '').trim(),
-      partNumber: String(row.part_number || '').trim(),
       make: String(row.make || '').trim(),
       model: String(row.model || '').trim(),
       year: String(row.year || '').trim(),
@@ -5752,7 +5752,9 @@ export function createApp({
       buyerId: mergedBuyerId ? String(mergedBuyerId) : null,
       isGuestOrder: !mergedBuyerId,
       partName: String(row.part_name ?? row.partName ?? '').trim(),
-      partNumber: String(row.part_number ?? row.partNumber ?? '').trim(),
+      partNumber: '',
+      priceType: row.price_type === 'trade' || row.priceType === 'trade' ? 'trade' : 'retail',
+      cartGroupId: row.cart_group_id ?? row.cartGroupId ?? null,
       listingMake: String(row.listing_make ?? row.listingMake ?? '').trim(),
       listingModel: String(row.listing_model ?? row.listingModel ?? '').trim(),
       listingYear: String(row.listing_year ?? row.listingYear ?? '').trim(),
@@ -6357,7 +6359,30 @@ export function createApp({
         String(listing.seller_contact || sellerProfile?.phone || '').trim()
       );
 
-      const hasUnitPrice = (Number(listing.price || 0) || 0) > 0;
+      // Trade pricing: only workshop/trader buyer accounts, never own listing.
+      // Resolved server-side from the private table; client price is ignored.
+      let buyerAccountType = 'buyer';
+      let tradePriceValue = null;
+      try {
+        const { data: buyerProfileRow } = await adminClient
+          .from('buyer_profiles').select('account_type').eq('id', verifiedBuyerId).maybeSingle();
+        buyerAccountType = String(buyerProfileRow?.account_type || 'buyer');
+        if (isTradeAccount(buyerAccountType)) {
+          const { data: tradeRow } = await adminClient
+            .from('listing_trade_prices').select('trade_price')
+            .eq('listing_id', listing.id).maybeSingle();
+          tradePriceValue = tradeRow?.trade_price ?? null;
+        }
+      } catch {
+        // Pre-migration 038: retail pricing exactly as before.
+        buyerAccountType = 'buyer';
+        tradePriceValue = null;
+      }
+      const resolvedPrice = resolveListingPrice(
+        { price: listing.price, tradePrice: tradePriceValue, sellerId: listing.seller_id },
+        { accountType: buyerAccountType, buyerId: verifiedBuyerId }
+      );
+      const hasUnitPrice = (Number(resolvedPrice.price || 0) || 0) > 0;
       const directCheckout = hasUnitPrice && isDirectCheckoutListing(listing);
       const fullInsertRow = {
         order_number: orderNumber,
@@ -6365,12 +6390,14 @@ export function createApp({
         seller_id: listing.seller_id,
         buyer_id: verifiedBuyerId,
         part_name: String(listing.part_name || 'قطعة غيار أصلية').slice(0, 200),
-        part_number: String(listing.part_number || '').slice(0, 100),
+        part_number: '',
         listing_make: String(listing.make || '').slice(0, 100),
         listing_model: String(listing.model || '').slice(0, 100),
         listing_year: String(listing.year || '').slice(0, 40),
         listing_engine_cc: effectiveEngineCC,
-        listing_price: Number(listing.price || 0) || 0,
+        listing_price: Number(resolvedPrice.price || 0) || 0,
+        price_type: resolvedPrice.priceType,
+        cart_group_id: payload.cartGroupId || null,
         seller_name: sellerName.slice(0, 200),
         quantity: payload.quantity,
         buyer_name: payload.buyerName,
@@ -6395,6 +6422,21 @@ export function createApp({
         .insert(fullInsertRow)
         .select('*')
         .single();
+
+      // If migration 038 (price_type/cart_group_id) is pending, retry without them
+      if (insertErr && (insertErr.code === '42703' || insertErr.code === 'PGRST204')
+        && /price_type|cart_group_id/.test(String(insertErr.message || '').toLowerCase())) {
+        const { price_type: _omitPt, cart_group_id: _omitCg, ...rowWithoutWorkshop } = fullInsertRow;
+        ({ data: insertedOrder, error: insertErr } = await adminClient
+          .from('orders')
+          .insert(rowWithoutWorkshop)
+          .select('*')
+          .single());
+        if (!insertErr && insertedOrder) {
+          insertedOrder.price_type = fullInsertRow.price_type;
+          insertedOrder.cart_group_id = fullInsertRow.cart_group_id;
+        }
+      }
 
       // If migration 022 (visual proof columns) is pending, retry cleanly without visual proof columns
       if (insertErr && isMissingVisualProofColumnsError(insertErr)) {
@@ -6876,6 +6918,28 @@ export function createApp({
         leads: Array.from(allLeadsMap.values())
       });
 
+      // Real listing views (migration 038); empty summary pre-migration.
+      let viewStats = { ...summarizeListingViews([]), pendingMigration: true };
+      try {
+        const since = new Date();
+        since.setUTCDate(since.getUTCDate() - 90);
+        const { data: viewRows, error: viewsErr } = await adminClient
+          .from('listing_views')
+          .select('listing_id, view_date')
+          .eq('seller_id', sellerId)
+          .gte('view_date', since.toISOString().slice(0, 10))
+          .limit(20000);
+        if (!viewsErr) viewStats = summarizeListingViews(viewRows || []);
+      } catch {
+        // keep empty summary
+      }
+      const monthStart = new Date();
+      monthStart.setUTCDate(1);
+      const monthStartDay = monthStart.toISOString().slice(0, 10);
+      viewStats.viewsThisMonth = (viewStats.trend || [])
+        .filter(entry => entry.date >= monthStartDay)
+        .reduce((sum, entry) => sum + entry.views, 0);
+
       const shippingMetaByOrderId = {};
       for (const [orderId, override] of shippingOverrides.entries()) {
         shippingMetaByOrderId[orderId] = {
@@ -6920,6 +6984,7 @@ export function createApp({
       if (req.timedOut || res.headersSent) return;
       res.status(200).json({
         ...stats,
+        viewStats,
         extraOrders,
         shippingMetaByOrderId,
         visualMetaByOrderId
@@ -7204,7 +7269,6 @@ export function createApp({
       orderNumber: order.orderNumber,
       listingId: order.listingId,
       partName: order.partName,
-      partNumber: order.partNumber,
       listingMake: order.listingMake,
       listingModel: order.listingModel,
       listingYear: order.listingYear,
@@ -7484,7 +7548,7 @@ export function createApp({
     }
 
     const rawPartName = String(body.partName || '').trim().slice(0, 200);
-    const rawPartNumber = String(body.partNumber || '').trim().slice(0, 100);
+    const rawPartNumber = ''; // OEM/part-number field removed from the website
     const rawMake = String(body.listingMake || body.make || '').trim().slice(0, 100);
     const rawModel = String(body.listingModel || body.model || '').trim().slice(0, 100);
     const rawYear = String(body.listingYear || body.year || '').trim().slice(0, 40);
@@ -7585,7 +7649,7 @@ export function createApp({
       const finalMake = rawMake || String(ownedListing?.make || '').trim();
       const finalModel = rawModel || String(ownedListing?.model || '').trim();
       const finalYear = rawYear || String(ownedListing?.year || '').trim();
-      const finalPartNumber = rawPartNumber || String(ownedListing?.part_number || '').trim();
+      const finalPartNumber = '';
       const finalPrice = listingPrice > 0 ? listingPrice : (Number(ownedListing?.price || 0) || 0);
       const finalEngineCC = rawEngineCC || normalizeEngineCC(ownedListing?.engine_cc ?? '') || null;
 
@@ -9710,6 +9774,12 @@ export function createApp({
     }
     sendStaticFile(res, path.join(__dirname, 'public', 'diagrams', filename), next);
   });
+
+  for (const workshopModule of ['workshop-trade.js', 'cart-ui.js', 'favourite-sellers-ui.js']) {
+    instance.get(`/src/lib/${workshopModule}`, (req, res, next) => {
+      sendStaticFile(res, path.join(__dirname, 'src', 'lib', workshopModule), next);
+    });
+  }
 
   instance.get('/src/lib/product-card.js', (req, res, next) => {
     sendStaticFile(res, path.join(__dirname, 'src', 'lib', 'product-card.js'), next);

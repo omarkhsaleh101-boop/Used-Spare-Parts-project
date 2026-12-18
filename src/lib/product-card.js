@@ -303,7 +303,12 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     ? `${sellerRating.average.toFixed(1)} (${sellerRating.count})`
     : '';
 
-  const priceNum = Number(item.price) || 0;
+  const retailPriceNum = Number(item.price) || 0;
+  // Trade price only ever arrives on the item for workshop/trader buyers
+  // (RLS-gated fetch); the card just renders what it was given.
+  const tradePriceNum = item.showTradePrice === true && Number(item.tradePrice) > 0
+    ? Number(item.tradePrice) : 0;
+  const priceNum = tradePriceNum > 0 ? tradePriceNum : retailPriceNum;
   const distanceLabel = Number.isFinite(item._distanceKm) ? formatDistanceLabel(item._distanceKm, lang) : '';
   const normalizedEngineCC = normalizeEngineCC(item.engineCC ?? item.engine_cc ?? '');
   const engineCCLabel = (normalizedEngineCC && normalizedEngineCC !== 'all')
@@ -345,7 +350,9 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     engineCC: normalizedEngineCC,
     engineCCLabel,
     distanceLabel,
-    priceNum
+    priceNum,
+    retailPriceNum,
+    tradePriceNum
   };
 }
 
@@ -521,6 +528,10 @@ export function renderMarketplaceProductCard(item, {
       <a data-share-listing data-id="${esc(vm.id)}" href="${esc(whatsAppShareHref)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(shareLabel)}" title="${esc(shareLabel)}" class="${iconBtnBase} border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]">
         <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">share</span>
       </a>
+      <button type="button" data-add-to-cart data-id="${esc(vm.id)}" data-seller-id="${esc(vm.sellerId)}" data-seller-name="${esc(vm.sellerDisplayName)}" data-part-name="${esc(vm.partName)}" data-price="${vm.priceNum > 0 ? vm.priceNum : ''}" data-price-type="${vm.tradePriceNum > 0 ? 'trade' : 'retail'}" data-photo-url="${esc(vm.isPlaceholder ? '' : vm.photo)}" aria-label="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" title="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" class="${compareBtnBase} border-[#CBD5E1] bg-[#0F172A] text-white hover:bg-black">
+        <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">shopping_cart</span>
+        <span>${en ? 'Add to cart' : 'ضيف للسلة'}</span>
+      </button>
       <button type="button" data-compare-toggle data-id="${esc(vm.id)}" aria-pressed="${compared ? 'true' : 'false'}" aria-label="${esc(compareLabel)}" title="${esc(compareLabel)}" class="${compareBtnBase} ${compared ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'}">
         <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">compare_arrows</span>
         <span>${en ? 'Compare' : 'مقارنة'}</span>
@@ -531,9 +542,10 @@ export function renderMarketplaceProductCard(item, {
     <div class="w-full min-w-0">
       <div class="flex items-center justify-between gap-2 w-full min-w-0">
         ${vm.priceNum > 0 ? `
-        <div class="flex items-baseline gap-1 min-w-0 whitespace-nowrap">
+        <div class="flex flex-wrap items-baseline gap-1 min-w-0 whitespace-nowrap">
           <span dir="ltr" class="inline-block font-heading text-[19px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString()}</span>
           <span class="text-[12px] font-medium text-[#64748B]">${en ? 'EGP' : 'ج.م'}</span>
+          ${vm.tradePriceNum > 0 ? `<span data-trade-price-badge class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">${en ? 'Workshop price' : 'سعر الورشة'}</span>${vm.retailPriceNum > 0 && vm.retailPriceNum !== vm.tradePriceNum ? `<span dir="ltr" class="text-[12px] text-[#94A3B8] line-through tabular-nums">${vm.retailPriceNum.toLocaleString()}</span>` : ''}` : ''}
         </div>
         ` : `
         <span data-contact-for-price class="font-heading text-[12px] font-semibold text-amber-700 leading-snug min-w-0">${en ? 'Contact for price' : 'السعر عند التواصل'}</span>

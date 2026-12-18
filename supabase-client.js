@@ -55,6 +55,15 @@ import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 import { publishStatusForSeller, validateDraftForPublish } from './src/lib/bulk-photo-listing.js';
 import { parseOptionalPrice } from './src/lib/optional-price.js';
 import {
+  normalizeAccountType,
+  normalizeCartItem,
+  normalizeFavouriteSeller,
+  normalizeLowStockThreshold,
+  resolveEditedListingStatus,
+  summarizeListingViews,
+  VIEWER_SESSION_STORAGE_KEY
+} from './src/lib/workshop-trade.js';
+import {
   normalizeVisualStatus,
   sanitizeInspectionMediaUrl,
   sanitizeInspectionPhotoList
@@ -505,6 +514,7 @@ export function mapBuyerProfileRowToClient(row) {
     id: row.id,
     buyerName: row.buyer_name || '',
     phone: row.phone || '',
+    accountType: normalizeAccountType(row.account_type),
     isSuspended: Boolean(row.is_suspended),
     createdAt: row.created_at || null,
     updatedAt: row.updated_at || null
@@ -555,6 +565,7 @@ export function mapSellerProfileRowToClient(row) {
     address: row.address || '',
     avatarUrl: sanitizeSellerAvatarUrl(row.avatar_url || ''),
     trackInventory: Boolean(row.track_inventory),
+    lowStockThreshold: normalizeLowStockThreshold(row.low_stock_threshold),
     isVerified: Boolean(row.is_verified),
     isSuspended: Boolean(row.is_suspended),
     stockedMakes: specialties.stockedMakes,
@@ -591,7 +602,8 @@ export function mapListingRowToClient(row) {
     sellerProfileId: row.seller_profile_id || null,
     externalKey: row.external_key || null,
     partName: row.part_name || '',
-    partNumber: row.part_number || '',
+    partNumber: '', // OEM/part-number fields removed from the website (column kept in DB)
+    tradePrice: row.trade_price === null || row.trade_price === undefined ? null : Number(row.trade_price) || null,
     make: row.make || '',
     model: row.model || '',
     year: row.year || '',
@@ -693,7 +705,6 @@ export function mapListingClientToRow(listingData = {}, sellerId = null) {
   const row = {
     seller_id: sellerId || listingData.sellerId,
     part_name: resolvedPartName,
-    part_number: String(listingData.partNumber || '').trim(),
     make: normalizedMake,
     model: normalizedModel,
     year: compactYear,
@@ -746,7 +757,9 @@ export function mapOrderRowToClient(row) {
     sellerId: row.seller_id || '',
     buyerId: row.buyer_id || '',
     partName: row.part_name || joinedListing?.part_name || '',
-    partNumber: row.part_number || joinedListing?.part_number || '',
+    partNumber: '',
+    priceType: row.price_type === 'trade' ? 'trade' : 'retail',
+    cartGroupId: row.cart_group_id || null,
     listingMake: row.listing_make || joinedListing?.make || '',
     listingModel: row.listing_model || joinedListing?.model || '',
     listingYear: row.listing_year || joinedListing?.year || '',
@@ -1069,7 +1082,7 @@ export async function getBuyerProfile(uid = auth.currentUser?.uid) {
   return mapBuyerProfileRowToClient(data);
 }
 
-export async function saveBuyerProfile({ buyerName, phone }, explicitUser = null) {
+export async function saveBuyerProfile({ buyerName, phone, accountType }, explicitUser = null) {
   const user = explicitUser || auth.currentUser;
   if (!user || user.isAnonymous) {
     throw new Error('سجّل الدخول إلى حساب المشتري لحفظ الملف الشخصي.');
@@ -1083,17 +1096,38 @@ export async function saveBuyerProfile({ buyerName, phone }, explicitUser = null
     throw new Error('أدخل رقم هاتف صحيحًا.');
   }
 
-  const { data, error } = await runDbOperation(
+  let { data, error } = await runDbOperation(
     () => supabase
       .from('buyer_profiles')
       .upsert(
-        { id: user.uid, buyer_name: name, phone: normalizedPhone },
+        {
+          id: user.uid,
+          buyer_name: name,
+          phone: normalizedPhone,
+          ...(accountType !== undefined ? { account_type: normalizeAccountType(accountType) } : {})
+        },
         { onConflict: 'id' }
       )
       .select()
       .single(),
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-buyer-profile' }
   );
+  if (error && accountType !== undefined && isMissingWorkshopColumnError(error)) {
+    ({ data, error } = await runDbOperation(
+      () => supabase
+        .from('buyer_profiles')
+        .upsert({ id: user.uid, buyer_name: name, phone: normalizedPhone }, { onConflict: 'id' })
+        .select()
+        .single(),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-buyer-profile-legacy' }
+    ));
+    if (!error && data) {
+      const mapped = mapBuyerProfileRowToClient(data);
+      mapped.accountType = normalizeAccountType(accountType);
+      mapped.accountTypePendingMigration = true;
+      return mapped;
+    }
+  }
   if (error) {
     throw mapSupabaseError(error, 'تعذر حفظ ملف المشتري.');
   }
@@ -1467,7 +1501,6 @@ const LISTING_CARD_SELECT = `
   seller_id,
   seller_profile_id,
   part_name,
-  part_number,
   make,
   model,
   year,
@@ -1508,7 +1541,6 @@ const LISTING_CARD_VERIFIED_SELECT = `
   seller_id,
   seller_profile_id,
   part_name,
-  part_number,
   make,
   model,
   year,
@@ -1544,7 +1576,6 @@ const LISTING_CARD_LEGACY_SELECT = `
   seller_id,
   seller_profile_id,
   part_name,
-  part_number,
   make,
   model,
   year,
@@ -2056,6 +2087,11 @@ export async function createListing(listingData) {
     throw mapSupabaseError(error, 'تعذر حفظ القطعة.');
   }
 
+  if (listingData.tradePrice !== undefined && listingData.tradePrice !== null && listingData.tradePrice !== '') {
+    await setListingTradePrice(data.id, listingData.tradePrice).catch((err) => {
+      console.warn('Trade price not saved:', err?.message || err);
+    });
+  }
   invalidateApprovedListingsCache();
   void syncSellerProfileVehiclesFromListings(seller.uid);
   return data.id;
@@ -2178,6 +2214,20 @@ export async function batchImportListings(listingsArray) {
     }
   }
 
+  // Optional trade prices from import rows (matched by external key / id).
+  const tradeRows = (Array.isArray(listingsArray) ? listingsArray : [])
+    .filter(item => item && item.tradePrice !== undefined && item.tradePrice !== null && item.tradePrice !== '');
+  for (const item of tradeRows) {
+    const match = imported.find(entry => (
+      (item.externalKey && entry.externalKey === item.externalKey)
+      || (item.id && entry.id === item.id)
+    ));
+    if (match?.id) {
+      await setListingTradePrice(match.id, item.tradePrice).catch((err) => {
+        console.warn('Import trade price not saved:', err?.message || err);
+      });
+    }
+  }
   invalidateApprovedListingsCache();
   void syncSellerProfileVehiclesFromListings(sellerId);
   return {
@@ -2215,7 +2265,7 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
   if (updates.isAvailable !== undefined) safeUpdates.is_available = Boolean(updates.isAvailable);
   if (safeUpdates.status === 'draft') safeUpdates.is_available = false;
   if (updates.partName !== undefined) safeUpdates.part_name = String(updates.partName).trim();
-  if (updates.partNumber !== undefined) safeUpdates.part_number = String(updates.partNumber).trim();
+  // partNumber/OEM intentionally ignored: field removed from the website.
   if (updates.category !== undefined) safeUpdates.category = String(updates.category).trim();
   if (updates.subcategory !== undefined) safeUpdates.subcategory = String(updates.subcategory).trim();
   if (updates.position !== undefined) {
@@ -2246,6 +2296,11 @@ async function buildSafeListingUpdatePayload(updates = {}, seller = null) {
     safeUpdates.warranty_days = normalizedDays;
     safeUpdates.return_terms = formatWarrantyLabel(normalizedDays, 'ar');
   }
+  if (updates.source !== undefined) safeUpdates.source = String(updates.source || '').trim().slice(0, 150);
+  if (updates.fitmentEvidence !== undefined) safeUpdates.fitment_evidence = String(updates.fitmentEvidence || '').trim().slice(0, 500);
+  if (updates.sellerName !== undefined) safeUpdates.seller_name = String(updates.sellerName || '').trim().slice(0, 200);
+  if (updates.sellerContact !== undefined) safeUpdates.seller_contact = String(updates.sellerContact || '').trim().slice(0, 60);
+  if (updates.sellerLocation !== undefined) safeUpdates.seller_location = String(updates.sellerLocation || '').trim().slice(0, 200);
   if (updates.deliveryTerms !== undefined) safeUpdates.delivery_terms = String(updates.deliveryTerms || '').trim().slice(0, 500);
   if (updates.returnTerms !== undefined) safeUpdates.return_terms = String(updates.returnTerms || '').trim().slice(0, 500);
   if (updates.photoUrls !== undefined) safeUpdates.photo_urls = Array.isArray(updates.photoUrls) ? updates.photoUrls.slice(0, 5) : [];
@@ -2280,30 +2335,71 @@ export async function updateListing(id, updates = {}) {
   const isAdmin = await checkIsAdmin(seller);
   const safeUpdates = await buildSafeListingUpdatePayload(updates, seller);
 
+  // Full-edit rules: material edits to an approved listing re-enter
+  // moderation; editing a rejected listing resubmits it. Price/quantity
+  // edits stay live. The DB trigger (migration 038) enforces the same.
+  let materialChanges = [];
+  let resubmitted = false;
+  if (!isAdmin && updates.status === undefined) {
+    const { data: beforeRow } = await runDbOperation(
+      () => supabase.from('listings').select('*').eq('id', id).eq('seller_id', seller.uid).maybeSingle(),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:read-listing-before-edit' }
+    );
+    if (!beforeRow) {
+      throw new Error('الإعلان مش موجود أو مش بتاعك. حدّث الصفحة وحاول تاني.');
+    }
+    const before = mapListingRowToClient(beforeRow);
+    // Condition text is derived from structured fields; compare those.
+    const resolved = resolveEditedListingStatus(before, updates);
+    materialChanges = resolved.materialChanges;
+    resubmitted = resolved.resubmitted;
+    if (resolved.status !== before.status) {
+      safeUpdates.status = resolved.status;
+      if (resolved.status === 'pending' && before.status === 'approved') {
+        safeUpdates.is_available = before.isAvailable !== false;
+      }
+    }
+  }
+
   const executeUpdate = (payload) => runDbOperation(
     () => {
       let query = supabase.from('listings').update(payload).eq('id', id);
       if (!isAdmin) {
         query = query.eq('seller_id', seller.uid);
       }
-      return query;
+      return query.select('id,status').maybeSingle();
     },
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:update-listing' }
   );
 
-  let { error } = await executeUpdate(safeUpdates);
+  let { data: updatedRow, error } = await executeUpdate(safeUpdates);
   if (error && isMissingPartConditionColumnError(error)) {
-    ({ error } = await executeUpdate(stripOptionalPartConditionColumns(safeUpdates)));
+    ({ data: updatedRow, error } = await executeUpdate(stripOptionalPartConditionColumns(safeUpdates)));
   }
   if (error) {
     throw mapSupabaseError(error, 'تعذر تحديث الإعلان.');
+  }
+  if (!updatedRow) {
+    throw new Error('الإعلان مش موجود أو مش بتاعك. حدّث الصفحة وحاول تاني.');
+  }
+
+  let tradePriceResult = null;
+  if (!isAdmin && updates.tradePrice !== undefined) {
+    tradePriceResult = await setListingTradePrice(id, updates.tradePrice);
   }
 
   invalidateApprovedListingsCache();
   if (!isAdmin) {
     void syncSellerProfileVehiclesFromListings(seller.uid);
   }
-  return true;
+  return {
+    id: updatedRow.id,
+    status: updatedRow.status,
+    materialChanges,
+    resubmitted,
+    sentToModeration: updatedRow.status === 'pending' && materialChanges.length > 0,
+    tradePricePendingMigration: Boolean(tradePriceResult?.pendingMigration)
+  };
 }
 
 // --- Bulk-photo drafts ---------------------------------------------------
@@ -2668,8 +2764,7 @@ const ORDER_WITH_LISTING_SELECT = `
   *,
   listing:listings (
     part_name,
-    part_number,
-    part_type,
+      part_type,
     condition,
     category,
     make,
@@ -2834,7 +2929,7 @@ export function subscribeSellerOrders(sellerId, onUpdate, onError) {
   });
 }
 
-export async function createOrderRequest(listing, { buyerName, buyerContact, quantity }) {
+export async function createOrderRequest(listing, { buyerName, buyerContact, quantity, cartGroupId = null, governorate = '', addressNotes = '' }) {
   const user = auth.currentUser;
   if (!user || user.isAnonymous || !isBuyerEmail(user.email)) {
     throw new Error('سجّل الدخول إلى حساب المشتري أولاً لإرسال طلب شراء.');
@@ -2878,9 +2973,10 @@ export async function createOrderRequest(listing, { buyerName, buyerContact, qua
       listingId: listing.id,
       buyerName: normalizedName,
       buyerPhone: normalizedContact,
-      governorate: '',
-      addressNotes: '',
-      quantity: qty
+      governorate: governorate || '',
+      addressNotes: addressNotes || '',
+      quantity: qty,
+      ...(cartGroupId && isUuid(cartGroupId) ? { cartGroupId } : {})
     })
   });
 
@@ -3828,3 +3924,259 @@ export async function applySellerWarrantySettings({
   };
 }
 
+
+// ---------------------------------------------------------------------------
+// Seller ops + workshop/trader (migration 038)
+// Every function degrades gracefully before migration 038 is applied:
+// reads return empty, writes report pendingMigration instead of throwing
+// away the user's local cart/favourites.
+// ---------------------------------------------------------------------------
+
+export function isMissingWorkshopColumnError(error) {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return (code === '42703' || code === 'PGRST204') && (
+    msg.includes('account_type') || msg.includes('low_stock_threshold')
+    || msg.includes('price_type') || msg.includes('cart_group_id')
+  );
+}
+
+export function isMissingWorkshopTableError(error) {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return code === 'PGRST205' || code === '42P01'
+    || msg.includes('listing_trade_prices') || msg.includes('listing_views')
+    || msg.includes('favourite_sellers') || msg.includes('cart_items');
+}
+
+export async function saveLowStockThreshold(threshold) {
+  const seller = await ensureSellerAuth();
+  const value = normalizeLowStockThreshold(threshold);
+  const { error } = await runDbOperation(
+    () => supabase.from('seller_profiles')
+      .update({ low_stock_threshold: value })
+      .eq('id', seller.uid),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-low-stock-threshold' }
+  );
+  if (error) {
+    if (isMissingWorkshopColumnError(error)) return { threshold: value, pendingMigration: true };
+    throw mapSupabaseError(error, 'تعذر حفظ حد تنبيه نقص المخزون.');
+  }
+  return { threshold: value, pendingMigration: false };
+}
+
+function getOrCreateViewerKey() {
+  try {
+    const storage = typeof window !== 'undefined' ? window.localStorage : null;
+    let key = storage?.getItem(VIEWER_SESSION_STORAGE_KEY) || '';
+    if (!key || key.length < 8) {
+      key = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+        ? crypto.randomUUID()
+        : `viewer-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+      storage?.setItem(VIEWER_SESSION_STORAGE_KEY, key);
+    }
+    return key;
+  } catch {
+    return `viewer-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+}
+
+/** Record one detail-page view; DB unique key dedupes per viewer/day. */
+export async function recordListingView(listing) {
+  const listingId = String(listing?.id || '').trim();
+  const sellerId = String(listing?.sellerId || listing?.seller_id || '').trim();
+  if (!isUuid(listingId) || !isUuid(sellerId)) return { recorded: false };
+  if (auth.currentUser?.uid && String(auth.currentUser.uid) === sellerId) {
+    return { recorded: false, ownListing: true };
+  }
+  const { error } = await runDbOperation(
+    () => supabase.from('listing_views').insert({
+      listing_id: listingId,
+      seller_id: sellerId,
+      viewer_key: getOrCreateViewerKey(),
+      view_date: new Date().toISOString().slice(0, 10)
+    }),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:record-listing-view' }
+  );
+  // Duplicate (same viewer/day) and pre-migration are both fine.
+  if (error && error.code !== '23505' && !isMissingWorkshopTableError(error)) {
+    console.warn('Listing view not recorded:', error.message || error);
+    return { recorded: false };
+  }
+  return { recorded: !error, deduped: error?.code === '23505' };
+}
+
+export async function fetchSellerListingViews(sellerId = auth.currentUser?.uid, { days = 90 } = {}) {
+  if (!sellerId) return summarizeListingViews([]);
+  const since = new Date();
+  since.setUTCDate(since.getUTCDate() - Math.max(1, days));
+  const { data, error } = await runDbOperation(
+    () => supabase.from('listing_views')
+      .select('listing_id, view_date')
+      .eq('seller_id', sellerId)
+      .gte('view_date', since.toISOString().slice(0, 10))
+      .limit(20000),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-listing-views' }
+  );
+  if (error) {
+    if (isMissingWorkshopTableError(error)) return { ...summarizeListingViews([]), pendingMigration: true };
+    throw mapSupabaseError(error, 'تعذر تحميل مشاهدات الإعلانات.');
+  }
+  return summarizeListingViews(data || []);
+}
+
+/** Trade prices are RLS-gated: retail/anon callers simply get {}. */
+export async function fetchTradePrices(listingIds = []) {
+  const ids = [...new Set((Array.isArray(listingIds) ? listingIds : []).map(id => String(id || '').trim()).filter(isUuid))];
+  if (ids.length === 0 || !auth.currentUser) return {};
+  const { data, error } = await runDbOperation(
+    () => supabase.from('listing_trade_prices')
+      .select('listing_id, trade_price')
+      .in('listing_id', ids),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-trade-prices' }
+  );
+  if (error) {
+    if (isMissingWorkshopTableError(error)) return {};
+    console.warn('Trade prices unavailable:', error.message || error);
+    return {};
+  }
+  const map = {};
+  for (const row of data || []) {
+    const price = Number(row.trade_price);
+    if (row.listing_id && Number.isFinite(price) && price > 0) map[row.listing_id] = price;
+  }
+  return map;
+}
+
+export async function attachTradePrices(listings = []) {
+  const list = Array.isArray(listings) ? listings : [];
+  const prices = await fetchTradePrices(list.map(item => item?.id));
+  if (Object.keys(prices).length === 0) return list;
+  return list.map(item => (prices[item.id] ? { ...item, tradePrice: prices[item.id] } : item));
+}
+
+export async function setListingTradePrice(listingId, tradePrice) {
+  const seller = await ensureSellerAuth();
+  if (!isUuid(String(listingId || ''))) throw new Error('معرّف القطعة غير صالح.');
+  const parsed = parseOptionalPrice(tradePrice);
+  if (!parsed.ok) throw new Error(parsed.error || 'سعر الجملة غير صالح.');
+  if (parsed.price === null) {
+    const { error } = await runDbOperation(
+      () => supabase.from('listing_trade_prices').delete()
+        .eq('listing_id', listingId).eq('seller_id', seller.uid),
+      { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:clear-trade-price' }
+    );
+    if (error && !isMissingWorkshopTableError(error)) {
+      throw mapSupabaseError(error, 'تعذر حذف سعر الجملة.');
+    }
+    return { tradePrice: null, pendingMigration: Boolean(error) };
+  }
+  const { error } = await runDbOperation(
+    () => supabase.from('listing_trade_prices').upsert(
+      { listing_id: listingId, seller_id: seller.uid, trade_price: parsed.price, updated_at: new Date().toISOString() },
+      { onConflict: 'listing_id' }
+    ),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:set-trade-price' }
+  );
+  if (error) {
+    if (isMissingWorkshopTableError(error)) return { tradePrice: parsed.price, pendingMigration: true };
+    throw mapSupabaseError(error, 'تعذر حفظ سعر الجملة.');
+  }
+  return { tradePrice: parsed.price, pendingMigration: false };
+}
+
+export async function fetchFavouriteSellers() {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) return [];
+  const { data, error } = await runDbOperation(
+    () => supabase.from('favourite_sellers')
+      .select('seller_id, created_at')
+      .eq('buyer_id', user.uid)
+      .order('created_at', { ascending: false }),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-favourite-sellers' }
+  );
+  if (error) {
+    if (isMissingWorkshopTableError(error)) return [];
+    throw mapSupabaseError(error, 'تعذر تحميل التجار المفضلين.');
+  }
+  return (data || []).map(row => normalizeFavouriteSeller(row)).filter(Boolean);
+}
+
+export async function setFavouriteSeller(seller, favourite) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) throw new Error('سجّل الدخول أولاً لحفظ التجار المفضلين.');
+  const sellerId = String(seller?.sellerId || seller?.id || seller || '').trim();
+  if (!isUuid(sellerId)) throw new Error('معرّف التاجر غير صالح.');
+  if (String(user.uid) === sellerId) throw new Error('مش هينفع تضيف نفسك للتجار المفضلين.');
+  const query = favourite
+    ? supabase.from('favourite_sellers').upsert(
+      { buyer_id: user.uid, seller_id: sellerId },
+      { onConflict: 'buyer_id,seller_id' }
+    )
+    : supabase.from('favourite_sellers').delete()
+      .eq('buyer_id', user.uid).eq('seller_id', sellerId);
+  const { error } = await runDbOperation(
+    () => query,
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:set-favourite-seller' }
+  );
+  if (error) {
+    if (isMissingWorkshopTableError(error)) return { favourite: Boolean(favourite), pendingMigration: true };
+    throw mapSupabaseError(error, 'تعذر تحديث التجار المفضلين.');
+  }
+  return { favourite: Boolean(favourite), pendingMigration: false };
+}
+
+export async function fetchCartItems() {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) return [];
+  const { data, error } = await runDbOperation(
+    () => supabase.from('cart_items')
+      .select('listing_id, quantity, price_snapshot, price_type, created_at')
+      .eq('buyer_id', user.uid)
+      .order('created_at', { ascending: true }),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-cart-items' }
+  );
+  if (error) {
+    if (isMissingWorkshopTableError(error)) return [];
+    throw mapSupabaseError(error, 'تعذر تحميل سلة المشتريات.');
+  }
+  return (data || []).map(row => normalizeCartItem({
+    listingId: row.listing_id,
+    quantity: row.quantity,
+    priceSnapshot: row.price_snapshot,
+    priceType: row.price_type,
+    addedAt: row.created_at
+  })).filter(Boolean);
+}
+
+/** Replace the account cart with the local one (login sync / checkout). */
+export async function syncCartItems(items = []) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) return { synced: false, pendingMigration: false };
+  const normalized = (Array.isArray(items) ? items : [])
+    .map(normalizeCartItem).filter(item => item && isUuid(item.listingId));
+  const { error: deleteError } = await runDbOperation(
+    () => supabase.from('cart_items').delete().eq('buyer_id', user.uid),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:clear-cart-items' }
+  );
+  if (deleteError) {
+    if (isMissingWorkshopTableError(deleteError)) return { synced: false, pendingMigration: true };
+    throw mapSupabaseError(deleteError, 'تعذر مزامنة سلة المشتريات.');
+  }
+  if (normalized.length === 0) return { synced: true, pendingMigration: false };
+  const { error } = await runDbOperation(
+    () => supabase.from('cart_items').insert(normalized.map(item => ({
+      buyer_id: user.uid,
+      listing_id: item.listingId,
+      quantity: item.quantity,
+      price_snapshot: item.priceSnapshot,
+      price_type: item.priceType
+    }))),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:sync-cart-items' }
+  );
+  if (error) {
+    if (isMissingWorkshopTableError(error)) return { synced: false, pendingMigration: true };
+    throw mapSupabaseError(error, 'تعذر مزامنة سلة المشتريات.');
+  }
+  return { synced: true, pendingMigration: false };
+}

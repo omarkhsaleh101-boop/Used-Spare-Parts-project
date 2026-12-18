@@ -42,7 +42,6 @@ export function buildOrdersCsv(orders = []) {
     'Order Number',
     'Status',
     'Part Name',
-    'Part Number',
     'Quantity',
     'Unit Price (EGP)',
     'Total (EGP)',
@@ -64,7 +63,6 @@ export function buildOrdersCsv(orders = []) {
       order.orderNumber || order.order_number || order.id || '',
       order.status || 'pending',
       order.partName || order.part_name || '',
-      order.partNumber || order.part_number || '',
       qty,
       Number.isFinite(unitPrice) ? unitPrice.toFixed(2) : '0.00',
       total.toFixed(2),
@@ -552,7 +550,6 @@ export function validateAdminListingDraft(raw = {}, { defaultStatus = 'approved'
     raw.photoUrls ?? raw.photo_urls ?? raw.photoUrl ?? raw.photo_url ?? []
   );
 
-  const partNumber = String(raw.partNumber ?? raw.part_number ?? '').trim().slice(0, 100);
   const year = String(raw.year ?? '').trim().slice(0, 40);
   const engineCC = normalizeEngineCC(raw.engineCC ?? raw.engine_cc ?? raw.cc ?? '') || null;
   const initialCategory = resolveAdminCategoryValue(raw.category ?? '');
@@ -587,7 +584,7 @@ export function validateAdminListingDraft(raw = {}, { defaultStatus = 'approved'
     ok: true,
     listing: {
       part_name: partName,
-      part_number: partNumber,
+      part_number: '',
       make,
       model,
       year,
@@ -616,11 +613,6 @@ const CSV_HEADER_ALIASES = Object.freeze({
   part: 'partName',
   title: 'partName',
   name: 'partName',
-  partnumber: 'partNumber',
-  part_number: 'partNumber',
-  oem: 'partNumber',
-  oemnumber: 'partNumber',
-  sku: 'partNumber',
   make: 'make',
   brand: 'make',
   carmake: 'make',
@@ -793,7 +785,6 @@ export function parseAdminBulkCsv(rawText = '', { defaultStatus = 'approved' } =
         rowNumber,
         draft: {
           partName: validated.listing.part_name,
-          partNumber: validated.listing.part_number,
           make: validated.listing.make,
           model: validated.listing.model,
           year: validated.listing.year,
@@ -830,7 +821,6 @@ export function parseAdminBulkCsv(rawText = '', { defaultStatus = 'approved' } =
 export function buildAdminBulkTemplateCsv() {
   const headers = [
     'partName',
-    'partNumber',
     'make',
     'model',
     'year',
@@ -846,7 +836,6 @@ export function buildAdminBulkTemplateCsv() {
   const sampleRows = [
     [
       'اسكترا',
-      '45510-02200',
       'Toyota',
       'Corolla',
       '2015-2019',
@@ -861,7 +850,6 @@ export function buildAdminBulkTemplateCsv() {
     ],
     [
       'مساعد - أمامي يمين',
-      '54650-A7100',
       'Kia',
       'Cerato',
       '2014-2018',
