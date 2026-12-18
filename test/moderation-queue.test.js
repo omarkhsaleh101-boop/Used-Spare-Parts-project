@@ -219,6 +219,6 @@ test('admin UI wires the moderation queue tab and SW cache is bumped', async () 
   assert.equal(/[\u0600-\u06FF]/.test(html), false, 'admin chrome stays English-only; Arabic arrives via hint data');
   assert.ok(js.includes('/api/admin/moderation-queue'));
   assert.ok(js.includes('escapeHtml(h.ar'));
-  assert.ok(sw.includes('seller-app-shell-v163'));
+  assert.ok(sw.includes('seller-app-shell-v164'));
   assert.ok(SUPER_ADMIN_EMAIL.includes('@'));
 });
