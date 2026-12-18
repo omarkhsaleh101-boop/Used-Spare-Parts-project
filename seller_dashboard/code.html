@@ -492,7 +492,7 @@
     <span id="seller-first-steps-progress-label" class="text-xs font-bold text-black tabular-nums shrink-0"></span>
     <span class="flex items-center gap-1.5 shrink-0 ms-auto">
       <button type="button" id="seller-first-steps-toggle" aria-expanded="true" aria-controls="seller-first-steps-body" class="text-xs font-bold text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-full px-2.5 py-1 transition-colors">إخفاء الخطوات</button>
-      <button type="button" id="seller-first-steps-dismiss" class="text-xs font-bold text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-full px-2.5 py-1 transition-colors">مش دلوقتي</button>
+      <button type="button" id="seller-first-steps-dismiss" aria-label="إغلاق خطوات البداية" aria-haspopup="dialog" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span></button>
     </span>
   </div>
   <div class="h-1.5 rounded-full bg-surface-container overflow-hidden mt-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="seller-first-steps-progressbar">
@@ -504,6 +504,16 @@
     <ol id="seller-first-steps-list" class="grid gap-2 md:grid-cols-2"></ol>
   </div>
 </section>
+<dialog id="seller-first-steps-dismiss-confirmation" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-modal="true" aria-labelledby="seller-first-steps-dismiss-title" aria-describedby="seller-first-steps-dismiss-message">
+  <div class="space-y-4 p-5 sm:p-6">
+    <h3 id="seller-first-steps-dismiss-title" class="text-lg font-bold">تخفي خطوات البداية؟</h3>
+    <p id="seller-first-steps-dismiss-message" class="text-sm text-on-surface-variant"></p>
+    <div class="flex justify-end gap-2">
+      <button id="seller-first-steps-dismiss-cancel" type="button" class="min-h-[44px] rounded-lg border border-outline-variant px-4 py-2 text-sm font-bold hover:bg-surface-container cursor-pointer">لأ، خلّيها</button>
+      <button id="seller-first-steps-dismiss-confirm" type="button" class="min-h-[44px] rounded-lg bg-black px-4 py-2 text-sm font-bold text-white hover:bg-neutral-800 cursor-pointer">أيوه، اخفيها</button>
+    </div>
+  </div>
+</dialog>
 <section id="seller-monthly-roi" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 sm:p-4 md:p-5 shadow-sm">
   <div class="flex items-center justify-between gap-2 mb-3.5">
     <div class="flex items-center gap-2 min-w-0">
@@ -1721,12 +1731,48 @@
     }
     const dismissBtn = document.getElementById('seller-first-steps-dismiss');
     if (dismissBtn) {
-      // Completed card disappears on its own next refresh — no hide button.
+      // Completed card disappears on its own next refresh — no close button.
       dismissBtn.classList.toggle('hidden', state.allDone);
-      dismissBtn.textContent = en ? 'Not now' : 'مش دلوقتي';
+      dismissBtn.setAttribute('aria-label', en ? 'Close getting-started steps' : 'إغلاق خطوات البداية');
       dismissBtn.onclick = () => {
-        writeSellerFirstStepsState({ dismissed: true });
-        renderSellerFirstSteps();
+        const dialog = document.getElementById('seller-first-steps-dismiss-confirmation');
+        const remaining = Math.max(0, state.totalCount - state.doneCount);
+        if (!dialog || typeof dialog.showModal !== 'function') return;
+        const title = document.getElementById('seller-first-steps-dismiss-title');
+        const message = document.getElementById('seller-first-steps-dismiss-message');
+        const cancelBtn = document.getElementById('seller-first-steps-dismiss-cancel');
+        const confirmBtn = document.getElementById('seller-first-steps-dismiss-confirm');
+        if (title) title.textContent = en ? 'Hide the getting-started steps?' : 'تخفي خطوات البداية؟';
+        if (message) {
+          const remainingAr = remaining === 1
+            ? 'لسه عندك خطوة واحدة ما خلصتهاش.'
+            : remaining === 2
+              ? 'لسه عندك خطوتين ما خلصتهمش.'
+              : `لسه عندك ${remaining} خطوات ما خلصتهاش.`;
+          message.textContent = en
+            ? `You still have ${remaining} unfinished ${remaining === 1 ? 'step' : 'steps'}. If you hide this card it won't show again, but you can finish the steps from your dashboard any time.`
+            : `${remainingAr} لو خفيت الكارت مش هيظهر تاني، بس تقدر تكمل الخطوات من لوحة التحكم في أي وقت.`;
+        }
+        if (cancelBtn) cancelBtn.textContent = en ? 'No, keep it' : 'لأ، خلّيها';
+        if (confirmBtn) confirmBtn.textContent = en ? 'Yes, hide it' : 'أيوه، اخفيها';
+        let confirmed = false;
+        if (cancelBtn) cancelBtn.onclick = () => dialog.close();
+        if (confirmBtn) confirmBtn.onclick = () => {
+          confirmed = true;
+          writeSellerFirstStepsState({ dismissed: true });
+          dialog.close();
+          renderSellerFirstSteps();
+        };
+        // Backdrop click cancels; Escape is native <dialog> behaviour.
+        // Neither persists anything — only the confirm button dismisses.
+        dialog.onclick = (event) => {
+          if (event.target === dialog) dialog.close();
+        };
+        dialog.onclose = () => {
+          if (!confirmed) dismissBtn.focus();
+        };
+        if (!dialog.open) dialog.showModal();
+        if (cancelBtn) cancelBtn.focus();
       };
     }
     const bar = document.getElementById('seller-first-steps-progress');

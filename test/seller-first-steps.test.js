@@ -147,8 +147,23 @@ test('dashboard and import page wire the checklist and CSV template', async () =
   assert.match(dashboard, /seller-first-steps/);
   assert.match(dashboard, /buildSellerFirstSteps/);
   assert.match(dashboard, /خطواتك الأولى عشان تبدأ تبيع/);
-  assert.match(dashboard, /seller-first-steps-dismiss/);
-  assert.match(dashboard, /مش دلوقتي/);
+  // Close (X) button opens a confirm modal — no more «مش دلوقتي» text button.
+  assert.match(dashboard, /id="seller-first-steps-dismiss"[^>]*aria-label="إغلاق خطوات البداية"/);
+  assert.match(dashboard, /id="seller-first-steps-dismiss"[^>]*min-h-\[44px\][^>]*min-w-\[44px\]/);
+  assert.doesNotMatch(dashboard, /مش دلوقتي/);
+  assert.match(dashboard, /<dialog id="seller-first-steps-dismiss-confirmation"[^>]*aria-modal="true"/);
+  assert.match(dashboard, /تخفي خطوات البداية؟/);
+  assert.match(dashboard, /لسه عندك/);
+  assert.match(dashboard, /مش هيظهر تاني/);
+  assert.match(dashboard, /id="seller-first-steps-dismiss-cancel"[^>]*>لأ، خلّيها</);
+  assert.match(dashboard, /id="seller-first-steps-dismiss-confirm"[^>]*bg-black[^>]*>أيوه، اخفيها</);
+  // Only the confirm button persists the dismissal; cancel/Escape/backdrop
+  // close the dialog and return focus to the X without persisting.
+  assert.match(dashboard, /confirmBtn\.onclick = \(\) => \{[^}]*dismissed: true/);
+  assert.match(dashboard, /cancelBtn\.onclick = \(\) => dialog\.close\(\)/);
+  assert.match(dashboard, /event\.target === dialog/);
+  assert.match(dashboard, /dialog\.onclose = \(\) => \{\s*if \(!confirmed\) dismissBtn\.focus\(\);/);
+  assert.match(dashboard, /dialog\.showModal\(\)/);
   assert.match(dashboard, /تمام، متجرك جاهز/);
   assert.match(dashboard, /sellerFirstStepsStorageKey\(currentSellerId\)/);
   assert.match(dashboard, /shareDone: true/);

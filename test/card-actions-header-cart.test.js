@@ -86,7 +86,7 @@ test('cart-ui renders header button with live count badge', async () => {
 
 test('service worker cache bumped for card/header assets', async () => {
   const sw = await read('../sw.js');
-  assert.match(sw, /seller-app-shell-v162/);
+  assert.match(sw, /seller-app-shell-v163/);
 });
 
 test('cart remove is an X icon button, no «شيلها» text CTA', async () => {
