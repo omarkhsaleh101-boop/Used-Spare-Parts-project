@@ -2929,7 +2929,7 @@ export function subscribeSellerOrders(sellerId, onUpdate, onError) {
   });
 }
 
-export async function createOrderRequest(listing, { buyerName, buyerContact, quantity, cartGroupId = null, governorate = '', addressNotes = '' }) {
+export async function createOrderRequest(listing, { buyerName, buyerContact, quantity, cartGroupId = null, governorate = '', addressNotes = '', engineCC = '' }) {
   const user = auth.currentUser;
   if (!user || user.isAnonymous || !isBuyerEmail(user.email)) {
     throw new Error('سجّل الدخول إلى حساب المشتري أولاً لإرسال طلب شراء.');
@@ -2976,6 +2976,7 @@ export async function createOrderRequest(listing, { buyerName, buyerContact, qua
       governorate: governorate || '',
       addressNotes: addressNotes || '',
       quantity: qty,
+      ...(engineCC ? { engineCC } : {}),
       ...(cartGroupId && isUuid(cartGroupId) ? { cartGroupId } : {})
     })
   });
@@ -4126,16 +4127,27 @@ export async function setFavouriteSeller(seller, favourite) {
   return { favourite: Boolean(favourite), pendingMigration: false };
 }
 
+function isMissingCartEngineColumnError(error) {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return (code === '42703' || code === 'PGRST204') && msg.includes('engine_cc');
+}
+
 export async function fetchCartItems() {
   const user = auth.currentUser;
   if (!user || user.isAnonymous) return [];
-  const { data, error } = await runDbOperation(
+  const fetchRows = (columns) => runDbOperation(
     () => supabase.from('cart_items')
-      .select('listing_id, quantity, price_snapshot, price_type, created_at')
+      .select(columns)
       .eq('buyer_id', user.uid)
       .order('created_at', { ascending: true }),
     { timeoutMs: DEFAULT_TIMEOUTS.dbReadMs, label: 'supabase:fetch-cart-items' }
   );
+  let { data, error } = await fetchRows('listing_id, quantity, price_snapshot, price_type, engine_cc, created_at');
+  if (error && isMissingCartEngineColumnError(error)) {
+    // Migration 039 pending: cart still works, engine choice stays local.
+    ({ data, error } = await fetchRows('listing_id, quantity, price_snapshot, price_type, created_at'));
+  }
   if (error) {
     if (isMissingWorkshopTableError(error)) return [];
     throw mapSupabaseError(error, 'تعذر تحميل سلة المشتريات.');
@@ -4145,6 +4157,7 @@ export async function fetchCartItems() {
     quantity: row.quantity,
     priceSnapshot: row.price_snapshot,
     priceType: row.price_type,
+    engineCC: row.engine_cc || '',
     addedAt: row.created_at
   })).filter(Boolean);
 }
@@ -4164,16 +4177,21 @@ export async function syncCartItems(items = []) {
     throw mapSupabaseError(deleteError, 'تعذر مزامنة سلة المشتريات.');
   }
   if (normalized.length === 0) return { synced: true, pendingMigration: false };
-  const { error } = await runDbOperation(
+  const insertRows = (withEngine) => runDbOperation(
     () => supabase.from('cart_items').insert(normalized.map(item => ({
       buyer_id: user.uid,
       listing_id: item.listingId,
       quantity: item.quantity,
       price_snapshot: item.priceSnapshot,
-      price_type: item.priceType
+      price_type: item.priceType,
+      ...(withEngine ? { engine_cc: item.engineCC || null } : {})
     }))),
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:sync-cart-items' }
   );
+  let { error } = await insertRows(true);
+  if (error && isMissingCartEngineColumnError(error)) {
+    ({ error } = await insertRows(false));
+  }
   if (error) {
     if (isMissingWorkshopTableError(error)) return { synced: false, pendingMigration: true };
     throw mapSupabaseError(error, 'تعذر مزامنة سلة المشتريات.');

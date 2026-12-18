@@ -45,6 +45,31 @@ export function resolveListingPrice(listing = {}, { accountType = 'buyer', buyer
   return { price: retailPrice, priceType: 'retail', retailPrice, tradePrice: null };
 }
 
+const CART_ENGINE_CC_PATTERN = /^(800|1000T?|1200T?|1300T?|1400T?|1500T?|1600T?|1800T?|2000T?|2200|2400|2500|2700|2800|3000\+|hybrid|ev)$/;
+
+/** Specific engine CC code for a cart line, or '' when unset / 'all'. */
+export function normalizeCartEngineCC(value) {
+  const code = String(value ?? '').trim();
+  return CART_ENGINE_CC_PATTERN.test(code) ? code : '';
+}
+
+/**
+ * Cart lines that still need the buyer to pick an engine CC before
+ * checkout. A line needs one when the part is CC-sensitive (per the
+ * caller's sensitivity rule, same as the order endpoint) and neither
+ * the listing itself nor the buyer has supplied a specific CC.
+ */
+export function cartItemsMissingEngineCC(items = [], listingsById = {}, isSensitive = () => false) {
+  const get = (id) => (listingsById instanceof Map ? listingsById.get(id) : Array.isArray(listingsById) ? listingsById.find((l) => String(l?.id) === String(id)) : listingsById[id]);
+  return (Array.isArray(items) ? items : []).map(normalizeCartItem).filter(Boolean).filter((item) => {
+    const listing = get(item.listingId);
+    const sensitive = listing ? Boolean(isSensitive(listing)) : item.needsEngineCC;
+    if (!sensitive) return false;
+    const listingCC = normalizeCartEngineCC(listing?.engineCC ?? listing?.engine_cc ?? item.listingEngineCC);
+    return !listingCC && !item.engineCC;
+  });
+}
+
 export function normalizeCartItem(raw = {}) {
   const listingId = String(raw.listingId || raw.listing_id || raw.id || '').trim();
   if (!listingId) return null;
@@ -58,6 +83,16 @@ export function normalizeCartItem(raw = {}) {
     quantity,
     priceSnapshot: positivePrice(raw.priceSnapshot ?? raw.price_snapshot ?? raw.price),
     priceType: raw.priceType === 'trade' ? 'trade' : 'retail',
+    // Fitment metadata so the cart can ask for engine CC inline when the
+    // part is CC-sensitive (same rule the order endpoint enforces).
+    make: String(raw.make || '').trim().slice(0, 100),
+    model: String(raw.model || '').trim().slice(0, 100),
+    category: String(raw.category || '').trim().slice(0, 100),
+    subcategory: String(raw.subcategory || '').trim().slice(0, 100),
+    listingEngineCC: normalizeCartEngineCC(raw.listingEngineCC ?? raw.listing_engine_cc),
+    needsEngineCC: raw.needsEngineCC === true || raw.needs_engine_cc === true,
+    // Buyer's own car engine CC, chosen inside the cart.
+    engineCC: normalizeCartEngineCC(raw.engineCC ?? raw.engine_cc),
     addedAt: raw.addedAt || new Date().toISOString()
   };
 }
@@ -75,6 +110,10 @@ export function addToCartItems(items = [], rawItem = {}) {
     if (item.sellerName) existing.sellerName = item.sellerName;
     if (item.partName) existing.partName = item.partName;
     if (item.photoUrl) existing.photoUrl = item.photoUrl;
+    for (const field of ['make', 'model', 'category', 'subcategory', 'listingEngineCC', 'engineCC']) {
+      if (item[field]) existing[field] = item[field];
+    }
+    if (item.needsEngineCC) existing.needsEngineCC = true;
     return next;
   }
   next.push(item);
@@ -177,7 +216,13 @@ export function planRepeatOrder(orders = [], listingsById = {}, { accountType = 
       photoUrl: Array.isArray(listing.photoUrls) ? (listing.photoUrls[0] || '') : '',
       quantity,
       priceSnapshot: resolved.price,
-      priceType: resolved.priceType
+      priceType: resolved.priceType,
+      make: listing.make || '',
+      model: listing.model || '',
+      category: listing.category || '',
+      subcategory: listing.subcategory || '',
+      listingEngineCC: normalizeCartEngineCC(listing.engineCC ?? listing.engine_cc),
+      engineCC: normalizeCartEngineCC(order.listingEngineCC ?? order.listing_engine_cc ?? order.engineCC)
     });
     if (priceChanged) {
       flagged.push({ listingId, partName: listing.partName || order.partName || '', reason: 'price_changed', previousPrice, currentPrice: resolved.price });
@@ -323,4 +368,18 @@ export function normalizeFavouriteSeller(raw = {}) {
     isVerified: Boolean(raw.isVerified ?? raw.is_verified),
     addedAt: raw.addedAt || raw.created_at || new Date().toISOString()
   };
+}
+
+/**
+ * Favourite-seller toggle button HTML. Lives here (pure, no DOM/network)
+ * so seller cards everywhere — detail, profile, directory, landing —
+ * render the exact same control inside the card. Behaviour is wired by
+ * favourite-sellers-ui.js via the data-favourite-seller hook.
+ */
+export function favouriteSellerButtonHtml(seller = {}, { className = '' } = {}) {
+  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const sellerId = seller.sellerId || seller.id || '';
+  if (!sellerId) return '';
+  return `<button type="button" data-favourite-seller data-seller-id="${esc(sellerId)}" data-store-name="${esc(seller.storeName || seller.sellerName || '')}" data-avatar-url="${esc(seller.avatarUrl || '')}" data-governorate="${esc(seller.governorate || '')}" data-area="${esc(seller.area || '')}" data-verified="${seller.isVerified ? 'true' : 'false'}" aria-pressed="false" aria-label="ضيفه للتجار المفضلين" title="ضيفه للتجار المفضلين" class="relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer ${esc(className)}"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">favorite</span><span data-favourite-seller-label>ضيفه للتجار المفضلين</span></button>`;
 }

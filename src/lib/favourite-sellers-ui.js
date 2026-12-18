@@ -4,7 +4,9 @@
  * Buttons: <button data-favourite-seller data-seller-id data-store-name ...>
  */
 import { auth, fetchFavouriteSellers, setFavouriteSeller } from '../../supabase-client.js';
-import { normalizeFavouriteSeller, FAVOURITE_SELLERS_STORAGE_KEY } from './workshop-trade.js';
+import { normalizeFavouriteSeller, favouriteSellerButtonHtml, FAVOURITE_SELLERS_STORAGE_KEY } from './workshop-trade.js';
+
+export { favouriteSellerButtonHtml };
 
 function loadLocal() {
   try {
@@ -40,6 +42,9 @@ export function paintFavouriteButtons() {
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     const label = btn.querySelector('[data-favourite-seller-label]');
     if (label) label.textContent = active ? 'تاجر مفضل ✓' : 'ضيفه للتجار المفضلين';
+    const actionLabel = active ? 'شيله من التجار المفضلين' : 'ضيفه للتجار المفضلين';
+    btn.setAttribute('aria-label', actionLabel);
+    btn.setAttribute('title', actionLabel);
     btn.classList.toggle('border-red-200', active);
     btn.classList.toggle('bg-red-50', active);
     btn.classList.toggle('text-red-700', active);
@@ -108,10 +113,3 @@ export function mountFavouriteSellers() {
   window.setTimeout(paintFavouriteButtons, 2500);
 }
 
-export function favouriteSellerButtonHtml(seller = {}, { className = '' } = {}) {
-  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  const sellerId = seller.sellerId || seller.id || '';
-  if (!sellerId) return '';
-  return `<button type="button" data-favourite-seller data-seller-id="${esc(sellerId)}" data-store-name="${esc(seller.storeName || seller.sellerName || '')}" data-avatar-url="${esc(seller.avatarUrl || '')}" data-governorate="${esc(seller.governorate || '')}" data-area="${esc(seller.area || '')}" data-verified="${seller.isVerified ? 'true' : 'false'}" aria-pressed="false" class="relative z-10 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer ${esc(className)}"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">favorite</span><span data-favourite-seller-label>ضيفه للتجار المفضلين</span></button>`;
-}

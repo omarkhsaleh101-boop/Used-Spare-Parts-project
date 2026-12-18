@@ -347,6 +347,10 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     standardizedPartPosition,
     compatibleSetBadgeText,
     vehicleLabel,
+    make: item.make || '',
+    model: item.model || '',
+    category: item.category || '',
+    subcategory: item.subcategory || '',
     engineCC: normalizedEngineCC,
     engineCCLabel,
     distanceLabel,
@@ -532,7 +536,7 @@ export function renderMarketplaceProductCard(item, {
         <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">compare_arrows</span>
         <span>${en ? 'Compare' : 'مقارنة'}</span>
       </button>
-      <button type="button" data-add-to-cart data-cta-secondary data-id="${esc(vm.id)}" data-seller-id="${esc(vm.sellerId)}" data-seller-name="${esc(vm.sellerDisplayName)}" data-part-name="${esc(vm.partName)}" data-price="${vm.priceNum > 0 ? vm.priceNum : ''}" data-price-type="${vm.tradePriceNum > 0 ? 'trade' : 'retail'}" data-photo-url="${esc(vm.isPlaceholder ? '' : vm.photo)}" aria-label="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" title="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" class="${compareBtnBase} col-span-3 w-full border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#94A3B8]">
+      <button type="button" data-add-to-cart data-cta-secondary data-id="${esc(vm.id)}" data-seller-id="${esc(vm.sellerId)}" data-seller-name="${esc(vm.sellerDisplayName)}" data-part-name="${esc(vm.partName)}" data-price="${vm.priceNum > 0 ? vm.priceNum : ''}" data-price-type="${vm.tradePriceNum > 0 ? 'trade' : 'retail'}" data-photo-url="${esc(vm.isPlaceholder ? '' : vm.photo)}" data-make="${esc(vm.make)}" data-model="${esc(vm.model)}" data-category="${esc(vm.category)}" data-subcategory="${esc(vm.subcategory)}" data-listing-engine-cc="${esc(vm.engineCC || '')}" aria-label="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" title="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" class="${compareBtnBase} col-span-3 w-full border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#94A3B8]">
         <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">shopping_cart</span>
         <span>${en ? 'Add to cart' : 'ضيف للسلة'}</span>
       </button>
