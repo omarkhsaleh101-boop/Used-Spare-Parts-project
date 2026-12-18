@@ -1454,6 +1454,6 @@
 <script type="module" src="/platform-settings-ui.js"></script>
 <script type="module" src="/parts-search-ui.js"></script>
 <script src="/seller-locale.js"></script>
-  <script type="module">import { mountCart } from "/src/lib/cart-ui.js"; mountCart();</script>
+  <script type="module">import { mountCart } from "/src/lib/cart-ui.js"; import { mountFavouriteSellers, paintFavouriteButtons } from "/src/lib/favourite-sellers-ui.js"; mountCart(); mountFavouriteSellers(); window.setTimeout(paintFavouriteButtons, 1200);</script>
   <script type="module" src="/seller-app-install.js"></script>
 </body></html>

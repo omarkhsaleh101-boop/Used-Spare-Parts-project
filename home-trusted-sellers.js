@@ -12,6 +12,7 @@
 
 import { escapeHtml, sanitizeImageUrl } from './html-utils.js';
 import { apiUrl } from './api-client.js';
+import { favouriteSellerButtonHtml } from './src/lib/workshop-trade.js';
 
 export const TRUSTED_SELLERS_LIMIT = 4;
 
@@ -117,6 +118,7 @@ ${rating}
 </div>
 </div>
 <a class="w-full min-h-[44px] py-2.5 bg-surface-container-lowest border border-outline-variant hover:border-secondary home-trusted-seller-link text-on-surface font-label-md text-label-md rounded text-center flex items-center justify-center transition-colors" href="${profileHref}">شوف مخزن التاجر</a>
+${favouriteSellerButtonHtml({ sellerId: seller.id, sellerName: storeName, avatarUrl: photoUrl, isVerified: true, governorate: seller.governorate || '', area: seller.area || '' }, { className: 'w-full mt-2' })}
 </article>`;
 }
 

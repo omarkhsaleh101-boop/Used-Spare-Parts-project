@@ -545,7 +545,6 @@
 </button>
 <p id="request-order-helper" class="text-center text-xs text-zinc-600 leading-relaxed">عاين صور وفيديو القطعة الفعلية من التاجر أولاً، ثم أكّد طلبك قبل الشحن</p>
 <button id="detail-add-to-cart" type="button" data-add-to-cart class="hidden w-full min-h-[48px] bg-white hover:bg-slate-50 border-2 border-[#0F172A] text-[#0F172A] py-3 px-5 rounded-xl font-bold text-sm items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"><span class="material-symbols-outlined text-[19px]" aria-hidden="true">shopping_cart</span><span>ضيف للسلة</span></button>
-<div id="detail-favourite-seller-slot" class="flex justify-center"></div>
 </div>
 <!-- Secondary Contact Row (50/50 matching outlined buttons; requires sign-in/registration to access seller contact) -->
 <div class="grid grid-cols-2 gap-2.5">
@@ -813,6 +812,7 @@
 <span id="detail-seller-rating-count" class="text-[10px] text-outline block">لا توجد تقييمات بعد</span>
 </div>
 </div>
+<div id="detail-favourite-seller-slot" class="flex" data-seller-card-favourite></div>
 <!-- Merchant Yard Location & Details -->
 <div class="bg-surface-container-low p-3 rounded-lg space-y-2 text-body-sm">
 <div class="flex items-center gap-2 text-on-surface">
@@ -2013,6 +2013,11 @@
         cartBtn.dataset.price = cartPrice > 0 ? String(cartPrice) : "";
         cartBtn.dataset.priceType = Number(item.tradePrice) > 0 ? "trade" : "retail";
         cartBtn.dataset.photoUrl = getRealProductPhotos(item)[0] || "";
+        cartBtn.dataset.make = item.make || "";
+        cartBtn.dataset.model = item.model || "";
+        cartBtn.dataset.category = item.category || "";
+        cartBtn.dataset.subcategory = item.subcategory || "";
+        cartBtn.dataset.listingEngineCc = item.engineCC || item.engine_cc || "";
         cartBtn.classList.remove("hidden");
         cartBtn.classList.add("flex");
       }

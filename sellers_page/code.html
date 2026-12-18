@@ -1172,7 +1172,7 @@
               <span class="material-symbols-outlined text-[17px]" aria-hidden="true">storefront</span>
               <span>${en ? "View Seller Profile" : "عرض ملف التاجر"}</span>
             </a>
-            ${favouriteSellerButtonHtml({ sellerId: seller.id, sellerName: seller.storeName, isVerified: seller.isVerified, governorate: seller.governorate || "", area: seller.location || "" })}
+            ${favouriteSellerButtonHtml({ sellerId: seller.id, sellerName: seller.storeName, isVerified: seller.isVerified, governorate: seller.governorate || "", area: seller.location || "" }, { className: "w-full" })}
             ${canFocusOnMap ? `
               <button type="button" data-focus-seller-map="${escapeHtml(seller.id)}" class="w-full min-h-[42px] bg-white hover:bg-slate-50 border border-[#E2E8F0] text-[#0F172A] py-2 px-3 rounded-xl text-xs font-bold transition-colors text-center flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <span class="material-symbols-outlined text-[16px] text-emerald-700" aria-hidden="true">location_on</span>

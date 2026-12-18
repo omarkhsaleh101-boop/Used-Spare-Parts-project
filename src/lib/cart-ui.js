@@ -20,11 +20,19 @@ import {
 } from '../../supabase-client.js';
 import {
   addToCartItems,
+  cartItemsMissingEngineCC,
   cartTotals,
+  normalizeCartEngineCC,
   normalizeCartItem,
   validateCartAgainstListings,
   CART_STORAGE_KEY
 } from './workshop-trade.js';
+import { isListingEngineCCSensitive } from '../../product-categories.js';
+import {
+  ENGINE_CC_SHOW_ALL_SENTINEL,
+  getEngineCCOptionsForModel,
+  normalizeEngineCC
+} from '../data/engineDisplacements.js';
 import { EGYPT_GOVERNORATES } from './order-leads-shipping.js';
 
 function esc(value) {
@@ -63,6 +71,9 @@ export function mountCart() {
   let authResolved = false;
   let pendingConfirm = false;
   let checkingOut = false;
+  const engineShowAll = new Set();
+  const engineErrorIds = new Set();
+  let metaHydratedFor = '';
 
   const root = document.createElement('div');
   root.id = 'souq-cart-root';
@@ -163,6 +174,85 @@ export function mountCart() {
     }
   }
 
+  function savedVehicleEngineCC() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('souq_last_vehicle_v1') || 'null');
+      const cc = normalizeEngineCC(saved?.engineCC || saved?.engine_cc || '');
+      return cc && cc !== 'all' ? cc : '';
+    } catch { return ''; }
+  }
+
+  // A line needs the inline selector when the part is CC-sensitive and
+  // the listing itself doesn't already pin a specific engine CC.
+  function itemNeedsEngineCC(item) {
+    if (normalizeCartEngineCC(item.listingEngineCC)) return false;
+    return item.needsEngineCC === true
+      || isListingEngineCCSensitive(item);
+  }
+
+  function engineSelectorHtml(item) {
+    if (!itemNeedsEngineCC(item)) return '';
+    const selected = normalizeCartEngineCC(item.engineCC);
+    let showAll = engineShowAll.has(item.listingId);
+    let options = getEngineCCOptionsForModel(item.make, item.model, {
+      includeAllOption: false,
+      showAll
+    });
+    if (selected && !options.some(opt => opt.code === selected)) {
+      showAll = true;
+      options = getEngineCCOptionsForModel(item.make, item.model, {
+        includeAllOption: false,
+        showAll: true
+      });
+    }
+    const hasError = engineErrorIds.has(item.listingId) && !selected;
+    const narrowed = !showAll && options.length > 0;
+    return `
+                <div class="mt-2.5 rounded-xl border ${hasError ? 'border-red-300 bg-rose-50' : 'border-amber-200 bg-amber-50/70'} p-2.5 space-y-1.5" data-cart-engine-wrap="${esc(item.listingId)}">
+                  <label class="block text-[12px] font-extrabold text-slate-900" for="souq-cart-engine-${esc(item.listingId)}">سعة محرك عربيتك (CC) <span class="text-rose-600">*</span></label>
+                  <select id="souq-cart-engine-${esc(item.listingId)}" data-cart-engine="${esc(item.listingId)}" aria-label="سعة محرك عربيتك (CC)" ${hasError ? 'aria-invalid="true"' : ''} class="w-full min-h-[44px] rounded-lg border ${hasError ? 'border-rose-500 ring-1 ring-rose-500/30' : 'border-amber-300'} bg-white px-2.5 text-sm">
+                    <option value="" ${selected ? '' : 'selected'}>اختر سعة المحرك (مطلوب)...</option>
+                    ${options.map(opt => `<option value="${esc(opt.code)}" ${opt.code === selected ? 'selected' : ''}>${esc(opt.ar)}</option>`).join('')}
+                    ${narrowed ? `<option value="${ENGINE_CC_SHOW_ALL_SENTINEL}">أخرى / عرض كل السعات...</option>` : ''}
+                  </select>
+                  <p class="text-[11px] ${hasError ? 'font-bold text-rose-700' : 'text-amber-900/80'}">${hasError ? 'اختار سعة محرك عربيتك عشان نقدر نبعت طلب القطعة دي.' : 'القطعة دي بتختلف حسب سعة المحرك — اختار سعة عربيتك عشان التاجر يبعتلك الصح.'}</p>
+                </div>`;
+  }
+
+  // Pull fresh listing metadata so CC-sensitive lines (incl. old carts
+  // saved before this existed) show the selector before checkout.
+  async function hydrateListingMeta() {
+    const ids = items.map(item => item.listingId).sort().join(',');
+    if (!ids || ids === metaHydratedFor) return;
+    metaHydratedFor = ids;
+    try {
+      const listings = await fetchListingCardsByIds(items.map(item => item.listingId));
+      const byId = new Map(listings.map(listing => [listing.id, listing]));
+      const savedCC = savedVehicleEngineCC();
+      let changed = false;
+      items = items.map(item => {
+        const listing = byId.get(item.listingId);
+        if (!listing) return item;
+        const next = {
+          ...item,
+          make: listing.make || item.make,
+          model: listing.model || item.model,
+          category: listing.category || item.category,
+          subcategory: listing.subcategory || item.subcategory,
+          listingEngineCC: normalizeCartEngineCC(listing.engineCC ?? listing.engine_cc) || item.listingEngineCC,
+          needsEngineCC: isListingEngineCCSensitive(listing)
+        };
+        if (!next.engineCC && next.needsEngineCC && !next.listingEngineCC && savedCC) {
+          next.engineCC = savedCC;
+        }
+        if (JSON.stringify(next) !== JSON.stringify(item)) changed = true;
+        return next;
+      });
+      if (changed) persist();
+      else render();
+    } catch { /* selector still works from add-time metadata */ }
+  }
+
   function render() {
     const totals = cartTotals(items);
     fab.style.display = totals.lineCount > 0 ? 'inline-flex' : 'none';
@@ -206,6 +296,7 @@ export function mountCart() {
                 <p class="text-[12px] mt-0.5 ${item.priceSnapshot === null ? 'text-amber-700 font-semibold' : 'text-slate-600'}">
                   ${item.priceSnapshot === null ? 'السعر عند التواصل — هيتبعت طلب سعر' : `<span dir="ltr" class="tabular-nums font-bold">${item.priceSnapshot.toLocaleString()}</span> ج.م${item.priceType === 'trade' ? ' <span class="text-emerald-700 font-bold">(سعر الورشة)</span>' : ''}`}
                 </p>
+                ${engineSelectorHtml(item)}
                 <div class="flex items-center gap-2 mt-2">
                   <button type="button" data-cart-dec="${esc(item.listingId)}" aria-label="قلل الكمية" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">−</button>
                   <span dir="ltr" class="min-w-[28px] text-center text-sm font-extrabold tabular-nums">${item.quantity}</span>
@@ -222,6 +313,7 @@ export function mountCart() {
     backdrop.style.display = 'block';
     drawer.style.display = 'flex';
     void hydrateBuyer();
+    void hydrateListingMeta();
   }
   function close() {
     backdrop.style.display = 'none';
@@ -265,7 +357,13 @@ export function mountCart() {
             sellerId: listing?.sellerId || '',
             sellerName: listing?.sellerName || '',
             partName: listing?.partName || '',
-            photoUrl: listing?.photoUrls?.[0] || ''
+            photoUrl: listing?.photoUrls?.[0] || '',
+            make: listing?.make || '',
+            model: listing?.model || '',
+            category: listing?.category || '',
+            subcategory: listing?.subcategory || '',
+            listingEngineCC: listing?.engineCC || '',
+            needsEngineCC: listing ? isListingEngineCCSensitive(listing) : false
           });
         }).filter(Boolean);
         saveLocalCart(items);
@@ -303,6 +401,38 @@ export function mountCart() {
         accountType: buyerProfile?.accountType || 'buyer',
         buyerId: auth.currentUser.uid
       });
+      // Engine CC is fixable right here in the cart: stop before sending
+      // anything (no partial orders) and highlight the lines that need it.
+      const missingEngine = cartItemsMissingEngineCC(items, byId, isListingEngineCCSensitive)
+        .filter(item => byId.has(item.listingId));
+      if (missingEngine.length > 0) {
+        const savedCC = savedVehicleEngineCC();
+        items = items.map(item => {
+          const listing = byId.get(item.listingId);
+          if (!listing) return item;
+          return {
+            ...item,
+            make: listing.make || item.make,
+            model: listing.model || item.model,
+            category: listing.category || item.category,
+            subcategory: listing.subcategory || item.subcategory,
+            listingEngineCC: normalizeCartEngineCC(listing.engineCC ?? listing.engine_cc) || item.listingEngineCC,
+            needsEngineCC: isListingEngineCCSensitive(listing),
+            engineCC: item.engineCC || savedCC
+          };
+        });
+        const stillMissing = cartItemsMissingEngineCC(items, byId, isListingEngineCCSensitive);
+        if (stillMissing.length > 0) {
+          engineErrorIds.clear();
+          stillMissing.forEach(item => engineErrorIds.add(item.listingId));
+          pendingConfirm = false;
+          persist();
+          const names = stillMissing.map(item => item.partName || 'قطعة').join('، ');
+          setStatus(`اختار سعة محرك عربيتك (CC) للقطع دي من السلة نفسها قبل ما نبعت: ${names}.`, 'error');
+          body.querySelector(`[data-cart-engine="${stillMissing[0].listingId}"]`)?.focus();
+          return;
+        }
+      }
       const blocked = validated.filter(v => v.status === 'unavailable' || v.status === 'stock_short');
       const changed = validated.filter(v => v.status === 'price_changed');
       if (blocked.length > 0) {
@@ -337,7 +467,7 @@ export function mountCart() {
           try {
             await createOrderRequest(
               { ...listing, sellerIsVerified: listing.sellerIsVerified !== false },
-              { buyerName: name, buyerContact: phone, quantity: item.quantity, cartGroupId, governorate }
+              { buyerName: name, buyerContact: phone, quantity: item.quantity, cartGroupId, governorate, engineCC: normalizeCartEngineCC(item.engineCC) || normalizeCartEngineCC(listing?.engineCC ?? listing?.engine_cc) }
             );
             succeeded.add(item.listingId);
           } catch (err) {
@@ -365,6 +495,24 @@ export function mountCart() {
   backdrop.addEventListener('click', close);
   root.querySelector('#souq-cart-close').addEventListener('click', close);
   checkoutBtn.addEventListener('click', () => { void checkout(); });
+  body.addEventListener('change', (event) => {
+    const select = event.target.closest?.('[data-cart-engine]');
+    if (!select) return;
+    const id = select.dataset.cartEngine;
+    if (select.value === ENGINE_CC_SHOW_ALL_SENTINEL) {
+      engineShowAll.add(id);
+      render();
+      body.querySelector(`[data-cart-engine="${id}"]`)?.focus();
+      return;
+    }
+    const cc = normalizeCartEngineCC(select.value);
+    items = items.map(item => item.listingId === id ? { ...item, engineCC: cc } : item);
+    if (cc) engineErrorIds.delete(id);
+    pendingConfirm = false;
+    persist();
+    if (cc && engineErrorIds.size === 0) setStatus('');
+  });
+
   body.addEventListener('click', (event) => {
     const inc = event.target.closest('[data-cart-inc]');
     const dec = event.target.closest('[data-cart-dec]');
@@ -393,7 +541,18 @@ export function mountCart() {
       photoUrl: btn.dataset.photoUrl,
       quantity: Number(btn.dataset.quantity) || 1,
       priceSnapshot: btn.dataset.price ? Number(btn.dataset.price) : null,
-      priceType: btn.dataset.priceType
+      priceType: btn.dataset.priceType,
+      make: btn.dataset.make || '',
+      model: btn.dataset.model || '',
+      category: btn.dataset.category || '',
+      subcategory: btn.dataset.subcategory || '',
+      listingEngineCC: btn.dataset.listingEngineCc || '',
+      needsEngineCC: isListingEngineCCSensitive({
+        partName: btn.dataset.partName || '',
+        category: btn.dataset.category || '',
+        subcategory: btn.dataset.subcategory || ''
+      }),
+      engineCC: savedVehicleEngineCC()
     });
     if (!item) return;
     items = addToCartItems(items, item);
