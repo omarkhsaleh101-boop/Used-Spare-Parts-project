@@ -37,6 +37,24 @@ test('card actions: two-row grid so cart/compare labels never squeeze or clip', 
   assert.doesNotMatch(html, /flex items-center gap-1\.5 mt-2\.5" data-card-actions/);
 });
 
+test('card CTA hierarchy: طلب شراء is black primary, ضيف للسلة secondary outline', () => {
+  const html = renderMarketplaceProductCard(item);
+  // Order request: full-width black filled primary, before the actions grid.
+  const orderTag = html.slice(html.indexOf('data-order-cta'), html.indexOf('>', html.indexOf('data-order-cta')));
+  assert.match(orderTag, /data-cta-primary/);
+  assert.match(orderTag, /w-full/);
+  assert.match(orderTag, /bg-black/);
+  assert.match(orderTag, /text-white/);
+  assert.match(orderTag, /min-h-\[48px\]/);
+  assert.match(html, /طلب شراء/);
+  assert.ok(html.indexOf('data-order-cta') < html.indexOf('data-card-actions'));
+  // Add to cart: secondary outline, never black-filled.
+  const cartTag = html.slice(html.indexOf('data-add-to-cart'), html.indexOf('>', html.indexOf('data-add-to-cart')));
+  assert.match(cartTag, /data-cta-secondary/);
+  assert.match(cartTag, /bg-white/);
+  assert.doesNotMatch(cartTag, /bg-black|bg-\[#0F172A\]|text-white/);
+});
+
 test('header cart slot present on buyer-facing pages and cart mounted', async () => {
   const pages = {
     home: '../home_page/code.html',
@@ -68,7 +86,7 @@ test('cart-ui renders header button with live count badge', async () => {
 
 test('service worker cache bumped for card/header assets', async () => {
   const sw = await read('../sw.js');
-  assert.match(sw, /seller-app-shell-v161/);
+  assert.match(sw, /seller-app-shell-v163/);
 });
 
 test('cart remove is an X icon button, no «شيلها» text CTA', async () => {
@@ -93,4 +111,32 @@ test('cart checkout is login-gated: guest CTA, buyer only asked missing details'
   // Server contract stays: orders require a logged-in buyer.
   const server = await read('../server.js');
   assert.match(server, /يجب تسجيل الدخول بحساب المشتري لإرسال طلب الشراء/);
+});
+
+test('verified badge «تاجر موثق» is green wherever it appears', async () => {
+  const trusted = await read('../home-trusted-sellers.js');
+  assert.match(trusted, /data-verified-seller-badge class="[^"]*text-emerald-700[^"]*">[\s\S]*?تاجر موثق/);
+  assert.doesNotMatch(trusted, /text-on-tertiary-container font-bold">[\s\S]{0,120}تاجر موثق/);
+  for (const rel of ['../sellers_page/code.html', '../seller_profile/code.html', '../product_info_page/code.html', '../seller_dashboard/code.html', '../buyer_account/code.html', '../seller_product_creation/code.html']) {
+    const src = await read(rel);
+    assert.match(src, /text-emerald-700/, `${rel} verified badge green`);
+  }
+  const card = renderMarketplaceProductCard({ ...item, sellerIsVerified: true });
+  assert.match(card, /data-verified-seller-badge class="[^"]*text-\[#15803D\]/);
+});
+
+test('low-stock setting + alerts live in seller profile settings, dashboard badge/link only', async () => {
+  const account = await read('../seller_account/code.html');
+  assert.match(account, /id="seller-low-stock-settings"[\s\S]*?تنبيهات قرب النفاد/);
+  assert.match(account, /id="low-stock-threshold"/);
+  assert.match(account, /id="low-stock-list"/);
+  assert.match(account, /saveLowStockThreshold\(value\)/);
+  assert.match(account, /findLowStockListings\(lowStockListings, lowStockThreshold\)/);
+  // Inside the profile details form, before the save button.
+  assert.ok(account.indexOf('seller-low-stock-settings') > account.indexOf('id="seller-profile-form"'));
+  assert.ok(account.indexOf('seller-low-stock-settings') < account.indexOf('id="seller-profile-save"'));
+  const dashboard = await read('../seller_dashboard/code.html');
+  assert.match(dashboard, /href="\/seller_account#seller-low-stock-settings"/);
+  assert.match(dashboard, /id="low-stock-badge"/);
+  assert.doesNotMatch(dashboard, /id="low-stock-threshold"|id="low-stock-list"|id="low-stock-save"/);
 });

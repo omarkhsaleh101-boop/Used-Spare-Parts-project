@@ -99,7 +99,7 @@ test('every creation page wires the reminder; SW v155', async () => {
     assert.doesNotMatch(src, /لازم تحط سعر أكبر من صفر قبل النشر/, page);
   }
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v161/);
+  assert.match(sw, /seller-app-shell-v163/);
   assert.match(sw, /\/src\/lib\/optional-price\.js/);
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['السعر عند التواصل'], 'Price on contact');

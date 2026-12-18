@@ -1649,7 +1649,7 @@
       document.getElementById("favourite-sellers-empty")?.classList.toggle("hidden", favs.length > 0);
       list.innerHTML = favs.map(f => `<div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-3">
         <span class="min-w-0"><a class="block truncate font-extrabold text-slate-900 hover:underline" href="/seller_profile?id=${encodeURIComponent(f.sellerId)}">${escapeHtml(f.storeName || "تاجر")}</a>
-        <span class="text-[11px] text-slate-500">${f.isVerified ? "تاجر موثق · " : ""}${escapeHtml(f.governorate || f.area || "")}</span></span>
+        <span class="text-[11px] text-slate-500">${f.isVerified ? '<span class="font-bold text-emerald-700">تاجر موثق</span> · ' : ""}${escapeHtml(f.governorate || f.area || "")}</span></span>
         ${favouriteSellerButtonHtml(f)}</div>`).join("");
     }
     renderFavouriteSellers();

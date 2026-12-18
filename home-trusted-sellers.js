@@ -106,7 +106,7 @@ ${avatar}
 <div class="min-w-0">
 <h3 class="font-headline-sm text-headline-sm font-bold text-on-surface" data-preserve-language>${escapeHtml(storeName)}</h3>
 ${location ? `<span class="text-xs text-on-surface-variant block" data-preserve-language>${escapeHtml(location)}</span>` : ''}
-<span class="inline-flex items-center gap-1 text-xs text-on-tertiary-container font-bold">
+<span data-verified-seller-badge class="inline-flex items-center gap-1 text-xs text-emerald-700 font-bold">
 <span class="material-symbols-outlined text-xs" data-icon="verified" aria-hidden="true">verified</span> تاجر موثق
 </span>
 </div>

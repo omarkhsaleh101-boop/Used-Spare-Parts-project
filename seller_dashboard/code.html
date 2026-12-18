@@ -492,7 +492,7 @@
     <span id="seller-first-steps-progress-label" class="text-xs font-bold text-black tabular-nums shrink-0"></span>
     <span class="flex items-center gap-1.5 shrink-0 ms-auto">
       <button type="button" id="seller-first-steps-toggle" aria-expanded="true" aria-controls="seller-first-steps-body" class="text-xs font-bold text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-full px-2.5 py-1 transition-colors">إخفاء الخطوات</button>
-      <button type="button" id="seller-first-steps-dismiss" class="text-xs font-bold text-on-surface-variant hover:text-on-surface border border-outline-variant rounded-full px-2.5 py-1 transition-colors">مش دلوقتي</button>
+      <button type="button" id="seller-first-steps-dismiss" aria-label="إغلاق خطوات البداية" aria-haspopup="dialog" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span></button>
     </span>
   </div>
   <div class="h-1.5 rounded-full bg-surface-container overflow-hidden mt-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="seller-first-steps-progressbar">
@@ -504,6 +504,16 @@
     <ol id="seller-first-steps-list" class="grid gap-2 md:grid-cols-2"></ol>
   </div>
 </section>
+<dialog id="seller-first-steps-dismiss-confirmation" class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-outline-variant bg-surface p-0 text-on-surface shadow-2xl backdrop:bg-black/50" aria-modal="true" aria-labelledby="seller-first-steps-dismiss-title" aria-describedby="seller-first-steps-dismiss-message">
+  <div class="space-y-4 p-5 sm:p-6">
+    <h3 id="seller-first-steps-dismiss-title" class="text-lg font-bold">تخفي خطوات البداية؟</h3>
+    <p id="seller-first-steps-dismiss-message" class="text-sm text-on-surface-variant"></p>
+    <div class="flex justify-end gap-2">
+      <button id="seller-first-steps-dismiss-cancel" type="button" class="min-h-[44px] rounded-lg border border-outline-variant px-4 py-2 text-sm font-bold hover:bg-surface-container cursor-pointer">لأ، خلّيها</button>
+      <button id="seller-first-steps-dismiss-confirm" type="button" class="min-h-[44px] rounded-lg bg-black px-4 py-2 text-sm font-bold text-white hover:bg-neutral-800 cursor-pointer">أيوه، اخفيها</button>
+    </div>
+  </div>
+</dialog>
 <section id="seller-monthly-roi" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3.5 sm:p-4 md:p-5 shadow-sm">
   <div class="flex items-center justify-between gap-2 mb-3.5">
     <div class="flex items-center gap-2 min-w-0">
@@ -550,16 +560,9 @@
   <p id="seller-views-note" class="hidden mt-2 text-[11px] font-bold text-amber-800">عدّاد المشاهدات هيبدأ يشتغل بعد تفعيل تحديث قاعدة البيانات.</p>
   <div id="seller-top-viewed" class="mt-3 text-xs"></div>
 </section>
-<section id="seller-low-stock" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="font-bold flex items-center gap-2"><span class="material-symbols-outlined text-amber-600">inventory</span>تنبيهات قرب النفاد <span id="low-stock-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">0</span></h2>
-    <label class="flex items-center gap-2 text-xs font-bold">نبّهني لما المتاح يبقى
-      <input id="low-stock-threshold" type="number" min="0" step="1" value="2" class="w-16 rounded-lg border border-outline-variant px-2 py-1.5" dir="ltr"> أو أقل
-      <button id="low-stock-save" type="button" class="rounded-lg bg-black text-white px-3 py-1.5 font-bold">حفظ</button>
-    </label>
-  </div>
-  <div id="low-stock-list" class="mt-3 grid gap-2 sm:grid-cols-2"></div>
-  <p id="low-stock-empty" class="mt-2 text-xs text-on-surface-variant">مفيش قطع قربت تخلص حسب الحد اللي اخترته.</p>
+<section id="seller-low-stock" class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+  <h2 class="font-bold flex items-center gap-2 text-sm"><span class="material-symbols-outlined text-amber-600">inventory</span>تنبيهات قرب النفاد <span id="low-stock-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">0</span></h2>
+  <a href="/seller_account#seller-low-stock-settings" class="inline-flex min-h-[44px] items-center rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-xs font-bold hover:bg-slate-50">إعدادات التنبيهات في بيانات المتجر</a>
 </section>
 <section id="seller-special-requests" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
   <div class="p-4 md:p-5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
@@ -1419,7 +1422,7 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings, fetchTradePrices, saveLowStockThreshold } from '/supabase-client.js';
+  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings, fetchTradePrices } from '/supabase-client.js';
   import { parseOptionalPrice, confirmMissingPrice } from '/src/lib/optional-price.js';
   import { apiUrl } from '/api-client.js';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
@@ -1728,12 +1731,48 @@
     }
     const dismissBtn = document.getElementById('seller-first-steps-dismiss');
     if (dismissBtn) {
-      // Completed card disappears on its own next refresh — no hide button.
+      // Completed card disappears on its own next refresh — no close button.
       dismissBtn.classList.toggle('hidden', state.allDone);
-      dismissBtn.textContent = en ? 'Not now' : 'مش دلوقتي';
+      dismissBtn.setAttribute('aria-label', en ? 'Close getting-started steps' : 'إغلاق خطوات البداية');
       dismissBtn.onclick = () => {
-        writeSellerFirstStepsState({ dismissed: true });
-        renderSellerFirstSteps();
+        const dialog = document.getElementById('seller-first-steps-dismiss-confirmation');
+        const remaining = Math.max(0, state.totalCount - state.doneCount);
+        if (!dialog || typeof dialog.showModal !== 'function') return;
+        const title = document.getElementById('seller-first-steps-dismiss-title');
+        const message = document.getElementById('seller-first-steps-dismiss-message');
+        const cancelBtn = document.getElementById('seller-first-steps-dismiss-cancel');
+        const confirmBtn = document.getElementById('seller-first-steps-dismiss-confirm');
+        if (title) title.textContent = en ? 'Hide the getting-started steps?' : 'تخفي خطوات البداية؟';
+        if (message) {
+          const remainingAr = remaining === 1
+            ? 'لسه عندك خطوة واحدة ما خلصتهاش.'
+            : remaining === 2
+              ? 'لسه عندك خطوتين ما خلصتهمش.'
+              : `لسه عندك ${remaining} خطوات ما خلصتهاش.`;
+          message.textContent = en
+            ? `You still have ${remaining} unfinished ${remaining === 1 ? 'step' : 'steps'}. If you hide this card it won't show again, but you can finish the steps from your dashboard any time.`
+            : `${remainingAr} لو خفيت الكارت مش هيظهر تاني، بس تقدر تكمل الخطوات من لوحة التحكم في أي وقت.`;
+        }
+        if (cancelBtn) cancelBtn.textContent = en ? 'No, keep it' : 'لأ، خلّيها';
+        if (confirmBtn) confirmBtn.textContent = en ? 'Yes, hide it' : 'أيوه، اخفيها';
+        let confirmed = false;
+        if (cancelBtn) cancelBtn.onclick = () => dialog.close();
+        if (confirmBtn) confirmBtn.onclick = () => {
+          confirmed = true;
+          writeSellerFirstStepsState({ dismissed: true });
+          dialog.close();
+          renderSellerFirstSteps();
+        };
+        // Backdrop click cancels; Escape is native <dialog> behaviour.
+        // Neither persists anything — only the confirm button dismisses.
+        dialog.onclick = (event) => {
+          if (event.target === dialog) dialog.close();
+        };
+        dialog.onclose = () => {
+          if (!confirmed) dismissBtn.focus();
+        };
+        if (!dialog.open) dialog.showModal();
+        if (cancelBtn) cancelBtn.focus();
       };
     }
     const bar = document.getElementById('seller-first-steps-progress');
@@ -3548,21 +3587,11 @@
     el.innerHTML=rows.length?`<p class="font-black mb-1">أكتر قطع اتشافت</p>`+rows.map(({listingId,views})=>{const item=allListings.find(l=>l.id===listingId);return `<div class="flex justify-between border-b border-outline-variant py-1"><span>${escapeHtml(item?.partName||'قطعة')}</span><b dir="ltr">${Number(views).toLocaleString('en-US')} مشاهدة</b></div>`;}).join(''):'';
   }
   function renderLowStockAlerts(){
-    const list=document.getElementById('low-stock-list'); if(!list) return;
     const threshold=normalizeLowStockThreshold(currentSellerProfile?.lowStockThreshold);
-    const input=document.getElementById('low-stock-threshold'); if(input && document.activeElement!==input) input.value=threshold;
     const low=findLowStockListings(allListings,threshold);
     const badge=document.getElementById('low-stock-badge');
     if(badge){badge.textContent=String(low.length);badge.classList.toggle('hidden',!low.length);}
-    document.getElementById('low-stock-empty')?.classList.toggle('hidden',low.length>0);
-    list.innerHTML=low.map(listing=>`<div class="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs"><span class="font-bold">${escapeHtml(listing.partName||'قطعة')} — متاح <b dir="ltr">${listing.availableQuantity}</b></span><button type="button" data-low-stock-edit="${escapeHtml(listing.id)}" class="rounded-lg bg-black text-white px-2.5 py-1.5 font-bold">عدّل الكمية</button></div>`).join('');
-    list.querySelectorAll('[data-low-stock-edit]').forEach(b=>b.addEventListener('click',()=>openFullEdit(b.dataset.lowStockEdit)));
   }
-  document.getElementById('low-stock-save')?.addEventListener('click',async()=>{
-    const value=normalizeLowStockThreshold(document.getElementById('low-stock-threshold')?.value);
-    try{const r=await saveLowStockThreshold(value); if(currentSellerProfile) currentSellerProfile.lowStockThreshold=value; renderLowStockAlerts(); showToast(r.pendingMigration?'اتحفظ على الجهاز ده — هيتفعّل على حسابك بعد تحديث قاعدة البيانات.':'اتحفظ حد تنبيه قرب النفاد.');}
-    catch(err){showToast('تعذر حفظ الحد: '+(err?.message||''),'error');}
-  });
   let fullEditId=null; let fullEditPhotos=[];
   const fe=id=>document.getElementById(id);
   function renderFullEditPhotos(){
