@@ -318,6 +318,10 @@
       <p id="seller-account-status" class="mt-5 rounded-lg bg-slate-100 p-3 text-sm font-bold" role="status" aria-live="polite">جارٍ التحقق من الحساب...</p>
       <div id="seller-profile-skeleton" data-skeleton="seller-profile" role="status" aria-busy="true" aria-live="polite" class="mt-5 grid gap-4 sm:grid-cols-2 animate-pulse">
         <span class="sr-only">جارٍ تحميل بيانات المتجر...</span>
+        <div class="sm:col-span-2 flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4" aria-hidden="true">
+          <div class="h-20 w-20 rounded-2xl bg-slate-200 shrink-0"></div>
+          <div class="space-y-2 flex-1"><div class="h-3.5 w-32 rounded bg-slate-200"></div><div class="h-9 w-40 rounded-lg bg-slate-100"></div></div>
+        </div>
         <div class="space-y-2" aria-hidden="true"><div class="h-3.5 w-24 rounded bg-slate-200"></div><div class="h-10 w-full rounded-lg bg-slate-100"></div></div>
         <div class="space-y-2" aria-hidden="true"><div class="h-3.5 w-24 rounded bg-slate-200"></div><div class="h-10 w-full rounded-lg bg-slate-100"></div></div>
         <div class="space-y-2" aria-hidden="true"><div class="h-3.5 w-28 rounded bg-slate-200"></div><div class="h-10 w-full rounded-lg bg-slate-100"></div></div>
@@ -328,6 +332,31 @@
         <div class="sm:col-span-2" aria-hidden="true"><div class="h-10 w-44 rounded-lg bg-slate-200"></div></div>
       </div>
       <form id="seller-profile-form" class="mt-5 hidden gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div class="flex flex-wrap items-center gap-4">
+            <div id="seller-profile-avatar-preview" class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-2xl font-black text-white shadow-sm">
+              <span id="seller-profile-avatar-initial" aria-hidden="true">م</span>
+              <img id="seller-profile-avatar-img" alt="صورة أو شعار المتجر" class="hidden h-full w-full object-cover">
+            </div>
+            <div class="min-w-0 flex-1 space-y-2">
+              <div>
+                <p class="text-sm font-bold text-slate-900">صورة أو شعار المتجر</p>
+                <p id="seller-profile-avatar-status" class="text-xs text-slate-500">ارفع شعار متجرك أو صورة واجهة المحل — تظهر للعملاء في صفحة المتجر ودليل التجار (JPG أو PNG أو WebP بحد أقصى 5 ميجابايت).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="seller-profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" class="hidden">
+                <label id="seller-profile-avatar-upload-btn" for="seller-profile-avatar-input" class="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100 transition-colors">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_a_photo</span>
+                  <span id="seller-profile-avatar-btn-label">رفع صورة المتجر</span>
+                </label>
+                <button id="seller-profile-avatar-remove" type="button" class="hidden min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 transition-colors">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                  <span>حذف صورة المتجر</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div>
           <label class="mb-1 block text-sm font-bold" for="seller-profile-name">اسم التاجر</label>
           <input id="seller-profile-name" class="w-full rounded-lg border-slate-300" autocomplete="name" maxlength="120" required>
@@ -463,6 +492,7 @@
       onAuthStateChanged,
       getSellerProfile,
       saveSellerProfile,
+      uploadSellerAvatarPhoto,
       SELLER_GOVERNORATE_AREAS,
       fetchSellerPublicReviews,
       fetchSellerWarrantySettings,
@@ -470,7 +500,7 @@
       applySellerWarrantySettings
     } from "/supabase-client.js";
     import { guardSellerPage } from "/seller-auth-guard.js";
-    import { escapeHtml, openSelectDropdown } from "/html-utils.js";
+    import { escapeHtml, openSelectDropdown, sanitizeImageUrl } from "/html-utils.js";
     import { getCategories, getCategoryRecord } from "/product-categories.js";
     import { renderStarsHtml } from "/src/lib/ratings.js";
     import {
@@ -484,8 +514,16 @@
     const status = document.getElementById("seller-account-status");
     const governorateSelect = document.getElementById("seller-profile-governorate");
     const areaSelect = document.getElementById("seller-profile-area");
+    const avatarInput = document.getElementById("seller-profile-avatar-input");
+    const avatarImg = document.getElementById("seller-profile-avatar-img");
+    const avatarInitial = document.getElementById("seller-profile-avatar-initial");
+    const avatarBtnLabel = document.getElementById("seller-profile-avatar-btn-label");
+    const avatarRemoveBtn = document.getElementById("seller-profile-avatar-remove");
+    const avatarStatus = document.getElementById("seller-profile-avatar-status");
 
     let activeUid = null;
+    let currentAvatarUrl = "";
+    let avatarUploading = false;
 
     const isEnLang = () => String(document.documentElement.lang || "ar").toLowerCase().startsWith("en");
 
@@ -493,6 +531,92 @@
       status.textContent = message;
       status.className = `mt-5 rounded-lg p-3 text-sm font-bold ${isError ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-700"}`;
     }
+
+    function setAvatarStatus(message, tone = "neutral") {
+      if (!avatarStatus) return;
+      avatarStatus.textContent = message;
+      avatarStatus.className = tone === "error"
+        ? "text-xs font-bold text-red-700"
+        : (tone === "success" ? "text-xs font-bold text-emerald-700" : "text-xs text-slate-500");
+    }
+
+    function currentStoreInitial() {
+      const storeVal = document.getElementById("seller-profile-store")?.value || "";
+      return String(storeVal || "م").trim().charAt(0) || "م";
+    }
+
+    function renderAvatarPreview(url = currentAvatarUrl) {
+      const cleanUrl = sanitizeImageUrl(url, "");
+      if (avatarInitial) avatarInitial.textContent = currentStoreInitial();
+      if (avatarImg && avatarInitial) {
+        if (cleanUrl) {
+          avatarImg.src = cleanUrl;
+          avatarImg.classList.remove("hidden");
+          avatarInitial.classList.add("hidden");
+        } else {
+          avatarImg.removeAttribute("src");
+          avatarImg.classList.add("hidden");
+          avatarInitial.classList.remove("hidden");
+        }
+      }
+      if (avatarBtnLabel) {
+        avatarBtnLabel.textContent = cleanUrl ? "تغيير صورة المتجر" : "رفع صورة المتجر";
+      }
+      if (avatarRemoveBtn) {
+        avatarRemoveBtn.classList.toggle("hidden", !cleanUrl);
+        avatarRemoveBtn.classList.toggle("inline-flex", Boolean(cleanUrl));
+      }
+    }
+
+    avatarImg?.addEventListener("error", () => {
+      avatarImg.classList.add("hidden");
+      avatarInitial?.classList.remove("hidden");
+    });
+
+    document.getElementById("seller-profile-store")?.addEventListener("input", () => {
+      if (!currentAvatarUrl && avatarInitial) avatarInitial.textContent = currentStoreInitial();
+    });
+
+    avatarInput?.addEventListener("change", async () => {
+      const file = avatarInput.files?.[0];
+      avatarInput.value = "";
+      if (!file) return;
+      if (!activeUid || auth.currentUser?.uid !== activeUid) {
+        setAvatarStatus("سجّل الدخول أولاً لرفع صورة المتجر.", "error");
+        return;
+      }
+      const saveBtn = document.getElementById("seller-profile-save");
+      avatarUploading = true;
+      if (saveBtn) saveBtn.disabled = true;
+      setAvatarStatus("جارٍ ضغط ورفع صورة المتجر...");
+      let objectPreviewUrl = "";
+      try {
+        if (typeof URL?.createObjectURL === "function") {
+          objectPreviewUrl = URL.createObjectURL(file);
+          renderAvatarPreview(objectPreviewUrl);
+        }
+        const uploadedUrl = await uploadSellerAvatarPhoto(file);
+        currentAvatarUrl = sanitizeImageUrl(uploadedUrl, "");
+        renderAvatarPreview(currentAvatarUrl);
+        setAvatarStatus("تم رفع صورة المتجر بنجاح. اضغط «حفظ البيانات والمتابعة» لتثبيتها.", "success");
+      } catch (err) {
+        console.error("Store photo upload failed:", err);
+        renderAvatarPreview(currentAvatarUrl);
+        setAvatarStatus(err?.message || "تعذر رفع صورة المتجر.", "error");
+      } finally {
+        if (objectPreviewUrl && typeof URL?.revokeObjectURL === "function") {
+          URL.revokeObjectURL(objectPreviewUrl);
+        }
+        avatarUploading = false;
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    });
+
+    avatarRemoveBtn?.addEventListener("click", () => {
+      currentAvatarUrl = "";
+      renderAvatarPreview("");
+      setAvatarStatus("تمت إزالة صورة المتجر. اضغط «حفظ البيانات والمتابعة» لتأكيد التحديث.");
+    });
 
     Object.keys(SELLER_GOVERNORATE_AREAS).forEach(governorate => {
       const option = document.createElement("option");
@@ -563,6 +687,11 @@
           populateAreas(profile.governorate, profile?.area || "");
         }
         document.getElementById("seller-profile-address-details").value = profile?.addressDetails || "";
+        currentAvatarUrl = sanitizeImageUrl(profile?.avatarUrl || "", "");
+        renderAvatarPreview(currentAvatarUrl);
+        if (currentAvatarUrl) {
+          setAvatarStatus("تظهر في صفحة متجرك ودليل التجار. يمكنك تغييرها أو حذفها في أي وقت.");
+        }
         const trackInventoryCheckbox = document.getElementById("seller-profile-track-inventory");
         if (trackInventoryCheckbox) {
           trackInventoryCheckbox.checked = Boolean(profile?.trackInventory);
@@ -888,6 +1017,10 @@
         showStatus("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.", true);
         return;
       }
+      if (avatarUploading) {
+        showStatus("انتظر اكتمال رفع صورة المتجر قبل الحفظ.");
+        return;
+      }
       const submit = document.getElementById("seller-profile-save");
       submit.disabled = true;
       showStatus("جارٍ حفظ بيانات المتجر...");
@@ -903,7 +1036,8 @@
           governorate: governorateSelect.value,
           area: areaSelect.value,
           addressDetails: document.getElementById("seller-profile-address-details").value,
-          trackInventory
+          trackInventory,
+          avatarUrl: currentAvatarUrl
         });
         localStorage.setItem("boop_merchant_logged_in", "true");
         localStorage.setItem("boop_merchant_name", storeName || sellerName);

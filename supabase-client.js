@@ -18,6 +18,7 @@ import {
   withTimeout
 } from './network-guards.js';
 import { uploadCompressedPhoto } from './media-storage.js';
+import { sanitizeImageUrl } from './html-utils.js';
 import { installClientErrorMonitoring } from './error-reporting-client.js';
 import { getOrderNumber } from './order-number.js';
 import { buildCustomRequestPayload } from './custom-requests.js';
@@ -510,6 +511,16 @@ export function mapBuyerProfileRowToClient(row) {
   };
 }
 
+export function sanitizeSellerAvatarUrl(url) {
+  const cleaned = sanitizeImageUrl(url, '');
+  if (!cleaned) return '';
+  if (cleaned.startsWith('data:')) {
+    return cleaned.length <= MAX_IMAGE_DATA_URL_LENGTH ? cleaned : '';
+  }
+  if (cleaned.length > 2048) return '';
+  return cleaned;
+}
+
 export function mapSellerProfileRowToClient(row) {
   if (!row) return null;
   const specialties = normalizeSellerStockedVehicles({
@@ -527,6 +538,7 @@ export function mapSellerProfileRowToClient(row) {
     area: row.area || '',
     addressDetails: row.address_details || '',
     address: row.address || '',
+    avatarUrl: sanitizeSellerAvatarUrl(row.avatar_url || ''),
     trackInventory: Boolean(row.track_inventory),
     isVerified: Boolean(row.is_verified),
     isSuspended: Boolean(row.is_suspended),
@@ -1120,7 +1132,14 @@ export async function getSellerProfile(uid = auth.currentUser?.uid) {
   if (error) {
     throw mapSupabaseError(error, 'تعذر تحميل بيانات المتجر.');
   }
-  return mapSellerProfileRowToClient(data);
+  const mapped = mapSellerProfileRowToClient(data);
+  if (mapped && !mapped.avatarUrl && auth.currentUser?.uid === uid && data?.avatar_url === undefined) {
+    const metaAvatar = sanitizeSellerAvatarUrl(auth.currentUser?.user_metadata?.avatar_url || '');
+    if (metaAvatar) {
+      mapped.avatarUrl = metaAvatar;
+    }
+  }
+  return mapped;
 }
 
 /**
@@ -1146,7 +1165,7 @@ export async function setSellerInventoryTracking(enabled) {
   return normalized;
 }
 
-export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails, address, trackInventory, stockedMakes, stockedModels }) {
+export async function saveSellerProfile({ sellerName, storeName, phone, governorate, area, addressDetails, address, trackInventory, stockedMakes, stockedModels, avatarUrl }) {
   const user = auth.currentUser;
   if (!isAuthenticatedSellerUser(user)) {
     throw new Error('سجّل الدخول إلى حساب التاجر لحفظ بيانات المتجر.');
@@ -1209,6 +1228,19 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
     profileRow.stocked_makes = normalizedVehicles.stockedMakes;
     profileRow.stocked_models = normalizedVehicles.stockedModels;
   }
+  const hasAvatarPayload = avatarUrl !== undefined;
+  if (hasAvatarPayload) {
+    const rawAvatar = avatarUrl === null ? '' : String(avatarUrl).trim();
+    if (!rawAvatar) {
+      profileRow.avatar_url = null;
+    } else {
+      const cleanedAvatar = sanitizeSellerAvatarUrl(rawAvatar);
+      if (!cleanedAvatar) {
+        throw new Error('صورة المتجر غير صالحة أو حجمها كبير جداً. اختر صورة أصغر.');
+      }
+      profileRow.avatar_url = cleanedAvatar;
+    }
+  }
 
   let { data, error } = await runDbOperation(
     () => supabase
@@ -1219,11 +1251,14 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
     { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-seller-profile' }
   );
 
-  // Graceful fallback if migration 011 (stocked_makes / stocked_models) is not yet applied in Supabase
-  if (error && hasStockedPayload && isMissingVerifiedColumnError(error)) {
+  // Graceful fallback if optional columns (stocked_makes / stocked_models / avatar_url) are not yet applied in Supabase
+  let savedWithAvatarFallback = false;
+  if (error && (hasStockedPayload || hasAvatarPayload) && isMissingVerifiedColumnError(error)) {
     const legacyRow = { ...profileRow };
     delete legacyRow.stocked_makes;
     delete legacyRow.stocked_models;
+    delete legacyRow.avatar_url;
+    savedWithAvatarFallback = hasAvatarPayload;
     ({ data, error } = await runDbOperation(
       () => supabase
         .from('seller_profiles')
@@ -1236,6 +1271,13 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
 
   if (error) {
     throw mapSupabaseError(error, 'تعذر حفظ بيانات المتجر.');
+  }
+
+  if (savedWithAvatarFallback && typeof supabase?.auth?.updateUser === 'function') {
+    const fallbackAvatar = profileRow.avatar_url || null;
+    Promise.resolve()
+      .then(() => supabase.auth.updateUser({ data: { avatar_url: fallbackAvatar } }))
+      .catch(() => {});
   }
 
   if (typeof trackInventory === 'boolean') {
@@ -1252,7 +1294,11 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
   }
 
   invalidateApprovedListingsCache();
-  return mapSellerProfileRowToClient(data);
+  const mapped = mapSellerProfileRowToClient(data);
+  if (mapped && savedWithAvatarFallback && !mapped.avatarUrl && profileRow.avatar_url) {
+    mapped.avatarUrl = profileRow.avatar_url;
+  }
+  return mapped;
 }
 
 // ---------------------------------------------------------------------------
@@ -1462,6 +1508,7 @@ export function isMissingVerifiedColumnError(error) {
   if (code === '42501' && (
     msg.includes('seller_profiles') ||
     msg.includes('is_verified') ||
+    msg.includes('avatar_url') ||
     msg.includes('stocked_makes') ||
     msg.includes('stocked_models') ||
     msg.includes('stocked_vehicles')
@@ -1470,6 +1517,7 @@ export function isMissingVerifiedColumnError(error) {
   }
   return (code === '42703' || code === 'PGRST204') && (
     msg.includes('is_verified') ||
+    msg.includes('avatar_url') ||
     msg.includes('stocked_makes') ||
     msg.includes('stocked_models') ||
     msg.includes('stocked_vehicles') ||
@@ -2922,6 +2970,55 @@ export async function uploadListingPhoto(file, { compressedWebp = false } = {}) 
       if (smallUrl && smallUrl.length < result.url.length) return smallUrl;
     } catch {
       // Keep the original inline URL; listing validation still applies.
+    }
+  }
+  return result.url;
+}
+
+export async function uploadSellerAvatarPhoto(file) {
+  validateImageFile(file);
+  const seller = await ensureSellerAuth();
+  const compressed = await compressImage(file, { maxDimension: 512, targetBytes: 180_000 });
+  if (!compressed.compressed && !compressed.skipped &&
+      ['image/heic', 'image/heif'].includes(String(file.type || '').toLowerCase())) {
+    throw new Error('تعذر قراءة الصورة. جرّب صورة أخرى بصيغة JPG أو PNG.');
+  }
+  const blob = compressed.blob || file;
+  const contentType = compressed.contentType || String(file.type || 'image/jpeg').toLowerCase();
+
+  const result = await uploadCompressedPhoto({
+    blob,
+    dataUrl: null,
+    contentType,
+    sizeBytes: blob?.size || file.size,
+    getAccessToken,
+    uploadToSupabaseStorage: async (uploadBlob, mime) => {
+      const safeUid = String(seller.uid || 'seller').replace(/[^a-zA-Z0-9_-]/g, '');
+      const objectPath = `listings/${safeUid}/avatar-${generateProductUuid()}.${imageExtensionForType(mime || contentType)}`;
+      const { error: uploadError } = await supabase.storage
+        .from(LISTING_PHOTOS_BUCKET)
+        .upload(objectPath, uploadBlob, {
+          contentType: mime || contentType,
+          cacheControl: '31536000',
+          upsert: false
+        });
+      if (uploadError) {
+        throw mapSupabaseError(uploadError, 'تعذر رفع صورة المتجر إلى Supabase Storage.');
+      }
+      const { data: urlData } = supabase.storage
+        .from(LISTING_PHOTOS_BUCKET)
+        .getPublicUrl(objectPath);
+      return urlData?.publicUrl || '';
+    }
+  });
+
+  if (result.storage === 'inline-fallback' && result.url.length > MAX_IMAGE_DATA_URL_LENGTH) {
+    try {
+      const small = await compressImage(file, { maxDimension: 320, targetBytes: 95_000 });
+      const smallUrl = await blobToDataUrl(small.blob || file);
+      if (smallUrl && smallUrl.length < result.url.length) return smallUrl;
+    } catch {
+      // Keep the fallback URL; saveSellerProfile validates its length.
     }
   }
   return result.url;

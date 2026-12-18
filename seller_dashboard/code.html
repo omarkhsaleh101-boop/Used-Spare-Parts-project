@@ -226,7 +226,7 @@
 <div class="sidebar-scroll-inner flex flex-1 min-h-0 flex-col p-4 gap-5 overflow-y-auto overscroll-contain">
 <!-- Brand & Merchant Identity -->
 <div class="sidebar-brand-row flex items-center gap-3 pb-4 border-b border-outline-variant">
-<a href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر" class="w-12 h-12 rounded-lg bg-primary-container text-white flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 border border-outline-variant hover:opacity-90">
+<a id="seller-sidebar-avatar" href="/seller_account" aria-label="بيانات المتجر" title="بيانات المتجر" class="w-12 h-12 rounded-lg bg-primary-container text-white flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 border border-outline-variant hover:opacity-90 overflow-hidden">
 <span class="material-symbols-outlined">storefront</span>
 </a>
 <div class="sidebar-collapsible-text flex flex-col min-w-0 flex-1">
@@ -1723,6 +1723,21 @@
       if (profile?.storeName?.trim()) {
         storeName.setAttribute('data-preserve-language', '');
         storeName.textContent = profile.storeName.trim();
+      }
+      const sidebarAvatarEl = document.getElementById('seller-sidebar-avatar');
+      if (sidebarAvatarEl) {
+        const avatarUrl = sanitizeImageUrl(profile?.avatarUrl || '', '');
+        if (avatarUrl) {
+          const img = document.createElement('img');
+          img.src = avatarUrl;
+          img.alt = profile?.storeName?.trim() || '';
+          img.className = 'w-full h-full object-cover';
+          img.decoding = 'async';
+          img.addEventListener('error', () => {
+            sidebarAvatarEl.innerHTML = '<span class="material-symbols-outlined">storefront</span>';
+          });
+          sidebarAvatarEl.replaceChildren(img);
+        }
       }
       const verifiedBadge = document.getElementById('seller-verified-badge');
       const unverifiedBanner = document.getElementById('seller-unverified-banner');

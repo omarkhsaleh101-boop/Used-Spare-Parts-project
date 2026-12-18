@@ -860,7 +860,7 @@ function renderTechnicalDiagramStage(container, diagram, { headingAr, headingEn,
               src="${escapeHtml(`${diagram.imageUrl}${diagram.imageUrl.includes('?') ? '&' : '?'}v=20261216-vpf8`)}"
               alt="${escapeHtml(en ? headingEn : headingAr)}"
               draggable="false"
-              class="w-full h-full object-cover select-none pointer-events-none block"
+              class="w-full h-full object-fill select-none pointer-events-none block"
             />
             <!-- Interactive Full-Part Hit-Zone Polygons + Leader Lines (All Viewports) -->
             <svg

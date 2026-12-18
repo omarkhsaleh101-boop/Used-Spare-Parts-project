@@ -404,7 +404,7 @@
     <section class="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
       <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
         <div class="flex items-start gap-4 min-w-0">
-          <div id="profile-avatar" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-primary text-white flex items-center justify-center font-heading font-black text-2xl sm:text-3xl shrink-0 shadow-sm">
+          <div id="profile-avatar" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-primary text-white flex items-center justify-center font-heading font-black text-2xl sm:text-3xl shrink-0 shadow-sm overflow-hidden">
             ت
           </div>
           <div class="min-w-0 space-y-2">
@@ -625,7 +625,7 @@
   import { auth, onAuthStateChanged, fetchPublicSellerProfile } from "/supabase-client.js";
   import { apiUrl } from '/api-client.js';
   import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
-  import { escapeHtml, lockPageScroll, sanitizeTelHref, unlockPageScroll } from "/html-utils.js";
+  import { escapeHtml, lockPageScroll, sanitizeImageUrl, sanitizeTelHref, unlockPageScroll } from "/html-utils.js";
   import {
     getOrderPage,
     renderPaginationControls,
@@ -858,7 +858,23 @@
     if (breadcrumb) breadcrumb.textContent = seller.storeName;
 
     const avatarEl = document.getElementById("profile-avatar");
-    if (avatarEl) avatarEl.textContent = String(seller.storeName || "ت").trim().charAt(0) || "ت";
+    if (avatarEl) {
+      const initial = String(seller.storeName || "ت").trim().charAt(0) || "ت";
+      const avatarUrl = sanitizeImageUrl(seller.avatarUrl || seller.photoUrl || seller.logoUrl || "");
+      if (avatarUrl) {
+        const img = document.createElement("img");
+        img.src = avatarUrl;
+        img.alt = seller.storeName || "";
+        img.className = "w-full h-full object-cover";
+        img.decoding = "async";
+        img.addEventListener("error", () => {
+          avatarEl.textContent = initial;
+        });
+        avatarEl.replaceChildren(img);
+      } else {
+        avatarEl.textContent = initial;
+      }
+    }
 
     const nameEl = document.getElementById("profile-store-name");
     if (nameEl) nameEl.textContent = seller.storeName;

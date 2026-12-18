@@ -1865,5 +1865,15 @@
   "السعر والمكان": "Price & location",
   "خيارات إضافية": "More options",
   "في الصفحة": "Per page",
-  "السعر من": "Price from"
+  "السعر من": "Price from",
+  "صورة أو شعار المتجر": "Store Photo or Logo",
+  "ارفع شعار متجرك أو صورة واجهة المحل — تظهر للعملاء في صفحة المتجر ودليل التجار (JPG أو PNG أو WebP بحد أقصى 5 ميجابايت).": "Upload your store logo or shopfront photo — displayed on your store profile and in the sellers directory (JPG, PNG, or WebP, max 5 MB).",
+  "تظهر في صفحة متجرك ودليل التجار. يمكنك تغييرها أو حذفها في أي وقت.": "Displayed on your store profile and sellers directory. You can change or remove it anytime.",
+  "رفع صورة المتجر": "Upload store photo",
+  "تغيير صورة المتجر": "Change store photo",
+  "حذف صورة المتجر": "Remove store photo",
+  "جارٍ ضغط ورفع صورة المتجر...": "Compressing and uploading store photo...",
+  "تم رفع صورة المتجر بنجاح. اضغط «حفظ البيانات والمتابعة» لتثبيتها.": "Store photo uploaded. Click “Save & Continue” to keep it.",
+  "تمت إزالة صورة المتجر. اضغط «حفظ البيانات والمتابعة» لتأكيد التحديث.": "Store photo removed. Click “Save & Continue” to confirm the update.",
+  "انتظر اكتمال رفع صورة المتجر قبل الحفظ.": "Please wait for the store photo upload to finish before saving."
 }

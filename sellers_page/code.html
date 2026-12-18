@@ -705,7 +705,7 @@
   import { fetchPublicSellers } from "/supabase-client.js";
   import { apiUrl } from '/api-client.js';
   import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
-  import { escapeHtml, lockPageScroll, unlockPageScroll } from "/html-utils.js";
+  import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
   import {
     DEFAULT_PAGE_SIZE_OPTIONS,
     getOrderPage,
@@ -1088,6 +1088,7 @@
     const en = isEn();
     const profileHref = `/seller_profile?id=${encodeURIComponent(seller.id)}`;
     const initial = String(seller.storeName || "ت").trim().charAt(0) || "ت";
+    const avatarUrl = sanitizeImageUrl(seller.avatarUrl || seller.photoUrl || seller.logoUrl || "");
     const avg = Number(seller.ratingSummary?.average) || 0;
     const count = Number(seller.ratingSummary?.count) || 0;
     const activeParts = Number(seller.activeListingsCount) || 0;
@@ -1122,8 +1123,8 @@
           <!-- Merchant Identity & Vehicles -->
           <div class="flex-1 min-w-0 space-y-3.5">
             <div class="flex items-start gap-3.5">
-              <a href="${profileHref}" class="w-14 h-14 rounded-xl bg-surface-container border border-[#E2E8F0] flex items-center justify-center font-heading font-black text-xl text-primary shrink-0 hover:bg-surface-container-high transition-colors" aria-hidden="true" tabindex="-1">
-                ${escapeHtml(initial)}
+              <a href="${profileHref}" class="w-14 h-14 rounded-xl bg-surface-container border border-[#E2E8F0] overflow-hidden flex items-center justify-center font-heading font-black text-xl text-primary shrink-0 hover:bg-surface-container-high transition-colors" aria-hidden="true" tabindex="-1">
+                ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" class="w-full h-full object-cover">` : escapeHtml(initial)}
               </a>
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">

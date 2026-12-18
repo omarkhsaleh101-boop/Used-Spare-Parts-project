@@ -8,11 +8,13 @@ import { fileURLToPath } from 'url';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   DEFAULT_RATE_LIMITS,
+  MAX_IMAGE_DATA_URL_LENGTH,
   MAX_IMAGE_FILE_BYTES,
   MAX_JSON_BODY_SIZE,
   MAX_XLSX_FILE_BYTES,
   createClientRateLimiter
 } from './limits-and-guards.js';
+import { sanitizeImageUrl } from './html-utils.js';
 import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from './network-guards.js';
 import {
   buildPublicMediaConfig,
@@ -4674,6 +4676,7 @@ export function createApp({
   // ---------------------------------------------------------------------------
 
   const PUBLIC_SELLER_SELECT_TIERS = [
+    'id, store_name, seller_name, phone, address, governorate, area, avatar_url, is_verified, is_suspended, stocked_makes, stocked_models, created_at',
     'id, store_name, seller_name, phone, address, governorate, area, is_verified, is_suspended, stocked_makes, stocked_models, created_at',
     'id, store_name, seller_name, phone, address, governorate, area, is_verified, is_suspended, created_at',
     'id, store_name, seller_name, phone, address, governorate, area, created_at'
@@ -4722,6 +4725,7 @@ export function createApp({
       const code = String(error.code || '');
       const msg = String(error.message || '').toLowerCase();
       const missingOptionalCol = (code === '42703' || code === 'PGRST204') && (
+        msg.includes('avatar_url') ||
         msg.includes('stocked_makes') ||
         msg.includes('stocked_models') ||
         msg.includes('is_verified') ||
@@ -4767,6 +4771,11 @@ export function createApp({
     const storeName = String(profile.store_name || profile.seller_name || 'تاجر معتمد').trim();
     const sellerName = String(profile.seller_name || '').trim();
 
+    const rawAvatar = sanitizeImageUrl(profile.avatar_url || '', '');
+    const avatarUrl = rawAvatar && (!rawAvatar.startsWith('data:') || rawAvatar.length <= MAX_IMAGE_DATA_URL_LENGTH)
+      ? rawAvatar
+      : '';
+
     return {
       id: String(profile.id || ''),
       storeName,
@@ -4776,6 +4785,7 @@ export function createApp({
       area: String(profile.area || '').trim(),
       address: String(profile.address || '').trim(),
       location: formatPublicSellerLocation(profile),
+      avatarUrl,
       isVerified: Boolean(profile.is_verified),
       stockedMakes: derivedVehicles.stockedMakes,
       stockedModels: derivedVehicles.stockedModels,

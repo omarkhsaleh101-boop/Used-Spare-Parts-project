@@ -28,17 +28,18 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         id: 'fc_lights_mirrors',
         targetType: 'category',
         categoryId: 'lights_mirrors',
-        pinX: 11.8,
-        pinY: 56,
+        pinX: 12.2,
+        pinY: 51.5,
         labelX: 11.2,
         labelY: 31.3,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '11.0,51.0 13.0,50.8 13.2,59.0 11.0,58.0', subLabel: 'كشاف أمامي', subLabelEn: 'Headlight' }),
-          Object.freeze({ points: '25.8,60.2 39.5,56.5 40.0,61.5 34.5,65.2 27.5,65.8 25.2,63.2', subLabel: 'كشاف أمامي', subLabelEn: 'Headlight' }),
-          Object.freeze({ points: '27.0,77.8 34.2,77.5 34.8,81.5 27.0,81.5', subLabel: 'فانوس شبورة', subLabelEn: 'Fog Light' }),
-          Object.freeze({ points: '88.8,31.8 90.8,31.2 91.2,39.0 89.2,39.5', subLabel: 'فانوس خلفي', subLabelEn: 'Taillight' }),
-          Object.freeze({ points: '58.2,35.5 60.5,33.5 64.5,33.5 65.2,37.2 62.5,39.5 58.2,38.8', subLabel: 'مراية باب', subLabelEn: 'Side Mirror' })
+          Object.freeze({ points: '11.6,47.5 13.7,47.5 13.4,52.0 12.2,55.5 11.1,54.8 11.2,50.5', subLabel: 'كشاف أمامي', subLabelEn: 'Headlight' }),
+          Object.freeze({ points: '25.5,63.0 27.6,59.5 31.5,58.5 36.8,57.5 40.5,56.4 39.8,60.2 37.0,63.8 33.5,65.3 29.0,65.6 26.2,64.8', subLabel: 'كشاف أمامي', subLabelEn: 'Headlight' }),
+          Object.freeze({ points: '27.0,77.6 34.4,78.5 35.0,81.4 31.2,82.0 26.8,81.0', subLabel: 'فانوس شبورة', subLabelEn: 'Fog Light' }),
+          Object.freeze({ points: '91.0,28.8 92.6,26.2 93.2,28.5 93.1,32.5 92.0,32.5 91.2,30.5', subLabel: 'فانوس خلفي', subLabelEn: 'Taillight' }),
+          Object.freeze({ points: '59.4,35.6 60.5,33.8 63.8,33.8 65.5,35.5 65.5,38.4 63.2,39.2 59.5,38.8', subLabel: 'مراية باب', subLabelEn: 'Side Mirror' }),
+          Object.freeze({ points: '32.8,31.8 33.8,30.0 35.4,30.0 35.2,32.5 33.2,33.2', subLabel: 'مراية باب', subLabelEn: 'Side Mirror' })
         ])
       }),
       Object.freeze({
@@ -51,25 +52,25 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 11.5,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '22.8,43.0 29.5,38.2 37.5,41.0 38.5,50.5 31.2,53.8 23.0,53.0', subLabel: 'المحرك (موتور)', subLabelEn: 'Engine' }),
-          Object.freeze({ points: '44.5,55.5 52.5,52.8 53.2,59.0 46.0,63.0 43.5,59.8', subLabel: 'الفتيس', subLabelEn: 'Transmission' }),
-          Object.freeze({ points: '53.2,57.5 69.5,49.5 70.5,52.2 54.0,60.0', subLabel: 'عمود كردان', subLabelEn: 'Driveshaft' }),
-          Object.freeze({ points: '69.2,45.5 73.5,42.5 75.8,48.2 73.8,52.8 69.8,51.5', subLabel: 'دفرنسيل وكارونة', subLabelEn: 'Differential & Crown' }),
-          Object.freeze({ points: '75.5,46.0 82.8,42.5 83.2,45.5 76.2,49.2', subLabel: 'شكمان وعادم', subLabelEn: 'Exhaust & Muffler' })
+          Object.freeze({ points: '21.2,46.0 24.5,41.0 28.0,38.0 33.8,36.5 39.2,39.5 38.8,45.5 36.5,51.0 31.0,55.5 24.5,54.8 21.5,51.0', subLabel: 'المحرك (موتور)', subLabelEn: 'Engine' }),
+          Object.freeze({ points: '46.5,51.5 52.8,48.5 54.6,53.5 53.5,58.5 47.0,61.0 45.8,56.5', subLabel: 'الفتيس', subLabelEn: 'Transmission' }),
+          Object.freeze({ points: '53.8,54.2 70.5,45.8 71.2,48.2 54.5,56.6', subLabel: 'عمود كردان', subLabelEn: 'Driveshaft' }),
+          Object.freeze({ points: '70.5,45.2 73.5,42.5 75.8,45.5 75.2,49.8 71.5,49.5', subLabel: 'دفرنسيل وكارونة', subLabelEn: 'Differential & Crown' }),
+          Object.freeze({ points: '75.5,44.5 81.8,43.0 82.2,45.2 76.0,47.0', subLabel: 'شكمان وعادم', subLabelEn: 'Exhaust & Muffler' })
         ])
       }),
       Object.freeze({
         id: 'fc_electrical',
         targetType: 'category',
         categoryId: 'electrical_controls',
-        pinX: 38.8,
-        pinY: 51.7,
+        pinX: 38.5,
+        pinY: 49.5,
         labelX: 40.2,
         labelY: 6.5,
-        hitLayer: 3,
+        hitLayer: 4,
         hitZones: Object.freeze([
-          Object.freeze({ points: '36.0,49.2 40.5,47.2 41.2,54.2 36.5,56.2', subLabel: 'بطارية', subLabelEn: 'Battery' }),
-          Object.freeze({ points: '30.8,53.2 35.2,51.8 35.8,57.5 31.2,59.2', subLabel: 'دينامو ومارش', subLabelEn: 'Alternator & Starter' })
+          Object.freeze({ points: '35.8,47.8 39.8,45.6 41.4,47.2 41.2,52.2 37.0,54.2 35.8,52.2', subLabel: 'بطارية', subLabelEn: 'Battery' }),
+          Object.freeze({ points: '30.8,52.5 32.8,50.5 34.8,51.8 34.6,55.8 32.5,57.5 30.8,55.8', subLabel: 'دينامو ومارش', subLabelEn: 'Alternator & Starter' })
         ])
       }),
       Object.freeze({
@@ -82,7 +83,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 4.6,
         hitLayer: 2,
         hitZones: Object.freeze([
-          Object.freeze({ points: '34.2,29.5 41.8,18.0 54.5,12.5 72.5,13.8 82.5,22.5 80.5,29.2 70.5,34.2 67.5,55.2 57.2,65.2 53.2,56.2 55.0,39.5 48.5,37.5 36.2,33.5', subLabel: 'تابلوه وكراسي', subLabelEn: 'Dashboard & Seats' })
+          Object.freeze({ points: '33.5,29.8 43.8,15.2 56.5,14.8 72.5,15.0 81.8,19.8 83.2,26.2 72.5,32.0 68.5,54.0 58.2,63.2 53.5,56.5 55.8,41.5 53.5,36.2 46.8,35.5', subLabel: 'تابلوه وكراسي', subLabelEn: 'Dashboard & Seats' })
         ])
       }),
       Object.freeze({
@@ -90,31 +91,32 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'category',
         categoryId: 'fuel_filters',
         pinX: 79.3,
-        pinY: 37.6,
+        pinY: 36.8,
         labelX: 87.4,
         labelY: 10.6,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '74.0,35.2 80.8,33.0 84.8,36.2 83.8,42.8 77.5,43.8 74.0,40.2', subLabel: 'خزان وطلمبة وقود', subLabelEn: 'Fuel Tank & Pump' }),
-          Object.freeze({ points: '84.5,34.5 89.8,31.5 90.2,34.5 84.8,37.5', subLabel: 'ماسورة وغطاء الوقود', subLabelEn: 'Fuel Filler Neck' })
+          Object.freeze({ points: '74.2,35.2 79.8,31.8 84.6,34.2 84.2,40.8 78.2,42.2 74.2,39.8', subLabel: 'خزان وطلمبة وقود', subLabelEn: 'Fuel Tank & Pump' }),
+          Object.freeze({ points: '84.2,34.8 89.2,29.2 90.4,30.8 85.2,36.8', subLabel: 'ماسورة وغطاء الوقود', subLabelEn: 'Fuel Filler Neck' })
         ])
       }),
       Object.freeze({
         id: 'fc_suspension',
         targetType: 'category',
         categoryId: 'suspension_steering',
-        pinX: 44.3,
-        pinY: 56,
+        pinX: 45.3,
+        pinY: 50.5,
         labelX: 53.6,
         labelY: 91,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '20.8,36.2 24.5,36.2 24.5,42.8 20.8,42.8', subLabel: 'مساعد أمامي شمال', subLabelEn: 'Front Left Strut' }),
-          Object.freeze({ points: '41.8,45.8 45.8,45.8 45.6,70.5 41.8,70.5', subLabel: 'مساعد أمامي يمين', subLabelEn: 'Front Right Strut' }),
-          Object.freeze({ points: '35.2,72.0 42.8,69.0 43.4,74.2 35.8,76.2', subLabel: 'مقص أمامي', subLabelEn: 'Front Control Arm' }),
-          Object.freeze({ points: '35.8,65.0 42.2,63.2 42.6,68.0 35.8,68.8', subLabel: 'اسكترا وتيش دركسيون', subLabelEn: 'Steering Rack & Tie Rod' }),
-          Object.freeze({ points: '81.0,35.8 84.0,35.8 84.0,51.2 81.0,51.2', subLabel: 'مساعد خلفي', subLabelEn: 'Rear Strut' }),
-          Object.freeze({ points: '74.0,54.0 82.0,51.0 82.4,55.2 74.5,58.2', subLabel: 'مقص خلفي', subLabelEn: 'Rear Control Arm' })
+          Object.freeze({ points: '23.8,35.2 26.8,34.2 27.5,41.5 24.5,42.8', subLabel: 'مساعد أمامي شمال', subLabelEn: 'Front Left Strut' }),
+          Object.freeze({ points: '43.5,41.2 46.8,40.8 47.4,54.8 46.2,68.2 44.5,68.5 44.2,55.5 43.2,54.2', subLabel: 'مساعد أمامي يمين', subLabelEn: 'Front Right Strut' }),
+          Object.freeze({ points: '34.2,72.5 41.0,67.5 43.8,71.2 38.8,76.8 34.5,75.8', subLabel: 'مقص أمامي', subLabelEn: 'Front Control Arm' }),
+          Object.freeze({ points: '35.0,64.2 42.5,61.5 43.5,65.5 35.8,67.8', subLabel: 'اسكترا وتيش دركسيون', subLabelEn: 'Steering Rack & Tie Rod' }),
+          Object.freeze({ points: '80.2,30.2 83.8,28.8 84.8,39.5 83.8,48.2 81.8,48.5 81.2,40.5 80.2,39.5', subLabel: 'مساعد خلفي', subLabelEn: 'Rear Strut' }),
+          Object.freeze({ points: '65.4,26.0 67.8,25.5 68.2,34.5 67.4,41.5 65.8,41.5 65.2,34.5', subLabel: 'مساعد خلفي', subLabelEn: 'Rear Strut' }),
+          Object.freeze({ points: '75.0,53.2 82.0,49.5 83.0,53.5 76.2,57.5', subLabel: 'مقص خلفي', subLabelEn: 'Rear Control Arm' })
         ])
       }),
       Object.freeze({
@@ -127,51 +129,52 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 84.6,
         hitLayer: 1,
         hitZones: Object.freeze([
-          Object.freeze({ points: '13.2,46.5 23.0,34.5 34.5,32.0 48.2,38.5 45.5,47.0 35.2,40.5 23.0,40.5 14.8,50.5', subLabel: 'كبوت ورفرف', subLabelEn: 'Hood & Front Fender' }),
-          Object.freeze({ points: '10.2,56.5 15.2,52.8 23.5,56.5 24.5,68.2 37.8,76.2 38.8,83.5 25.8,83.8 13.5,76.2 10.2,67.5', subLabel: 'إكصدام أمامي وشبكة', subLabelEn: 'Front Bumper & Grille' }),
-          Object.freeze({ points: '53.2,41.0 64.8,34.2 76.2,32.8 75.2,55.8 64.8,63.8 52.2,70.5', subLabel: 'أبواب جانبية', subLabelEn: 'Side Doors' }),
-          Object.freeze({ points: '53.2,71.2 75.8,56.2 76.8,59.8 54.2,75.5', subLabel: 'عتب جانبي', subLabelEn: 'Side Skirt / Rocker Panel' }),
-          Object.freeze({ points: '77.5,22.8 86.8,23.8 92.2,31.0 91.2,43.8 85.0,44.5 78.2,34.8', subLabel: 'رفرف خلفي وشنطة', subLabelEn: 'Rear Quarter & Trunk' })
+          Object.freeze({ points: '13.2,46.5 23.5,35.5 31.8,31.2 48.2,38.5 47.0,45.5 35.2,39.5 23.0,39.5 14.5,48.5', subLabel: 'كبوت ورفرف', subLabelEn: 'Hood & Front Fender' }),
+          Object.freeze({ points: '10.2,54.5 15.2,51.2 24.5,55.5 25.5,67.5 38.8,76.0 40.5,83.8 28.5,86.2 14.8,79.2 10.2,70.5', subLabel: 'إكصدام أمامي وشبكة', subLabelEn: 'Front Bumper & Grille' }),
+          Object.freeze({ points: '52.5,40.5 61.2,22.0 69.5,16.8 79.0,19.8 76.5,55.2 65.5,63.5 52.8,70.5', subLabel: 'أبواب جانبية', subLabelEn: 'Side Doors' }),
+          Object.freeze({ points: '53.0,71.2 76.5,56.2 77.2,59.5 54.0,75.0', subLabel: 'عتب جانبي', subLabelEn: 'Side Skirt / Rocker Panel' }),
+          Object.freeze({ points: '78.0,21.5 89.2,21.5 92.8,26.8 92.5,41.2 87.2,42.5 85.0,36.5 78.2,34.5', subLabel: 'رفرف خلفي وشنطة', subLabelEn: 'Rear Quarter & Trunk' })
         ])
       }),
       Object.freeze({
         id: 'fc_brakes',
         targetType: 'category',
         categoryId: 'brakes',
-        pinX: 85,
-        pinY: 52.6,
+        pinX: 84.8,
+        pinY: 52.2,
         labelX: 92,
         labelY: 74,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '41.2,70.0 45.8,68.2 46.8,77.2 42.5,79.2 40.8,74.2', subLabel: 'فرامل أمامية', subLabelEn: 'Front Brakes' }),
-          Object.freeze({ points: '83.2,48.5 87.2,48.5 87.6,56.0 83.8,58.0 82.5,53.2', subLabel: 'فرامل خلفية', subLabelEn: 'Rear Brakes' })
+          Object.freeze({ points: '42.8,69.5 46.5,66.2 49.0,69.5 48.2,76.8 44.5,79.2 42.2,75.2', subLabel: 'فرامل أمامية', subLabelEn: 'Front Brakes' }),
+          Object.freeze({ points: '82.5,48.8 85.8,47.0 87.0,51.5 85.5,57.2 82.5,56.2', subLabel: 'فرامل خلفية', subLabelEn: 'Rear Brakes' })
         ])
       }),
       Object.freeze({
         id: 'fc_ac',
         targetType: 'category',
         categoryId: 'air_conditioning',
-        pinX: 30.9,
-        pinY: 70.8,
+        pinX: 30.8,
+        pinY: 70.5,
         labelX: 26.1,
         labelY: 92.1,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '27.2,66.2 33.5,65.0 33.8,74.8 27.2,75.5', subLabel: 'سربنتينة ومكونات التكييف', subLabelEn: 'A/C Condenser & Lines' })
+          Object.freeze({ points: '27.2,66.0 34.6,65.2 34.8,75.2 27.2,75.4', subLabel: 'سربنتينة ومكونات التكييف', subLabelEn: 'A/C Condenser & Lines' })
         ])
       }),
       Object.freeze({
         id: 'fc_cooling',
         targetType: 'category',
         categoryId: 'cooling_system',
-        pinX: 20.1,
-        pinY: 62.6,
+        pinX: 19.8,
+        pinY: 60.5,
         labelX: 10.7,
         labelY: 81.9,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '15.2,52.8 24.8,54.8 24.6,72.0 15.2,70.0', subLabel: 'رادياتير ومروحة', subLabelEn: 'Radiator & Fan' })
+          Object.freeze({ points: '14.8,52.4 25.6,56.8 25.6,70.5 14.8,65.5', subLabel: 'رادياتير ومروحة', subLabelEn: 'Radiator & Fan' }),
+          Object.freeze({ points: '20.0,37.2 21.8,35.8 23.6,37.0 23.6,41.6 21.4,42.2 20.0,40.5', subLabel: 'قربة مياه التبريد', subLabelEn: 'Coolant Reservoir' })
         ])
       })
     ])
@@ -236,7 +239,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 6.2,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '38.3,22.2 40.7,25.1 41.9,24.6 44.0,27.8 42.5,32.0 42.5,35.2 33.6,41.3 29.7,42.3 28.3,42.3 24.9,38.9 24.9,29.4' })
+          Object.freeze({ points: '38.3,22.2 40.7,25.1 41.9,24.6 44.0,27.8 42.5,32.0 42.5,35.2 33.6,41.3 29.7,42.3 28.3,42.3 24.9,38.9 24.9,29.4 31.8,25.6' })
         ])
       }),
       Object.freeze({
@@ -306,7 +309,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 92,
         hitLayer: 2,
         hitZones: Object.freeze([
-          Object.freeze({ points: '26.9,71.2 41.6,71.2 43.8,74.3 41.7,78.3 38.0,80.7 34.9,87.0 32.7,88.6 28.6,88.6 25.5,84.7 24.2,78.3 24.8,76.5 28.3,73.8' })
+          Object.freeze({ points: '25.5,74.2 29.5,75.2 38.5,68.8 43.8,73.5 41.7,78.3 38.0,80.7 34.9,87.0 32.7,88.6 28.6,88.6 25.5,84.7 24.2,78.3 24.8,76.5' })
         ])
       }),
       Object.freeze({
@@ -501,7 +504,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 89,
         hitLayer: 2,
         hitZones: Object.freeze([
-          Object.freeze({ points: '24.0,59.3 25.6,59.3 27.5,62.4 28.1,70.1 30.1,74.1 35.0,77.8 36.8,78.3 38.5,77.0 40.9,77.2 44.8,75.7 49.9,76.2 49.9,81.2 46.1,81.2 43.0,84.1 43.2,84.7 48.8,86.2 52.2,81.2 53.6,80.7 55.8,81.0 56.0,83.1 53.3,82.8 51.2,85.7 46.9,87.8 41.7,86.8 40.9,88.4 37.8,88.1 27.2,79.1 24.9,78.8 21.6,75.9 19.3,75.4 19.0,69.6 21.6,69.3 24.1,66.1 23.2,64.0 23.2,60.6' })
+          Object.freeze({ points: '24.0,59.3 25.6,59.3 27.5,62.4 28.1,70.1 30.1,74.1 35.0,77.8 36.8,78.3 38.5,77.0 40.9,77.2 44.8,75.7 49.9,76.2 49.9,81.2 46.1,81.2 43.0,84.1 43.2,84.7 48.2,85.2 52.0,80.5 52.6,83.2 50.8,85.6 46.9,87.6 41.7,86.8 40.9,88.4 37.8,88.1 27.2,79.1 24.9,78.8 21.6,75.9 19.3,75.4 19.0,69.6 21.6,69.3 24.1,66.1 23.2,64.0 23.2,60.6' })
         ])
       }),
       Object.freeze({
@@ -515,7 +518,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 95,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '14.5,54.2 15.8,54.2 17.5,57.2 17.8,62.0 15.8,67.5 14.2,71.8 14.8,75.5 18.8,79.2 27.5,84.0 34.0,89.8 36.8,89.0 39.2,88.8 41.2,91.0 43.2,88.8 45.2,84.5 50.2,85.0 53.8,82.5 55.2,79.8 56.2,80.2 56.0,82.2 53.8,84.5 50.2,87.0 45.5,86.8 43.0,92.2 40.5,93.2 37.5,91.5 34.0,92.2 26.5,85.8 17.8,81.2 13.5,76.5 13.0,71.2 15.0,65.8 16.8,61.0 16.0,57.5' })
+          Object.freeze({ points: '14.8,54.2 16.5,54.5 18.0,57.5 18.0,61.5 15.8,67.5 15.0,72.2 16.2,75.2 20.2,80.2 26.5,84.0 33.0,88.5 37.8,90.5 41.2,86.5 43.2,84.2 49.0,84.2 52.8,82.2 54.8,79.5 56.0,80.0 55.6,82.0 53.0,84.5 49.0,86.2 43.8,86.2 41.8,88.8 38.5,93.0 32.2,90.5 25.5,86.0 19.2,82.0 14.8,76.5 13.8,71.8 14.8,66.5 16.8,61.0 16.2,57.5' })
         ])
       }),
       Object.freeze({
@@ -636,7 +639,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 17.2,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '12.1,32.9 13.5,33.5 16.7,38.5 19.0,48.8 20.3,51.7 21.4,51.5 22.2,53.3 20.5,54.1 19.1,57.5 18.1,64.4 18.7,65.2 17.8,65.7 17.0,68.4 14.7,72.1 11.7,73.7 6.9,71.0 4.1,65.5 2.6,57.5 2.6,48.0 3.9,41.1 6.0,36.6 8.4,34.3' })
+          Object.freeze({ points: '12.1,32.9 13.5,33.5 16.7,38.5 19.0,48.8 20.3,51.7 21.4,51.5 22.2,53.3 20.5,54.1 19.1,57.5 18.1,64.4 17.8,65.7 17.0,68.4 14.7,72.1 11.7,73.7 6.9,71.0 4.1,65.5 2.6,57.5 2.6,48.0 3.9,41.1 6.0,36.6 8.4,34.3' })
         ])
       }),
       Object.freeze({
@@ -664,7 +667,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 13.2,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '50.0,29.6 50.3,32.0 53.7,32.3 56.7,33.9 59.8,40.2 61.2,48.7 60.4,62.4 57.0,71.4 52.1,74.6 47.5,73.3 45.4,71.2 42.6,65.3 41.2,65.3 42.4,65.1 41.2,57.1 41.2,50.0 43.2,40.5 46.4,34.9 49.7,32.3' })
+          Object.freeze({ points: '50.3,32.2 53.7,32.3 56.7,33.9 59.8,40.2 61.2,48.7 60.4,62.4 57.0,71.4 52.1,74.6 47.5,73.3 45.4,71.2 42.4,65.1 41.2,57.1 41.2,50.0 43.2,40.5 46.4,34.9 49.7,32.3' })
         ])
       }),
       Object.freeze({
@@ -678,8 +681,8 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 89.6,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '66.9,35.4 69.0,35.4 69.6,36.5 69.0,39.9 71.1,44.7 71.1,63.2 70.8,65.3 69.0,67.2 69.6,70.4 68.5,71.4 66.9,71.4 65.0,63.8 63.8,63.5 62.9,61.6 64.2,57.7 64.2,50.5 62.9,45.5 63.6,43.9 65.0,43.4' }),
-          Object.freeze({ points: '73.7,35.4 75.7,35.4 77.6,43.4 79.7,45.2 78.3,49.5 78.3,57.7 79.5,59.5 79.7,61.9 79.1,63.2 77.6,63.8 75.8,71.4 73.4,71.2 73.6,66.9 72.1,65.3 71.8,63.5 70.9,63.2 70.3,65.3 70.3,42.6 71.1,44.7 71.7,44.4 73.6,39.9 73.0,36.5' })
+          Object.freeze({ points: '66.9,35.4 69.0,35.4 69.6,36.5 69.0,39.9 70.2,44.7 70.2,63.2 69.0,67.2 69.6,70.4 68.5,71.4 66.9,71.4 65.0,63.8 63.8,63.5 62.9,61.6 64.2,57.7 64.2,50.5 62.9,45.5 63.6,43.9 65.0,43.4' }),
+          Object.freeze({ points: '73.7,35.4 75.7,35.4 77.6,43.4 79.7,45.2 78.3,49.5 78.3,57.7 79.5,59.5 79.7,61.9 79.1,63.2 77.6,63.8 75.8,71.4 73.4,71.2 73.6,66.9 72.1,65.3 71.5,63.2 71.5,44.4 73.6,39.9 73.0,36.5' })
         ])
       }),
       Object.freeze({
@@ -810,7 +813,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 9.3,
         hitLayer: 4,
         hitZones: Object.freeze([
-          Object.freeze({ points: '34.6,27.1 35.8,27.9 35.8,31.6 35.2,29.0 31.0,31.1 32.4,32.9 33.0,39.6 31.5,43.5 34.0,43.3 34.3,44.8 35.8,45.6 31.3,45.6 31.5,44.8 31.3,44.0 30.7,44.6 29.7,43.8 30.0,45.6 24.6,45.6 24.6,32.1 26.6,30.8 28.2,32.7 29.1,29.8 30.1,30.0' })
+          Object.freeze({ points: '29.2,30.0 31.2,30.0 32.8,32.5 33.0,39.8 31.2,44.2 28.5,45.2 24.8,44.5 23.5,40.5 24.2,35.8 27.2,32.5' })
         ])
       }),
       Object.freeze({
@@ -824,7 +827,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 17.2,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '28.8,30.2 28.8,43.7 23.7,43.7 23.3,41.8 22.8,41.3 22.1,43.4 22.7,34.1 26.3,30.7 28.2,32.5' })
+          Object.freeze({ points: '22.2,34.5 26.2,30.8 27.5,32.0 24.2,35.5 23.3,41.8 22.0,43.2' })
         ])
       }),
       Object.freeze({
@@ -838,7 +841,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 88.2,
         hitLayer: 4,
         hitZones: Object.freeze([
-          Object.freeze({ points: '16.1,48.1 16.7,49.2 17.3,48.1 19.0,48.1 26.4,53.7 26.9,52.9 25.4,48.1 26.4,48.1 28.3,54.8 30.0,56.3 31.2,55.6 31.2,51.1 30.0,48.1 37.3,48.1 37.3,64.8 35.0,64.8 34.9,65.6 34.9,78.3 35.9,78.3 35.9,75.4 37.3,73.3 36.8,78.8 35.9,80.4 34.3,79.9 32.7,81.0 21.1,71.2 20.2,71.4 20.0,70.4 17.6,68.8 16.4,65.1 17.3,63.0 17.3,52.6' })
+          Object.freeze({ points: '16.2,48.2 18.8,48.2 33.2,59.2 34.8,59.5 35.0,79.8 32.8,81.0 17.5,68.8 16.6,64.8 17.3,62.5 17.2,52.0' })
         ])
       }),
       Object.freeze({
@@ -852,7 +855,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 17.2,
         hitLayer: 2,
         hitZones: Object.freeze([
-          Object.freeze({ points: '33.3,43.3 34.4,44.8 41.1,48.0 42.6,53.3 41.8,54.9 41.8,62.0 42.6,63.6 41.4,67.1 40.2,66.5 39.7,67.3 39.0,65.7 36.5,64.9 35.0,65.2 35.0,67.9 32.9,67.9 32.9,50.1 34.2,52.5 33.9,48.5 32.9,49.1' })
+          Object.freeze({ points: '31.0,44.0 41.2,47.8 42.5,53.2 42.0,63.2 41.2,67.0 39.2,66.2 35.0,64.8 35.0,59.5 33.2,59.0 31.0,57.2' })
         ])
       }),
       Object.freeze({
@@ -880,7 +883,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 72.6,
         hitLayer: 4,
         hitZones: Object.freeze([
-          Object.freeze({ points: '63.6,22.2 68.8,24.9 69.6,28.0 70.9,27.8 74.2,33.1 74.8,37.0 72.8,43.4 70.9,46.6 70.8,45.8 69.7,45.8 68.1,46.0 67.3,44.2 66.1,43.7 65.3,47.6 64.1,47.6 63.6,46.3' })
+          Object.freeze({ points: '64.5,23.2 69.2,25.2 71.2,28.2 74.5,33.2 74.8,37.2 73.2,43.0 70.8,46.2 68.0,45.8 66.2,43.8 64.5,46.8' })
         ])
       }),
       Object.freeze({
@@ -888,13 +891,13 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         targetType: 'part',
         categoryId: 'air_conditioning',
         partId: 'ac_evaporator',
-        pinX: 62.4,
-        pinY: 39.6,
+        pinX: 60.4,
+        pinY: 35.6,
         labelX: 86.7,
         labelY: 82.6,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '61.2,22.2 63.8,22.2 65.9,23.5 65.5,47.1 64.1,47.6 63.8,46.0 63.1,47.6 62.1,47.6 62.5,46.0 57.9,42.6 57.0,42.9 55.8,40.5 56.0,29.4 55.2,29.1 54.6,31.0 54.8,27.8' })
+          Object.freeze({ points: '61.2,22.0 64.5,23.2 64.5,47.2 62.2,47.2 57.5,42.5 55.8,40.5 55.8,29.0 54.8,28.5 56.5,24.8' })
         ])
       }),
       Object.freeze({
@@ -908,7 +911,8 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 91.1,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '58.7,50.3 63.9,50.3 58.0,56.1 54.1,66.1 49.3,70.4 49.2,74.6 48.6,74.6 48.6,59.8 49.3,60.6 49.5,65.6 52.2,64.3 56.6,52.9' })
+          Object.freeze({ points: '58.7,50.3 64.2,50.0 64.8,47.5 65.2,48.5 63.5,51.2 58.0,56.2 54.2,66.2 49.5,70.2 49.0,65.2 52.4,63.8 56.5,52.8' }),
+          Object.freeze({ points: '29.5,31.0 35.2,27.8 38.2,34.2 41.5,25.5 48.5,28.6 55.0,29.2 55.0,30.8 48.2,30.0 41.8,27.0 38.2,36.2 35.2,29.5 30.2,32.2' })
         ])
       })
     ])
@@ -1043,7 +1047,12 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 34.3,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '42.1,38.9 44.2,41.0 44.9,45.0 47.3,41.0 46.1,44.4 46.1,48.4 47.3,48.1 47.3,51.6 46.0,52.6 44.6,56.6 42.4,56.9 28.3,70.4 26.6,70.4 25.1,68.0 24.3,62.2 24.9,61.1 26.6,61.1 26.2,66.1 26.8,68.0 28.3,68.3 32.3,64.3 32.1,63.2 31.5,64.0 31.4,63.2 29.2,63.8 29.3,60.8 31.5,61.1 33.0,63.2 35.0,61.6 35.0,60.1 32.4,61.1 32.3,58.7 32.7,47.4 32.3,45.8 31.5,46.6 30.8,45.5 29.5,47.1 29.9,55.0 28.9,58.2 27.7,57.4 27.5,47.1 26.2,45.5 25.1,45.5 24.3,47.1 24.1,57.4 22.9,58.2 22.3,47.1 20.7,45.0 21.6,39.9 25.3,39.2 26.6,41.3 26.8,40.2 28.7,39.2 30.8,39.2 31.8,41.3 33.9,39.2 35.6,39.2 36.6,40.2 36.2,42.3 36.9,42.6 37.4,40.2' })
+          Object.freeze({ points: '20.7,44.8 21.6,39.8 25.5,39.5 31.2,39.2 37.8,39.2 44.2,40.8 43.2,44.8 22.0,45.5' }),
+          Object.freeze({ points: '21.8,44.5 24.8,44.5 24.8,57.8 22.2,58.2' }),
+          Object.freeze({ points: '26.8,44.5 29.8,44.5 29.8,58.2 27.2,58.2' }),
+          Object.freeze({ points: '31.8,44.5 34.8,44.5 34.8,60.5 32.0,60.5' }),
+          Object.freeze({ points: '36.8,44.5 39.8,44.5 39.8,60.2 37.0,60.2' }),
+          Object.freeze({ points: '42.2,40.0 44.2,40.2 46.6,48.5 45.8,54.8 39.5,61.0 33.2,66.2 28.2,70.2 26.2,70.2 24.5,67.5 24.5,61.2 26.5,61.2 26.5,67.2 28.0,67.8 35.8,61.5 44.0,53.8 44.8,48.2 42.6,41.8' })
         ])
       }),
       Object.freeze({
@@ -1141,9 +1150,9 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         pinY: 76.1,
         labelX: 49.6,
         labelY: 63.6,
-        hitLayer: 3,
+        hitLayer: 4,
         hitZones: Object.freeze([
-          Object.freeze({ points: '46.2,69.2 47.2,70.0 49.3,69.4 51.3,72.1 52.8,72.1 52.9,69.2 57.4,69.2 56.8,88.0 56.0,87.4 55.0,88.8 51.1,88.8 50.2,87.7 50.7,85.8 51.0,81.1 52.8,77.6 48.9,80.8 48.7,82.1 46.1,83.5 44.3,86.1 43.4,85.3 45.8,77.1 43.5,77.9 41.6,76.1 41.6,72.9' })
+          Object.freeze({ points: '41.8,72.5 47.0,69.0 51.5,71.8 57.5,70.5 58.2,72.5 52.8,76.8 49.0,82.0 44.8,86.2 43.2,85.2 45.8,77.2 42.0,77.2' })
         ])
       }),
       Object.freeze({
@@ -1155,9 +1164,9 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         pinY: 80.7,
         labelX: 53.9,
         labelY: 95,
-        hitLayer: 4,
+        hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '52.1,76.2 59.4,76.2 58.5,84.9 57.4,86.2 54.8,89.2 52.1,88.4 52.1,79.4 52.8,78.6 52.7,77.8 52.1,78.0' })
+          Object.freeze({ points: '53.5,64.8 57.8,64.8 58.2,69.5 58.2,76.5 59.4,77.5 58.5,85.5 55.2,89.2 52.2,88.5 52.2,78.5 52.8,68.0' })
         ])
       }),
       Object.freeze({
@@ -1413,7 +1422,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 49.7,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '28.1,57.8 29.3,58.1 29.5,60.2 31.8,60.7 32.7,65.2 34.4,63.6 34.4,77.4 29.8,76.9 29.6,72.6 28.7,74.5 28.9,78.4 27.7,80.0 25.9,79.5 22.9,82.4 18.3,82.4 7.3,80.0 6.5,77.4 9.7,70.8 9.7,67.3 10.3,66.5 12.4,66.8 14.0,65.5 15.2,62.6 16.7,61.5 18.6,63.1 22.9,60.7 25.6,60.4' })
+          Object.freeze({ points: '28.1,57.8 29.3,58.1 29.5,60.2 31.8,60.7 32.6,64.8 30.8,72.8 29.0,78.5 27.7,80.0 25.9,79.5 22.9,82.4 18.3,82.4 7.3,80.0 6.5,77.4 9.7,70.8 9.7,67.3 10.3,66.5 12.4,66.8 14.0,65.5 15.2,62.6 16.7,61.5 18.6,63.1 22.9,60.7 25.6,60.4' })
         ])
       }),
       Object.freeze({
@@ -1455,7 +1464,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 88.9,
         hitLayer: 4,
         hitZones: Object.freeze([
-          Object.freeze({ points: '30.5,62.7 32.7,62.7 32.7,65.3 34.5,63.5 42.7,64.8 43.6,68.3 40.6,75.9 36.3,77.8 29.8,76.7 29.3,63.8' })
+          Object.freeze({ points: '32.6,64.8 34.5,63.5 42.7,64.8 43.6,68.3 40.6,75.9 36.3,77.8 29.8,76.7 30.8,72.0' })
         ])
       }),
       Object.freeze({
@@ -1604,7 +1613,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 52,
         hitLayer: 4,
         hitZones: Object.freeze([
-          Object.freeze({ points: '33.1,40.5 36.8,37.8 42.2,34.2 46.8,31.2 47.2,32.5 46.4,36.5 44.6,41.5 42.0,45.2 35.2,49.4 34.0,48.8 33.0,45.5 32.5,42.0' })
+          Object.freeze({ points: '34.5,41.8 41.5,37.8 47.4,34.0 46.8,38.8 44.8,42.5 35.8,49.2 34.2,48.0' })
         ])
       }),
       Object.freeze({
@@ -1718,7 +1727,8 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 95,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '91.8,51.1 92.6,51.1 93.0,53.2 92.6,55.0 92.6,78.6 93.9,79.6 94.0,83.3 92.4,86.5 91.1,86.5 90.6,84.7 90.0,84.9 91.5,88.6 91.7,91.8 90.9,92.1 88.5,83.6 87.4,83.6 87.2,80.2 88.1,77.0 91.1,52.6' })
+          Object.freeze({ points: '91.6,51.2 92.8,51.2 93.0,79.0 94.0,80.0 93.8,85.0 92.2,86.8 90.2,84.8 90.0,79.0 91.8,78.5 91.8,55.0' }),
+          Object.freeze({ points: '91.2,52.0 92.2,53.5 88.8,79.5 91.8,91.8 90.8,92.0 87.2,81.5 87.8,77.5' })
         ])
       })
     ])
@@ -1769,7 +1779,7 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 24.9,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '57.7,31.5 58.8,31.5 61.0,34.9 58.6,41.8 60.4,47.9 58.6,52.1 58.6,58.7 58.6,52.6 57.4,52.6 53.1,63.8 51.0,66.1 47.6,62.7 47.2,60.6 47.9,58.7 49.4,57.9 53.1,61.6 56.7,52.9 55.7,49.5 56.1,40.7 53.6,35.2 55.2,32.8' })
+          Object.freeze({ points: '57.7,31.5 58.8,31.5 61.0,34.9 58.6,41.8 60.4,47.9 58.6,52.1 57.4,52.6 53.1,63.8 51.0,66.1 47.6,62.7 47.2,60.6 47.9,58.7 49.4,57.9 53.1,61.6 56.7,52.9 55.7,49.5 56.1,40.7 53.6,35.2 55.2,32.8' })
         ])
       }),
       Object.freeze({
@@ -1783,7 +1793,8 @@ const RAW_BUILTIN_DIAGRAMS = Object.freeze({
         labelY: 24.9,
         hitLayer: 3,
         hitZones: Object.freeze([
-          Object.freeze({ points: '80.4,34.4 82.4,36.0 82.8,38.9 85.2,38.6 85.2,41.3 83.3,44.7 83.9,47.4 85.3,47.9 86.4,50.0 86.4,57.1 84.4,50.0 83.4,48.9 83.6,47.4 82.7,46.8 81.9,49.2 82.7,51.1 82.1,52.1 80.9,51.9 80.7,53.2 82.2,54.5 83.6,53.7 84.3,55.3 84.2,59.3 81.5,59.3 80.4,57.1 80.4,54.5 79.2,53.7 79.2,51.6 77.8,53.4 78.2,54.8 78.6,54.0 78.6,57.1 78.5,56.3 77.3,56.6 77.0,57.9 77.9,59.3 79.4,59.0 75.4,59.0 75.1,56.6 74.0,55.8 73.6,59.3 72.4,59.3 72.8,58.2 71.7,55.6 69.9,57.4 70.5,59.3 65.1,59.3 65.3,57.1 68.5,54.2 68.8,52.4 68.1,51.1 67.2,51.1 63.6,55.0 63.6,50.5 70.6,43.1 71.7,43.1 75.7,46.8 77.2,45.0 78.5,38.6 79.4,38.6' })
+          Object.freeze({ points: '65.2,55.2 77.2,45.5 79.0,38.5 80.5,34.5 82.8,35.8 83.2,39.2 85.2,39.5 84.8,42.2 81.2,46.0 67.2,57.5 65.2,57.5' }),
+          Object.freeze({ points: '63.6,50.5 70.8,43.2 76.8,46.8 75.5,48.2 70.8,44.8 64.5,51.5' })
         ])
       }),
       Object.freeze({

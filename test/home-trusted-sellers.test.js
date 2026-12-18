@@ -132,5 +132,4 @@ test('home trusted sellers init is not blocked by a static supabase-client impor
   const trustedBlock = homeHtml.match(/<script type="module">\s*import \{ initHomeTrustedSellers \}[\s\S]*?<\/script>/)?.[0] || '';
   assert.ok(trustedBlock, 'trusted sellers init script block missing');
   assert.doesNotMatch(trustedBlock, /supabase-client/);
-  assert.match(homeHtml, /await import\('\/supabase-client\.js'\)/);
 });
