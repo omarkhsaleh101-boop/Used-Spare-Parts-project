@@ -38,9 +38,14 @@ test('product listing screen displays "طلب شراء" instead of "تفاصيل
     'listing_page/code.html does not render OEM number inside listing card details'
   );
   assert.ok(
-    codeHtml.includes('bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] rounded-[8px]')
-      && codeHtml.includes('hover:bg-[#0F172A] hover:text-white'),
-    'listing_page/code.html uses calm secondary CTA button that transitions to dark on hover'
+    codeHtml.includes('data-order-cta data-cta-primary')
+      && codeHtml.includes('bg-black text-white border border-black'),
+    'order request طلب شراء is the black primary CTA on listing cards'
+  );
+  assert.ok(
+    codeHtml.includes('data-add-to-cart data-cta-secondary')
+      && codeHtml.includes('bg-white text-[#0F172A]'),
+    'add to cart ضيف للسلة is a secondary outline CTA on listing cards'
   );
   assert.match(
     pageHtml,

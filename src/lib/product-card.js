@@ -532,7 +532,7 @@ export function renderMarketplaceProductCard(item, {
         <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">compare_arrows</span>
         <span>${en ? 'Compare' : 'مقارنة'}</span>
       </button>
-      <button type="button" data-add-to-cart data-id="${esc(vm.id)}" data-seller-id="${esc(vm.sellerId)}" data-seller-name="${esc(vm.sellerDisplayName)}" data-part-name="${esc(vm.partName)}" data-price="${vm.priceNum > 0 ? vm.priceNum : ''}" data-price-type="${vm.tradePriceNum > 0 ? 'trade' : 'retail'}" data-photo-url="${esc(vm.isPlaceholder ? '' : vm.photo)}" aria-label="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" title="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" class="${compareBtnBase} col-span-3 w-full border-[#CBD5E1] bg-[#0F172A] text-white hover:bg-black">
+      <button type="button" data-add-to-cart data-cta-secondary data-id="${esc(vm.id)}" data-seller-id="${esc(vm.sellerId)}" data-seller-name="${esc(vm.sellerDisplayName)}" data-part-name="${esc(vm.partName)}" data-price="${vm.priceNum > 0 ? vm.priceNum : ''}" data-price-type="${vm.tradePriceNum > 0 ? 'trade' : 'retail'}" data-photo-url="${esc(vm.isPlaceholder ? '' : vm.photo)}" aria-label="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" title="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" class="${compareBtnBase} col-span-3 w-full border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#94A3B8]">
         <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">shopping_cart</span>
         <span>${en ? 'Add to cart' : 'ضيف للسلة'}</span>
       </button>
@@ -550,10 +550,11 @@ export function renderMarketplaceProductCard(item, {
         ` : `
         <span data-contact-for-price class="font-heading text-[12px] font-semibold text-amber-700 leading-snug min-w-0">${en ? 'Contact for price' : 'السعر عند التواصل'}</span>
         `}
-        <a href="${vm.productHref}" class="relative z-10 min-h-[44px] px-3 py-2 bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] rounded-[8px] text-[13px] font-semibold hover:bg-[#0F172A] hover:text-white hover:border-[#0F172A] transition-colors duration-150 text-center inline-flex items-center justify-center whitespace-nowrap shrink-0">
-          ${en ? 'Place Order' : 'طلب شراء'}
-        </a>
       </div>
+      <a href="${vm.productHref}" data-order-cta data-cta-primary class="relative z-10 mt-2.5 w-full min-h-[48px] px-3 py-2.5 bg-black text-white border border-black rounded-[8px] text-[14px] font-bold hover:bg-[#1E293B] hover:border-[#1E293B] transition-colors duration-150 text-center inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+        <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">shopping_bag</span>
+        <span>${en ? 'Place Order' : 'طلب شراء'}</span>
+      </a>
       ${actionsHtml}
     </div>
   `;

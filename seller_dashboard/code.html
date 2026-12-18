@@ -550,16 +550,9 @@
   <p id="seller-views-note" class="hidden mt-2 text-[11px] font-bold text-amber-800">عدّاد المشاهدات هيبدأ يشتغل بعد تفعيل تحديث قاعدة البيانات.</p>
   <div id="seller-top-viewed" class="mt-3 text-xs"></div>
 </section>
-<section id="seller-low-stock" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="font-bold flex items-center gap-2"><span class="material-symbols-outlined text-amber-600">inventory</span>تنبيهات قرب النفاد <span id="low-stock-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">0</span></h2>
-    <label class="flex items-center gap-2 text-xs font-bold">نبّهني لما المتاح يبقى
-      <input id="low-stock-threshold" type="number" min="0" step="1" value="2" class="w-16 rounded-lg border border-outline-variant px-2 py-1.5" dir="ltr"> أو أقل
-      <button id="low-stock-save" type="button" class="rounded-lg bg-black text-white px-3 py-1.5 font-bold">حفظ</button>
-    </label>
-  </div>
-  <div id="low-stock-list" class="mt-3 grid gap-2 sm:grid-cols-2"></div>
-  <p id="low-stock-empty" class="mt-2 text-xs text-on-surface-variant">مفيش قطع قربت تخلص حسب الحد اللي اخترته.</p>
+<section id="seller-low-stock" class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+  <h2 class="font-bold flex items-center gap-2 text-sm"><span class="material-symbols-outlined text-amber-600">inventory</span>تنبيهات قرب النفاد <span id="low-stock-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">0</span></h2>
+  <a href="/seller_account#seller-low-stock-settings" class="inline-flex min-h-[44px] items-center rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-xs font-bold hover:bg-slate-50">إعدادات التنبيهات في بيانات المتجر</a>
 </section>
 <section id="seller-special-requests" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
   <div class="p-4 md:p-5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
@@ -1419,7 +1412,7 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings, fetchTradePrices, saveLowStockThreshold } from '/supabase-client.js';
+  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings, fetchTradePrices } from '/supabase-client.js';
   import { parseOptionalPrice, confirmMissingPrice } from '/src/lib/optional-price.js';
   import { apiUrl } from '/api-client.js';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
@@ -3548,21 +3541,11 @@
     el.innerHTML=rows.length?`<p class="font-black mb-1">أكتر قطع اتشافت</p>`+rows.map(({listingId,views})=>{const item=allListings.find(l=>l.id===listingId);return `<div class="flex justify-between border-b border-outline-variant py-1"><span>${escapeHtml(item?.partName||'قطعة')}</span><b dir="ltr">${Number(views).toLocaleString('en-US')} مشاهدة</b></div>`;}).join(''):'';
   }
   function renderLowStockAlerts(){
-    const list=document.getElementById('low-stock-list'); if(!list) return;
     const threshold=normalizeLowStockThreshold(currentSellerProfile?.lowStockThreshold);
-    const input=document.getElementById('low-stock-threshold'); if(input && document.activeElement!==input) input.value=threshold;
     const low=findLowStockListings(allListings,threshold);
     const badge=document.getElementById('low-stock-badge');
     if(badge){badge.textContent=String(low.length);badge.classList.toggle('hidden',!low.length);}
-    document.getElementById('low-stock-empty')?.classList.toggle('hidden',low.length>0);
-    list.innerHTML=low.map(listing=>`<div class="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs"><span class="font-bold">${escapeHtml(listing.partName||'قطعة')} — متاح <b dir="ltr">${listing.availableQuantity}</b></span><button type="button" data-low-stock-edit="${escapeHtml(listing.id)}" class="rounded-lg bg-black text-white px-2.5 py-1.5 font-bold">عدّل الكمية</button></div>`).join('');
-    list.querySelectorAll('[data-low-stock-edit]').forEach(b=>b.addEventListener('click',()=>openFullEdit(b.dataset.lowStockEdit)));
   }
-  document.getElementById('low-stock-save')?.addEventListener('click',async()=>{
-    const value=normalizeLowStockThreshold(document.getElementById('low-stock-threshold')?.value);
-    try{const r=await saveLowStockThreshold(value); if(currentSellerProfile) currentSellerProfile.lowStockThreshold=value; renderLowStockAlerts(); showToast(r.pendingMigration?'اتحفظ على الجهاز ده — هيتفعّل على حسابك بعد تحديث قاعدة البيانات.':'اتحفظ حد تنبيه قرب النفاد.');}
-    catch(err){showToast('تعذر حفظ الحد: '+(err?.message||''),'error');}
-  });
   let fullEditId=null; let fullEditPhotos=[];
   const fe=id=>document.getElementById(id);
   function renderFullEditPhotos(){

@@ -94,7 +94,7 @@ test('whole full card is tappable via stretched link without nested links', () =
   assert.match(html, /data-product-link[^>]*><span class="absolute inset-0 z-\[1\]" aria-hidden="true"><\/span>دينامو النترا<\/a>/);
   // Seller link and CTA sit above the overlay.
   assert.match(html, new RegExp(`href="/seller_profile\\?id=${SELLER_ID}" class="relative z-10`));
-  assert.match(html, /class="relative z-10 min-h-\[44px\][^"]*"[^>]*>\s*طلب شراء/);
+  assert.match(html, /data-order-cta data-cta-primary class="relative z-10[^"]*bg-black[^"]*"[^>]*>[\s\S]*?طلب شراء/);
   // The thumbnail itself is not a link any more (no nested/interleaved anchors).
   assert.doesNotMatch(html, /<a href="\/product_info_page\?id=listing-1" class="w-\[112px\]/);
   const anchors = html.match(/<a\b[^>]*>/g) || [];
