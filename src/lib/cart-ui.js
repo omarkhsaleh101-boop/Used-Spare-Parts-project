@@ -14,6 +14,8 @@ import {
   fetchCartItems,
   fetchListingCardsByIds,
   getBuyerProfile,
+  isAuthenticatedBuyerUser,
+  onAuthStateChanged,
   syncCartItems
 } from '../../supabase-client.js';
 import {
@@ -58,6 +60,7 @@ export function mountCart() {
 
   let items = loadLocalCart();
   let buyerProfile = null;
+  let authResolved = false;
   let pendingConfirm = false;
   let checkingOut = false;
 
@@ -80,14 +83,33 @@ export function mountCart() {
       <div id="souq-cart-body" class="flex-1 overflow-y-auto px-4 py-3 space-y-4"></div>
       <div class="border-t border-slate-200 px-4 py-3.5 space-y-3 bg-slate-50">
         <div id="souq-cart-status" class="hidden text-[13px] font-semibold leading-relaxed" role="status" aria-live="polite"></div>
-        <div class="grid grid-cols-2 gap-2">
-          <input id="souq-cart-name" type="text" autocomplete="name" placeholder="الاسم بالكامل" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
-          <input id="souq-cart-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="رقم الموبايل" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+        <div id="souq-cart-guest" class="space-y-2.5" style="display:none">
+          <p class="text-[13px] font-semibold text-slate-700 leading-relaxed">طلب الشراء لازم يتبعت من حساب مشتري. سجّل دخولك أو اعمل حساب، والسلة هتفضل محفوظة وهترجع لها على طول بعد الدخول.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <a id="souq-cart-login" href="/buyer_account" class="min-h-[48px] inline-flex items-center justify-center rounded-xl bg-black text-white font-extrabold text-sm hover:bg-slate-800">تسجيل الدخول</a>
+            <a id="souq-cart-register" href="/buyer_account?mode=register" class="min-h-[48px] inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-900 font-extrabold text-sm hover:bg-slate-50">إنشاء حساب</a>
+          </div>
         </div>
-        <select id="souq-cart-governorate" aria-label="المحافظة" class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
-          <option value="">اختر المحافظة</option>
-          ${EGYPT_GOVERNORATES.map(gov => `<option value="${esc(gov.ar)}">${esc(gov.ar)}</option>`).join('')}
-        </select>
+        <div id="souq-cart-buyer" class="space-y-2.5" style="display:none">
+          <p id="souq-cart-buyer-summary" class="hidden text-[13px] font-semibold text-slate-700 leading-relaxed"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <label id="souq-cart-name-field" class="hidden space-y-1">
+              <span class="block text-[12px] font-bold text-slate-600">الاسم بالكامل (ناقص في حسابك)</span>
+              <input id="souq-cart-name" type="text" autocomplete="name" placeholder="الاسم بالكامل" class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+            </label>
+            <label id="souq-cart-phone-field" class="hidden space-y-1">
+              <span class="block text-[12px] font-bold text-slate-600">رقم الموبايل (ناقص في حسابك)</span>
+              <input id="souq-cart-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="01xxxxxxxxx" class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+            </label>
+          </div>
+          <label class="block space-y-1">
+            <span class="block text-[12px] font-bold text-slate-600">محافظة التوصيل</span>
+            <select id="souq-cart-governorate" aria-label="محافظة التوصيل" class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+              <option value="">اختر المحافظة</option>
+              ${EGYPT_GOVERNORATES.map(gov => `<option value="${esc(gov.ar)}">${esc(gov.ar)}</option>`).join('')}
+            </select>
+          </label>
+        </div>
         <div class="flex items-center justify-between text-sm font-bold text-slate-900">
           <span>الإجمالي (من غير الشحن)</span>
           <span id="souq-cart-total" dir="ltr" class="tabular-nums">0 ج.م</span>
@@ -97,6 +119,21 @@ export function mountCart() {
       </div>
     </aside>`;
   document.body.appendChild(root);
+
+  // Header cart entry: pages opt in with <span data-cart-header-slot></span>
+  // in the header actions zone. Always visible (guest + logged in); the
+  // badge reflects total quantity and updates on every render().
+  const cartLabel = document.documentElement?.lang === 'en' ? 'Shopping cart' : 'سلة المشتريات';
+  const headerButtons = Array.from(document.querySelectorAll('[data-cart-header-slot]')).map((slot) => {
+    slot.innerHTML = `
+      <button type="button" data-cart-header-btn aria-label="${cartLabel}" title="${cartLabel}" class="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_cart</span>
+        <span data-cart-header-count dir="ltr" class="absolute -top-0.5 -end-0.5 min-w-[20px] h-5 px-1 items-center justify-center rounded-full bg-amber-400 text-black text-[11px] font-extrabold tabular-nums ring-2 ring-white" style="display:none">0</span>
+      </button>`;
+    const btn = slot.querySelector('[data-cart-header-btn]');
+    btn.addEventListener('click', open);
+    return btn;
+  });
 
   const fab = root.querySelector('#souq-cart-fab');
   const backdrop = root.querySelector('#souq-cart-backdrop');
@@ -130,11 +167,25 @@ export function mountCart() {
     const totals = cartTotals(items);
     fab.style.display = totals.lineCount > 0 ? 'inline-flex' : 'none';
     root.querySelector('#souq-cart-count').textContent = String(totals.itemCount);
+    for (const btn of headerButtons) {
+      const badge = btn.querySelector('[data-cart-header-count]');
+      badge.textContent = String(totals.itemCount);
+      badge.style.display = totals.itemCount > 0 ? 'inline-flex' : 'none';
+      btn.setAttribute('aria-label', totals.itemCount > 0 ? `${cartLabel} (${totals.itemCount})` : cartLabel);
+    }
     root.querySelector('#souq-cart-total').textContent = totals.hasUnpriced
       ? `${totals.subtotal.toLocaleString()} ج.م + قطع بسعر عند التواصل`
       : `${totals.subtotal.toLocaleString()} ج.م`;
     checkoutBtn.disabled = totals.lineCount === 0 || checkingOut;
     checkoutBtn.textContent = pendingConfirm ? 'تمام، أكّد وابعت الطلبات' : 'ابعت طلبات الشراء';
+    // Orders require a logged-in buyer (server returns 401 for guests):
+    // guests get a login/register CTA instead of a details form, buyers
+    // only fill what their account doesn't already know.
+    const isBuyer = isAuthenticatedBuyerUser(auth.currentUser);
+    const showCheckout = authResolved && totals.lineCount > 0;
+    root.querySelector('#souq-cart-guest').style.display = showCheckout && !isBuyer ? 'block' : 'none';
+    root.querySelector('#souq-cart-buyer').style.display = showCheckout && isBuyer ? 'block' : 'none';
+    checkoutBtn.style.display = showCheckout && isBuyer ? 'block' : 'none';
 
     if (totals.lineCount === 0) {
       body.innerHTML = '<p class="text-sm text-slate-500 leading-relaxed py-8 text-center">السلة فاضية. ضيف قطع من صفحة القطع أو من صفحة القطعة نفسها، وابعتهم كلهم مرة واحدة.</p>';
@@ -156,10 +207,10 @@ export function mountCart() {
                   ${item.priceSnapshot === null ? 'السعر عند التواصل — هيتبعت طلب سعر' : `<span dir="ltr" class="tabular-nums font-bold">${item.priceSnapshot.toLocaleString()}</span> ج.م${item.priceType === 'trade' ? ' <span class="text-emerald-700 font-bold">(سعر الورشة)</span>' : ''}`}
                 </p>
                 <div class="flex items-center gap-2 mt-2">
-                  <button type="button" data-cart-dec="${esc(item.listingId)}" aria-label="قلل الكمية" class="min-h-[36px] min-w-[36px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">−</button>
+                  <button type="button" data-cart-dec="${esc(item.listingId)}" aria-label="قلل الكمية" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">−</button>
                   <span dir="ltr" class="min-w-[28px] text-center text-sm font-extrabold tabular-nums">${item.quantity}</span>
-                  <button type="button" data-cart-inc="${esc(item.listingId)}" aria-label="زوّد الكمية" class="min-h-[36px] min-w-[36px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">+</button>
-                  <button type="button" data-cart-remove="${esc(item.listingId)}" class="ms-auto text-[12px] font-bold text-red-700 hover:underline cursor-pointer min-h-[36px] px-1">شيلها</button>
+                  <button type="button" data-cart-inc="${esc(item.listingId)}" aria-label="زوّد الكمية" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">+</button>
+                  <button type="button" data-cart-remove="${esc(item.listingId)}" aria-label="شيل القطعة من السلة" title="شيل القطعة من السلة" class="ms-auto min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span></button>
                 </div>
               </div>
             </li>`).join('')}
@@ -178,14 +229,26 @@ export function mountCart() {
   }
 
   async function hydrateBuyer() {
-    if (!auth.currentUser || auth.currentUser.isAnonymous) return;
+    if (!isAuthenticatedBuyerUser(auth.currentUser)) return;
     try {
       buyerProfile = buyerProfile || await getBuyerProfile();
-      const nameInput = root.querySelector('#souq-cart-name');
-      const phoneInput = root.querySelector('#souq-cart-phone');
-      if (buyerProfile?.buyerName && !nameInput.value) nameInput.value = buyerProfile.buyerName;
-      if (buyerProfile?.phone && !phoneInput.value) phoneInput.value = buyerProfile.phone;
-    } catch { /* profile optional */ }
+    } catch { /* fall through: missing-field inputs will ask */ }
+    const name = String(buyerProfile?.buyerName || auth.currentUser?.displayName || '').trim();
+    const phone = String(buyerProfile?.phone || '').trim();
+    const nameInput = root.querySelector('#souq-cart-name');
+    const phoneInput = root.querySelector('#souq-cart-phone');
+    if (name && !nameInput.value) nameInput.value = name;
+    if (phone && !phoneInput.value) phoneInput.value = phone;
+    // Only ask for details the account doesn't already have.
+    root.querySelector('#souq-cart-name-field').classList.toggle('hidden', name.length >= 2);
+    root.querySelector('#souq-cart-phone-field').classList.toggle('hidden', /^\+?[\d\s()-]{7,20}$/.test(phone));
+    const summary = root.querySelector('#souq-cart-buyer-summary');
+    if (name || phone) {
+      summary.textContent = `الطلب هيتبعت باسم ${name || 'حسابك'}${phone ? ` — ${phone}` : ''}`;
+      summary.classList.remove('hidden');
+    } else {
+      summary.classList.add('hidden');
+    }
   }
 
   async function syncFromAccount() {
@@ -222,8 +285,12 @@ export function mountCart() {
       setStatus('سجّل الدخول بحساب المشتري الأول عشان تبعت الطلبات، والسلة هتفضل محفوظة.', 'warn');
       return;
     }
-    if (name.length < 2 || !/^\+?[\d\s()-]{7,20}$/.test(phone) || !governorate) {
-      setStatus('كمّل الاسم ورقم الموبايل والمحافظة عشان نبعت الطلبات.', 'error');
+    if (!governorate) {
+      setStatus('اختار محافظة التوصيل عشان نبعت الطلبات.', 'error');
+      return;
+    }
+    if (name.length < 2 || !/^\+?[\d\s()-]{7,20}$/.test(phone)) {
+      setStatus('كمّل الاسم ورقم الموبايل الناقصين في حسابك عشان نبعت الطلبات.', 'error');
       return;
     }
     checkingOut = true;
@@ -337,8 +404,32 @@ export function mountCart() {
     window.setTimeout(() => { btn.innerHTML = original; }, 1400);
   });
 
+  // Guest CTA returns here after login; cart itself persists in
+  // localStorage (and syncs to the account once logged in).
+  const returnTo = `${window.location.pathname}${window.location.search}#cart`;
+  root.querySelector('#souq-cart-login').href =
+    `/buyer_account?returnTo=${encodeURIComponent(returnTo)}`;
+  root.querySelector('#souq-cart-register').href =
+    `/buyer_account?mode=register&returnTo=${encodeURIComponent(returnTo)}`;
+
+  onAuthStateChanged(auth, () => {
+    authResolved = true;
+    buyerProfile = null;
+    render();
+    void hydrateBuyer();
+    void syncFromAccount();
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === CART_STORAGE_KEY) {
+      items = loadLocalCart();
+      render();
+    }
+  });
+
   render();
   void syncFromAccount();
+  if (window.location.hash === '#cart' && items.length > 0) open();
 
   mounted = {
     open,

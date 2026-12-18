@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
+
+const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
+
+const item = {
+  id: 'listing-1',
+  partName: 'دينامو النترا',
+  make: 'hyundai',
+  model: 'elantra',
+  year: '2018',
+  price: 2500,
+  sellerId: '11111111-1111-4111-8111-111111111111',
+  sellerName: 'تاجر الأصلي',
+  photoUrls: []
+};
+
+test('card actions: two-row grid so cart/compare labels never squeeze or clip', () => {
+  const html = renderMarketplaceProductCard(item);
+  // Row 1: favourite + share icon buttons (44px) + compare taking the rest.
+  // Row 2: add-to-cart spanning the full pricing-column width.
+  assert.match(html, /grid grid-cols-\[44px_44px_minmax\(0,1fr\)\][^"]*" data-card-actions/);
+  assert.match(html, /data-add-to-cart[^>]*class="[^"]*col-span-3 w-full/);
+  assert.match(html, /ضيف للسلة/);
+  assert.match(html, /مقارنة/);
+  // Compare comes before the full-width cart row in DOM order.
+  assert.ok(html.indexOf('data-compare-toggle') < html.indexOf('data-add-to-cart'));
+  // Every action keeps a >=44px tap target.
+  const actions = html.slice(html.indexOf('data-card-actions'));
+  for (const hook of ['data-favourite-toggle', 'data-share-listing', 'data-compare-toggle', 'data-add-to-cart']) {
+    const tag = actions.slice(actions.indexOf(hook), actions.indexOf('>', actions.indexOf(hook)));
+    assert.match(tag, /min-h-\[44px\]/, `${hook} keeps 44px tap target`);
+  }
+  // The old single-row flex that truncated labels is gone.
+  assert.doesNotMatch(html, /flex items-center gap-1\.5 mt-2\.5" data-card-actions/);
+});
+
+test('header cart slot present on buyer-facing pages and cart mounted', async () => {
+  const pages = {
+    home: '../home_page/code.html',
+    listing: '../listing_page/code.html',
+    detail: '../product_info_page/code.html',
+    sellers: '../sellers_page/code.html',
+    profile: '../seller_profile/code.html',
+    buyer: '../buyer_account/code.html'
+  };
+  for (const [name, rel] of Object.entries(pages)) {
+    const html = await read(rel);
+    assert.match(html, /data-cart-header-slot/, `${name} header has cart slot`);
+    assert.match(html, /mountCart/, `${name} mounts cart`);
+    // Slot lives inside the header, before the mobile auth controls.
+    assert.ok(html.indexOf('data-cart-header-slot') < html.indexOf('</header>'), `${name} slot in header`);
+  }
+});
+
+test('cart-ui renders header button with live count badge', async () => {
+  const src = await read('../src/lib/cart-ui.js');
+  assert.match(src, /data-cart-header-slot/);
+  assert.match(src, /data-cart-header-btn/);
+  assert.match(src, /data-cart-header-count/);
+  assert.match(src, /badge\.textContent = String\(totals\.itemCount\)/);
+  assert.match(src, /btn\.addEventListener\('click', open\)/);
+  // Cross-tab cart changes refresh the badge too.
+  assert.match(src, /addEventListener\('storage'/);
+});
+
+test('service worker cache bumped for card/header assets', async () => {
+  const sw = await read('../sw.js');
+  assert.match(sw, /seller-app-shell-v161/);
+});
+
+test('cart remove is an X icon button, no «شيلها» text CTA', async () => {
+  const src = await read('../src/lib/cart-ui.js');
+  assert.doesNotMatch(src, /شيلها/);
+  assert.match(src, /data-cart-remove="\$\{esc\(item\.listingId\)\}" aria-label="شيل القطعة من السلة"/);
+  assert.match(src, /data-cart-remove[\s\S]{0,600}min-h-\[44px\] min-w-\[44px\][\s\S]{0,300}>close</);
+});
+
+test('cart checkout is login-gated: guest CTA, buyer only asked missing details', async () => {
+  const src = await read('../src/lib/cart-ui.js');
+  // Guest: login/register CTA with returnTo back to the cart, no details form.
+  assert.match(src, /id="souq-cart-guest"/);
+  assert.match(src, /souq-cart-login/);
+  assert.match(src, /mode=register&returnTo=/);
+  assert.match(src, /#cart/);
+  assert.match(src, /isAuthenticatedBuyerUser\(auth\.currentUser\)/);
+  // Buyer: name/phone from account, inputs only when missing, governorate asked.
+  assert.match(src, /id="souq-cart-buyer-summary"/);
+  assert.match(src, /souq-cart-name-field'\)\.classList\.toggle\('hidden', name\.length >= 2\)/);
+  assert.match(src, /محافظة التوصيل/);
+  // Server contract stays: orders require a logged-in buyer.
+  const server = await read('../server.js');
+  assert.match(server, /يجب تسجيل الدخول بحساب المشتري لإرسال طلب الشراء/);
+});
