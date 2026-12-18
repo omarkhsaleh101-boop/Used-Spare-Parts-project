@@ -86,7 +86,7 @@ test('cart-ui renders header button with live count badge', async () => {
 
 test('service worker cache bumped for card/header assets', async () => {
   const sw = await read('../sw.js');
-  assert.match(sw, /seller-app-shell-v163/);
+  assert.match(sw, /seller-app-shell-v164/);
 });
 
 test('cart remove is an X icon button, no «شيلها» text CTA', async () => {
@@ -139,4 +139,34 @@ test('low-stock setting + alerts live in seller profile settings, dashboard badg
   assert.match(dashboard, /href="\/seller_account#seller-low-stock-settings"/);
   assert.match(dashboard, /id="low-stock-badge"/);
   assert.doesNotMatch(dashboard, /id="low-stock-threshold"|id="low-stock-list"|id="low-stock-save"/);
+});
+
+test('low-stock alerts are linked to the inventory-management toggle', async () => {
+  const account = await read('../seller_account/code.html');
+  // Section sits inside the same settings group, directly under the toggle.
+  const toggleAt = account.indexOf('id="seller-profile-track-inventory"');
+  const sectionAt = account.indexOf('id="seller-low-stock-settings"');
+  assert.ok(toggleAt > -1 && sectionAt > toggleAt, 'low-stock section under inventory toggle');
+  assert.ok(sectionAt - toggleAt < 2000, 'low-stock section visually grouped with toggle');
+  // Off: hint shown, controls hidden/disabled, no alerts computed.
+  assert.match(account, /id="low-stock-disabled-hint"[^>]*>فعّل إدارة المخزون عشان توصلك تنبيهات قرب النفاد\./);
+  assert.match(account, /id="low-stock-controls"/);
+  assert.match(account, /function inventoryTrackingEnabled\(\)/);
+  assert.match(account, /getElementById\("low-stock-controls"\)\?\.classList\.toggle\("hidden", !enabled\)/);
+  assert.match(account, /getElementById\("low-stock-disabled-hint"\)\?\.classList\.toggle\("hidden", enabled\)/);
+  assert.match(account, /input\.disabled = !enabled/);
+  assert.match(account, /saveBtn\.disabled = !enabled/);
+  // Immediate update on toggle change; threshold preserved (never reset).
+  assert.match(account, /getElementById\("seller-profile-track-inventory"\)\?\.addEventListener\("change", renderLowStockAlerts\)/);
+  assert.doesNotMatch(account, /lowStockThreshold\s*=\s*normalizeLowStockThreshold\(null\)[\s\S]{0,200}inventoryTrackingEnabled/);
+  // Save is guarded while inventory management is off.
+  assert.match(account, /if \(!inventoryTrackingEnabled\(\)\) return;/);
+
+  const dashboard = await read('../seller_dashboard/code.html');
+  // Dashboard strip/badge respect the same toggle, updated via apply mode.
+  assert.match(dashboard, /id="seller-low-stock" class="hidden /);
+  assert.match(dashboard, /section\.classList\.toggle\('hidden',!sellerTrackInventory\)/);
+  assert.match(dashboard, /if\(!sellerTrackInventory\)\{ if\(badge\) badge\.classList\.add\('hidden'\); return; \}/);
+  const applyAt = dashboard.indexOf('function applyInventoryTrackingMode');
+  assert.match(dashboard.slice(applyAt, applyAt + 700), /renderLowStockAlerts\(\)/);
 });
