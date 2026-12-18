@@ -1124,7 +1124,7 @@
           <div class="flex-1 min-w-0 space-y-3.5">
             <div class="flex items-start gap-3.5">
               <a href="${profileHref}" class="w-14 h-14 rounded-xl bg-surface-container border border-[#E2E8F0] overflow-hidden flex items-center justify-center font-heading font-black text-xl text-primary shrink-0 hover:bg-surface-container-high transition-colors" aria-hidden="true" tabindex="-1">
-                ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" class="w-full h-full object-cover">` : escapeHtml(initial)}
+                ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display=''"><span style="display:none" data-preserve-language>${escapeHtml(initial)}</span>` : escapeHtml(initial)}
               </a>
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">

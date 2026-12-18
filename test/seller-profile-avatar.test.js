@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { createApp } from '../server.js';
 import {
   mapSellerProfileRowToClient,
+  planSellerAvatarSync,
   sanitizeSellerAvatarUrl
 } from '../supabase-client.js';
 import { renderTrustedSellerCard } from '../home-trusted-sellers.js';
@@ -122,4 +123,101 @@ test('Seller account, seller profile, and sellers directory pages wire seller av
   assert.match(profileHtml, /id="profile-avatar"/);
 
   assert.match(directoryHtml, /sanitizeImageUrl\(seller\.avatarUrl/);
+});
+
+test('planSellerAvatarSync backfills a metadata-only logo once the avatar_url column exists', () => {
+  const meta = 'https://cdn.example.com/avatars/logo.webp';
+  // Column value wins, no backfill needed.
+  assert.deepEqual(
+    planSellerAvatarSync({ avatar_url: 'https://cdn.example.com/avatars/row.webp' }, meta),
+    { avatarUrl: 'https://cdn.example.com/avatars/row.webp', backfillUrl: null }
+  );
+  // Migration 037 applied (column present but empty) + logo only in auth
+  // metadata from the pre-migration fallback: show it and backfill it so the
+  // public cards can see it without the seller re-uploading.
+  assert.deepEqual(
+    planSellerAvatarSync({ avatar_url: null }, meta),
+    { avatarUrl: meta, backfillUrl: meta }
+  );
+  // Column still missing: show the metadata logo to the seller, no backfill.
+  assert.deepEqual(
+    planSellerAvatarSync({ id: 's1' }, meta),
+    { avatarUrl: meta, backfillUrl: null }
+  );
+  // No logo anywhere / unsafe metadata: initials fallback.
+  assert.deepEqual(planSellerAvatarSync({ avatar_url: null }, ''), { avatarUrl: '', backfillUrl: null });
+  assert.deepEqual(planSellerAvatarSync({ avatar_url: null }, 'javascript:alert(1)'), { avatarUrl: '', backfillUrl: null });
+  assert.deepEqual(planSellerAvatarSync(null, meta), { avatarUrl: meta, backfillUrl: null });
+});
+
+test('landing trusted-seller card renders logo with initials fallback, and initials when no logo', () => {
+  const base = {
+    id: 'seller-1',
+    storeName: 'مركز النور',
+    governorate: 'القاهرة',
+    isVerified: true,
+    ratingSummary: { average: 0, count: 0 }
+  };
+  const withLogo = renderTrustedSellerCard({ ...base, avatarUrl: 'https://cdn.example.com/avatars/nour.webp' });
+  assert.match(withLogo, /<img src="https:\/\/cdn\.example\.com\/avatars\/nour\.webp"/);
+  assert.match(withLogo, /onerror="this\.onerror=null;this\.style\.display='none';this\.nextElementSibling\.style\.display='flex'"/);
+  assert.match(withLogo, /style="display:none" class="w-12 h-12 rounded-full[^>]*>م<\/span>/);
+
+  const withoutLogo = renderTrustedSellerCard({ ...base, avatarUrl: '' });
+  assert.doesNotMatch(withoutLogo, /<img/);
+  assert.match(withoutLogo, />م<\/span>/);
+});
+
+test('GET /api/sellers returns empty avatarUrl (initials fallback) when seller has no logo', async () => {
+  const mockAdmin = createMockAdminClient({
+    id: crypto.randomUUID(),
+    store_name: 'متجر السلام',
+    seller_name: 'سامي',
+    phone: '01012345678',
+    governorate: 'الجيزة',
+    area: 'الهرم',
+    address: 'شارع الهرم 1',
+    avatar_url: null,
+    is_verified: true,
+    is_suspended: false,
+    created_at: '2026-12-16T00:00:00Z'
+  });
+  const app = createApp({ env: { NODE_ENV: 'test' }, getAdminClient: () => mockAdmin });
+  const server = http.createServer(app);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/sellers`);
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.sellers[0].avatarUrl, '');
+    assert.doesNotMatch(renderTrustedSellerCard(json.sellers[0]), /<img/);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('upload auto-saves the logo and pending-public state is surfaced, not silent', async () => {
+  const [accountHtml, directoryHtml, profileHtml, clientJs] = await Promise.all([
+    readFile(new URL('../seller_account/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../sellers_page/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../seller_profile/code.html', import.meta.url), 'utf8'),
+    readFile(new URL('../supabase-client.js', import.meta.url), 'utf8')
+  ]);
+
+  // Upload/remove persist immediately; form save reports pending-public logos.
+  assert.match(accountHtml, /saveSellerAvatarUrl\(currentAvatarUrl\)/);
+  assert.match(accountHtml, /saveSellerAvatarUrl\(""\)/);
+  assert.match(accountHtml, /avatarPendingPublic/);
+  assert.match(accountHtml, /لسه مش ظاهرة للعملاء/);
+
+  // Client: dedicated avatar save, metadata backfill, pending flag.
+  assert.match(clientJs, /export async function saveSellerAvatarUrl/);
+  assert.match(clientJs, /supabase:backfill-seller-avatar/);
+  assert.match(clientJs, /mapped\.avatarPendingPublic/);
+  assert.match(clientJs, /await syncSellerAvatarMetadata\(profileRow\.avatar_url/);
+
+  // Directory thumbnail falls back to the initial on a broken logo URL;
+  // profile card already swaps to the initial on image error.
+  assert.match(directoryHtml, /onerror="this\.onerror=null;this\.style\.display='none';this\.nextElementSibling\.style\.display=''"/);
+  assert.match(profileHtml, /img\.addEventListener\("error"/);
 });

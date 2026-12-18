@@ -492,6 +492,7 @@
       onAuthStateChanged,
       getSellerProfile,
       saveSellerProfile,
+      saveSellerAvatarUrl,
       uploadSellerAvatarPhoto,
       SELLER_GOVERNORATE_AREAS,
       fetchSellerPublicReviews,
@@ -598,7 +599,21 @@
         const uploadedUrl = await uploadSellerAvatarPhoto(file);
         currentAvatarUrl = sanitizeImageUrl(uploadedUrl, "");
         renderAvatarPreview(currentAvatarUrl);
-        setAvatarStatus("تم رفع صورة المتجر بنجاح. اضغط «حفظ البيانات والمتابعة» لتثبيتها.", "success");
+        // Persist immediately so the logo shows on the public profile,
+        // sellers directory, and landing cards without a separate form save.
+        let persistResult = null;
+        try {
+          persistResult = await saveSellerAvatarUrl(currentAvatarUrl);
+        } catch (persistErr) {
+          console.warn("Store photo auto-save failed; form save will retry:", persistErr);
+        }
+        if (persistResult?.savedPublicly) {
+          setAvatarStatus("تم رفع صورة المتجر وحفظها، وهتظهر في صفحة متجرك ودليل التجار.", "success");
+        } else if (persistResult?.pendingPublic) {
+          setAvatarStatus("تم رفع صورة المتجر وحفظها في حسابك، لكنها لسه مش ظاهرة للعملاء. جرّب تحفظ بياناتك تاني بعد شوية.", "error");
+        } else {
+          setAvatarStatus("تم رفع صورة المتجر بنجاح. اضغط «حفظ البيانات والمتابعة» لتثبيتها.", "success");
+        }
       } catch (err) {
         console.error("Store photo upload failed:", err);
         renderAvatarPreview(currentAvatarUrl);
@@ -612,10 +627,18 @@
       }
     });
 
-    avatarRemoveBtn?.addEventListener("click", () => {
+    avatarRemoveBtn?.addEventListener("click", async () => {
       currentAvatarUrl = "";
       renderAvatarPreview("");
-      setAvatarStatus("تمت إزالة صورة المتجر. اضغط «حفظ البيانات والمتابعة» لتأكيد التحديث.");
+      try {
+        const persistResult = await saveSellerAvatarUrl("");
+        setAvatarStatus(persistResult?.savedPublicly
+          ? "تمت إزالة صورة المتجر."
+          : "تمت إزالة صورة المتجر. اضغط «حفظ البيانات والمتابعة» لتأكيد التحديث.");
+      } catch (persistErr) {
+        console.warn("Store photo removal auto-save failed; form save will retry:", persistErr);
+        setAvatarStatus("تمت إزالة صورة المتجر. اضغط «حفظ البيانات والمتابعة» لتأكيد التحديث.");
+      }
     });
 
     Object.keys(SELLER_GOVERNORATE_AREAS).forEach(governorate => {
@@ -1029,7 +1052,7 @@
         const storeName = document.getElementById("seller-profile-store").value.trim();
         const phone = document.getElementById("seller-profile-phone").value.trim();
         const trackInventory = Boolean(document.getElementById("seller-profile-track-inventory")?.checked);
-        await saveSellerProfile({
+        const savedProfile = await saveSellerProfile({
           sellerName,
           storeName,
           phone,
@@ -1043,8 +1066,13 @@
         localStorage.setItem("boop_merchant_name", storeName || sellerName);
         localStorage.setItem("boop_merchant_phone", phone);
         localStorage.setItem("boop_merchant_track_inventory", String(trackInventory));
-        showStatus("تم حفظ بيانات المتجر بنجاح. جارٍ فتح لوحة التاجر...");
-        setTimeout(() => window.location.assign("/seller_dashboard"), 900);
+        if (savedProfile?.avatarPendingPublic) {
+          showStatus("اتحفظت بيانات المتجر وصورتك في حسابك، لكن الصورة لسه مش ظاهرة للعملاء. جرّب تحفظ بياناتك تاني بعد شوية. جارٍ فتح لوحة التاجر...", true);
+          setTimeout(() => window.location.assign("/seller_dashboard"), 3500);
+        } else {
+          showStatus("تم حفظ بيانات المتجر بنجاح. جارٍ فتح لوحة التاجر...");
+          setTimeout(() => window.location.assign("/seller_dashboard"), 900);
+        }
       } catch (error) {
         console.error("Could not save seller profile:", error);
         showStatus(`تعذر حفظ بيانات المتجر: ${error.message}`, true);
