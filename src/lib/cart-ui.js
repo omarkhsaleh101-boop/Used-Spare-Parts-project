@@ -98,6 +98,21 @@ export function mountCart() {
     </aside>`;
   document.body.appendChild(root);
 
+  // Header cart entry: pages opt in with <span data-cart-header-slot></span>
+  // in the header actions zone. Always visible (guest + logged in); the
+  // badge reflects total quantity and updates on every render().
+  const cartLabel = document.documentElement?.lang === 'en' ? 'Shopping cart' : 'سلة المشتريات';
+  const headerButtons = Array.from(document.querySelectorAll('[data-cart-header-slot]')).map((slot) => {
+    slot.innerHTML = `
+      <button type="button" data-cart-header-btn aria-label="${cartLabel}" title="${cartLabel}" class="relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_cart</span>
+        <span data-cart-header-count dir="ltr" class="absolute -top-0.5 -end-0.5 min-w-[20px] h-5 px-1 items-center justify-center rounded-full bg-amber-400 text-black text-[11px] font-extrabold tabular-nums ring-2 ring-white" style="display:none">0</span>
+      </button>`;
+    const btn = slot.querySelector('[data-cart-header-btn]');
+    btn.addEventListener('click', open);
+    return btn;
+  });
+
   const fab = root.querySelector('#souq-cart-fab');
   const backdrop = root.querySelector('#souq-cart-backdrop');
   const drawer = root.querySelector('#souq-cart-drawer');
@@ -130,6 +145,12 @@ export function mountCart() {
     const totals = cartTotals(items);
     fab.style.display = totals.lineCount > 0 ? 'inline-flex' : 'none';
     root.querySelector('#souq-cart-count').textContent = String(totals.itemCount);
+    for (const btn of headerButtons) {
+      const badge = btn.querySelector('[data-cart-header-count]');
+      badge.textContent = String(totals.itemCount);
+      badge.style.display = totals.itemCount > 0 ? 'inline-flex' : 'none';
+      btn.setAttribute('aria-label', totals.itemCount > 0 ? `${cartLabel} (${totals.itemCount})` : cartLabel);
+    }
     root.querySelector('#souq-cart-total').textContent = totals.hasUnpriced
       ? `${totals.subtotal.toLocaleString()} ج.م + قطع بسعر عند التواصل`
       : `${totals.subtotal.toLocaleString()} ج.م`;
@@ -335,6 +356,13 @@ export function mountCart() {
     const original = btn.innerHTML;
     btn.innerHTML = '<span>اتضافت للسلة ✓</span>';
     window.setTimeout(() => { btn.innerHTML = original; }, 1400);
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === CART_STORAGE_KEY) {
+      items = loadLocalCart();
+      render();
+    }
   });
 
   render();

@@ -406,6 +406,7 @@
 
 <!-- Left Zone: Prioritized Actions -->
 <div class="flex shrink-0 items-center gap-2">
+<span data-cart-header-slot class="inline-flex shrink-0"></span>
 <!-- Mobile Search Quick Focus (< 1024px) -->
 <button type="button" onclick="const inp=document.getElementById('mobile-search-input');if(inp){inp.scrollIntoView({behavior:'smooth',block:'center'});inp.focus();}" aria-label="البحث عن قطع الغيار" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer">
 <span class="material-symbols-outlined text-[22px]" aria-hidden="true">search</span>
@@ -495,7 +496,7 @@
 
 <!-- Mobile Auth Controls (< 1024px) -->
 <div class="flex lg:hidden items-center gap-1.5">
-<a data-mobile-guest-cta href="/account_access" class="inline-flex items-center justify-center bg-zinc-900 text-white hover:bg-zinc-800 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap">تسجيل الدخول</a>
+<a data-mobile-guest-cta href="/account_access" class="max-[479px]:hidden inline-flex items-center justify-center bg-zinc-900 text-white hover:bg-zinc-800 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap">تسجيل الدخول</a>
 <a data-mobile-avatar-link href="/account_access" aria-label="حسابي" class="hidden relative items-center justify-center w-9 h-9 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-bold hover:bg-zinc-200/70 transition-colors shrink-0">
 <span data-account-avatar-initial class="hidden"></span>
 <span data-account-avatar-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>

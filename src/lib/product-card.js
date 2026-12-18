@@ -516,25 +516,25 @@ export function renderMarketplaceProductCard(item, {
   const shareTarget = String(shareUrl || '').trim() || vm.productHref;
   const whatsAppShareHref = `https://wa.me/?text=${encodeURIComponent(`${vm.partName}\n${shareTarget}`)}`;
   const iconBtnBase = 'relative z-10 inline-flex min-h-[44px] min-w-[44px] w-11 items-center justify-center rounded-[8px] border transition-colors shrink-0';
-  const compareBtnBase = 'relative z-10 inline-flex flex-1 min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[8px] border px-2.5 py-2 text-[12px] font-semibold transition-colors whitespace-nowrap';
+  const compareBtnBase = 'relative z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[8px] border px-2.5 py-2 text-[12px] font-semibold transition-colors whitespace-nowrap';
   const favLabel = en ? (favourite ? 'Remove from favourites' : 'Add to favourites') : (favourite ? 'شيل من المفضلة' : 'ضيف للمفضلة');
   const shareLabel = en ? 'Share on WhatsApp' : 'مشاركة عبر واتساب';
   const compareLabel = en ? (compared ? 'Remove from compare' : 'Add to compare') : (compared ? 'شيل من المقارنة' : 'ضيف للمقارنة');
   const actionsHtml = showActions ? `
-    <div class="flex items-center gap-1.5 mt-2.5" data-card-actions>
+    <div class="grid grid-cols-[44px_44px_minmax(0,1fr)] items-center gap-1.5 mt-2.5" data-card-actions>
       <button type="button" data-favourite-toggle data-id="${esc(vm.id)}" aria-pressed="${favourite ? 'true' : 'false'}" aria-label="${esc(favLabel)}" title="${esc(favLabel)}" class="${iconBtnBase} ${favourite ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'}">
         <span class="material-symbols-outlined text-[19px] leading-none" style="font-variation-settings: &quot;FILL&quot; ${favourite ? '1' : '0'};" aria-hidden="true">favorite</span>
       </button>
       <a data-share-listing data-id="${esc(vm.id)}" href="${esc(whatsAppShareHref)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(shareLabel)}" title="${esc(shareLabel)}" class="${iconBtnBase} border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]">
         <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">share</span>
       </a>
-      <button type="button" data-add-to-cart data-id="${esc(vm.id)}" data-seller-id="${esc(vm.sellerId)}" data-seller-name="${esc(vm.sellerDisplayName)}" data-part-name="${esc(vm.partName)}" data-price="${vm.priceNum > 0 ? vm.priceNum : ''}" data-price-type="${vm.tradePriceNum > 0 ? 'trade' : 'retail'}" data-photo-url="${esc(vm.isPlaceholder ? '' : vm.photo)}" aria-label="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" title="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" class="${compareBtnBase} border-[#CBD5E1] bg-[#0F172A] text-white hover:bg-black">
-        <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">shopping_cart</span>
-        <span>${en ? 'Add to cart' : 'ضيف للسلة'}</span>
-      </button>
       <button type="button" data-compare-toggle data-id="${esc(vm.id)}" aria-pressed="${compared ? 'true' : 'false'}" aria-label="${esc(compareLabel)}" title="${esc(compareLabel)}" class="${compareBtnBase} ${compared ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'}">
         <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">compare_arrows</span>
         <span>${en ? 'Compare' : 'مقارنة'}</span>
+      </button>
+      <button type="button" data-add-to-cart data-id="${esc(vm.id)}" data-seller-id="${esc(vm.sellerId)}" data-seller-name="${esc(vm.sellerDisplayName)}" data-part-name="${esc(vm.partName)}" data-price="${vm.priceNum > 0 ? vm.priceNum : ''}" data-price-type="${vm.tradePriceNum > 0 ? 'trade' : 'retail'}" data-photo-url="${esc(vm.isPlaceholder ? '' : vm.photo)}" aria-label="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" title="${esc(en ? 'Add to cart' : 'ضيف للسلة')}" class="${compareBtnBase} col-span-3 w-full border-[#CBD5E1] bg-[#0F172A] text-white hover:bg-black">
+        <span class="material-symbols-outlined text-[17px] leading-none" aria-hidden="true">shopping_cart</span>
+        <span>${en ? 'Add to cart' : 'ضيف للسلة'}</span>
       </button>
     </div>` : '';
 
