@@ -162,7 +162,7 @@
             </div>
             <div class="flex flex-col min-w-0">
               <span class="font-bold text-zinc-900 text-sm">إضافة قطعة فردية</span>
-              <span class="text-xs text-zinc-500 mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة ورقم القطعة والصور</span>
+              <span class="text-xs text-zinc-500 mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة والصور</span>
             </div>
           </a>
           <a href="/seller_product_import" class="flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors">
@@ -470,10 +470,6 @@
 <input id="create-part-name" class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" placeholder="يتم توليده تلقائياً من اسم القطعة والجهة (يمكنك تعديله)" type="text">
 <p id="create-part-name-preview" class="mt-1.5 text-xs text-on-surface-variant">سيتم إنشاء اسم الإعلان تلقائياً من نوع القطعة والجهة المختارة، ويمكنك تعديله بحرية.</p>
 </div>
-<div>
-<label class="block font-label-md text-label-md text-on-surface mb-1">الرقم التعريفي (اختياري)</label>
-<input id="create-part-number" dir="ltr" class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-body-md text-left focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface font-mono" placeholder="مثال: Denso A000830..." type="text">
-</div>
 </div>
 </div>
 <!-- الخطوة 3: نوع وحالة القطعة -->
@@ -567,6 +563,9 @@
 <span class="absolute left-3 top-1/2 -translate-y-1/2 font-headline-sm text-headline-sm text-on-surface-variant">ج.م</span>
 </div>
 <p class="text-label-sm font-label-sm text-on-surface-variant mt-1">اختياري: اتركه فارغاً وسيتواصل المشتري معك لمعرفة السعر.</p>
+<label class="block font-label-md text-label-md text-on-surface mt-4 mb-1" for="create-trade-price">سعر الورشة (اختياري)</label>
+<div class="relative max-w-[220px]"><input id="create-trade-price" dir="ltr" class="w-full min-h-[44px] bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 pl-14 tabular-nums focus:border-secondary focus:ring-1 focus:ring-secondary text-on-surface" type="number" min="0"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">ج.م</span></div>
+<p class="text-label-sm text-on-surface-variant mt-1">بيظهر للورش والتجار بس، مش للزبون العادي.</p>
 </div>
 <div class="p-4 bg-surface-container-low rounded-lg border border-outline-variant space-y-2">
 <label class="flex items-center gap-2 cursor-pointer">
@@ -1390,7 +1389,7 @@
     if (manufacturerCountryCustom) manufacturerCountryCustom.required = isCustomCountry;
     if (sourceInputEl) {
       sourceInputEl.placeholder = isNew
-        ? 'مثال: أصلي بالعلبة / بديل عالي الجودة (OEM)'
+        ? 'مثال: أصلي بالعلبة / بديل عالي الجودة'
         : 'مثال: وارد اليابان / أوروبا - خلع فابريكا';
     }
 
@@ -1839,9 +1838,10 @@
       year,
       lang: 'ar'
     });
-    const partNumber = document.getElementById('create-part-number').value.trim();
     const source = document.getElementById('create-source').value.trim();
     const price = parseOptionalPrice(document.getElementById('create-price').value).price;
+    const tradePriceRaw = document.getElementById('create-trade-price')?.value || '';
+    const tradePrice = tradePriceRaw === '' ? null : Number(tradePriceRaw);
     const quantity = sellerTrackInventory ? Number(document.getElementById('create-quantity').value) : 1;
     const partType = getSelectedPartType();
     const conditionGrade = partType === PART_TYPES.USED ? getSelectedConditionGrade() : null;
@@ -1926,6 +1926,7 @@
       return;
     }
 
+    if (tradePrice !== null && (!Number.isFinite(tradePrice) || tradePrice <= 0)) { showCreationToast('سعر الورشة لازم يكون رقم أكبر من صفر أو سيبه فاضي.', true); restoreButtons(); return; }
     if (!confirmMissingPrice([{ partName, price }], { lang: document.documentElement.lang === 'en' ? 'en' : 'ar' })) {
       document.getElementById('create-price')?.focus();
       restoreButtons();
@@ -1947,12 +1948,12 @@
       const ccFitmentSuffix = engineCC && engineCC !== 'all' ? ` (${formatEngineCCLabel(engineCC, 'ar')})` : '';
       const newListing = {
         partName,
-        partNumber,
         make: make.toLowerCase(),
         model: model.toLowerCase(),
         year,
         engineCC,
         price,
+        tradePrice,
         quantity,
         trackInventory,
         warrantyDays,
@@ -1966,7 +1967,7 @@
         returnTerms: formatWarrantyLabel(warrantyDays, 'ar'),
         sellerName: profile?.sellerName || seller.displayName || localStorage.getItem('boop_merchant_name') || 'تاجر قطع غيار',
         sellerContact: profile?.phone || localStorage.getItem('boop_merchant_phone') || '',
-        sellerLocation: profile?.address || 'القاهرة الكبرى',
+        sellerLocation: profile?.address || '',
         status: 'pending', // Always pending until reviewed and approved by admin
         isAvailable: true,
         position
@@ -2016,9 +2017,7 @@
   // Optional fields collapsed under "تفاصيل إضافية (اختياري)".
   const optionalFieldsEl = document.getElementById('create-optional-fields');
   if (optionalFieldsEl) {
-    const partNumberWrap = document.getElementById('create-part-number')?.parentElement;
     const sourceWrap = document.getElementById('create-source')?.parentElement;
-    if (partNumberWrap) optionalFieldsEl.appendChild(partNumberWrap);
     if (halfCutComponentsWrap) optionalFieldsEl.appendChild(halfCutComponentsWrap);
     if (sourceWrap) optionalFieldsEl.appendChild(sourceWrap);
   }
@@ -2037,7 +2036,6 @@
       positionRequired: activePositionType !== POSITION_TYPES.NONE,
       partName: partNameInput?.value || '',
       partNameManuallyEdited,
-      partNumber: document.getElementById('create-part-number')?.value || '',
       source: document.getElementById('create-source')?.value || '',
       partType: getSelectedPartType(),
       conditionGrade: getSelectedConditionGrade(),
@@ -2045,6 +2043,7 @@
       manufacturerCountryCustom: manufacturerCountryCustom?.value || '',
       countryRequired: getSelectedPartType() === PART_TYPES.NEW,
       price: document.getElementById('create-price')?.value || '',
+      tradePrice: document.getElementById('create-trade-price')?.value || '',
       warrantyDays: document.getElementById('create-warranty-days')?.value || '',
       quantity: document.getElementById('create-quantity')?.value || '1',
       trackInventory: sellerTrackInventory,
@@ -2091,9 +2090,9 @@
     if (v.manufacturerCountryCustom && manufacturerCountryCustom) manufacturerCountryCustom.value = v.manufacturerCountryCustom;
     syncPartTypeAndGradeUI();
     const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== '') el.value = val; };
-    setVal('create-part-number', v.partNumber);
     setVal('create-source', v.source);
     setVal('create-price', v.price);
+    setVal('create-trade-price', v.tradePrice);
     setVal('create-quantity', v.quantity || '1');
     if (v.warrantyDays) {
       setVal('create-warranty-days', v.warrantyDays);

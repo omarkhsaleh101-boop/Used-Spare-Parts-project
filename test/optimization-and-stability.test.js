@@ -177,7 +177,6 @@ test('createStockMatchIndex accelerates 500x500 CSV stock matching while preserv
   });
   assert.ok(matchedSpecial);
   assert.equal(matchedSpecial.price, 3200);
-  assert.equal(matchedSpecial.partNumber, 'DYN-2018');
 
   for (let i = 0; i < 500; i += 1) {
     findMatchingStockListing(index, {

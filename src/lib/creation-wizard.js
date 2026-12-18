@@ -75,7 +75,7 @@ export function buildAutoTitle({ make = '', model = '', year = '', part = '', si
 
 const DRAFT_FIELDS = [
   'make', 'model', 'year', 'engineCC', 'category', 'subcategory', 'customPartName',
-  'position', 'partName', 'partNameManuallyEdited', 'partNumber', 'source',
+  'position', 'partName', 'partNameManuallyEdited', 'tradePrice', 'source',
   'partType', 'conditionGrade', 'manufacturerCountry', 'manufacturerCountryCustom',
   'price', 'warrantyDays', 'quantity', 'halfCutComponents', 'step',
 ];
@@ -136,7 +136,7 @@ export function buildClonePrefill(listing = {}) {
     position: s(listing.position),
     partName: s(listing.partName),
     partNameManuallyEdited: Boolean(s(listing.partName)),
-    partNumber: s(listing.partNumber),
+    tradePrice: listing.tradePrice ?? '',
     source: s(listing.source),
     partType: s(listing.partType) || 'used',
     conditionGrade: s(listing.conditionGrade) || 'good',

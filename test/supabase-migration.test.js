@@ -180,6 +180,7 @@ test('pure relational row mappers convert PostgreSQL snake_case rows and joined 
     id: buyerId,
     buyerName: 'أحمد علي',
     phone: '01012345678',
+    accountType: 'buyer',
     isSuspended: false,
     createdAt: '2026-11-24T10:00:00Z',
     updatedAt: null
@@ -235,7 +236,7 @@ test('pure relational row mappers convert PostgreSQL snake_case rows and joined 
   assert.equal(mappedListing.sellerName, 'الأصلي لقطع الغيار');
   assert.equal(mappedListing.sellerContact, '01122334455');
   assert.equal(mappedListing.sellerLocation, 'القاهرة، مدينة نصر');
-  assert.equal(mappedListing.partNumber, '45510-02200');
+  assert.equal(mappedListing.partNumber, '', 'part number/OEM removed from client mapping');
 
   // Order mapper with joined listing fallback
   const mappedOrder = mapOrderRowToClient({

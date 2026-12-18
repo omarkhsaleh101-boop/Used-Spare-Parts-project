@@ -240,6 +240,8 @@ export function validateGuestOrderPayload(payload = {}) {
     errors.push('يرجى اختيار سعة محرك صحيحة (CC).');
   }
   const effectiveEngineCC = normalizedEngineCC && normalizedEngineCC !== 'all' ? normalizedEngineCC : null;
+  const rawCartGroupId = String(payload.cartGroupId || payload.cart_group_id || '').trim();
+  const cartGroupId = rawCartGroupId && isValidUuid(rawCartGroupId) ? rawCartGroupId : null;
 
   if (errors.length > 0) {
     return { valid: false, error: errors[0], errors };
@@ -257,7 +259,8 @@ export function validateGuestOrderPayload(payload = {}) {
       governorateEn: govEntry.en,
       addressNotes,
       quantity,
-      engineCC: effectiveEngineCC
+      engineCC: effectiveEngineCC,
+      cartGroupId
     }
   };
 }

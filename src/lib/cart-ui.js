@@ -1,0 +1,356 @@
+/**
+ * Shared cart drawer for Souq Al-Asli (workshop/trader basket).
+ *
+ * Local-first: items persist in localStorage for everyone and sync to the
+ * buyer's account (cart_items) when logged in. Checkout re-validates every
+ * line against fresh listings, flags price/stock changes, then creates one
+ * order request per line through the existing order lifecycle, grouped by
+ * seller via cart_group_id. Unpriced lines go as quote requests.
+ */
+import {
+  auth,
+  attachTradePrices,
+  createOrderRequest,
+  fetchCartItems,
+  fetchListingCardsByIds,
+  getBuyerProfile,
+  syncCartItems
+} from '../../supabase-client.js';
+import {
+  addToCartItems,
+  cartTotals,
+  normalizeCartItem,
+  validateCartAgainstListings,
+  CART_STORAGE_KEY
+} from './workshop-trade.js';
+import { EGYPT_GOVERNORATES } from './order-leads-shipping.js';
+
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function loadLocalCart() {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || '[]');
+    return (Array.isArray(raw) ? raw : []).map(normalizeCartItem).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalCart(items) {
+  try {
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+  } catch { /* storage unavailable */ }
+}
+
+export function getCartItems() {
+  return loadLocalCart();
+}
+
+let mounted = null;
+
+export function mountCart() {
+  if (mounted) return mounted;
+  if (typeof document === 'undefined') return null;
+
+  let items = loadLocalCart();
+  let buyerProfile = null;
+  let pendingConfirm = false;
+  let checkingOut = false;
+
+  const root = document.createElement('div');
+  root.id = 'souq-cart-root';
+  root.innerHTML = `
+    <button type="button" id="souq-cart-fab" aria-label="سلة المشتريات" class="fixed bottom-5 start-5 z-[90] min-h-[52px] px-4 rounded-full bg-black text-white shadow-xl items-center gap-2 font-bold text-sm" style="display:none">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_cart</span>
+      <span>السلة</span>
+      <span id="souq-cart-count" dir="ltr" class="inline-flex min-w-[22px] h-[22px] px-1 items-center justify-center rounded-full bg-amber-400 text-black text-[12px] font-extrabold tabular-nums">0</span>
+    </button>
+    <div id="souq-cart-backdrop" class="fixed inset-0 z-[91] bg-black/50" style="display:none"></div>
+    <aside id="souq-cart-drawer" role="dialog" aria-modal="true" aria-label="سلة المشتريات" class="fixed inset-y-0 end-0 z-[92] w-[min(430px,100vw)] bg-white shadow-2xl flex-col" style="display:none">
+      <div class="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-slate-200">
+        <h2 class="text-base font-extrabold text-slate-900">سلة المشتريات</h2>
+        <button type="button" id="souq-cart-close" aria-label="إغلاق" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg hover:bg-slate-100 cursor-pointer">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div id="souq-cart-body" class="flex-1 overflow-y-auto px-4 py-3 space-y-4"></div>
+      <div class="border-t border-slate-200 px-4 py-3.5 space-y-3 bg-slate-50">
+        <div id="souq-cart-status" class="hidden text-[13px] font-semibold leading-relaxed" role="status" aria-live="polite"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="souq-cart-name" type="text" autocomplete="name" placeholder="الاسم بالكامل" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+          <input id="souq-cart-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="رقم الموبايل" class="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+        </div>
+        <select id="souq-cart-governorate" aria-label="المحافظة" class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+          <option value="">اختر المحافظة</option>
+          ${EGYPT_GOVERNORATES.map(gov => `<option value="${esc(gov.ar)}">${esc(gov.ar)}</option>`).join('')}
+        </select>
+        <div class="flex items-center justify-between text-sm font-bold text-slate-900">
+          <span>الإجمالي (من غير الشحن)</span>
+          <span id="souq-cart-total" dir="ltr" class="tabular-nums">0 ج.م</span>
+        </div>
+        <button type="button" id="souq-cart-checkout" class="w-full min-h-[48px] rounded-xl bg-black text-white font-extrabold text-sm hover:bg-slate-800 disabled:opacity-50 cursor-pointer">ابعت طلبات الشراء</button>
+        <p class="text-[11px] text-slate-500 leading-relaxed">كل تاجر بيوصله طلب لوحده بقطعه. القطع اللي من غير سعر بتتبعت كطلب سعر، والتاجر يرد عليك بالسعر قبل أي التزام.</p>
+      </div>
+    </aside>`;
+  document.body.appendChild(root);
+
+  const fab = root.querySelector('#souq-cart-fab');
+  const backdrop = root.querySelector('#souq-cart-backdrop');
+  const drawer = root.querySelector('#souq-cart-drawer');
+  const body = root.querySelector('#souq-cart-body');
+  const statusEl = root.querySelector('#souq-cart-status');
+  const checkoutBtn = root.querySelector('#souq-cart-checkout');
+
+  function setStatus(message, tone = 'info') {
+    if (!message) {
+      statusEl.classList.add('hidden');
+      statusEl.textContent = '';
+      return;
+    }
+    statusEl.className = `text-[13px] font-semibold leading-relaxed rounded-xl px-3 py-2 ${
+      tone === 'error' ? 'bg-red-50 text-red-800 border border-red-200'
+        : tone === 'warn' ? 'bg-amber-50 text-amber-900 border border-amber-200'
+          : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`;
+    statusEl.textContent = message;
+  }
+
+  function persist({ sync = true } = {}) {
+    saveLocalCart(items);
+    render();
+    if (sync && auth.currentUser && !auth.currentUser.isAnonymous) {
+      void syncCartItems(items).catch(() => {});
+    }
+  }
+
+  function render() {
+    const totals = cartTotals(items);
+    fab.style.display = totals.lineCount > 0 ? 'inline-flex' : 'none';
+    root.querySelector('#souq-cart-count').textContent = String(totals.itemCount);
+    root.querySelector('#souq-cart-total').textContent = totals.hasUnpriced
+      ? `${totals.subtotal.toLocaleString()} ج.م + قطع بسعر عند التواصل`
+      : `${totals.subtotal.toLocaleString()} ج.م`;
+    checkoutBtn.disabled = totals.lineCount === 0 || checkingOut;
+    checkoutBtn.textContent = pendingConfirm ? 'تمام، أكّد وابعت الطلبات' : 'ابعت طلبات الشراء';
+
+    if (totals.lineCount === 0) {
+      body.innerHTML = '<p class="text-sm text-slate-500 leading-relaxed py-8 text-center">السلة فاضية. ضيف قطع من صفحة القطع أو من صفحة القطعة نفسها، وابعتهم كلهم مرة واحدة.</p>';
+      return;
+    }
+    body.innerHTML = totals.groups.map(group => `
+      <section class="rounded-2xl border border-slate-200 overflow-hidden">
+        <header class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+          <span class="text-[13px] font-extrabold text-slate-900 truncate">${esc(group.sellerName || 'تاجر')}</span>
+          <span dir="ltr" class="text-[12px] font-bold text-slate-600 tabular-nums">${group.subtotal.toLocaleString()} ج.م${group.hasUnpriced ? ' +' : ''}</span>
+        </header>
+        <ul class="divide-y divide-slate-100">
+          ${group.items.map(item => `
+            <li class="px-3.5 py-3 flex items-start gap-3" data-cart-line="${esc(item.listingId)}">
+              ${item.photoUrl ? `<img src="${esc(item.photoUrl)}" alt="" width="56" height="42" loading="lazy" class="w-14 h-[42px] rounded-lg object-cover border border-slate-200 shrink-0">` : ''}
+              <div class="flex-1 min-w-0">
+                <a href="/product_info_page?id=${encodeURIComponent(item.listingId)}" class="text-[13px] font-bold text-slate-900 leading-snug hover:underline">${esc(item.partName || 'قطعة غيار')}</a>
+                <p class="text-[12px] mt-0.5 ${item.priceSnapshot === null ? 'text-amber-700 font-semibold' : 'text-slate-600'}">
+                  ${item.priceSnapshot === null ? 'السعر عند التواصل — هيتبعت طلب سعر' : `<span dir="ltr" class="tabular-nums font-bold">${item.priceSnapshot.toLocaleString()}</span> ج.م${item.priceType === 'trade' ? ' <span class="text-emerald-700 font-bold">(سعر الورشة)</span>' : ''}`}
+                </p>
+                <div class="flex items-center gap-2 mt-2">
+                  <button type="button" data-cart-dec="${esc(item.listingId)}" aria-label="قلل الكمية" class="min-h-[36px] min-w-[36px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">−</button>
+                  <span dir="ltr" class="min-w-[28px] text-center text-sm font-extrabold tabular-nums">${item.quantity}</span>
+                  <button type="button" data-cart-inc="${esc(item.listingId)}" aria-label="زوّد الكمية" class="min-h-[36px] min-w-[36px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">+</button>
+                  <button type="button" data-cart-remove="${esc(item.listingId)}" class="ms-auto text-[12px] font-bold text-red-700 hover:underline cursor-pointer min-h-[36px] px-1">شيلها</button>
+                </div>
+              </div>
+            </li>`).join('')}
+        </ul>
+      </section>`).join('');
+  }
+
+  function open() {
+    backdrop.style.display = 'block';
+    drawer.style.display = 'flex';
+    void hydrateBuyer();
+  }
+  function close() {
+    backdrop.style.display = 'none';
+    drawer.style.display = 'none';
+  }
+
+  async function hydrateBuyer() {
+    if (!auth.currentUser || auth.currentUser.isAnonymous) return;
+    try {
+      buyerProfile = buyerProfile || await getBuyerProfile();
+      const nameInput = root.querySelector('#souq-cart-name');
+      const phoneInput = root.querySelector('#souq-cart-phone');
+      if (buyerProfile?.buyerName && !nameInput.value) nameInput.value = buyerProfile.buyerName;
+      if (buyerProfile?.phone && !phoneInput.value) phoneInput.value = buyerProfile.phone;
+    } catch { /* profile optional */ }
+  }
+
+  async function syncFromAccount() {
+    if (!auth.currentUser || auth.currentUser.isAnonymous) return;
+    try {
+      const accountItems = await fetchCartItems();
+      if (items.length === 0 && accountItems.length > 0) {
+        const listings = await attachTradePrices(await fetchListingCardsByIds(accountItems.map(i => i.listingId)));
+        const byId = new Map(listings.map(l => [l.id, l]));
+        items = accountItems.map(item => {
+          const listing = byId.get(item.listingId);
+          return normalizeCartItem({
+            ...item,
+            sellerId: listing?.sellerId || '',
+            sellerName: listing?.sellerName || '',
+            partName: listing?.partName || '',
+            photoUrl: listing?.photoUrls?.[0] || ''
+          });
+        }).filter(Boolean);
+        saveLocalCart(items);
+        render();
+      } else if (items.length > 0) {
+        void syncCartItems(items).catch(() => {});
+      }
+    } catch { /* local cart still works */ }
+  }
+
+  async function checkout() {
+    if (checkingOut || items.length === 0) return;
+    const name = root.querySelector('#souq-cart-name').value.trim();
+    const phone = root.querySelector('#souq-cart-phone').value.trim();
+    const governorate = root.querySelector('#souq-cart-governorate').value;
+    if (!auth.currentUser || auth.currentUser.isAnonymous) {
+      setStatus('سجّل الدخول بحساب المشتري الأول عشان تبعت الطلبات، والسلة هتفضل محفوظة.', 'warn');
+      return;
+    }
+    if (name.length < 2 || !/^\+?[\d\s()-]{7,20}$/.test(phone) || !governorate) {
+      setStatus('كمّل الاسم ورقم الموبايل والمحافظة عشان نبعت الطلبات.', 'error');
+      return;
+    }
+    checkingOut = true;
+    render();
+    try {
+      await hydrateBuyer();
+      const listings = await attachTradePrices(await fetchListingCardsByIds(items.map(i => i.listingId)));
+      const byId = new Map(listings.map(l => [l.id, l]));
+      const validated = validateCartAgainstListings(items, byId, {
+        accountType: buyerProfile?.accountType || 'buyer',
+        buyerId: auth.currentUser.uid
+      });
+      const blocked = validated.filter(v => v.status === 'unavailable' || v.status === 'stock_short');
+      const changed = validated.filter(v => v.status === 'price_changed');
+      if (blocked.length > 0) {
+        const names = blocked.map(v => v.item.partName || 'قطعة').join('، ');
+        items = items.filter(item => !blocked.some(v => v.item.listingId === item.listingId));
+        pendingConfirm = false;
+        persist();
+        setStatus(`شيلنا من السلة قطع مش متاحة أو كميتها مش كفاية: ${names}. راجع السلة وابعت تاني.`, 'warn');
+        return;
+      }
+      if (changed.length > 0 && !pendingConfirm) {
+        // Refresh snapshots to current prices, then ask for one confirmation.
+        items = items.map(item => {
+          const hit = changed.find(v => v.item.listingId === item.listingId);
+          return hit ? { ...item, priceSnapshot: hit.currentPrice, priceType: hit.priceType } : item;
+        });
+        pendingConfirm = true;
+        persist();
+        const names = changed.map(v => v.item.partName || 'قطعة').join('، ');
+        setStatus(`السعر اتغيّر من ساعة ما ضفت: ${names}. حدّثنا الأسعار في السلة — دوس تأكيد لو تمام.`, 'warn');
+        return;
+      }
+
+      const groups = cartTotals(items).groups;
+      const succeeded = new Set();
+      const failures = [];
+      for (const group of groups) {
+        const cartGroupId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID() : null;
+        for (const item of group.items) {
+          const listing = byId.get(item.listingId);
+          try {
+            await createOrderRequest(
+              { ...listing, sellerIsVerified: listing.sellerIsVerified !== false },
+              { buyerName: name, buyerContact: phone, quantity: item.quantity, cartGroupId, governorate }
+            );
+            succeeded.add(item.listingId);
+          } catch (err) {
+            failures.push(`${item.partName || 'قطعة'}: ${err?.message || 'تعذر إرسال الطلب'}`);
+          }
+        }
+      }
+      items = items.filter(item => !succeeded.has(item.listingId));
+      pendingConfirm = false;
+      persist();
+      if (failures.length === 0) {
+        setStatus(`تمام، بعتنا ${succeeded.size} طلب. كل تاجر هيأكد التوفر والسعر النهائي قبل الشحن.`, 'info');
+      } else {
+        setStatus(`اتبعت ${succeeded.size} طلب، وفيه مشاكل في الباقي: ${failures.join(' | ')}`, 'warn');
+      }
+    } catch (err) {
+      setStatus(err?.message || 'تعذر إرسال الطلبات حالياً. حاول تاني.', 'error');
+    } finally {
+      checkingOut = false;
+      render();
+    }
+  }
+
+  fab.addEventListener('click', open);
+  backdrop.addEventListener('click', close);
+  root.querySelector('#souq-cart-close').addEventListener('click', close);
+  checkoutBtn.addEventListener('click', () => { void checkout(); });
+  body.addEventListener('click', (event) => {
+    const inc = event.target.closest('[data-cart-inc]');
+    const dec = event.target.closest('[data-cart-dec]');
+    const remove = event.target.closest('[data-cart-remove]');
+    const id = inc?.dataset.cartInc || dec?.dataset.cartDec || remove?.dataset.cartRemove;
+    if (!id) return;
+    pendingConfirm = false;
+    if (remove) items = items.filter(item => item.listingId !== id);
+    else {
+      items = items.map(item => item.listingId === id
+        ? { ...item, quantity: Math.max(1, item.quantity + (inc ? 1 : -1)) }
+        : item);
+    }
+    persist();
+  });
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest?.('[data-add-to-cart]');
+    if (!btn) return;
+    event.preventDefault();
+    const item = normalizeCartItem({
+      listingId: btn.dataset.id,
+      sellerId: btn.dataset.sellerId,
+      sellerName: btn.dataset.sellerName,
+      partName: btn.dataset.partName,
+      photoUrl: btn.dataset.photoUrl,
+      quantity: Number(btn.dataset.quantity) || 1,
+      priceSnapshot: btn.dataset.price ? Number(btn.dataset.price) : null,
+      priceType: btn.dataset.priceType
+    });
+    if (!item) return;
+    items = addToCartItems(items, item);
+    pendingConfirm = false;
+    persist();
+    const original = btn.innerHTML;
+    btn.innerHTML = '<span>اتضافت للسلة ✓</span>';
+    window.setTimeout(() => { btn.innerHTML = original; }, 1400);
+  });
+
+  render();
+  void syncFromAccount();
+
+  mounted = {
+    open,
+    close,
+    addItems(newItems = []) {
+      for (const raw of newItems) items = addToCartItems(items, raw);
+      pendingConfirm = false;
+      persist();
+      open();
+    },
+    getItems: () => [...items],
+    refresh: () => { items = loadLocalCart(); render(); }
+  };
+  return mounted;
+}

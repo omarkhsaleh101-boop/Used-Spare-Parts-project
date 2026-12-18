@@ -295,7 +295,6 @@ function renderDropdownContent(dropdownEl, {
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant mt-0.5">
               ${carLine ? `<span class="truncate" data-preserve-language>${escapeHtml(carLine)}</span>` : ''}
               ${prod.partNumber ? `<bdi dir="ltr" class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-container text-on-surface tabular-nums">${highlightMatchedText(prod.partNumber, query)}</bdi>` : ''}
-              ${prod.matchedBy === 'oem' ? `<span class="text-[10px] font-bold text-emerald-700">${en ? 'OEM match' : 'تطابق OEM'}</span>` : ''}
             </div>
           </div>
           ${prod.price > 0 ? `<span dir="ltr" class="text-xs font-extrabold text-primary font-mono tabular-nums shrink-0">${prod.price.toLocaleString()} <span class="font-sans text-[10px] font-bold text-secondary">${en ? 'EGP' : 'ج.م'}</span></span>` : ''}

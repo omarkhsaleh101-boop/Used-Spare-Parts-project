@@ -107,7 +107,7 @@ test('parses CSV with optional id column and allows overwriting', () => {
   assert.equal(validateImportRow(rows[0]).isValid, true);
 });
 
-test('exportListingsToCsv exports listing array with backend id column', () => {
+test('exportListingsToCsv exports listing array with backend id and trade price, no part number', () => {
   const listings = [
     {
       id: 'item_123',
@@ -122,10 +122,10 @@ test('exportListingsToCsv exports listing array with backend id column', () => {
     }
   ];
   const exported = exportListingsToCsv(listings);
-  assert.ok(exported.startsWith('id,partName,partNumber,make,model,year,engineCC,category,subcategory,position,source,price,warrantyDays,quantity,photoUrl'));
+  assert.ok(exported.startsWith('id,partName,make,model,year,engineCC,category,subcategory,position,source,price,tradePrice,warrantyDays,quantity,photoUrl'));
   assert.ok(exported.includes('item_123'));
   assert.ok(exported.includes('"كباس تكييف, أصلي"'));
-  assert.ok(exported.includes('OEM-9988'));
+  assert.ok(!exported.includes('OEM-9988'), 'legacy part number is not exported');
   const reimported = parseImportRows(exported);
   assert.equal(reimported.length, 1);
   assert.equal(reimported[0].id, 'item_123');
@@ -137,11 +137,11 @@ test('exportListingsToCsv neutralizes spreadsheet formula injection prefixes', (
     {
       id: 'item_formula',
       partName: '=CMD|\' /C calc\'!A0',
-      partNumber: '+12345',
+      source: '+12345',
       make: 'kia',
       model: 'cerato',
       year: '2015',
-      source: '@SUM(1+1)',
+      category: '@SUM(1+1)',
       price: 1000,
       warrantyDays: 14,
       quantity: 1
@@ -149,11 +149,11 @@ test('exportListingsToCsv neutralizes spreadsheet formula injection prefixes', (
   ]);
   const rows = parseImportRows(exported);
   assert.equal(rows[0].partName, "'=CMD|' /C calc'!A0");
-  assert.equal(rows[0].partNumber, "'+12345");
-  assert.equal(rows[0].source, "'@SUM(1+1)");
+  assert.equal(rows[0].source, "'+12345");
+  assert.equal(rows[0].category, "'@SUM(1+1)");
 });
 
-test('findMatchingStockListing and findMatchingStockPrice match identical stock products and extract price and partNumber', () => {
+test('findMatchingStockListing and findMatchingStockPrice match identical stock products and extract price (part number ignored)', () => {
   const sellerStock = [
     {
       id: 'stock_1',
@@ -204,7 +204,6 @@ test('findMatchingStockListing and findMatchingStockPrice match identical stock 
   });
   assert.ok(matchEngine);
   assert.equal(matchEngine.price, 45000);
-  assert.equal(matchEngine.partNumber, 'ENG-COR-2016');
   assert.equal(findMatchingStockPrice(sellerStock, {
     partName: 'موتور كامل',
     category: 'محرك',
@@ -225,9 +224,8 @@ test('findMatchingStockListing and findMatchingStockPrice match identical stock 
   });
   assert.ok(matchHeadlight);
   assert.equal(matchHeadlight.price, 7500);
-  assert.equal(matchHeadlight.partNumber, 'HL-COR-1419');
 
-  // Stock item with partNumber but no price (price: 0) still returns partNumber and null price
+  // Stock item with no price still matches and returns null price
   const matchBumper = findMatchingStockListing(sellerStock, {
     partName: 'إكصدام أمامي',
     category: 'صاج ودوكو',
@@ -237,7 +235,6 @@ test('findMatchingStockListing and findMatchingStockPrice match identical stock 
     year: '2016'
   });
   assert.ok(matchBumper);
-  assert.equal(matchBumper.partNumber, 'BMP-COR-2016');
   assert.equal(findMatchingStockPrice(sellerStock, {
     partName: 'إكصدام أمامي',
     category: 'صاج ودوكو',
@@ -258,13 +255,13 @@ test('findMatchingStockListing and findMatchingStockPrice match identical stock 
   }), null);
 });
 
-test('quick half/full car import modal includes editable price and partNumber fields prefilled from stock', async () => {
+test('quick half/full car import modal includes editable price and trade-price fields, no part-number field', async () => {
   for (const relPath of ['../seller_product_import/code.html']) {
     const html = await readFile(new URL(relPath, import.meta.url), 'utf8');
     assert.ok(html.includes('id="quick-import-modal"'), `${relPath} has quick-import-modal`);
     assert.ok(html.includes('part-price-input'), `${relPath} renders editable price input in modal`);
-    assert.ok(html.includes('part-number-input'), `${relPath} renders editable partNumber input in modal`);
-    assert.ok(html.includes('الرقم التعريفي (اختياري)'), `${relPath} labels partNumber as الرقم التعريفي (اختياري)`);
+    assert.ok(!html.includes('part-number-input'), `${relPath} has no partNumber input (OEM removed)`);
+    assert.ok(html.includes('سعر الورشة'), `${relPath} offers optional workshop price`);
     assert.ok(html.includes('findMatchingStockListing'), `${relPath} looks up matching stock items`);
   }
 });

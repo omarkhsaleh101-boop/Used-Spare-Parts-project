@@ -185,11 +185,6 @@
           <span class="font-bold text-slate-600">محافظة الشحن المطلوبة</span>
           <span id="order-governorate-value" class="font-extrabold text-slate-900"></span>
         </div>
-
-        <div id="order-part-number-row" class="hidden rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-          <span class="font-bold text-slate-600">رقم القطعة (OEM)</span>
-          <span id="order-part-number-value" dir="ltr" class="font-mono font-bold text-slate-900"></span>
-        </div>
       </section>
 
       <!-- Already Approved Notice -->
@@ -1060,11 +1055,6 @@
           const govVal = document.getElementById('order-governorate-value');
           if (govVal) govVal.textContent = order.governorate;
           govRow?.classList.remove('hidden');
-        }
-
-        if (order.partNumber) {
-          document.getElementById('order-part-number-value').textContent = order.partNumber;
-          document.getElementById('order-part-number-row')?.classList.remove('hidden');
         }
 
         const statusMeta = getVisualStatusMeta(order.visualStatus);

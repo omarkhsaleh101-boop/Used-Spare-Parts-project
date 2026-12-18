@@ -49,16 +49,13 @@ const HEADER_ALIAS_MAP = new Map([
   ['اسم القطعة', 'partName'],
   ['اسم القطعه', 'partName'],
   ['القطعة', 'partName'],
-  // Part number / OEM
-  ['partnumber', 'partNumber'],
-  ['part_number', 'partNumber'],
-  ['part number', 'partNumber'],
-  ['oem', 'partNumber'],
-  ['sku', 'partNumber'],
-  ['الرقم التعريفي', 'partNumber'],
-  ['رقم القطعة', 'partNumber'],
-  ['رقم القطعه', 'partNumber'],
-  ['كود القطعة', 'partNumber'],
+  // Trade (workshop) price. Legacy part-number/OEM columns are not mapped:
+  // they are ignored on import so old files still load without error.
+  ['tradeprice', 'tradePrice'],
+  ['trade_price', 'tradePrice'],
+  ['trade price', 'tradePrice'],
+  ['سعر الورشة', 'tradePrice'],
+  ['سعر الجملة', 'tradePrice'],
   // Make
   ['make', 'make'],
   ['brand', 'make'],
@@ -510,9 +507,6 @@ export function createStockMatchIndex(stockListings = []) {
     if (!item) continue;
     const numPrice = Number(item.price);
     const hasPrice = Number.isFinite(numPrice) && numPrice > 0;
-    const partNumber = String(item.partNumber ?? '').trim();
-    const hasPartNumber = partNumber !== '';
-    if (!hasPrice && !hasPartNumber) continue;
 
     const rawMake = String(item.make ?? '').trim();
     const rawModel = String(item.model ?? '').trim();
@@ -534,8 +528,6 @@ export function createStockMatchIndex(stockListings = []) {
       subcategory: normalizeMatchField(item.subcategory),
       hasPrice,
       price: hasPrice ? numPrice : null,
-      hasPartNumber,
-      partNumber: hasPartNumber ? partNumber : '',
       timestamp: String(item.updatedAt || item.createdAt || '')
     };
 
@@ -590,7 +582,6 @@ export function findMatchingStockListing(stockListingsOrIndex, targetPart) {
 
   let best = null;
   let bestWithPrice = null;
-  let bestWithPartNumber = null;
 
   for (const entry of bucket) {
     if (entry.canonicalModelSlug && targetModelSlug && entry.canonicalModelSlug !== targetModelSlug) continue;
@@ -624,30 +615,26 @@ export function findMatchingStockListing(stockListingsOrIndex, targetPart) {
     if (!exactNameMatch && !exactSubcategoryMatch) continue;
 
     const baseScore = (exactYearMatch ? 20 : 10) + (exactNameMatch && exactSubcategoryMatch ? 8 : exactNameMatch ? 6 : 4);
-    const score = baseScore + (entry.hasPrice ? 2 : 0) + (entry.hasPartNumber ? 1 : 0);
+    const score = baseScore + (entry.hasPrice ? 2 : 0);
 
     const candidate = {
       item: entry.item,
       score,
       timestamp: entry.timestamp,
       price: entry.price,
-      partNumber: entry.partNumber
     };
 
     if (isBetterCandidate(candidate, best)) best = candidate;
     if (entry.hasPrice && isBetterCandidate(candidate, bestWithPrice)) bestWithPrice = candidate;
-    if (entry.hasPartNumber && isBetterCandidate(candidate, bestWithPartNumber)) bestWithPartNumber = candidate;
   }
 
   if (!best) return null;
 
   const resolvedPrice = best.price !== null ? best.price : (bestWithPrice ? bestWithPrice.price : null);
-  const resolvedPartNumber = best.partNumber || (bestWithPartNumber ? bestWithPartNumber.partNumber : '');
 
   return {
     ...best.item,
     ...(resolvedPrice !== null ? { price: resolvedPrice } : {}),
-    ...(resolvedPartNumber ? { partNumber: resolvedPartNumber } : {})
   };
 }
 
@@ -751,7 +738,7 @@ export function validateImportRow(row) {
 
 // Convert an array of objects to CSV string
 export function exportListingsToCsv(listings) {
-  const headers = ['id', 'partName', 'partNumber', 'make', 'model', 'year', 'engineCC', 'category', 'subcategory', 'position', 'source', 'price', 'warrantyDays', 'quantity', 'photoUrl'];
+  const headers = ['id', 'partName', 'make', 'model', 'year', 'engineCC', 'category', 'subcategory', 'position', 'source', 'price', 'tradePrice', 'warrantyDays', 'quantity', 'photoUrl'];
   const escapeCsvValue = (val) => {
     if (val === undefined || val === null) return '';
     let str = String(val);

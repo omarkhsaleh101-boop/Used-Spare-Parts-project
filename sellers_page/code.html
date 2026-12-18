@@ -704,6 +704,7 @@
 <script type="module">
   import { fetchPublicSellers } from "/supabase-client.js";
   import { apiUrl } from '/api-client.js';
+  import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/lib/favourite-sellers-ui.js";
   import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
   import {
@@ -1170,6 +1171,7 @@
               <span class="material-symbols-outlined text-[17px]" aria-hidden="true">storefront</span>
               <span>${en ? "View Seller Profile" : "عرض ملف التاجر"}</span>
             </a>
+            ${favouriteSellerButtonHtml({ sellerId: seller.id, sellerName: seller.storeName, isVerified: seller.isVerified, governorate: seller.governorate || "", area: seller.location || "" })}
             ${canFocusOnMap ? `
               <button type="button" data-focus-seller-map="${escapeHtml(seller.id)}" class="w-full min-h-[42px] bg-white hover:bg-slate-50 border border-[#E2E8F0] text-[#0F172A] py-2 px-3 rounded-xl text-xs font-bold transition-colors text-center flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <span class="material-symbols-outlined text-[16px] text-emerald-700" aria-hidden="true">location_on</span>
@@ -1258,7 +1260,7 @@
     }
 
     if (container) {
-      container.innerHTML = visible.map(renderSellerCard).join("");
+      mountFavouriteSellers(); container.innerHTML = visible.map(renderSellerCard).join(""); paintFavouriteButtons();
       container.querySelectorAll("[data-focus-seller-map]").forEach(btn => {
         btn.addEventListener("click", () => {
           const targetId = btn.getAttribute("data-focus-seller-map") || "";

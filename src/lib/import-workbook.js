@@ -158,12 +158,12 @@ export const IMPORT_TEMPLATE_COLUMNS = Object.freeze([
     guide: 'اختياري: العدد المتاح بالمخزن (الافتراضي 1).'
   },
   {
-    key: 'partNumber',
-    header: 'الرقم التعريفي (اختياري)',
+    key: 'tradePrice',
+    header: 'سعر الورشة (اختياري)',
     required: false,
-    width: 22,
-    numFmt: '@',
-    guide: 'اختياري: كود القطعة الأصلي (OEM) لتسهيل المطابقة والبحث.'
+    width: 18,
+    numFmt: '#,##0',
+    guide: 'اختياري: سعر خاص بيظهر للورش والتجار بس، ومش بيظهر للعملاء العاديين.'
   },
   {
     key: 'source',
@@ -274,7 +274,6 @@ const SAMPLE_TEMPLATE_ROWS = Object.freeze([
     price: 6900,
     warrantyDays: 14,
     quantity: 2,
-    partNumber: '45510-02200',
     source: 'وارد اليابان - أصلي',
     photoUrl: ''
   },
@@ -293,7 +292,6 @@ const SAMPLE_TEMPLATE_ROWS = Object.freeze([
     price: 7400,
     warrantyDays: 14,
     quantity: 3,
-    partNumber: '97701-A6000',
     source: 'استيراد كوري أصلي',
     photoUrl: ''
   },
@@ -312,7 +310,6 @@ const SAMPLE_TEMPLATE_ROWS = Object.freeze([
     price: 5100,
     warrantyDays: 30,
     quantity: 2,
-    partNumber: '54651-F2000',
     source: 'جديد أصلي بالكرتونة',
     photoUrl: ''
   }

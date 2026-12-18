@@ -26,13 +26,6 @@ function convertLocalizedDigits(value) {
     .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0));
 }
 
-export function formatOemCode(partNumber, { fallback = 'OEM', prefixHash = true } = {}) {
-  const raw = String(partNumber ?? '').trim().replace(/^#+/, '').trim();
-  const value = raw || String(fallback || '').trim();
-  if (!value) return '';
-  return prefixHash ? `#${value}` : value;
-}
-
 export function buildWhatsAppChatUrl(phone, message = '') {
   const digitsOnly = convertLocalizedDigits(phone).replace(/\D/g, '');
   if (!digitsOnly) return null;
@@ -171,9 +164,8 @@ export function selectAlternativeOffers(currentListing, allListings, { maxCount 
 export function buildAlternativeOfferCardData(item) {
   const id = String(item?.id || '').trim();
   const partName = String(item?.partName || 'قطعة غيار أصلية').trim();
-  const partNumber = String(item?.partNumber || '').trim();
   const sellerName = String(item?.sellerName || 'تاجر معتمد في سوق الأصلي').trim();
-  const sellerLocation = String(item?.sellerLocation || 'القاهرة الكبرى').trim();
+  const sellerLocation = String(item?.sellerLocation || '').trim();
   const numericPrice = Number(item?.price);
   const hasPrice = Number.isFinite(numericPrice) && numericPrice > 0;
   const formattedPrice = hasPrice ? numericPrice.toLocaleString('en-US') : '';
@@ -186,11 +178,11 @@ export function buildAlternativeOfferCardData(item) {
   const rawWarrantyDays = Number(item?.warrantyDays);
   const warrantyDays = Number.isFinite(rawWarrantyDays) && rawWarrantyDays >= 1
     ? Math.min(365, Math.round(rawWarrantyDays))
-    : 14;
-  const warrantyPhrase = warrantyDays === 1
+    : null;
+  const warrantyPhrase = !warrantyDays ? '' : warrantyDays === 1
     ? 'يوم واحد'
     : (warrantyDays === 2 ? 'يومين' : (warrantyDays <= 10 ? `${warrantyDays} أيام` : `${warrantyDays} يوماً`));
-  const warrantyText = `ضمان تجربة ${warrantyPhrase} بالفاتورة`;
+  const warrantyText = warrantyDays ? `ضمان تجربة ${warrantyPhrase} بالفاتورة` : '';
 
   const deliveryText = String(item?.deliveryTerms || 'متاح المعاينة الفورية بمخزن التاجر').trim();
   const photoUrl = Array.isArray(item?.photoUrls) && item.photoUrls.length > 0
@@ -200,11 +192,9 @@ export function buildAlternativeOfferCardData(item) {
   return {
     id,
     partName,
-    partNumber,
     category: String(item?.category || '').trim(),
     subcategory: String(item?.subcategory || '').trim(),
     position: item?.position || null,
-    oemDisplay: partNumber ? formatOemCode(partNumber, { prefixHash: true }) : '',
     sellerName,
     sellerIsVerified: Boolean(item?.sellerIsVerified),
     sellerLocation,

@@ -1560,7 +1560,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-neutral-100">
             <div class="relative flex-1">
               <span class="material-symbols-outlined text-[18px] text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
-              <input id="listings-search-input" type="search" placeholder="Search part, OEM #, vehicle, seller..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
+              <input id="listings-search-input" type="search" placeholder="Search part, vehicle, seller..." class="w-full min-h-[38px] pl-9 pr-3 py-1.5 text-xs rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:ring-0">
             </div>
             <div class="flex items-center gap-2 sm:w-auto">
               <select id="listings-seller-filter" aria-label="Filter listings by seller" class="flex-1 sm:w-56 min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0">
@@ -2564,11 +2564,6 @@
         </div>
 
         <div class="space-y-1">
-          <label for="edit-part-number" class="block text-xs font-semibold text-neutral-700">OEM Part Number</label>
-          <input id="edit-part-number" type="text" maxlength="100" class="w-full min-h-[40px] px-3 py-1.5 text-sm font-mono rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
-        </div>
-
-        <div class="space-y-1">
           <label for="edit-year" class="block text-xs font-semibold text-neutral-700">Model Year</label>
           <input id="edit-year" type="text" maxlength="40" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
         </div>
@@ -2681,11 +2676,6 @@
           </div>
 
           <div class="space-y-1">
-            <label for="admin-single-part-number" class="block text-xs font-semibold text-neutral-700">OEM Part Number</label>
-            <input id="admin-single-part-number" type="text" maxlength="100" placeholder="e.g. 45510-02200" class="w-full min-h-[40px] px-3 py-1.5 text-sm font-mono rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
-          </div>
-
-          <div class="space-y-1">
             <label for="admin-single-year" class="block text-xs font-semibold text-neutral-700">Model Year / Range</label>
             <input id="admin-single-year" type="text" maxlength="40" placeholder="e.g. 2015-2019" class="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-neutral-200 bg-neutral-50 focus:bg-white focus:border-neutral-900 focus:ring-0">
           </div>
@@ -2780,7 +2770,7 @@
       <form id="admin-bulk-upload-form" class="hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="text-xs text-neutral-600">
-            Required columns: <span class="font-mono font-semibold text-neutral-900">partName</span>, <span class="font-mono font-semibold text-neutral-900">make</span>, <span class="font-mono font-semibold text-neutral-900">model</span>. Optional: <span class="font-mono">partNumber, year, category, subcategory, position, source, price, warrantyDays, quantity, photoUrl</span>.
+            Required columns: <span class="font-mono font-semibold text-neutral-900">partName</span>, <span class="font-mono font-semibold text-neutral-900">make</span>, <span class="font-mono font-semibold text-neutral-900">model</span>. Optional: <span class="font-mono">year, category, subcategory, position, source, price, warrantyDays, quantity, photoUrl</span>.
           </p>
           <button id="admin-download-csv-template-btn" type="button" class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-800 hover:bg-neutral-100 cursor-pointer whitespace-nowrap">
             <span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
@@ -2795,7 +2785,7 @@
 
         <div class="space-y-1.5">
           <label for="admin-bulk-csv-text" class="block text-xs font-semibold text-neutral-700">Or Paste CSV / Spreadsheet Rows Directly</label>
-          <textarea id="admin-bulk-csv-text" rows="5" placeholder="partName,partNumber,make,model,year,category,price,quantity&#10;Electric Steering Rack,45510-02200,Toyota,Corolla,2015-2019,Suspension &amp; Steering,6850,2" class="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs font-mono text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0"></textarea>
+          <textarea id="admin-bulk-csv-text" rows="5" placeholder="partName,make,model,year,category,price,quantity&#10;Electric Steering Rack,Toyota,Corolla,2015-2019,Suspension &amp; Steering,6850,2" class="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs font-mono text-neutral-900 focus:bg-white focus:border-neutral-900 focus:ring-0"></textarea>
         </div>
 
         <div id="admin-bulk-summary" class="hidden flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border border-neutral-200 bg-neutral-50 text-xs">

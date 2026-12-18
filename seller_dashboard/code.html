@@ -289,7 +289,7 @@
 </div>
 <!-- SideNav Footer Utilities -->
 <div class="sidebar-footer-area shrink-0 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-outline-variant flex flex-col gap-1.5 bg-surface-container-lowest">
-<a title="مركز المساعدة والدعم" class="flex items-center gap-3 min-h-[44px] px-4 py-2.5 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150" href="tel:01029988770">
+<a title="مركز المساعدة والدعم" class="flex items-center gap-3 min-h-[44px] px-4 py-2.5 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors duration-150" href="/#faq-section">
 <span class="material-symbols-outlined text-[18px]">support_agent</span>
 <span class="sidebar-collapsible-text font-label-md text-label-md">مركز المساعدة والدعم</span>
 </a>
@@ -347,7 +347,7 @@
 </div>
 <div class="flex flex-col min-w-0">
 <span class="font-bold text-zinc-900 text-sm">إضافة قطعة فردية</span>
-<span class="text-xs text-zinc-500 mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة ورقم القطعة والصور</span>
+<span class="text-xs text-zinc-500 mt-0.5">تسجيل قطعة واحدة بالتفاصيل الكاملة والصور</span>
 </div>
 </a>
 <a href="/seller_product_import" class="flex items-start gap-3 p-3 hover:bg-zinc-50 transition-colors">
@@ -541,6 +541,25 @@
       </div>
     </div>
   </div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 mt-3">
+    <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3"><p class="text-[11px] font-bold text-slate-600">مشاهدات قطعك (الشهر ده)</p><p id="seller-roi-views-month" dir="ltr" class="font-mono text-xl font-black tabular-nums text-right">0</p></div>
+    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3"><p class="text-[11px] font-bold text-slate-600">مشاهدات آخر ٣٠ يوم</p><p id="seller-roi-views-30" dir="ltr" class="font-mono text-xl font-black tabular-nums text-right">0</p></div>
+    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3"><p class="text-[11px] font-bold text-slate-600">إجمالي المشاهدات</p><p id="seller-roi-views-total" dir="ltr" class="font-mono text-xl font-black tabular-nums text-right">0</p></div>
+    <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] font-bold text-slate-600 mb-1">مشاهدات آخر ٣٠ يوم (يومي)</p><div id="seller-views-trend" class="flex items-end gap-[2px] h-10" aria-label="رسم مشاهدات آخر ثلاثين يوم"></div></div>
+  </div>
+  <p id="seller-views-note" class="hidden mt-2 text-[11px] font-bold text-amber-800">عدّاد المشاهدات هيبدأ يشتغل بعد تفعيل تحديث قاعدة البيانات.</p>
+  <div id="seller-top-viewed" class="mt-3 text-xs"></div>
+</section>
+<section id="seller-low-stock" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-bold flex items-center gap-2"><span class="material-symbols-outlined text-amber-600">inventory</span>تنبيهات قرب النفاد <span id="low-stock-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">0</span></h2>
+    <label class="flex items-center gap-2 text-xs font-bold">نبّهني لما المتاح يبقى
+      <input id="low-stock-threshold" type="number" min="0" step="1" value="2" class="w-16 rounded-lg border border-outline-variant px-2 py-1.5" dir="ltr"> أو أقل
+      <button id="low-stock-save" type="button" class="rounded-lg bg-black text-white px-3 py-1.5 font-bold">حفظ</button>
+    </label>
+  </div>
+  <div id="low-stock-list" class="mt-3 grid gap-2 sm:grid-cols-2"></div>
+  <p id="low-stock-empty" class="mt-2 text-xs text-on-surface-variant">مفيش قطع قربت تخلص حسب الحد اللي اخترته.</p>
 </section>
 <section id="seller-special-requests" class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
   <div class="p-4 md:p-5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
@@ -671,10 +690,6 @@
               <div>
                 <label for="manual-order-part-name" class="block text-[11px] font-bold text-on-surface-variant mb-1">اسم القطعة <span class="text-red-600">*</span></label>
                 <input id="manual-order-part-name" type="text" required maxlength="200" placeholder="مثال: دينامو أمامي أصلي" class="w-full min-h-[40px] rounded-lg border border-outline-variant bg-white px-3 text-xs font-semibold text-on-surface">
-              </div>
-              <div>
-                <label for="manual-order-part-number" class="block text-[11px] font-bold text-on-surface-variant mb-1">رقم القطعة / الكود (اختياري)</label>
-                <input id="manual-order-part-number" type="text" maxlength="100" dir="ltr" placeholder="OEM / Part #" class="w-full min-h-[40px] rounded-lg border border-outline-variant bg-white px-3 text-xs text-on-surface">
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -839,7 +854,7 @@
     <!-- Text Search Input -->
     <div class="relative flex-1 min-w-[220px]">
       <span class="material-symbols-outlined absolute right-3 top-3 text-outline text-[20px]">search</span>
-      <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث برقم القطعة أو الاسم الدارج أو الموديل..." type="text">
+      <input id="inventory-search-input" class="w-full pr-10 pl-3 py-2.5 rounded-lg border border-outline-variant bg-surface text-base md:text-sm focus:border-secondary focus:ring-1 focus:ring-secondary outline-none transition-colors" placeholder="ابحث باسم القطعة أو الموديل أو التصنيف..." type="text">
     </div>
     <!-- Car Make Filter -->
     <div class="w-full sm:w-auto sm:min-w-[200px] sm:flex-1 lg:flex-none lg:w-56">
@@ -1355,6 +1370,40 @@
 </div>
 </footer>
 </div>
+<dialog id="full-edit-dialog" class="w-[min(96vw,760px)] max-h-[92dvh] overflow-y-auto rounded-2xl p-0 backdrop:bg-black/50">
+ <form id="full-edit-form" method="dialog" class="p-4 sm:p-6 grid gap-3">
+  <div class="flex items-center justify-between"><h2 class="font-black text-lg">تعديل القطعة بالكامل</h2><button type="button" id="full-edit-close" class="rounded-lg bg-surface-container px-3 py-1.5 font-bold">إغلاق</button></div>
+  <p id="full-edit-rejection" class="hidden rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs font-bold p-3"></p>
+  <p class="text-xs text-on-surface-variant">تعديل بيانات أساسية (الاسم، العربية، الحالة، الصور، الضمان…) لقطعة معتمدة هيرجعها للمراجعة. تعديل السعر أو الكمية بس بيبقى مباشر.</p>
+  <div class="grid sm:grid-cols-2 gap-3 text-xs font-bold">
+   <label class="sm:col-span-2">اسم القطعة<input id="fe-partName" required class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>الماركة<input id="fe-make" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>الموديل<input id="fe-model" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>السنة<input id="fe-year" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>سعة المحرك<input id="fe-engineCC" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2" placeholder="مثال: 1600"></label>
+   <label>التصنيف<input id="fe-category" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>القطعة / التصنيف الفرعي<input id="fe-subcategory" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>الجهة / الموضع<input id="fe-position" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2" placeholder="يمين / شمال / أمامي / خلفي"></label>
+   <label>النوع<select id="fe-partType" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"><option value="used">استيراد مستعمل</option><option value="new">جديد</option></select></label>
+   <label>درجة الحالة<input id="fe-conditionGrade" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>بلد الصنع<input id="fe-manufacturerCountry" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>السعر (سيبه فاضي = السعر عند التواصل)<input id="fe-price" type="number" min="0" step="any" dir="ltr" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>سعر الورشة (اختياري — للورش والتجار بس)<input id="fe-tradePrice" type="number" min="0" step="any" dir="ltr" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>الكمية<input id="fe-quantity" type="number" min="0" step="1" dir="ltr" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>ضمان التجربة (يوم)<input id="fe-warrantyDays" type="number" min="0" step="1" dir="ltr" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label class="flex items-center gap-2 pt-5"><input id="fe-trackInventory" type="checkbox" class="w-4 h-4">تتبّع المخزون للقطعة دي</label>
+   <label class="flex items-center gap-2 pt-5"><input id="fe-isAvailable" type="checkbox" class="w-4 h-4">معروضة للبيع</label>
+   <label>المصدر<input id="fe-source" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label>دليل التوافق<input id="fe-fitmentEvidence" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></label>
+   <label class="sm:col-span-2">شروط التوصيل<textarea id="fe-deliveryTerms" rows="2" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></textarea></label>
+   <label class="sm:col-span-2">شروط الاسترجاع<textarea id="fe-returnTerms" rows="2" class="mt-1 w-full rounded-lg border border-outline-variant px-3 py-2"></textarea></label>
+  </div>
+  <div><p class="text-xs font-black mb-2">الصور (لحد ٥ — الأولى هي الرئيسية)</p><div id="fe-photos" class="flex flex-wrap gap-2"></div>
+  <label class="mt-2 inline-flex cursor-pointer rounded-lg bg-surface-container px-3 py-2 text-xs font-bold">ضيف صورة<input id="fe-photo-input" type="file" accept="image/*" class="hidden"></label></div>
+  <p id="full-edit-error" class="hidden text-xs font-bold text-red-700"></p>
+  <button id="full-edit-submit" class="rounded-xl bg-black text-white py-3 font-black">احفظ التعديلات</button>
+ </form>
+</dialog>
 <!-- Notification Toast Container -->
 <div id="toast-container" class="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:right-auto sm:left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1370,7 +1419,7 @@
 </nav>
 <!-- Micro-interactions & Supabase Data Wiring Script -->
 <script type="module">
-  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings } from '/supabase-client.js';
+  import { supabase, fetchSellerListings, getSellerProfile, setSellerInventoryTracking, subscribeSellerOrders, subscribeSellerAssignedCustomRequests, updateSellerCustomRequestResponse, updateListing, addListingPhotoIfUnchanged, uploadListingPhoto, bulkUpdateListings, createSellerManualOrder, updateOrderStatus, updateOrderShippingStatus, deleteListing, bulkDeleteListings, auth, onAuthStateChanged, signOut, ensureSellerAuth, checkIsAdmin, clearAuthLocalStorage, submitBuyerRating, fetchMyOrderRatings, fetchTradePrices, saveLowStockThreshold } from '/supabase-client.js';
   import { parseOptionalPrice, confirmMissingPrice } from '/src/lib/optional-price.js';
   import { apiUrl } from '/api-client.js';
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
@@ -1394,6 +1443,7 @@
     parsePartCondition,
     validatePartCondition
   } from '/src/lib/part-condition.js';
+  import { findLowStockListings, normalizeLowStockThreshold } from '/src/lib/workshop-trade.js';
   import { openHandwrittenSheetScannerModal } from '/handwritten-sheet-ui.js';
   import {
     buildSellerFirstSteps,
@@ -1541,6 +1591,7 @@
   let currentStatusFilter = 'all';
   let sellerTrackInventory = false;
   let currentSellerProfile = null;
+  let sellerViewStats = null;
   let currentSellerId = '';
   let isCurrentUserAdmin = false;
 
@@ -1834,7 +1885,7 @@
     }
   }
 
-  function updateKPIs() {
+  function updateKPIs() { renderLowStockAlerts();
     const totalCount = allListings.length;
     let totalUnits = 0;
     let pendingCount = 0;
@@ -2209,6 +2260,15 @@
       if (ordersEl) ordersEl.textContent = Number(data?.orderRequests || 0).toLocaleString('en-US');
       if (waEl) waEl.textContent = Number(data?.whatsappClicks || 0).toLocaleString('en-US');
       if (callsEl) callsEl.textContent = Number(data?.phoneCallClicks || 0).toLocaleString('en-US');
+      sellerViewStats = data?.viewStats || null;
+      const setNum=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=Number(v||0).toLocaleString('en-US');};
+      setNum('seller-roi-views-month', sellerViewStats?.viewsThisMonth);
+      setNum('seller-roi-views-30', sellerViewStats?.viewsLast30Days);
+      setNum('seller-roi-views-total', sellerViewStats?.totalViews);
+      document.getElementById('seller-views-note')?.classList.toggle('hidden', !sellerViewStats?.pendingMigration);
+      const trendEl=document.getElementById('seller-views-trend');
+      if(trendEl){const daily=sellerViewStats?.trend||[];const max=Math.max(1,...daily.map(d=>d.views));trendEl.innerHTML=daily.map(d=>`<span title="${escapeHtml(d.date)}: ${d.views}" class="flex-1 rounded-t bg-indigo-500/80 min-w-[2px]" style="height:${Math.max(4,Math.round(d.views/max*100))}%"></span>`).join('');}
+      renderTopViewed(); if(allListings.length) renderTable();
 
       if (data?.visualMetaByOrderId && typeof data.visualMetaByOrderId === 'object') {
         visualMetaByOrderId = data.visualMetaByOrderId;
@@ -2855,7 +2915,7 @@
       if (searchVal) {
         const normSearch = normalizeVehicleSearchText(searchVal);
         const nameMatch = (item.partName || '').toLowerCase().includes(searchVal);
-        const numMatch = (item.partNumber || '').toLowerCase().includes(searchVal);
+        const numMatch = false;
         const modelMatch = (item.model || '').toLowerCase().includes(searchVal);
         const fitmentMatch = (item.fitmentEvidence || '').toLowerCase().includes(searchVal);
         const localizedVehicle = normalizeVehicleSearchText(
@@ -3024,7 +3084,7 @@
               <div class="min-w-0">
                 <span data-preserve-language class="block font-bold text-on-surface text-sm leading-tight truncate max-w-[230px]" title="${escapeHtml(item.partName || 'قطع غيار مستوردة')}">${escapeHtml(item.partName || 'قطع غيار مستوردة')}</span>
                 <div class="flex items-center gap-1.5 mt-0.5 text-[11px] text-on-surface-variant whitespace-nowrap">
-                  <span dir="ltr" class="inline-block font-mono font-semibold text-on-surface bg-surface-container px-1 py-0 rounded tabular-nums">${escapeHtml(item.partNumber || 'N/A')}</span>
+                  ${(()=>{const v=(sellerViewStats?.perListing||[]).find(e=>e.listingId===item.id)?.views;return v?`<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-600" title="مشاهدات صفحة القطعة"><span class="material-symbols-outlined text-[13px]">visibility</span>${Number(v).toLocaleString('en-US')}</span>`:'';})()}
                   ${vehicleLabel ? `<span class="text-outline-variant">·</span><span data-preserve-language class="truncate max-w-[150px]" title="${escapeHtml(vehicleLabel)}">${escapeHtml(vehicleLabel)}</span>` : ''}
                   ${engineCCBadgeLabel ? `<span dir="ltr" class="inline-flex items-center rounded bg-slate-100 border border-slate-200 px-1.5 py-0 text-[10px] font-bold text-slate-700 tabular-nums">${escapeHtml(engineCCBadgeLabel)}</span>` : ''}
                 </div>
@@ -3135,6 +3195,7 @@
               <a href="/product_info_page?id=${encodeURIComponent(item.id)}" class="h-8 w-8 inline-flex items-center justify-center rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="معاينة في صفحة القطعة">
                 <span class="material-symbols-outlined text-[17px]">visibility</span>
               </a>
+              <button data-action="full-edit" data-id="${escapeHtml(item.id)}" class="h-8 px-1.5 inline-flex items-center justify-center gap-0.5 rounded bg-black text-white hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap text-[11px] font-bold" title="تعديل كل بيانات القطعة"><span class="material-symbols-outlined text-[16px]">edit_note</span><span>${isRejected ? 'عدّل وابعت للمراجعة' : 'تعديل كامل'}</span></button>
               <button data-action="clone-listing" data-id="${escapeHtml(item.id)}" class="h-8 px-1.5 inline-flex items-center justify-center gap-0.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap text-[11px] font-bold" title="كرر الإعلان كإعلان جديد">
                 <span class="material-symbols-outlined text-[16px]">content_copy</span>
                 <span>كرر الإعلان</span>
@@ -3376,7 +3437,7 @@
         <img src="${escapeHtml(draft.preview)}" alt="" class="w-12 h-12 rounded-lg object-cover">
         <select data-photo-assignment="${index}" aria-label="اختر القطعة للصورة ${index + 1}" ${inventoryPhotoBusy ? 'disabled' : ''} class="min-h-[44px] flex-1 min-w-[180px] rounded-lg border border-outline-variant text-sm">
           <option value="">اختر القطعة</option>
-          ${allListings.map(item => `<option value="${escapeHtml(item.id)}" ${draft.listingId === item.id ? 'selected' : ''}>${escapeHtml(item.partName || 'قطعة غيار')} — ${escapeHtml(formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }) || item.partNumber || item.id)}</option>`).join('')}
+          ${allListings.map(item => `<option value="${escapeHtml(item.id)}" ${draft.listingId === item.id ? 'selected' : ''}>${escapeHtml(item.partName || 'قطعة غيار')} — ${escapeHtml(formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }) || item.id)}</option>`).join('')}
         </select>
         <button type="button" data-remove-photo-draft="${index}" class="min-h-[44px] min-w-[44px] rounded-lg text-error" aria-label="حذف الصورة">✕</button>
         ${draft.error ? `<p class="w-full text-xs font-bold text-error">${escapeHtml(draft.error)}</p>` : ''}
@@ -3480,6 +3541,94 @@
     renderInventoryPhotoDrafts();
   });
 
+
+  function renderTopViewed(){
+    const el=document.getElementById('seller-top-viewed'); if(!el) return;
+    const rows=(sellerViewStats?.perListing||[]).slice(0,5);
+    el.innerHTML=rows.length?`<p class="font-black mb-1">أكتر قطع اتشافت</p>`+rows.map(({listingId,views})=>{const item=allListings.find(l=>l.id===listingId);return `<div class="flex justify-between border-b border-outline-variant py-1"><span>${escapeHtml(item?.partName||'قطعة')}</span><b dir="ltr">${Number(views).toLocaleString('en-US')} مشاهدة</b></div>`;}).join(''):'';
+  }
+  function renderLowStockAlerts(){
+    const list=document.getElementById('low-stock-list'); if(!list) return;
+    const threshold=normalizeLowStockThreshold(currentSellerProfile?.lowStockThreshold);
+    const input=document.getElementById('low-stock-threshold'); if(input && document.activeElement!==input) input.value=threshold;
+    const low=findLowStockListings(allListings,threshold);
+    const badge=document.getElementById('low-stock-badge');
+    if(badge){badge.textContent=String(low.length);badge.classList.toggle('hidden',!low.length);}
+    document.getElementById('low-stock-empty')?.classList.toggle('hidden',low.length>0);
+    list.innerHTML=low.map(listing=>`<div class="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs"><span class="font-bold">${escapeHtml(listing.partName||'قطعة')} — متاح <b dir="ltr">${listing.availableQuantity}</b></span><button type="button" data-low-stock-edit="${escapeHtml(listing.id)}" class="rounded-lg bg-black text-white px-2.5 py-1.5 font-bold">عدّل الكمية</button></div>`).join('');
+    list.querySelectorAll('[data-low-stock-edit]').forEach(b=>b.addEventListener('click',()=>openFullEdit(b.dataset.lowStockEdit)));
+  }
+  document.getElementById('low-stock-save')?.addEventListener('click',async()=>{
+    const value=normalizeLowStockThreshold(document.getElementById('low-stock-threshold')?.value);
+    try{const r=await saveLowStockThreshold(value); if(currentSellerProfile) currentSellerProfile.lowStockThreshold=value; renderLowStockAlerts(); showToast(r.pendingMigration?'اتحفظ على الجهاز ده — هيتفعّل على حسابك بعد تحديث قاعدة البيانات.':'اتحفظ حد تنبيه قرب النفاد.');}
+    catch(err){showToast('تعذر حفظ الحد: '+(err?.message||''),'error');}
+  });
+  let fullEditId=null; let fullEditPhotos=[];
+  const fe=id=>document.getElementById(id);
+  function renderFullEditPhotos(){
+    const wrap=fe('fe-photos'); if(!wrap) return;
+    wrap.innerHTML=fullEditPhotos.map((url,i)=>`<span class="relative inline-block"><img src="${escapeHtml(url)}" alt="" class="w-20 h-20 rounded-xl object-cover border"><span class="absolute bottom-1 right-1 flex gap-1"><button type="button" data-fe-photo="up" data-i="${i}" class="bg-black/70 text-white rounded px-1 text-[11px]">↑</button><button type="button" data-fe-photo="down" data-i="${i}" class="bg-black/70 text-white rounded px-1 text-[11px]">↓</button><button type="button" data-fe-photo="remove" data-i="${i}" class="bg-red-700 text-white rounded px-1 text-[11px]">حذف</button></span></span>`).join('')||'<span class="text-xs text-on-surface-variant">مفيش صور</span>';
+    wrap.querySelectorAll('[data-fe-photo]').forEach(b=>b.addEventListener('click',()=>{
+      const i=Number(b.dataset.i);
+      if(b.dataset.fePhoto==='remove') fullEditPhotos.splice(i,1);
+      if(b.dataset.fePhoto==='up'&&i>0)[fullEditPhotos[i-1],fullEditPhotos[i]]=[fullEditPhotos[i],fullEditPhotos[i-1]];
+      if(b.dataset.fePhoto==='down'&&i<fullEditPhotos.length-1)[fullEditPhotos[i+1],fullEditPhotos[i]]=[fullEditPhotos[i],fullEditPhotos[i+1]];
+      renderFullEditPhotos();
+    }));
+  }
+  async function openFullEdit(id){
+    const item=allListings.find(l=>l.id===id); if(!item) return;
+    fullEditId=id; fullEditPhotos=[...(getRealProductPhotos(item)||[])].slice(0,5);
+    const set=(k,v)=>{const el=fe('fe-'+k); if(el) el.value=v??'';};
+    ['partName','make','model','year','engineCC','category','subcategory','position','conditionGrade','manufacturerCountry','source','fitmentEvidence','deliveryTerms','returnTerms'].forEach(k=>set(k,item[k]));
+    set('partType',item.partType||'used'); set('price',item.price>0?item.price:''); set('tradePrice','');
+    set('quantity',item.quantity??1); set('warrantyDays',item.warrantyDays??'');
+    fe('fe-trackInventory').checked=item.trackInventory!==false;
+    fe('fe-isAvailable').checked=isItemAvailable(item);
+    const rej=fe('full-edit-rejection');
+    if(String(item.status).toLowerCase()==='rejected'){rej.textContent='سبب الرفض: '+(item.rejectionReason||'راجع بيانات القطعة');rej.classList.remove('hidden');fe('full-edit-submit').textContent='عدّل وابعت للمراجعة تاني';}
+    else{rej.classList.add('hidden');fe('full-edit-submit').textContent='احفظ التعديلات';}
+    fe('full-edit-error').classList.add('hidden'); renderFullEditPhotos();
+    fe('full-edit-dialog').showModal();
+    try{const prices=await fetchTradePrices([id]); if(prices[id]) set('tradePrice',prices[id]);}catch{}
+  }
+  fe('full-edit-close')?.addEventListener('click',()=>fe('full-edit-dialog').close());
+  fe('fe-photo-input')?.addEventListener('change',async e=>{
+    const file=e.target.files?.[0]; e.target.value=''; if(!file) return;
+    if(fullEditPhotos.length>=5){showToast('الحد الأقصى ٥ صور.','error');return;}
+    try{const url=await uploadListingPhoto(file,currentSellerId); fullEditPhotos.push(url); renderFullEditPhotos();}
+    catch(err){showToast('تعذر رفع الصورة: '+(err?.message||''),'error');}
+  });
+  fe('full-edit-form')?.addEventListener('submit',async e=>{
+    e.preventDefault(); if(!fullEditId) return;
+    const val=k=>fe('fe-'+k).value.trim();
+    const parsed=parseOptionalPrice(val('price'));
+    if(!parsed.ok){showToast(parsed.error,'error');return;}
+    const tradeRaw=val('tradePrice'); const tradePrice=tradeRaw===''?null:Number(tradeRaw);
+    if(tradePrice!==null&&(!Number.isFinite(tradePrice)||tradePrice<=0)){showToast('سعر الورشة لازم يكون رقم أكبر من صفر أو سيبه فاضي.','error');return;}
+    const quantity=Number(val('quantity'));
+    if(!Number.isInteger(quantity)||quantity<0){showToast('أدخل كمية صحيحة.','error');return;}
+    const btn=fe('full-edit-submit'); btn.disabled=true;
+    try{
+      const result=await updateListing(fullEditId,{
+        partName:val('partName'),make:val('make'),model:val('model'),year:val('year'),engineCC:val('engineCC'),
+        category:val('category'),subcategory:val('subcategory'),position:val('position'),partType:val('partType'),
+        conditionGrade:val('conditionGrade'),manufacturerCountry:val('manufacturerCountry'),
+        price:parsed.price,tradePrice,quantity,trackInventory:fe('fe-trackInventory').checked,
+        isAvailable:fe('fe-isAvailable').checked,
+        warrantyDays:val('warrantyDays')===''?null:Number(val('warrantyDays')),
+        source:val('source'),fitmentEvidence:val('fitmentEvidence'),
+        deliveryTerms:val('deliveryTerms'),returnTerms:val('returnTerms'),photoUrls:fullEditPhotos
+      });
+      fe('full-edit-dialog').close();
+      showToast(result?.resubmitted?'اتبعتت للمراجعة تاني — هنعرفك أول ما تتقبل.':result?.sentToModeration?'اتحفظ التعديل والقطعة رجعت للمراجعة عشان البيانات الأساسية اتغيرت.':'اتحفظت التعديلات والقطعة لسه معروضة.');
+      if(result?.tradePricePendingMigration) showToast('سعر الورشة هيتفعّل بعد تحديث قاعدة البيانات.','error');
+      await loadInventory(currentSellerProfile);
+    }catch(err){
+      const el=fe('full-edit-error'); el.textContent='تعذر الحفظ: '+(err?.message||''); el.classList.remove('hidden');
+    }finally{btn.disabled=false;}
+  });
+
   // Event Delegation on Table
   const tbody = document.getElementById('inventory-table-body');
   if (tbody) {
@@ -3490,6 +3639,7 @@
       const id = btn.dataset.id;
       if (!id) return;
 
+      if (action === 'full-edit') { openFullEdit(id); return; }
       if (action === 'clone-listing') {
         const item = allListings.find(listing => listing.id === id);
         if (!item) return;
@@ -5403,7 +5553,6 @@
   const manualOrderError = document.getElementById('manual-order-error');
   const manualOrderListingSelect = document.getElementById('manual-order-listing-select');
   const manualOrderPartNameInput = document.getElementById('manual-order-part-name');
-  const manualOrderPartNumberInput = document.getElementById('manual-order-part-number');
   const manualOrderQuantityInput = document.getElementById('manual-order-quantity');
   const manualOrderPriceInput = document.getElementById('manual-order-price');
   const manualOrderMakeInput = document.getElementById('manual-order-make');
@@ -5511,7 +5660,6 @@
     const item = (allListings || []).find(l => l.id === selectedId);
     if (!item) return;
     if (manualOrderPartNameInput) manualOrderPartNameInput.value = item.partName || '';
-    if (manualOrderPartNumberInput) manualOrderPartNumberInput.value = item.partNumber || '';
     if (manualOrderMakeInput) manualOrderMakeInput.value = item.make || '';
     if (manualOrderModelInput) manualOrderModelInput.value = item.model || '';
     if (manualOrderYearInput) manualOrderYearInput.value = item.year || '';
@@ -5567,7 +5715,6 @@
         source: 'manual',
         listingId: selectedListingId,
         partName,
-        partNumber: String(manualOrderPartNumberInput?.value || '').trim(),
         quantity: Math.round(quantityNum),
         listingPrice,
         listingMake: String(manualOrderMakeInput?.value || '').trim(),
