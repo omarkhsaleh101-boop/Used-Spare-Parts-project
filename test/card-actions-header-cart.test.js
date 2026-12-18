@@ -70,3 +70,27 @@ test('service worker cache bumped for card/header assets', async () => {
   const sw = await read('../sw.js');
   assert.match(sw, /seller-app-shell-v161/);
 });
+
+test('cart remove is an X icon button, no «شيلها» text CTA', async () => {
+  const src = await read('../src/lib/cart-ui.js');
+  assert.doesNotMatch(src, /شيلها/);
+  assert.match(src, /data-cart-remove="\$\{esc\(item\.listingId\)\}" aria-label="شيل القطعة من السلة"/);
+  assert.match(src, /data-cart-remove[\s\S]{0,600}min-h-\[44px\] min-w-\[44px\][\s\S]{0,300}>close</);
+});
+
+test('cart checkout is login-gated: guest CTA, buyer only asked missing details', async () => {
+  const src = await read('../src/lib/cart-ui.js');
+  // Guest: login/register CTA with returnTo back to the cart, no details form.
+  assert.match(src, /id="souq-cart-guest"/);
+  assert.match(src, /souq-cart-login/);
+  assert.match(src, /mode=register&returnTo=/);
+  assert.match(src, /#cart/);
+  assert.match(src, /isAuthenticatedBuyerUser\(auth\.currentUser\)/);
+  // Buyer: name/phone from account, inputs only when missing, governorate asked.
+  assert.match(src, /id="souq-cart-buyer-summary"/);
+  assert.match(src, /souq-cart-name-field'\)\.classList\.toggle\('hidden', name\.length >= 2\)/);
+  assert.match(src, /محافظة التوصيل/);
+  // Server contract stays: orders require a logged-in buyer.
+  const server = await read('../server.js');
+  assert.match(server, /يجب تسجيل الدخول بحساب المشتري لإرسال طلب الشراء/);
+});
