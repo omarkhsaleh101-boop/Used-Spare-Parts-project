@@ -560,7 +560,7 @@
   <p id="seller-views-note" class="hidden mt-2 text-[11px] font-bold text-amber-800">عدّاد المشاهدات هيبدأ يشتغل بعد تفعيل تحديث قاعدة البيانات.</p>
   <div id="seller-top-viewed" class="mt-3 text-xs"></div>
 </section>
-<section id="seller-low-stock" class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+<section id="seller-low-stock" class="hidden bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
   <h2 class="font-bold flex items-center gap-2 text-sm"><span class="material-symbols-outlined text-amber-600">inventory</span>تنبيهات قرب النفاد <span id="low-stock-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">0</span></h2>
   <a href="/seller_account#seller-low-stock-settings" class="inline-flex min-h-[44px] items-center rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-xs font-bold hover:bg-slate-50">إعدادات التنبيهات في بيانات المتجر</a>
 </section>
@@ -1611,6 +1611,7 @@
     if (toggle) toggle.checked = sellerTrackInventory;
     document.getElementById('inventory-quantity-header')?.classList.toggle('hidden', !sellerTrackInventory);
     document.getElementById('inventory-summary-units-wrap')?.classList.toggle('hidden', !sellerTrackInventory);
+    renderLowStockAlerts();
   }
   function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container');
@@ -3587,9 +3588,14 @@
     el.innerHTML=rows.length?`<p class="font-black mb-1">أكتر قطع اتشافت</p>`+rows.map(({listingId,views})=>{const item=allListings.find(l=>l.id===listingId);return `<div class="flex justify-between border-b border-outline-variant py-1"><span>${escapeHtml(item?.partName||'قطعة')}</span><b dir="ltr">${Number(views).toLocaleString('en-US')} مشاهدة</b></div>`;}).join(''):'';
   }
   function renderLowStockAlerts(){
+    // Alerts only exist while inventory management is on; with it off the
+    // whole strip (badge + settings link) hides, threshold stays saved.
+    const section=document.getElementById('seller-low-stock');
+    if(section) section.classList.toggle('hidden',!sellerTrackInventory);
+    const badge=document.getElementById('low-stock-badge');
+    if(!sellerTrackInventory){ if(badge) badge.classList.add('hidden'); return; }
     const threshold=normalizeLowStockThreshold(currentSellerProfile?.lowStockThreshold);
     const low=findLowStockListings(allListings,threshold);
-    const badge=document.getElementById('low-stock-badge');
     if(badge){badge.textContent=String(low.length);badge.classList.toggle('hidden',!low.length);}
   }
   let fullEditId=null; let fullEditPhotos=[];
