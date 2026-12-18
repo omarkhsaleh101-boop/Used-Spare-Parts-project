@@ -521,6 +521,21 @@ export function sanitizeSellerAvatarUrl(url) {
   return cleaned;
 }
 
+/**
+ * Decide which store-logo URL to show the seller and whether a logo that was
+ * saved only to auth user_metadata (because migration 037's avatar_url column
+ * did not exist yet) should now be backfilled into seller_profiles so the
+ * public directory / profile / landing cards can see it.
+ */
+export function planSellerAvatarSync(row, metadataAvatarUrl) {
+  const rowAvatar = sanitizeSellerAvatarUrl(row?.avatar_url || '');
+  if (rowAvatar) return { avatarUrl: rowAvatar, backfillUrl: null };
+  const metaAvatar = sanitizeSellerAvatarUrl(metadataAvatarUrl || '');
+  if (!metaAvatar) return { avatarUrl: '', backfillUrl: null };
+  const columnPresent = Boolean(row) && 'avatar_url' in row;
+  return { avatarUrl: metaAvatar, backfillUrl: columnPresent ? metaAvatar : null };
+}
+
 export function mapSellerProfileRowToClient(row) {
   if (!row) return null;
   const specialties = normalizeSellerStockedVehicles({
@@ -1133,13 +1148,83 @@ export async function getSellerProfile(uid = auth.currentUser?.uid) {
     throw mapSupabaseError(error, 'تعذر تحميل بيانات المتجر.');
   }
   const mapped = mapSellerProfileRowToClient(data);
-  if (mapped && !mapped.avatarUrl && auth.currentUser?.uid === uid && data?.avatar_url === undefined) {
-    const metaAvatar = sanitizeSellerAvatarUrl(auth.currentUser?.user_metadata?.avatar_url || '');
-    if (metaAvatar) {
-      mapped.avatarUrl = metaAvatar;
+  if (mapped && auth.currentUser?.uid === uid) {
+    const plan = planSellerAvatarSync(data, auth.currentUser?.user_metadata?.avatar_url || '');
+    if (plan.avatarUrl) mapped.avatarUrl = plan.avatarUrl;
+    if (plan.backfillUrl) {
+      // Logo was saved to auth metadata before migration 037 existed; copy it
+      // into seller_profiles now so public seller cards can display it.
+      try {
+        await runDbOperation(
+          () => supabase.from('seller_profiles').update({ avatar_url: plan.backfillUrl }).eq('id', uid),
+          { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:backfill-seller-avatar' }
+        );
+      } catch {
+        // Best effort: the seller still sees the logo; next save retries.
+      }
     }
   }
   return mapped;
+}
+
+async function syncSellerAvatarMetadata(avatarUrl) {
+  const current = sanitizeSellerAvatarUrl(auth.currentUser?.user_metadata?.avatar_url || '');
+  const next = sanitizeSellerAvatarUrl(avatarUrl || '');
+  if (current === next || typeof supabase?.auth?.updateUser !== 'function') return;
+  try {
+    await supabase.auth.updateUser({ data: { avatar_url: next || null } });
+  } catch {
+    // Metadata is only a mirror/fallback; the profile column is the source.
+  }
+}
+
+/**
+ * Persist just the store logo (upload/remove) without requiring a full
+ * profile-form save. Returns whether the logo is publicly visible yet:
+ * - savedPublicly: written to seller_profiles.avatar_url
+ * - pendingPublic: column missing (migration 037 not applied); logo kept in
+ *   auth metadata and backfilled automatically once the column exists
+ * - profileExists false: new seller with no profile row yet; the logo is
+ *   mirrored to metadata and written by the first full profile save
+ */
+export async function saveSellerAvatarUrl(avatarUrl) {
+  const user = auth.currentUser;
+  if (!isAuthenticatedSellerUser(user)) {
+    throw new Error('سجّل الدخول إلى حساب التاجر لحفظ صورة المتجر.');
+  }
+  const rawAvatar = avatarUrl === null || avatarUrl === undefined ? '' : String(avatarUrl).trim();
+  let cleanedAvatar = '';
+  if (rawAvatar) {
+    cleanedAvatar = sanitizeSellerAvatarUrl(rawAvatar);
+    if (!cleanedAvatar) {
+      throw new Error('صورة المتجر غير صالحة أو حجمها كبير جداً. اختر صورة أصغر.');
+    }
+  }
+
+  const { data, error } = await runDbOperation(
+    () => supabase
+      .from('seller_profiles')
+      .update({ avatar_url: cleanedAvatar || null })
+      .eq('id', user.uid)
+      .select('id')
+      .maybeSingle(),
+    { timeoutMs: DEFAULT_TIMEOUTS.dbWriteMs, label: 'supabase:save-seller-avatar' }
+  );
+
+  if (error) {
+    if (isMissingVerifiedColumnError(error)) {
+      await syncSellerAvatarMetadata(cleanedAvatar);
+      return { avatarUrl: cleanedAvatar, savedPublicly: false, pendingPublic: Boolean(cleanedAvatar), profileExists: null };
+    }
+    throw mapSupabaseError(error, 'تعذر حفظ صورة المتجر.');
+  }
+
+  await syncSellerAvatarMetadata(cleanedAvatar);
+  if (!data) {
+    return { avatarUrl: cleanedAvatar, savedPublicly: false, pendingPublic: false, profileExists: false };
+  }
+  invalidateApprovedListingsCache();
+  return { avatarUrl: cleanedAvatar, savedPublicly: true, pendingPublic: false, profileExists: true };
 }
 
 /**
@@ -1273,11 +1358,12 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
     throw mapSupabaseError(error, 'تعذر حفظ بيانات المتجر.');
   }
 
-  if (savedWithAvatarFallback && typeof supabase?.auth?.updateUser === 'function') {
-    const fallbackAvatar = profileRow.avatar_url || null;
-    Promise.resolve()
-      .then(() => supabase.auth.updateUser({ data: { avatar_url: fallbackAvatar } }))
-      .catch(() => {});
+  if (hasAvatarPayload) {
+    // Await the metadata mirror so it cannot be lost to the post-save redirect,
+    // and so a removed logo is not resurrected by the backfill in
+    // getSellerProfile. When the column is missing this mirror is the only
+    // copy, so it must land before we report success.
+    await syncSellerAvatarMetadata(profileRow.avatar_url || '');
   }
 
   if (typeof trackInventory === 'boolean') {
@@ -1297,6 +1383,12 @@ export async function saveSellerProfile({ sellerName, storeName, phone, governor
   const mapped = mapSellerProfileRowToClient(data);
   if (mapped && savedWithAvatarFallback && !mapped.avatarUrl && profileRow.avatar_url) {
     mapped.avatarUrl = profileRow.avatar_url;
+  }
+  if (mapped) {
+    // True when the logo could not be written to seller_profiles (migration
+    // 037 not applied yet), so public cards cannot show it yet. Callers must
+    // tell the seller instead of silently reporting full success.
+    mapped.avatarPendingPublic = Boolean(savedWithAvatarFallback && profileRow.avatar_url);
   }
   return mapped;
 }

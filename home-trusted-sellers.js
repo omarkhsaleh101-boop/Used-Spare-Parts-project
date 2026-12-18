@@ -79,9 +79,10 @@ export function renderTrustedSellerCard(seller) {
   );
   const initial = storeName.charAt(0) || 'ت';
 
+  const initialAvatar = `<span class="w-12 h-12 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center font-headline-sm font-bold text-on-surface shrink-0" aria-hidden="true" data-preserve-language>${escapeHtml(initial)}</span>`;
   const avatar = photoUrl
-    ? `<img src="${escapeHtml(photoUrl)}" alt="" width="48" height="48" loading="lazy" decoding="async" class="w-12 h-12 rounded-full object-cover border border-outline-variant shrink-0">`
-    : `<span class="w-12 h-12 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center font-headline-sm font-bold text-on-surface shrink-0" aria-hidden="true" data-preserve-language>${escapeHtml(initial)}</span>`;
+    ? `<img src="${escapeHtml(photoUrl)}" alt="" width="48" height="48" loading="lazy" decoding="async" class="w-12 h-12 rounded-full object-cover border border-outline-variant shrink-0" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex'">${initialAvatar.replace('class="w-12', 'style="display:none" class="w-12')}`
+    : initialAvatar;
 
   // Single text node "4.8 (3 تقييم)" so seller-locale.js can translate it.
   const rating = ratingCount > 0 && ratingAverage > 0
