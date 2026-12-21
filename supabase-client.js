@@ -33,6 +33,7 @@ import {
   normalizeSellerStockedVehicles
 } from './src/features/seller/seller-specialties.js';
 import { formatCompactYearField } from './year-field.js';
+import { assessListingYears, listingYearError } from './src/lib/year-guard.js';
 import {
   DEFAULT_WARRANTY_DAYS,
   formatWarrantyLabel,
@@ -2029,6 +2030,16 @@ export function buildListingDocument(listingData, sellerId) {
   const externalKey = !explicitUuid && requestedId ? requestedId.slice(0, 128) : (listingData?.externalKey || null);
   const id = explicitUuid || generateProductUuid();
 
+  // Year guard: block years outside the model generation / future years
+  // at the source. Drafts may hold AI-suggested years for seller review;
+  // publishDraftListing re-validates before anything goes live.
+  if (String(listingData?.status || '').toLowerCase() !== 'draft') {
+    const yearCheck = assessListingYears({
+      make: listingData?.make, model: listingData?.model, year: listingData?.year
+    });
+    if (!yearCheck.ok && yearCheck.years.length) throw new Error(yearCheck.error);
+  }
+
   const row = mapListingClientToRow({ ...listingData, id, externalKey }, sellerId);
   assertListingPayloadSize(row);
 
@@ -2349,6 +2360,14 @@ export async function updateListing(id, updates = {}) {
       throw new Error('الإعلان مش موجود أو مش بتاعك. حدّث الصفحة وحاول تاني.');
     }
     const before = mapListingRowToClient(beforeRow);
+    if (updates.make !== undefined || updates.model !== undefined || updates.year !== undefined) {
+      const yearError = listingYearError({
+        make: updates.make ?? before.make,
+        model: updates.model ?? before.model,
+        year: updates.year ?? before.year
+      });
+      if (yearError) throw new Error(yearError);
+    }
     // Condition text is derived from structured fields; compare those.
     const resolved = resolveEditedListingStatus(before, updates);
     materialChanges = resolved.materialChanges;

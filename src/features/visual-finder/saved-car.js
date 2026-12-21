@@ -21,7 +21,8 @@ import {
   resolveCanonicalMake,
   resolveCanonicalModel
 } from '../../lib/vehicle-catalog.js';
-import { matchesYear, toAsciiDigits } from '../../../year-field.js';
+import { toAsciiDigits } from '../../../year-field.js';
+import { matchesListingYear } from '../../lib/year-guard.js';
 
 export const SAVED_CAR_STORAGE_KEY = 'souq_saved_car_v1';
 export const SAVED_CAR_CHANGED_EVENT = 'souq-saved-car-changed';
@@ -213,7 +214,7 @@ export function listingFitsSavedCar(listing, car) {
   if (normalized.model && !matchesVehicleModel(listing.make, listing.model, normalized.make, normalized.model)) {
     return false;
   }
-  if (normalized.year && !matchesYear(listing.year, normalized.year)) return false;
+  if (normalized.year && !matchesListingYear(listing, normalized.year)) return false;
   return true;
 }
 

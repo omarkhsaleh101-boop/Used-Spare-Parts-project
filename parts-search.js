@@ -1,4 +1,5 @@
 import { matchesYear, parseYearField } from './year-field.js';
+import { fitmentYears, matchesListingYear } from './src/lib/year-guard.js';
 import {
   CATALOG_CATEGORIES,
   CATALOG_PARTS,
@@ -676,7 +677,7 @@ function scoreListingQueryMatch(item, norm, search, queryCode, tokens) {
       let bestForToken = 0;
 
       if (/^(19\d{2}|20\d{2})$/.test(token)) {
-        if (norm.year === token || matchesYear(item.year, token)) {
+        if (item.isVirtualDummy ? matchesYear(item.year, token) : matchesListingYear(item, token)) {
           bestForToken = 30;
         }
       }
@@ -854,12 +855,17 @@ export function filterParts(listings, filters = {}) {
     if (hasMake && !matchesVehicleMake(item.make, make)) continue;
     if (hasModel && !matchesVehicleModel(item.make, item.model, make, model)) continue;
     if (hasYear) {
-      if (norm.year !== normYear && !matchesYear(item.year, year)) {
+      // Fitment-valid years only: out-of-generation years are unknown,
+      // never a match (live E150/N16 rows carry 2015-2027).
+      // Explicit demo mode only: labelled dummy rows keep old behaviour.
+      if (!(item.isVirtualDummy ? matchesYear(item.year, year) : matchesListingYear(item, year))) {
         continue;
       }
     }
     if (hasYearRange) {
-      const listingYears = parseYearField(item.year).years.map(Number).filter(Number.isFinite);
+      const listingYears = item.isVirtualDummy
+        ? parseYearField(item.year).years.map(Number)
+        : fitmentYears(item);
       const inRange = listingYears.some(listingYear =>
         (rangeYearFrom === null || listingYear >= rangeYearFrom)
         && (rangeYearTo === null || listingYear <= rangeYearTo));

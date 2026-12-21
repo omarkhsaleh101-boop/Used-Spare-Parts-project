@@ -1635,6 +1635,12 @@
         </div>
 
         <div class="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-bold text-neutral-900">Year / generation mismatches</h2>
+          <p class="text-[11px] text-neutral-500">Listings whose stored year falls outside the model generation (or in the future), grouped by seller + model. Buyer fitment already ignores these years; fix the data at the source (bulk SQL in the PR) so sellers can correct them.</p>
+          <div id="moderation-year-mismatches" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-xl p-4 space-y-3">
           <h2 class="text-sm font-bold text-neutral-900">Recent approved listings — photo spot-check</h2>
           <p class="text-[11px] text-neutral-500">Rejecting one here takes it down with a recorded reason.</p>
           <div id="moderation-recent-listings" class="space-y-2"></div>

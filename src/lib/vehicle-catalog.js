@@ -745,6 +745,32 @@ export function resolveCanonicalVehicle(makeInput, modelInput, { year = null, in
   };
 }
 
+/**
+ * Known generation year range for a model, from LEGACY_MODEL_FAMILIES
+ * yearRanges (e.g. corolla_e150 -> 2008-2013, sunny_n16 -> 1998-2012).
+ * A legacy generic model ("corolla") returns the union across its
+ * generations. Returns { min, max, slug } or null when unknown — callers
+ * then apply universal sanity only, never an invented range.
+ */
+export function getModelGenerationYearRange(makeInput, modelInput) {
+  const resolved = resolveCanonicalModel(makeInput, modelInput);
+  if (!resolved) return null;
+  if (resolved.isLegacyFamily && resolved.family) {
+    const ranges = resolved.family.yearRanges || [];
+    if (!ranges.length) return null;
+    return {
+      min: Math.min(...ranges.map(r => r.min)),
+      max: Math.max(...ranges.map(r => r.max)),
+      slug: resolved.family.legacySlugs[0]
+    };
+  }
+  const model = resolved.model;
+  if (!model?.slug) return null;
+  const family = MODEL_SLUG_TO_FAMILY.get(`${resolved.make.slug}:${model.slug}`);
+  const range = family?.yearRanges?.find(r => r.slug === model.slug);
+  return range ? { min: range.min, max: range.max, slug: model.slug } : null;
+}
+
 function titleCaseFallback(raw) {
   const trimmed = String(raw ?? '').trim();
   if (!trimmed) return '';

@@ -22,6 +22,7 @@ import {
 import { parseOptionalPrice } from '../../lib/optional-price.js';
 import { resolveCanonicalVehicle } from '../../lib/vehicle-catalog.js';
 import { parseYearField } from '../../../year-field.js';
+import { listingYearError } from '../../lib/year-guard.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
 import { validatePartCondition } from '../../lib/part-condition.js';
 import {
@@ -170,7 +171,12 @@ export function validateDraftForPublish(draft = {}) {
       errors.push('اختار ماركة وموديل عربيتين معروفين قبل النشر.');
     }
   }
-  if (!parseYearField(draft.year).isValid) errors.push('اكتب سنة الصنع أو نطاق سنوات صحيح قبل النشر (مثال: 2015-2022).');
+  if (!parseYearField(draft.year).isValid) {
+    errors.push('اكتب سنة الصنع أو نطاق سنوات صحيح قبل النشر (مثال: 2015-2022).');
+  } else {
+    const yearError = listingYearError({ make: draft.make, model: draft.model, year: draft.year });
+    if (yearError) errors.push(yearError);
+  }
   const positionType = getPartPositionType(subcategory, category);
   if (positionType !== POSITION_TYPES.NONE && !normalizePositionValue(draft.position, positionType)) {
     errors.push('اختار جهة القطعة قبل النشر.');
