@@ -83,6 +83,7 @@ export function guardSellerPage({
   buyerRedirect = '/buyer_account',
   guestRedirect = '/login',
   includeReturnTo = true,
+  authTimeoutMs = 12000,
   doc = globalThis.document,
   loc = globalThis.location,
   storage = globalThis.localStorage
@@ -104,7 +105,46 @@ export function guardSellerPage({
     gate.classList?.toggle?.('hidden', !visible);
   };
 
+  // The auth gate must never spin forever: if the auth callback has not
+  // fired within the timeout (hung session refresh, dead module graph,
+  // stale service-worker cache), swap the spinner for an honest
+  // error + retry instead of leaving the seller on a loading screen.
+  let authResolved = false;
+  let authTimer = null;
+  const clearAuthTimer = () => {
+    if (authTimer !== null) {
+      clearTimeout(authTimer);
+      authTimer = null;
+    }
+  };
+  if (Number.isFinite(authTimeoutMs) && authTimeoutMs > 0) {
+    authTimer = setTimeout(() => {
+      if (authResolved) return;
+      const gate = doc?.getElementById?.('seller-auth-gate');
+      if (!gate) return;
+      gate.setAttribute?.('aria-busy', 'false');
+      gate.dataset.sellerAuthTimeout = 'true';
+      const message = gate.querySelector?.('p');
+      if (message) {
+        message.textContent = 'التحميل أخد وقت أطول من المعتاد. اتأكد من الاتصال وحاول تاني.';
+      }
+      if (typeof doc?.createElement === 'function' && typeof gate.appendChild === 'function'
+        && !gate.querySelector?.('[data-seller-auth-retry]')) {
+        const retry = doc.createElement('button');
+        retry.type = 'button';
+        retry.dataset.sellerAuthRetry = 'true';
+        retry.textContent = 'حاول تاني';
+        retry.className = 'rounded-full bg-black px-5 py-2.5 text-sm font-bold text-white';
+        retry.addEventListener?.('click', () => loc?.reload?.());
+        gate.appendChild(retry);
+      }
+    }, authTimeoutMs);
+    authTimer?.unref?.();
+  }
+
   const denyAccess = (access) => {
+    authResolved = true;
+    clearAuthTimer();
     authorizedUid = null;
     if (rootEl) {
       rootEl.dataset.sellerAuthState = 'unauthorized';
@@ -139,6 +179,8 @@ export function guardSellerPage({
         return;
       }
 
+      authResolved = true;
+      clearAuthTimer();
       if (rootEl) {
         rootEl.dataset.sellerAuthState = 'authorized';
       }

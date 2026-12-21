@@ -134,6 +134,37 @@ export const SRC_CLIENT_MODULES = Object.freeze([
   { route: '/src/features/visual-finder/visual-diagrams.js', pathSegments: ['src', 'features', 'visual-finder', 'visual-diagrams.js'], noCache: true },
   { route: '/src/features/visual-finder/saved-car.js', pathSegments: ['src', 'features', 'visual-finder', 'saved-car.js'], noCache: true },
   { route: '/src/features/visual-finder/saved-car-ui.js', pathSegments: ['src', 'features', 'visual-finder', 'saved-car-ui.js'], noCache: true },
+  // Legacy aliases for modules moved in the feature-folder refactor
+  // (ab5278c). Browsers still holding the pre-refactor service-worker cache
+  // serve old pages/modules that import these paths; without aliases those
+  // imports 404, the inline module dies, and gated pages (seller account)
+  // spin on the auth gate forever. Keep until old caches have aged out.
+  { route: '/admin-dashboard.js', pathSegments: ['src', 'features', 'admin', 'admin-dashboard.js'], noCache: true },
+  { route: '/admin-helpers.js', pathSegments: ['src', 'features', 'admin', 'admin-helpers.js'], noCache: true },
+  { route: '/moderation-queue.js', pathSegments: ['src', 'features', 'admin', 'moderation-queue.js'], noCache: true },
+  { route: '/platform-settings-ui.js', pathSegments: ['src', 'features', 'admin', 'platform-settings-ui.js'], noCache: true },
+  { route: '/src/lib/supply-moderation.js', pathSegments: ['src', 'features', 'admin', 'supply-moderation.js'], noCache: true },
+  { route: '/src/lib/cart-ui.js', pathSegments: ['src', 'features', 'cart', 'cart-ui.js'], noCache: true },
+  { route: '/bulk-inventory-actions.js', pathSegments: ['src', 'features', 'seller', 'bulk-inventory-actions.js'], noCache: true },
+  { route: '/src/lib/bulk-photo-listing.js', pathSegments: ['src', 'features', 'seller', 'bulk-photo-listing.js'], noCache: true },
+  { route: '/src/lib/creation-wizard.js', pathSegments: ['src', 'features', 'seller', 'creation-wizard.js'], noCache: true },
+  { route: '/csv-import.js', pathSegments: ['src', 'features', 'seller', 'csv-import.js'], noCache: true },
+  { route: '/src/lib/favourite-sellers-ui.js', pathSegments: ['src', 'features', 'seller', 'favourite-sellers-ui.js'], noCache: true },
+  { route: '/src/lib/handwritten-sheet-scanner.js', pathSegments: ['src', 'features', 'seller', 'handwritten-sheet-scanner.js'], noCache: true },
+  { route: '/handwritten-sheet-ui.js', pathSegments: ['src', 'features', 'seller', 'handwritten-sheet-ui.js'], noCache: true },
+  { route: '/home-trusted-sellers.js', pathSegments: ['src', 'features', 'seller', 'home-trusted-sellers.js'], noCache: true },
+  { route: '/src/lib/photo-prefill.js', pathSegments: ['src', 'features', 'seller', 'photo-prefill.js'], noCache: true },
+  { route: '/src/lib/photo-response-badge.js', pathSegments: ['src', 'features', 'seller', 'photo-response-badge.js'], noCache: true },
+  { route: '/src/lib/quick-import-presets.js', pathSegments: ['src', 'features', 'seller', 'quick-import-presets.js'], noCache: true },
+  { route: '/src/lib/seller-first-steps.js', pathSegments: ['src', 'features', 'seller', 'seller-first-steps.js'], noCache: true },
+  { route: '/src/lib/seller-location-map.js', pathSegments: ['src', 'features', 'seller', 'seller-location-map.js'], noCache: true },
+  { route: '/src/lib/seller-onboarding-checklist.js', pathSegments: ['src', 'features', 'seller', 'seller-onboarding-checklist.js'], noCache: true },
+  { route: '/src/lib/seller-specialties.js', pathSegments: ['src', 'features', 'seller', 'seller-specialties.js'], noCache: true },
+  { route: '/src/lib/workshop-trade.js', pathSegments: ['src', 'features', 'seller', 'workshop-trade.js'], noCache: true },
+  { route: '/src/lib/saved-car-ui.js', pathSegments: ['src', 'features', 'visual-finder', 'saved-car-ui.js'], noCache: true },
+  { route: '/src/lib/saved-car.js', pathSegments: ['src', 'features', 'visual-finder', 'saved-car.js'], noCache: true },
+  { route: '/src/lib/visual-diagrams.js', pathSegments: ['src', 'features', 'visual-finder', 'visual-diagrams.js'], noCache: true },
+  { route: '/visual-finder-ui.js', pathSegments: ['src', 'features', 'visual-finder', 'visual-finder-ui.js'], noCache: true },
   { route: '/src/data/visualDiagrams.js', pathSegments: ['src', 'data', 'visualDiagrams.js'], noCache: true },
   { route: '/src/data/engineDisplacements.js', pathSegments: ['src', 'data', 'engineDisplacements.js'], noCache: true },
   { route: '/src/data/egypt-vehicles.json', pathSegments: ['src', 'data', 'egypt-vehicles.json'] }
