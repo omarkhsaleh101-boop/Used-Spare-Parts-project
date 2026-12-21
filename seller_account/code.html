@@ -800,18 +800,14 @@
         }
 
         lowStockThreshold = normalizeLowStockThreshold(profile?.lowStockThreshold);
-        try {
-          lowStockListings = await fetchSellerListings(user.uid, false);
-        } catch (lowStockErr) {
-          console.warn("Could not load listings for low-stock alerts:", lowStockErr?.message || lowStockErr);
-          lowStockListings = [];
-        }
-        renderLowStockAlerts();
         const unverifiedBannerEl = document.getElementById("seller-account-unverified-banner");
         if (unverifiedBannerEl) {
           unverifiedBannerEl.classList.toggle("hidden", Boolean(profile?.isVerified));
         }
 
+        // Reveal the form as soon as the profile itself is populated.
+        // Secondary hydration (low-stock listings, warranty, reviews) must
+        // never keep the seller staring at the loading skeleton.
         const profileSkeleton = document.getElementById("seller-profile-skeleton");
         if (profileSkeleton) {
           profileSkeleton.setAttribute("aria-busy", "false");
@@ -820,6 +816,18 @@
         form.classList.remove("hidden");
         form.classList.add("grid");
         showStatus("أكمل رقم التواصل والعنوان بالكامل ثم احفظ للمتابعة إلى لوحة التاجر.");
+
+        try {
+          lowStockListings = await fetchSellerListings(user.uid, false);
+        } catch (lowStockErr) {
+          console.warn("Could not load listings for low-stock alerts:", lowStockErr?.message || lowStockErr);
+          lowStockListings = [];
+        }
+        try {
+          renderLowStockAlerts();
+        } catch (renderErr) {
+          console.warn("Could not render low-stock alerts:", renderErr?.message || renderErr);
+        }
 
         // Hydrate seller warranty settings section
         try {

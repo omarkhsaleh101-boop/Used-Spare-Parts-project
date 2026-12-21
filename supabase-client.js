@@ -195,7 +195,20 @@ function notifyAuthListeners(user) {
 
 const initialSessionPromise = (async () => {
   try {
-    const { data, error } = await supabase.auth.getSession();
+    // Bound the initial session read: a hung token refresh must not leave
+    // auth-gated pages (seller account/dashboard) on the loading gate
+    // forever. On timeout we resolve as signed-out and the guard redirects
+    // to login, which is recoverable, instead of spinning indefinitely.
+    const { data, error } = await Promise.race([
+      supabase.auth.getSession(),
+      new Promise((_, reject) => {
+        const timer = setTimeout(
+          () => reject(new Error('Timed out reading initial Supabase session')),
+          10000
+        );
+        timer?.unref?.();
+      })
+    ]);
     if (!error && data?.session?.user) {
       currentAuthUser = normalizeAuthUser(data.session.user);
     } else {
