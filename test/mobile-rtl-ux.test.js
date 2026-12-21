@@ -388,7 +388,7 @@ test('mobile touch interactions: drag-safe combobox, visualViewport clamping, re
   assert.doesNotMatch(loginHtml, /border-1\.5|active:scale-98/, 'login page must not use invalid Tailwind classes');
   assert.match(loginHtml, /<div class="flex-1 border-t border-outline-variant"><\/div>\s*<span id="seller-divider-text"/, 'login divider must have balanced lines on both sides');
 
-  const paginationJs = await readText('order-pagination.js');
+  const paginationJs = await readText('src/features/orders/order-pagination.js');
   assert.match(paginationJs, /data-pagination-size[^>]*text-base sm:text-xs/, 'pagination size select must use 16px on mobile');
 });
 

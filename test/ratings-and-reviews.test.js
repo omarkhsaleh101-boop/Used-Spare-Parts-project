@@ -12,7 +12,7 @@ import {
   validateCustomerReviewText,
   validateRatingScore,
   validateSellerToBuyerRatingPayload
-} from '../src/lib/ratings.js';
+} from '../src/features/orders/ratings.js';
 
 // ---------------------------------------------------------------------------
 // Unit tests for shared rating & review validation / aggregation rules

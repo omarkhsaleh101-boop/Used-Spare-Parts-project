@@ -3,7 +3,7 @@
 // Never exposed to browser static routes.
 
 import crypto from 'node:crypto';
-import { isValidUuid } from '../../../lib/order-leads-shipping.js';
+import { isValidUuid } from '../order-leads-shipping.js';
 
 export const PROOF_TOKEN_PURPOSES = Object.freeze({
   WORKER_CAPTURE: 'worker_capture',

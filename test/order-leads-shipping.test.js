@@ -16,7 +16,7 @@ import {
   validateGuestOrderPayload,
   validateLeadPayload,
   validateShippingUpdatePayload
-} from '../src/lib/order-leads-shipping.js';
+} from '../src/features/orders/order-leads-shipping.js';
 
 const ROOT_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 

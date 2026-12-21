@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateOrderNumber, getOrderNumber } from '../order-number.js';
+import { generateOrderNumber, getOrderNumber } from '../src/features/orders/order-number.js';
 
 test('generateOrderNumber generates formatted unique order numbers', () => {
   const sellerId = 'seller_usr_abc123';

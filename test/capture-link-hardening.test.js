@@ -6,7 +6,7 @@ import { createApp } from '../server.js';
 import {
   evaluateCaptureSubmissionGuard,
   isAllowedInspectionSubmissionMediaUrl
-} from '../src/lib/order-visual-proof.js';
+} from '../src/features/orders/order-visual-proof.js';
 import {
   DEFAULT_PROOF_TOKEN_TTL_MS,
   PROOF_TOKEN_PURPOSES,

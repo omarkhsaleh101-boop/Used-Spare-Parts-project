@@ -9,7 +9,7 @@ import {
   parsePageSizeParam,
   buildPaginationSummary,
   renderPaginationControls
-} from '../order-pagination.js';
+} from '../src/features/orders/order-pagination.js';
 
 test('order pagination handles empty, single, and multiple pages', () => {
   assert.deepEqual(getOrderPage(0, 1), { page: 1, pageCount: 1, start: 0, end: 0 });

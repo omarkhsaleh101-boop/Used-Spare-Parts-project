@@ -7,8 +7,8 @@ import { runInNewContext } from 'node:vm';
 import { createApp } from '../server.js';
 import { isConsumablePart } from '../product-categories.js';
 import { formatVehicleDisplay } from '../src/lib/vehicle-catalog.js';
-import { isOrderEligibleForRating } from '../src/lib/ratings.js';
-import { buildBuyerOrderReminderWhatsAppUrl } from '../order-notifications.js';
+import { isOrderEligibleForRating } from '../src/features/orders/ratings.js';
+import { buildBuyerOrderReminderWhatsAppUrl } from '../src/features/orders/order-notifications.js';
 import { mapOrderRowToClient } from '../supabase-client.js';
 
 const buyerAccountHtml = readFileSync(new URL('../buyer_account/code.html', import.meta.url), 'utf-8');

@@ -1,7 +1,7 @@
 import { supabase } from '/supabase-client.js';
 import { apiUrl } from '/api-client.js';
 import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
-import { getOrderNumber } from '/order-number.js';
+import { getOrderNumber } from '/src/features/orders/order-number.js';
 import { formatVehicleDisplay } from '/src/lib/vehicle-catalog.js';
 import { blobToDataUrl, compressImage, imageExtensionForType } from '/src/lib/image-compress.js';
 import { formatEngineCCLabel } from '/src/data/engineDisplacements.js';
@@ -14,7 +14,7 @@ import {
   normalizeVisualStatus,
   sanitizeInspectionMediaUrl,
   sanitizeInspectionPhotoList
-} from '/src/lib/order-visual-proof.js';
+} from '/src/features/orders/order-visual-proof.js';
 
 export function createVisualProofDialogController({ state, showToast, renderOrders, renderTable, refreshSellerMonthlyRoiStats, syncPendingNotificationsBadges }) {
 

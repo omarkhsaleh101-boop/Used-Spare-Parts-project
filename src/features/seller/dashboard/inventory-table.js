@@ -12,7 +12,7 @@ import {
 import { parseOptionalPrice, confirmMissingPrice } from '/src/lib/optional-price.js';
 import { escapeHtml } from '/html-utils.js';
 import { exportListingsToCsv } from '/src/features/seller/csv-import.js';
-import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
+import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';
 import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/src/features/seller/bulk-inventory-actions.js';
 import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/lib/vehicle-catalog.js';
 import { mountVehicleCombobox } from '/src/lib/vehicle-combobox.js';

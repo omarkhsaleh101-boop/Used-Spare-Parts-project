@@ -7,7 +7,7 @@ import {
   normalizeWhatsappPhone,
   validateCustomRequestInput,
   buildCustomRequestPayload
-} from '../custom-requests.js';
+} from '../src/features/orders/custom-requests.js';
 import {
   buildWhatsAppChatUrl,
   selectAlternativeOffers,

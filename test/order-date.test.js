@@ -6,7 +6,7 @@ import {
   formatOrderDeliveredDate,
   getOrderDeliveredAt,
   isOrderDeliveredStatus
-} from '../order-date.js';
+} from '../src/features/orders/order-date.js';
 import { mapOrderRowToClient } from '../supabase-client.js';
 import { buildOrdersCsv } from '../src/features/admin/admin-helpers.js';
 

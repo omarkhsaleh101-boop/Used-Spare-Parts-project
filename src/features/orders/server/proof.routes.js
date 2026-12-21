@@ -4,7 +4,7 @@ import {
   buildSafeOrderProofObjectKey,
   createS3PresignedPutUrl
 } from '../../../shared/server/stateless-media.js';
-import { isValidUuid } from '../../../lib/order-leads-shipping.js';
+import { isValidUuid } from '../order-leads-shipping.js';
 import {
   ALLOWED_VIDEO_MIME_TYPES,
   MAX_INSPECTION_PHOTOS,
@@ -17,7 +17,7 @@ import {
   sanitizeInspectionMediaUrl,
   validateBuyerProofDecisionPayload,
   validateInspectionSubmissionPayload
-} from '../../../lib/order-visual-proof.js';
+} from '../order-visual-proof.js';
 import {
   PROOF_TOKEN_PURPOSES,
   signOrderCapabilityToken,

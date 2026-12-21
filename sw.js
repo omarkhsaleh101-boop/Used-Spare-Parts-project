@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v176';
+const CACHE_NAME = 'seller-app-shell-v177';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -28,7 +28,7 @@ const STATIC_CACHE_PATHS = new Set([
   '/src/lib/nested-vehicle-search.js',
   '/src/lib/dummy-catalog.js',
   '/src/lib/part-placeholders.js',
-  '/src/lib/ratings.js',
+  '/src/features/orders/ratings.js',
   '/src/lib/warranty-policy.js',
   '/src/lib/part-condition.js',
   '/src/lib/image-compress.js',
@@ -38,8 +38,8 @@ const STATIC_CACHE_PATHS = new Set([
   '/src/lib/listing-query.js',
   '/src/lib/listing-library.js',
   '/src/lib/listing-top-filters.js',
-  '/src/lib/order-leads-shipping.js',
-  '/src/lib/order-visual-proof.js',
+  '/src/features/orders/order-leads-shipping.js',
+  '/src/features/orders/order-visual-proof.js',
   '/src/features/orders/order-proof.page.js',
   '/src/features/orders/order-capture.page.js',
   '/src/features/seller/seller-bulk-photo.page.js',
@@ -92,7 +92,7 @@ const STATIC_CACHE_PATHS = new Set([
   '/seller-app.webmanifest',
   '/product-categories.js',
   '/product-detail-helpers.js',
-  '/custom-requests.js',
+  '/src/features/orders/custom-requests.js',
   '/parts-search.js',
   '/year-field.js',
   '/search-bar-enhanced.js',
@@ -103,10 +103,10 @@ const STATIC_CACHE_PATHS = new Set([
   '/media-storage.js',
   '/error-reporting-client.js',
   '/skeleton-loaders.js',
-  '/order-date.js',
-  '/order-number.js',
-  '/order-pagination.js',
-  '/order-notifications.js',
+  '/src/features/orders/order-date.js',
+  '/src/features/orders/order-number.js',
+  '/src/features/orders/order-pagination.js',
+  '/src/features/orders/order-notifications.js',
   '/api-client.js',
   '/capacitor-init.js'
 ]);

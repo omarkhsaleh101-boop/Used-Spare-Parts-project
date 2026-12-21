@@ -12,12 +12,12 @@ import { groupYearMismatches } from '../../../lib/year-guard.js';
 import {
   MAX_MODERATION_NOTE_LENGTH,
   computeRatingSummary
-} from '../../../lib/ratings.js';
+} from '../../orders/ratings.js';
 import {
   isValidUuid,
   normalizeShippingStatus,
   validateShippingUpdatePayload
-} from '../../../lib/order-leads-shipping.js';
+} from '../../orders/order-leads-shipping.js';
 
 const VALID_ADMIN_CUSTOM_REQUEST_STATUSES = new Set(['pending', 'contacted', 'fulfilled', 'closed']);
 

@@ -1,5 +1,5 @@
 import { createSellerManualOrder } from '/supabase-client.js';
-import { EGYPT_GOVERNORATES } from '/src/lib/order-leads-shipping.js';
+import { EGYPT_GOVERNORATES } from '/src/features/orders/order-leads-shipping.js';
 
 export function buildScannedSalesOrderPayload({ order_meta = {}, items = [], bundles = [], computed_financials = {} } = {}) {
     const cleanItems = Array.isArray(items) ? items : [];

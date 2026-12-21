@@ -20,8 +20,8 @@ import {
 import { uploadCompressedPhoto } from './media-storage.js';
 import { sanitizeImageUrl } from './html-utils.js';
 import { installClientErrorMonitoring } from './error-reporting-client.js';
-import { getOrderNumber } from './order-number.js';
-import { buildCustomRequestPayload } from './custom-requests.js';
+import { getOrderNumber } from './src/features/orders/order-number.js';
+import { buildCustomRequestPayload } from './src/features/orders/custom-requests.js';
 import {
   getMakeQueryVariants,
   getModelQueryVariants,
@@ -68,7 +68,7 @@ import {
   normalizeVisualStatus,
   sanitizeInspectionMediaUrl,
   sanitizeInspectionPhotoList
-} from './src/lib/order-visual-proof.js';
+} from './src/features/orders/order-visual-proof.js';
 
 export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
 

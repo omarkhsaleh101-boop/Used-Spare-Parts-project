@@ -13,12 +13,12 @@ import {
 } from '/supabase-client.js';
 import { apiUrl } from '/api-client.js';
 import { escapeHtml } from '/html-utils.js';
-import { formatOrderDate, formatOrderDeliveredDate } from '/order-date.js';
-import { getOrderNumber } from '/order-number.js';
-import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
+import { formatOrderDate, formatOrderDeliveredDate } from '/src/features/orders/order-date.js';
+import { getOrderNumber } from '/src/features/orders/order-number.js';
+import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';
 import { formatVehicleDisplay } from '/src/lib/vehicle-catalog.js';
-import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml } from '/src/lib/ratings.js';
-import { getManualCheckoutStatusMeta, normalizeVisualStatus, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from '/src/lib/order-visual-proof.js';
+import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml } from '/src/features/orders/ratings.js';
+import { getManualCheckoutStatusMeta, normalizeVisualStatus, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from '/src/features/orders/order-visual-proof.js';
 
 export function createOrdersTabController({ state, showToast, updateKPIs, renderTable, renderTopViewed, renderMediaQueue, openVisualLinksDialog }) {
 

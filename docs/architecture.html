@@ -934,7 +934,7 @@
             'product_info_page/code.html',
             'buyer_account/code.html',
             'parts-search.js',
-            'custom-requests.js'
+            'src/features/orders/custom-requests.js'
           ],
           invariants: [
             'Reads approved & available listings directly via PostgREST using SUPABASE_PUBLISHABLE_KEY.',
@@ -953,8 +953,8 @@
             'seller_product_creation/code.html',
             'seller_product_import/code.html',
             'csv-import.js',
-            'order-pagination.js',
-            'order-notifications.js'
+            'src/features/orders/order-pagination.js',
+            'src/features/orders/order-notifications.js'
           ],
           invariants: [
             'Direct UPDATE on public.orders is revoked; all transitions call transition_order_status() RPC.',
@@ -1060,7 +1060,7 @@
           summary: 'Streams committed INSERT and UPDATE changes on public.orders over WebSockets so sellers receive instant order notifications and buyers see live status updates without polling.',
           files: [
             'supabase-client.js',
-            'order-notifications.js',
+            'src/features/orders/order-notifications.js',
             'supabase/migrations/001_initial_schema.sql'
           ],
           invariants: [

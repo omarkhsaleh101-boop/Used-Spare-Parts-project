@@ -19,7 +19,7 @@
   import { confirmMissingPrice } from '/src/lib/optional-price.js';
   import { openHandwrittenSheetScannerModal } from '/src/features/seller/handwritten-sheet-ui.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
-  import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/order-pagination.js';
+  import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';
   import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js';
   import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/lib/vehicle-catalog.js';
   import { createVehicleComboboxPair } from '/src/lib/vehicle-combobox.js';

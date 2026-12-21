@@ -11,7 +11,7 @@
       getVisualStatusMeta,
       normalizePackageSize,
       sanitizeInspectionMediaUrl
-    } from '/src/lib/order-visual-proof.js';
+    } from '/src/features/orders/order-visual-proof.js';
 
     const urlParams = new URLSearchParams(window.location.search);
     const token = String(urlParams.get('token') || '').trim();

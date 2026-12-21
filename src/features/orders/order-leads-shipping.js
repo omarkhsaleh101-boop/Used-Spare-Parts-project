@@ -1,7 +1,7 @@
 // Shared helpers for zero-login order requests, silent seller lead tracking,
 // Egyptian phone normalization/claiming, monthly Seller ROI stats, and
 // nationwide shipping monitoring.
-import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
+import { formatEngineCCLabel, normalizeEngineCC } from '../../data/engineDisplacements.js';
 
 export const EGYPT_GOVERNORATES = Object.freeze([
   Object.freeze({ id: 'cairo', ar: 'القاهرة', en: 'Cairo' }),

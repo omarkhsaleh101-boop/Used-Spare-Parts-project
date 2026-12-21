@@ -68,7 +68,7 @@ import {
   resolvePublicSupabaseEnv,
   writeAdminAuditLog
 } from './src/shared/server/supabase-server.js';
-import { buildCustomRequestPayload } from './custom-requests.js';
+import { buildCustomRequestPayload } from './src/features/orders/custom-requests.js';
 import { createErrorMonitor } from './src/shared/server/error-monitoring.js';
 import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from './src/shared/server/rate-limit-store.js';
 import { ADMIN_MAX_BULK_ITEMS, validateAdminListingDraft } from './src/features/admin/admin-helpers.js';
@@ -88,7 +88,7 @@ import {
   validateCustomerReviewText,
   validateRatingScore,
   validateSellerToBuyerRatingPayload
-} from './src/lib/ratings.js';
+} from './src/features/orders/ratings.js';
 import { deriveSellerVehiclesFromListings } from './src/features/seller/seller-specialties.js';
 import {
   LEGACY_CATEGORY_TO_CANONICAL,
@@ -128,7 +128,7 @@ import {
   GMP_GEOCODE_CACHE_TTL_MS,
   parseGoogleGeocodeResponse
 } from './src/features/seller/seller-location-map.js';
-import { generateOrderNumber } from './order-number.js';
+import { generateOrderNumber } from './src/features/orders/order-number.js';
 import {
   computeMonthlySellerRoi,
   extractVerifiedPhoneFromBuyerEmail,
@@ -140,7 +140,7 @@ import {
   validateGuestOrderPayload,
   validateLeadPayload,
   validateShippingUpdatePayload
-} from './src/lib/order-leads-shipping.js';
+} from './src/features/orders/order-leads-shipping.js';
 import {
   ALLOWED_VIDEO_MIME_TYPES,
   MAX_INSPECTION_PHOTOS,
@@ -159,7 +159,7 @@ import {
   sanitizeInspectionPhotoList,
   validateBuyerProofDecisionPayload,
   validateInspectionSubmissionPayload
-} from './src/lib/order-visual-proof.js';
+} from './src/features/orders/order-visual-proof.js';
 import {
   PROOF_TOKEN_PURPOSES,
   signOrderCapabilityToken,

@@ -2,7 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_FILE_BYTES } from '../../../../limits-and-guards.js';
 import { isListingEngineCCSensitive } from '../../../../product-categories.js';
-import { generateOrderNumber } from '../../../../order-number.js';
+import { generateOrderNumber } from '../order-number.js';
 import { normalizeEngineCC } from '../../../data/engineDisplacements.js';
 import { isTradeAccount, resolveListingPrice } from '../../seller/workshop-trade.js';
 import {
@@ -11,7 +11,7 @@ import {
   resolveGovernorate,
   validateGuestOrderPayload,
   validateLeadPayload
-} from '../../../lib/order-leads-shipping.js';
+} from '../order-leads-shipping.js';
 import {
   ALLOWED_VIDEO_MIME_TYPES,
   MAX_INSPECTION_PHOTOS,
@@ -19,7 +19,7 @@ import {
   buildBuyerProofWhatsAppShareUrl,
   buildWorkerWhatsAppShareUrl,
   normalizeVisualStatus
-} from '../../../lib/order-visual-proof.js';
+} from '../order-visual-proof.js';
 import {
   PROOF_TOKEN_PURPOSES,
   signOrderCapabilityToken
