@@ -13,6 +13,8 @@ import {
   resolveCanonicalMake,
   resolveCanonicalModel
 } from '../../lib/vehicle-catalog.js';
+import { fitmentYears } from '../../lib/year-guard.js';
+import { getModelGenerationYearRange } from '../../lib/vehicle-catalog.js';
 
 const MAX_STOCKED_MAKES = 65;
 const MAX_STOCKED_MODELS_TOTAL = 250;
@@ -222,7 +224,7 @@ export function deriveSellerVehiclesFromListings(listings = [], { requireVerifie
     }
 
     makeBucket.partsCount += 1;
-    const years = extractListingYears(listing?.year);
+    const years = fitmentYears(listing);
     for (const yr of years) makeBucket.years.add(yr);
 
     const rawModel = String(listing?.model || '').trim();
@@ -274,7 +276,10 @@ export function deriveSellerVehiclesFromListings(listings = [], { requireVerifie
         makeBucket.models.set(modelEntry.slug, modelBucket);
       }
       modelBucket.partsCount += 1;
-      for (const yr of years) modelBucket.years.add(yr);
+      const genRange = getModelGenerationYearRange(makeSlug, modelEntry.slug);
+      for (const yr of years) {
+        if (!genRange || (yr >= genRange.min && yr <= genRange.max)) modelBucket.years.add(yr);
+      }
     }
   }
 

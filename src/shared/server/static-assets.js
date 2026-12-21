@@ -70,6 +70,7 @@ export const PUBLIC_PAGE_DIRS = Object.freeze([
 export const SRC_CLIENT_MODULES = Object.freeze([
   { route: '/src/lib/supabase.js', pathSegments: ['src', 'lib', 'supabase.js'] },
   { route: '/src/lib/vehicle-catalog.js', pathSegments: ['src', 'lib', 'vehicle-catalog.js'] },
+  { route: '/src/lib/year-guard.js', pathSegments: ['src', 'lib', 'year-guard.js'] },
   { route: '/src/lib/vehicle-combobox.js', pathSegments: ['src', 'lib', 'vehicle-combobox.js'] },
   { route: '/src/lib/dummy-catalog.js', pathSegments: ['src', 'lib', 'dummy-catalog.js'], noCache: true },
   { route: '/src/lib/part-placeholders.js', pathSegments: ['src', 'lib', 'part-placeholders.js'], noCache: true },

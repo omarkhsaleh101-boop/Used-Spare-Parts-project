@@ -4,6 +4,8 @@
  * Hints are advisory: nothing here ever auto-approves/rejects anything.
  */
 
+import { assessListingYears } from '../../lib/year-guard.js';
+
 export const MODERATION_MAX_BULK = 100;
 export const MODERATION_REASON_MIN = 4;
 export const MODERATION_REASON_MAX = 500;
@@ -66,7 +68,8 @@ const HINT_LABELS = Object.freeze({
   shared_phone: { ar: 'رقم الموبايل مستخدم عند تاجر تاني', en: 'Phone shared with another seller' },
   no_photo: { ar: 'مفيش صور', en: 'No photos' },
   price_outlier: { ar: 'السعر بعيد عن متوسط الفئة', en: 'Price far from category median' },
-  new_seller_many_listings: { ar: 'حساب جديد وإعلانات كتير', en: 'New account with many listings' }
+  new_seller_many_listings: { ar: 'حساب جديد وإعلانات كتير', en: 'New account with many listings' },
+  year_mismatch: { ar: 'سنة الصنع مش مناسبة لجيل الموديل', en: 'Year outside model generation' }
 });
 
 export function moderationHintLabel(type) {
@@ -169,6 +172,8 @@ export function computeModerationHints({ listings = [], sellers = [], now = Date
     if (med && Number.isFinite(price) && price > 0 && (price >= med * PRICE_OUTLIER_RATIO || price <= med / PRICE_OUTLIER_RATIO)) {
       add(listingHints, l.id, hint('price_outlier', { price, categoryMedian: Math.round(med) }));
     }
+    const yearCheck = assessListingYears({ make: l.make, model: l.model, year: l.year });
+    if (!yearCheck.ok && yearCheck.years.length) add(listingHints, l.id, hint('year_mismatch'));
     if (sharedPhoneSellerIds.has(l.seller_id)) add(listingHints, l.id, hint('shared_phone'));
     if (newBusySellerIds.has(l.seller_id)) add(listingHints, l.id, hint('new_seller_many_listings', { count: listingCountBySeller.get(l.seller_id) }));
   }

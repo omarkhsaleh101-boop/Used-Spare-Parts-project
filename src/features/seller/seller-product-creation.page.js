@@ -21,6 +21,7 @@
     resolveLegacyCategoryAndPart
   } from "/product-categories.js";
   import { parseYearField, formatCompactYearField } from "/src/features/seller/csv-import.js";
+  import { listingYearError } from "/src/lib/year-guard.js";
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
   import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js";
@@ -1162,6 +1163,13 @@
     const yearParsed = parseYearField(year);
     if (!yearParsed.isValid) {
       showCreationToast(yearParsed.error, true);
+      openSelectDropdown(yearInput);
+      restoreButtons();
+      return;
+    }
+    const yearGuardError = listingYearError({ make, model, year });
+    if (yearGuardError) {
+      showCreationToast(yearGuardError, true);
       openSelectDropdown(yearInput);
       restoreButtons();
       return;

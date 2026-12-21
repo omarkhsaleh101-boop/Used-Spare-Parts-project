@@ -8,6 +8,7 @@ import {
   validateModerationDecision
 } from '../moderation-queue.js';
 import { deriveSellerVehiclesFromListings } from '../../seller/seller-specialties.js';
+import { groupYearMismatches } from '../../../lib/year-guard.js';
 import {
   MAX_MODERATION_NOTE_LENGTH,
   computeRatingSummary
@@ -520,6 +521,9 @@ export function createAdminOperationsRouter({
       hints: listingHints.get(l.id) || []
     });
 
+    const yearMismatches = groupYearMismatches(listings.map(l => ({
+      ...l, seller_name: sellerById.get(l.seller_id)?.store_name || sellerById.get(l.seller_id)?.seller_name || l.seller_name || ''
+    })));
     const pendingListings = (pendingListingsRes.data || []).map(shapeListing);
     const recentListings = (recentListingsRes.data || []).map(shapeListing);
     const pendingSellers = (pendingSellersRes.data || []).filter(isPendingSeller).map(s => ({
@@ -531,13 +535,14 @@ export function createAdminOperationsRouter({
     }));
 
     res.status(200).json({
-      pendingSellers, pendingListings, recentListings,
+      pendingSellers, pendingListings, recentListings, yearMismatches,
       counts: {
         pendingSellers: pendingSellers.length,
         pendingListings: pendingListings.length,
         recentListings: recentListings.length,
         flaggedListings: pendingListings.filter(l => l.hints.length).length,
-        flaggedSellers: pendingSellers.filter(s => s.hints.length).length
+        flaggedSellers: pendingSellers.filter(s => s.hints.length).length,
+        yearMismatchListings: yearMismatches.total
       }
     });
   }));

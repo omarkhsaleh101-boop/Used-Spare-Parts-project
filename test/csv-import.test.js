@@ -487,7 +487,7 @@ test('quick-import presets include all canonical catalog parts for full_car and 
         partName: part.partName,
         make: 'toyota',
         model: 'corolla_e170',
-        year: '2018-2020',
+        year: '2018-2019',
         category: part.category,
         subcategory: part.subcategory,
         position: part.position,
