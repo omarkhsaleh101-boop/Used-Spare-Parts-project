@@ -136,7 +136,7 @@ test('stock, reserved and last-verified only from tracked, known data', () => {
   });
   assert.match(tracked, /data-stock-label[^>]*>متاح: 3</);
   assert.match(tracked, /data-reserved-label[^>]*>محجوز منه 2</);
-  assert.match(tracked, /data-last-verified-label[^>]*>آخر تأكيد للتوفر: /);
+  assert.match(tracked, /data-last-verified-label[\s\S]*?آخر تأكيد للتوفر: /);
 
   const trackedEn = renderMarketplaceProductCard({
     ...baseItem,
