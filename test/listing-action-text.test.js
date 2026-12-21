@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 test('product listing screen displays "طلب شراء" instead of "تفاصيل القطعة" for product action', async () => {
   const [pageHtml, productCardJs] = await Promise.all([
     Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
-    readFile(new URL('../src/lib/product-card.js', import.meta.url), 'utf8')
+    readFile(new URL('../src/features/listings/product-card.js', import.meta.url), 'utf8')
   ]);
   const codeHtml = `${pageHtml}\n${productCardJs}`;
 
@@ -61,7 +61,7 @@ test('seller profile, dummy catalog, and seller dashboard enforce compact horizo
       readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
       readFile(new URL('../src/features/seller/dashboard/inventory-table.js', import.meta.url), 'utf8')
     ]).then(parts => parts.join('\n')),
-    readFile(new URL('../src/lib/dummy-catalog.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/features/listings/dummy-catalog.js', import.meta.url), 'utf8'),
     Promise.all([readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n'))
   ]);
 
@@ -71,7 +71,7 @@ test('seller profile, dummy catalog, and seller dashboard enforce compact horizo
   );
   assert.ok(
     !dummyCatalogJs.includes('مفحوص على جهاز الاختبار الفني قبل التسليم'),
-    'src/lib/dummy-catalog.js does not contain the removed technical inspection text'
+    'src/features/listings/dummy-catalog.js does not contain the removed technical inspection text'
   );
   assert.ok(
     sellerDashboardHtml.includes('formatCompactWarrantyLabel'),

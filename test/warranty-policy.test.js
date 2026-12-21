@@ -14,7 +14,7 @@ import {
   normalizeWarrantyDays,
   resolveSellerWarrantyDaysForCategory,
   validateWarrantyDays
-} from '../src/lib/warranty-policy.js';
+} from '../src/features/listings/warranty-policy.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
@@ -357,10 +357,10 @@ test('POST /api/seller/warranty-settings/apply updates seller listings by catego
 
 test('listing_page card is concise with vertical seller separator, dynamic warranty badge, and no COD delivery badge', () => {
   const listingHtml = `${fs.readFileSync(path.join(ROOT, 'listing_page', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'src', 'features', 'listings', 'listing-page.page.js'), 'utf8')}`;
-  const productCardJs = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'product-card.js'), 'utf8');
+  const productCardJs = fs.readFileSync(path.join(ROOT, 'src', 'features', 'listings', 'product-card.js'), 'utf8');
   const listingCombined = `${listingHtml}\n${productCardJs}`;
   assert.doesNotMatch(listingCombined, /شحن ومعاينة قبل الدفع/, 'listing_page must not render the COD shipping badge');
-  assert.match(listingHtml, /import\s+\{\s*formatWarrantyLabel\s*\}\s+from\s+["']\/src\/lib\/warranty-policy\.js["']/);
+  assert.match(listingHtml, /import\s+\{\s*formatWarrantyLabel\s*\}\s+from\s+["']\/src\/features\/listings\/warranty-policy\.js["']/);
   assert.match(listingCombined, /data-warranty-badge/);
   assert.match(listingCombined, /data-seller-segment="true"/);
   assert.match(listingCombined, /lg:border-s\s+border-\[#E2E8F0\]\s+lg:ps-4/);

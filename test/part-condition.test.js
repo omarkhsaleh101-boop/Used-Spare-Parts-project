@@ -11,7 +11,7 @@ import {
   normalizePartType,
   parsePartCondition,
   validatePartCondition
-} from '../src/lib/part-condition.js';
+} from '../src/features/listings/part-condition.js';
 import { buildListingDocument, mapListingClientToRow, mapListingRowToClient } from '../supabase-client.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -131,7 +131,7 @@ test('seller creation, dashboard, listing, and product detail pages wire New/Use
   assert.match(dashboardJs, /data-action="edit-condition"/);
 
   const listingHtml = `${fs.readFileSync(path.join(ROOT, 'listing_page', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'src', 'features', 'listings', 'listing-page.page.js'), 'utf8')}`;
-  const productCardJs = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'product-card.js'), 'utf8');
+  const productCardJs = fs.readFileSync(path.join(ROOT, 'src', 'features', 'listings', 'product-card.js'), 'utf8');
   assert.match(`${listingHtml}\n${productCardJs}`, /formatPartConditionBadge/);
   assert.match(`${listingHtml}\n${productCardJs}`, /data-part-condition-badge/);
 

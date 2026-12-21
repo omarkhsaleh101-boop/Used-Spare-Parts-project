@@ -7,7 +7,7 @@
   } from "/supabase-client.js";
   import { mountCart } from "/src/features/cart/cart-ui.js";
   import { getFavouriteSellers, mountFavouriteSellers } from "/src/features/seller/favourite-sellers-ui.js";
-  import { LISTING_GOVERNORATES } from "/src/lib/listing-query.js";
+  import { LISTING_GOVERNORATES } from "/src/features/listings/listing-query.js";
   import {
     buildListingShareUrl,
     clearCompareListings,
@@ -20,7 +20,7 @@
     recordRecentlyViewedListing,
     toggleCompareListing,
     toggleFavouriteListing
-  } from "/src/lib/listing-library.js";
+  } from "/src/features/listings/listing-library.js";
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
   import {
     LEGACY_CATEGORY_MAP,
@@ -31,7 +31,7 @@
     sanitizeQueryInput,
     saveLastVehicle,
     saveRecentSearch
-  } from "/parts-search.js";
+  } from "/src/features/listings/parts-search.js";
   import {
     formatPartWithPosition,
     getCategoryRecord,
@@ -50,7 +50,7 @@
     formatVehicleDisplay,
     getMakeLabel,
     getModelLabel
-  } from "/src/lib/vehicle-catalog.js";
+  } from "/src/features/listings/vehicle-catalog.js";
   import {
     ENGINE_CC_OPTIONS,
     formatEngineCCLabel,
@@ -63,9 +63,9 @@
     isPartPlaceholderUrl,
     resolveProductThumbnail
   } from "/src/lib/part-placeholders.js";
-  import { formatWarrantyLabel } from "/src/lib/warranty-policy.js";
-  import { formatPartConditionBadge, parsePartCondition } from "/src/lib/part-condition.js";
-  import { renderMarketplaceProductCard } from "/src/lib/product-card.js";
+  import { formatWarrantyLabel } from "/src/features/listings/warranty-policy.js";
+  import { formatPartConditionBadge, parsePartCondition } from "/src/features/listings/part-condition.js";
+  import { renderMarketplaceProductCard } from "/src/features/listings/product-card.js";
   import { apiUrl } from "/api-client.js";
   import {
     hasLoggedInSession,
@@ -394,14 +394,14 @@
   let fetchListingPagePromise = null;
   function loadFetchListingPage() {
     if (!fetchListingPagePromise) {
-      fetchListingPagePromise = import("/src/lib/listing-data.js")
+      fetchListingPagePromise = import("/src/features/listings/listing-data.js")
         .then(mod => mod.fetchListingPage)
         .catch(err => { fetchListingPagePromise = null; throw err; });
     }
     return fetchListingPagePromise;
   }
 
-  // Server-narrowed page fetch (see /src/lib/listing-data.js): exact total,
+  // Server-narrowed page fetch (see /src/features/listings/listing-data.js): exact total,
   // 24 cards per page by default, stale responses dropped by sequence.
   async function refreshListingPage(activeFilters, { forceRefresh = false } = {}) {
     const seq = ++listingRequestSeq;
@@ -1239,7 +1239,7 @@
   // paint so its ~49KB module stays out of the critical path.
   function initEnhancedSearch() {
     if (desktopSearchWidget || mobileSearchWidget) return;
-    import("/search-bar-enhanced.js").then(({ attachEnhancedSearchBar }) => {
+    import("/src/features/listings/search-bar-enhanced.js").then(({ attachEnhancedSearchBar }) => {
       desktopSearchWidget = attachEnhancedSearchBar({
         form: searchForm,
         input: searchInput,

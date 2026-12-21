@@ -49,7 +49,7 @@ test('seller product creation contains working camera upload button and input', 
 
 test('microphone and camera permissions are requested separately on demand', async () => {
   const [searchJs, cameraJs, metadataRaw, serverJs, swJs, importHtml] = await Promise.all([
-    readFile(new URL('../search-bar-enhanced.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/features/listings/search-bar-enhanced.js', import.meta.url), 'utf8'),
     readFile(new URL('../camera-capture.js', import.meta.url), 'utf8'),
     readFile(new URL('../metadata.json', import.meta.url), 'utf8'),
     readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8'),

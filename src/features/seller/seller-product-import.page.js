@@ -16,13 +16,13 @@
     getSubcategories
   } from '/product-categories.js';
   import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js';
-  import { confirmMissingPrice } from '/src/lib/optional-price.js';
+  import { confirmMissingPrice } from '/src/features/listings/optional-price.js';
   import { openHandwrittenSheetScannerModal } from '/src/features/seller/handwritten-sheet-ui.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';
   import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js';
-  import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/lib/vehicle-catalog.js';
-  import { createVehicleComboboxPair } from '/src/lib/vehicle-combobox.js';
+  import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/features/listings/vehicle-catalog.js';
+  import { createVehicleComboboxPair } from '/src/features/listings/vehicle-combobox.js';
   import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
   import {
     ENGINE_CC_OPTIONS,
@@ -37,14 +37,14 @@
     formatPartConditionBadge,
     formatPartConditionForStorage,
     parsePartCondition
-  } from '/src/lib/part-condition.js';
+  } from '/src/features/listings/part-condition.js';
   import {
     DEFAULT_INSURED_DELIVERY_TERMS,
     formatWarrantyLabel,
     normalizeSellerWarrantyPolicy,
     normalizeWarrantyDays,
     resolveSellerWarrantyDaysForCategory
-  } from '/src/lib/warranty-policy.js';
+  } from '/src/features/listings/warranty-policy.js';
 
   const STAGING_PAGE_SIZE = 25;
   let parsedRows = [];

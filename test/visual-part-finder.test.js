@@ -27,7 +27,7 @@ import {
   parseVisualFinderUrlState,
   serializeVisualFinderUrlState
 } from '../src/features/visual-finder/visual-diagrams.js';
-import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
+import { renderMarketplaceProductCard } from '../src/features/listings/product-card.js';
 import { createApp } from '../server.js';
 
 const __filename = fileURLToPath(import.meta.url);

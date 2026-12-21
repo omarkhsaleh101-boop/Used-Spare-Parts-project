@@ -18,14 +18,14 @@ import {
 import {
   computeCategoryCounts,
   filterParts
-} from '../parts-search.js';
+} from '../src/features/listings/parts-search.js';
 import {
   getNestedOptionsForStep,
   isNestedSearchComplete,
   requiresConditionalEngineCCStep
-} from '../src/lib/nested-vehicle-search.js';
+} from '../src/features/listings/nested-vehicle-search.js';
 import { resolvePartPlaceholderSlug } from '../src/lib/part-placeholders.js';
-import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
+import { renderMarketplaceProductCard } from '../src/features/listings/product-card.js';
 import { getUnpinnedCategoryParts } from '../src/data/visualDiagrams.js';
 
 test('Rims (جنوط) is in universal taxonomy under صاج وأجزاء خارجية, non-CC-sensitive, has placeholder, and appears in explorer', () => {

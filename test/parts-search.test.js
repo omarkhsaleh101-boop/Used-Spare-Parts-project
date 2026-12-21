@@ -21,7 +21,7 @@ import {
   sanitizeQueryInput,
   saveLastVehicle,
   saveRecentSearch
-} from '../parts-search.js';
+} from '../src/features/listings/parts-search.js';
 import {
   CATALOG_CATEGORIES,
   CATALOG_PARTS,
@@ -294,7 +294,7 @@ test('wires enhanced search combobox, voice input, quick category strip, zero-re
   const [listingHtml, homeHtml, enhancedJs, serverJs, swJs] = await Promise.all([
     Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
     readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../search-bar-enhanced.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/features/listings/search-bar-enhanced.js', import.meta.url), 'utf8'),
     readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8'),
     readFile(new URL('../sw.js', import.meta.url), 'utf8')
   ]);
@@ -331,12 +331,12 @@ test('wires enhanced search combobox, voice input, quick category strip, zero-re
 
   // Server allowlist and Service Worker cache include search-bar-enhanced.js
   assert.match(serverJs, /'search-bar-enhanced\.js'/);
-  assert.match(swJs, /'\/search-bar-enhanced\.js'/);
+  assert.match(swJs, /'\/src\/features\/listings\/search-bar-enhanced\.js'/);
 });
 
 test('product listing and search services avoid N+1 query bottlenecks via batching, relational joins, and shared fetch caching', async () => {
   const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
-  const partsSearchUiJs = await readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8');
+  const partsSearchUiJs = await readFile(new URL('../src/features/listings/parts-search-ui.js', import.meta.url), 'utf8');
   const listingPageHtml = `${await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')}`;
 
   // Verify batchImportListings uses bulk .upsert() and listings queries use PostgREST relational joins

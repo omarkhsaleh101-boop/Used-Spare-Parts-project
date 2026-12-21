@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
+import { renderMarketplaceProductCard } from '../src/features/listings/product-card.js';
 
 const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
 
@@ -88,7 +88,7 @@ test('cart-ui renders header button with live count badge', async () => {
 
 test('service worker cache bumped for card/header assets', async () => {
   const sw = await read('../sw.js');
-  assert.match(sw, /seller-app-shell-v177/);
+  assert.match(sw, /seller-app-shell-v178/);
   assert.match(sw, /'\/src\/features\/cart\/cart-ui\.js'/);
   assert.match(sw, /'\/src\/features\/visual-finder\/visual-finder-ui\.js'/);
   assert.match(sw, /'\/src\/features\/visual-finder\/visual-diagrams\.js'/);

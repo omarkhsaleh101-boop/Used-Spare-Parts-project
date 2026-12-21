@@ -25,23 +25,23 @@
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
   import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js";
-  import { buildDefaultPartName, formatVehicleDisplay, resolvePartName, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/lib/vehicle-catalog.js";
-  import { createVehicleComboboxPair } from "/src/lib/vehicle-combobox.js";
+  import { buildDefaultPartName, formatVehicleDisplay, resolvePartName, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/features/listings/vehicle-catalog.js";
+  import { createVehicleComboboxPair } from "/src/features/listings/vehicle-combobox.js";
   import { clampStep, canJumpToStep, validateWizardStep, serializeDraft, parseDraft, parseLastCar, serializeLastCar, WIZARD_DRAFT_KEY, WIZARD_LAST_CAR_KEY, WIZARD_CLONE_KEY } from "/src/features/seller/creation-wizard.js";
-  import { parseOptionalPrice, confirmMissingPrice } from "/src/lib/optional-price.js";
+  import { parseOptionalPrice, confirmMissingPrice } from "/src/features/listings/optional-price.js";
   import {
     DEFAULT_INSURED_DELIVERY_TERMS,
     formatWarrantyLabel,
     normalizeSellerWarrantyPolicy,
     resolveSellerWarrantyDaysForCategory,
     validateWarrantyDays
-  } from "/src/lib/warranty-policy.js";
+  } from "/src/features/listings/warranty-policy.js";
   import {
     MANUFACTURER_COUNTRIES,
     PART_TYPES,
     formatPartConditionForStorage,
     validatePartCondition
-  } from "/src/lib/part-condition.js";
+  } from "/src/features/listings/part-condition.js";
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
     formatEngineCCLabel,

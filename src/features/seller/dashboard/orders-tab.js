@@ -16,7 +16,7 @@ import { escapeHtml } from '/html-utils.js';
 import { formatOrderDate, formatOrderDeliveredDate } from '/src/features/orders/order-date.js';
 import { getOrderNumber } from '/src/features/orders/order-number.js';
 import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';
-import { formatVehicleDisplay } from '/src/lib/vehicle-catalog.js';
+import { formatVehicleDisplay } from '/src/features/listings/vehicle-catalog.js';
 import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml } from '/src/features/orders/ratings.js';
 import { getManualCheckoutStatusMeta, normalizeVisualStatus, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from '/src/features/orders/order-visual-proof.js';
 

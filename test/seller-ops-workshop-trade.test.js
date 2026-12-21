@@ -196,7 +196,7 @@ test('cart, favourites and trade UI hooks are wired on buyer surfaces', async ()
     read('../buyer_account/code.html'),
     read('../sellers_page/code.html'),
     read('../seller_profile/code.html'),
-    read('../src/lib/product-card.js')
+    read('../src/features/listings/product-card.js')
   ]);
   assert.match(card, /data-add-to-cart/);
   assert.match(card, /ضيف للسلة/);

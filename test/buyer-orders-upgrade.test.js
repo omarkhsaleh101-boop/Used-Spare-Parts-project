@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createApp } from '../server.js';
 import { isConsumablePart } from '../product-categories.js';
-import { formatVehicleDisplay } from '../src/lib/vehicle-catalog.js';
+import { formatVehicleDisplay } from '../src/features/listings/vehicle-catalog.js';
 import { isOrderEligibleForRating } from '../src/features/orders/ratings.js';
 import { buildBuyerOrderReminderWhatsAppUrl } from '../src/features/orders/order-notifications.js';
 import { mapOrderRowToClient } from '../supabase-client.js';

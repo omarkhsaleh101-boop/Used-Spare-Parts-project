@@ -7,7 +7,7 @@ import {
   getTokenVariants,
   normalizeSearchValue,
   stripArabicArticle
-} from '../parts-search.js';
+} from '../src/features/listings/parts-search.js';
 
 const listings = [
   { id: 'lamp', partName: 'كشاف أمامي', make: 'Toyota', model: 'Corolla', year: '2018' },
@@ -74,7 +74,7 @@ test('custom-request handoff href prefills car and part', () => {
 });
 
 test('search dropdown offers the custom-request handoff on no matches', async () => {
-  const src = await readFile(new URL('../search-bar-enhanced.js', import.meta.url), 'utf8');
+  const src = await readFile(new URL('../src/features/listings/search-bar-enhanced.js', import.meta.url), 'utf8');
   assert.match(src, /custom-request/);
   assert.match(src, /buildCustomRequestHref/);
   assert.match(src, /مش لاقيها؟/);

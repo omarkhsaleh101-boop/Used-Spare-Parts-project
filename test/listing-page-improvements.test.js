@@ -11,8 +11,8 @@ import {
   normalizeListingFilters,
   resolveListingGovernorateId,
   sortListingCandidates
-} from '../src/lib/listing-query.js';
-import { buildSearchCandidatePlan, filterParts } from '../parts-search.js';
+} from '../src/features/listings/listing-query.js';
+import { buildSearchCandidatePlan, filterParts } from '../src/features/listings/parts-search.js';
 import { resolveCacheControl } from '../server.js';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
@@ -161,7 +161,7 @@ test('sorts: newest, photos first, no-price last both price directions', () => {
 test('cache policy: versioned assets and icons immutable, listing modules no-cache', () => {
   assert.match(resolveCacheControl('/app.css?v=156'), /immutable/);
   assert.match(resolveCacheControl('/seller-app-icon.png'), /immutable/);
-  assert.equal(resolveCacheControl('/src/lib/listing-data.js'), 'no-cache');
+  assert.equal(resolveCacheControl('/src/features/listings/listing-data.js'), 'no-cache');
   assert.equal(resolveCacheControl('/app.css'), 'no-cache');
 });
 
@@ -169,7 +169,7 @@ test('listing page wiring: server page fetch, lazy search, honest meta, 44px tar
   const html = `${await read('../listing_page/code.html')}\n${await read('../src/features/listings/listing-page.page.js')}`;
   assert.match(html, /fetchListingPage/);
   assert.doesNotMatch(html, /fetchApprovedListings/);
-  assert.match(html, /import\("\/search-bar-enhanced\.js"\)/);
+  assert.match(html, /import\("\/src\/features\/listings\/search-bar-enhanced\.js"\)/);
   assert.doesNotMatch(html, /import \{ attachEnhancedSearchBar \}/);
   assert.doesNotMatch(html, /تجار القاهرة الكبرى المعتمدين بضمان/);
   assert.doesNotMatch(html, /ضمان تجربة 14 يوماً/);
@@ -190,7 +190,7 @@ test('listing page wiring: server page fetch, lazy search, honest meta, 44px tar
 });
 
 test('listing data layer: slim candidates, exact verification, page-only cards', async () => {
-  const src = await read('../src/lib/listing-data.js');
+  const src = await read('../src/features/listings/listing-data.js');
   assert.match(src, /\.range\(from, from \+ CANDIDATE_BATCH_SIZE - 1\)/);
   assert.match(src, /fetchListingCardsByIds\(realIds\)/);
   assert.doesNotMatch(src, /seller_contact/);

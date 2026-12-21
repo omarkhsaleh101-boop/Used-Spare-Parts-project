@@ -104,8 +104,8 @@ import {
   normalizeWarrantyDays,
   resolveSellerWarrantyDaysForCategory,
   validateWarrantyDays
-} from './src/lib/warranty-policy.js';
-import { parsePartCondition } from './src/lib/part-condition.js';
+} from './src/features/listings/warranty-policy.js';
+import { parsePartCondition } from './src/features/listings/part-condition.js';
 import {
   buildSellerImportTemplateWorkbook,
   parseImportWorkbookBuffer

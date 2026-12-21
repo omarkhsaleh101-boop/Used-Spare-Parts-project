@@ -47,7 +47,24 @@ const LEGACY_ROUTES = [
   '/order-pagination.js',
   '/src/lib/order-leads-shipping.js',
   '/src/lib/order-visual-proof.js',
-  '/src/lib/ratings.js'
+  '/src/lib/ratings.js',
+  // Phase 4D: listings modules moved to src/features/listings/
+  '/product-detail-helpers.js',
+  '/parts-search.js',
+  '/parts-search-ui.js',
+  '/search-bar-enhanced.js',
+  '/src/lib/listing-data.js',
+  '/src/lib/listing-library.js',
+  '/src/lib/listing-query.js',
+  '/src/lib/listing-top-filters.js',
+  '/src/lib/product-card.js',
+  '/src/lib/optional-price.js',
+  '/src/lib/part-condition.js',
+  '/src/lib/warranty-policy.js',
+  '/src/lib/dummy-catalog.js',
+  '/src/lib/nested-vehicle-search.js',
+  '/src/lib/vehicle-catalog.js',
+  '/src/lib/vehicle-combobox.js'
 ];
 
 test('legacy pre-refactor module paths still resolve to real files', () => {

@@ -30,7 +30,7 @@ import {
   getOtherMakes,
   getPopularMakes,
   getVehicleYears
-} from '../../lib/vehicle-catalog.js';
+} from '../listings/vehicle-catalog.js';
 
 const COPY = {
   ar: {

@@ -2,12 +2,12 @@
   import { apiUrl } from "/api-client.js";
   import { photoAnalysisPayload } from "/src/features/seller/photo-prefill.js";
   import { MAX_BULK_PHOTOS, applyBatchVehicleDefaults, applySuggestionToDraft, bulkPublishDefaults, capBulkPhotos, draftFromSuggestion, runBulkPhotoQueue, validateDraftForPublish } from "/src/features/seller/bulk-photo-listing.js";
-  import { confirmMissingPrice } from "/src/lib/optional-price.js";
+  import { confirmMissingPrice } from "/src/features/listings/optional-price.js";
   import { guardSellerPage } from "/seller-auth-guard.js";
   import { PRODUCT_CATEGORIES, getPartPositionOptions, getPositionLabel } from "/product-categories.js";
   import { escapeHtml, sanitizeImageUrl } from "/html-utils.js";
   import { validateImageFile } from "/limits-and-guards.js";
-  import { createVehicleComboboxPair } from "/src/lib/vehicle-combobox.js";
+  import { createVehicleComboboxPair } from "/src/features/listings/vehicle-combobox.js";
   import { ENGINE_CC_OPTIONS, normalizeEngineCC } from "/src/data/engineDisplacements.js";
   import { scaledDimensions } from "/src/lib/image-compress.js";
 

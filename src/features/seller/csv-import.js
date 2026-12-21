@@ -2,7 +2,7 @@ import { assertCsvTextSize, MAX_CSV_IMPORT_ROWS } from '../../../limits-and-guar
 import {
   getVehicleBucketKey,
   resolveCanonicalVehicle
-} from '../../lib/vehicle-catalog.js';
+} from '../listings/vehicle-catalog.js';
 import {
   POSITION_TYPES,
   getPartPositionType,
@@ -19,7 +19,7 @@ import {
   normalizeConditionGrade,
   normalizePartType,
   parsePartCondition
-} from '../../lib/part-condition.js';
+} from '../listings/part-condition.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
 import { listingYearError } from '../../lib/year-guard.js';
 import {

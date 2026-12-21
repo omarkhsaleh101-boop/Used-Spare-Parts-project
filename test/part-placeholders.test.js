@@ -12,7 +12,7 @@ import {
   resolvePartPlaceholderSlug,
   resolveProductThumbnail
 } from '../src/lib/part-placeholders.js';
-import { buildDummyListing } from '../src/lib/dummy-catalog.js';
+import { buildDummyListing } from '../src/features/listings/dummy-catalog.js';
 
 test('resolvePartPlaceholderSlug maps Arabic & English automotive part types to dedicated silhouettes', () => {
   const cases = [

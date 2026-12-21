@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createTimedCache, dedupeInFlight, extractVehicleOptions } from '../client-cache.js';
 import { resolveCacheControl } from '../server.js';
-import { filterParts, getSubcategoryTerms } from '../parts-search.js';
+import { filterParts, getSubcategoryTerms } from '../src/features/listings/parts-search.js';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -122,7 +122,7 @@ test('resolveCacheControl assigns tiered HTTP cache policies per asset type', ()
   assert.equal(resolveCacheControl('/app.css'), 'no-cache');
   assert.equal(resolveCacheControl('/seller-app.webmanifest'), 'public, max-age=3600, stale-while-revalidate=86400');
   assert.equal(resolveCacheControl('/sample_spare_parts_import.csv'), 'public, max-age=3600, stale-while-revalidate=86400');
-  assert.equal(resolveCacheControl('/parts-search.js'), 'public, max-age=300, stale-while-revalidate=3600');
+  assert.equal(resolveCacheControl('/src/features/listings/parts-search.js'), 'public, max-age=300, stale-while-revalidate=3600');
   assert.equal(resolveCacheControl('/client-cache.js'), 'public, max-age=300, stale-while-revalidate=3600');
   assert.equal(resolveCacheControl('/'), 'public, max-age=0, must-revalidate');
   assert.equal(resolveCacheControl('/listing_page'), 'public, max-age=0, must-revalidate');

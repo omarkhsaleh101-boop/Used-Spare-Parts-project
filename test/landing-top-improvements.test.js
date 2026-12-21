@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { parseVisualFinderUrlState } from '../src/features/visual-finder/visual-diagrams.js';
 
 const homeHtml = await readFile(new URL('../home_page/code.html', import.meta.url), 'utf8');
-const partsSearchUi = await readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8');
+const partsSearchUi = await readFile(new URL('../src/features/listings/parts-search-ui.js', import.meta.url), 'utf8');
 const enLocale = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
 
 function extractBetween(html, startMarker, endMarker) {
