@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   parseOptionalPrice, missingPriceItems, missingPriceReminder, confirmMissingPrice
-} from '../src/lib/optional-price.js';
+} from '../src/features/listings/optional-price.js';
 import { validateDraftForPublish, draftFromSuggestion } from '../src/features/seller/bulk-photo-listing.js';
 import { validateWizardStep } from '../src/features/seller/creation-wizard.js';
 import { validateImportRow } from '../src/features/seller/csv-import.js';
-import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
+import { renderMarketplaceProductCard } from '../src/features/listings/product-card.js';
 
 test('parseOptionalPrice: empty/null/legacy-0 = missing, typed 0/negative = error', () => {
   for (const v of ['', '  ', null, undefined, 0]) {
@@ -105,8 +105,8 @@ test('every creation page wires the reminder; SW v155', async () => {
     assert.doesNotMatch(src, /لازم تحط سعر أكبر من صفر قبل النشر/, page);
   }
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v178/);
-  assert.match(sw, /\/src\/lib\/optional-price\.js/);
+  assert.match(sw, /seller-app-shell-v179/);
+  assert.match(sw, /\/src\/features\/listings\/optional-price\.js/);
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['السعر عند التواصل'], 'Price on contact');
 });

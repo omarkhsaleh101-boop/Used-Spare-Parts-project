@@ -4,7 +4,7 @@ import {
   uploadListingPhoto
 } from '/supabase-client.js';
 import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
-import { getAllMakes, getModelsForMake } from '/src/lib/vehicle-catalog.js';
+import { getAllMakes, getModelsForMake } from '/src/features/listings/vehicle-catalog.js';
 import {
   ADMIN_CATEGORY_OPTIONS,
   ADMIN_MAX_LISTING_PHOTOS,

@@ -144,10 +144,10 @@ The marketplace uses a flat, strictly typed **2-level catalog** (no legacy 3-lev
   - 7 wear items (`timing_belt`, `brake_pads`, `spark_plugs`, `car_battery`, `oil_filter`, `air_filter`, `fuel_filter`) are tagged `is_consumable: true`.
   - Flipping `SHOW_CONSUMABLES` (currently `true`) automatically shows or hides these items across dropdowns, search, Visual Car Explorer pins, and the printable onboarding checklist without duplicating part lists.
 - **Search Aliases & Smart Set-Matching:**
-  - Each sub-part carries Egyptian colloquial Arabic and English `search_aliases` (e.g., `مقص`, `كوبلن`, `اسكترا`, `دينامو`, `سلف`, `طلمبة ميه`) consumed by `parts-search.js` and `src/lib/nested-vehicle-search.js`.
+  - Each sub-part carries Egyptian colloquial Arabic and English `search_aliases` (e.g., `مقص`, `كوبلن`, `اسكترا`, `دينامو`, `سلف`, `طلمبة ميه`) consumed by `parts-search.js` and `src/features/listings/nested-vehicle-search.js`.
   - `getCompatibleSetPositions()` enables **smart set-matching**: when a buyer searches for `front_left` shock absorber, listings for `front_pair` or `full_set` also match (ranked after exact side matches).
-- **Vehicle Catalog (`src/data/egypt-vehicles.json` + `src/lib/vehicle-catalog.js`):**
-  - Covers **61 makes**, **573 models**, and model years **1980–2027** with Arabic/English normalization and fuzzy search (`src/lib/vehicle-combobox.js`).
+- **Vehicle Catalog (`src/data/egypt-vehicles.json` + `src/features/listings/vehicle-catalog.js`):**
+  - Covers **61 makes**, **573 models**, and model years **1980–2027** with Arabic/English normalization and fuzzy search (`src/features/listings/vehicle-combobox.js`).
 - **Engine Displacement (`سعة المحرك / CC` — `src/data/engineDisplacements.js` & `listings.engine_cc` in migration `021`):**
   - Centralizes 25 canonical Egyptian-market CC codes (`all`, `800`–`3000+`, Turbo variants `1000T`–`2000T`, `hybrid`, `ev`), maps 100% of the 573 models via `getEngineCCOptionsForModel()` (with a `"عرض كل سعات المحرك..."` escape hatch), and normalizes Arabic-Indic numerals, liter decimals (`1.6L`, `1.5T`, `1.4 TSI`), and Egyptian shorthand via `normalizeEngineCC()`.
   - **Smart Fitment Filter Rule:** Filtering by a specific CC (e.g., `1600`) includes listings matching `'1600'`, `'all'`, or legacy `null`/empty `engine_cc` (100% backward-compatible), excludes conflicting specific CCs (`1300`, `1600T`, `2000`), and strictly ranks exact CC matches ahead of universal `'all'`/`null` listings. Integrated across Home/Listing search (including free-text CC auto-intent), Interactive Visual Car Explorer, Product Cards/PDP, Order Modal & WhatsApp leads, Seller Add/Edit forms, Bulk CSV/XLSX import, Gemini Handwritten Vision Scanner, Admin Shipping Monitor, and the 2-page Printable Onboarding Checklist.
@@ -571,4 +571,4 @@ To help an incoming engineer make high-impact improvements right away, here are 
    - The repo currently tracks `bun.lock` while `package.json` scripts and CI instructions assume Node/npm. Pick one package manager for the team—either commit to Bun in CI/Docker or remove `bun.lock` and commit `package-lock.json`.
 5. **Production Scale & Search Readiness (Post-Week-1):**
    - Configure Upstash Redis (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) and `SENTRY_DSN` before multi-instance production traffic.
-   - Once real inventory scales past ~10,000 listings, disable `ENABLE_VIRTUAL_DUMMY_CATALOG` in `src/lib/dummy-catalog.js` and migrate catalog search/filtering from client-side slices to a server-paginated PostgreSQL RPC backed by `pg_trgm` GIN indexes.
+   - Once real inventory scales past ~10,000 listings, disable `ENABLE_VIRTUAL_DUMMY_CATALOG` in `src/features/listings/dummy-catalog.js` and migrate catalog search/filtering from client-side slices to a server-paginated PostgreSQL RPC backed by `pg_trgm` GIN indexes.

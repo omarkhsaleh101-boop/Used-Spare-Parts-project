@@ -68,7 +68,7 @@ test('seller_product_creation triggers openSelectDropdown for subcategory, model
 });
 
 test('parts-search-ui.js triggers openSelectDropdown for dependent dropdowns', () => {
-  const content = readFileSync(new URL('../parts-search-ui.js', import.meta.url), 'utf-8');
+  const content = readFileSync(new URL('../src/features/listings/parts-search-ui.js', import.meta.url), 'utf-8');
   assert.match(content, /openSelectDropdown\(part\)/);
   assert.match(content, /openSelectDropdown\(model\)/);
   assert.match(content, /openSelectDropdown\(year\)/);
@@ -109,7 +109,7 @@ test('seller-locale.js positions select dropdown arrows on the left in RTL to av
 });
 
 test('parts-search-ui.js auto-submits once all 5 search fields are filled and resets cleanly on pageshow', () => {
-  const content = readFileSync(new URL('../parts-search-ui.js', import.meta.url), 'utf-8');
+  const content = readFileSync(new URL('../src/features/listings/parts-search-ui.js', import.meta.url), 'utf-8');
   assert.match(content, /function areAllFiveFieldsFilled\(\)/);
   assert.match(content, /function triggerAutoSearchIfComplete\(\)/);
   assert.match(content, /part\?\.addEventListener\('change',\s*\(\) => \{[\s\S]*?triggerAutoSearchIfComplete\(\);/);

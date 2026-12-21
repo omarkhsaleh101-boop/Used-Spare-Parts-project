@@ -188,7 +188,7 @@ test('POST /api/monitoring/client-error responds immediately with 202 and forwar
     body: JSON.stringify({
       message: 'TypeError: Cannot read properties of null',
       page: '/listing_page',
-      source: '/parts-search-ui.js',
+      source: '/src/features/listings/parts-search-ui.js',
       lineno: 42
     })
   });

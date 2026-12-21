@@ -12,7 +12,7 @@ import {
   buildWhatsAppChatUrl,
   selectAlternativeOffers,
   buildAlternativeOfferCardData
-} from '../product-detail-helpers.js';
+} from '../src/features/listings/product-detail-helpers.js';
 
 const ROOT = process.cwd();
 

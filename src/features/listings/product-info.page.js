@@ -3,17 +3,17 @@
   import { apiUrl } from '/api-client.js';
   import { getSellerSpecialtyEntries } from "/src/features/seller/seller-specialties.js";
   import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
-  import { selectAlternativeOffers, buildAlternativeOfferCardData, resolveShippingVideo, buildWhatsAppChatUrl } from "/product-detail-helpers.js";
+  import { selectAlternativeOffers, buildAlternativeOfferCardData, resolveShippingVideo, buildWhatsAppChatUrl } from "/src/features/listings/product-detail-helpers.js";
   import { mountCart } from "/src/features/cart/cart-ui.js";
   import { mountFavouriteSellers, favouriteSellerButtonHtml } from "/src/features/seller/favourite-sellers-ui.js";
-  import { formatVehicleDisplay, getMakeLabel } from "/src/lib/vehicle-catalog.js";
+  import { formatVehicleDisplay, getMakeLabel } from "/src/features/listings/vehicle-catalog.js";
   import {
     ENGINE_CC_SHOW_ALL_SENTINEL,
     formatEngineCCLabel,
     normalizeEngineCC,
     populateEngineCCSelect
   } from "/src/data/engineDisplacements.js";
-  import { getSiblingDummyListings } from "/src/lib/dummy-catalog.js";
+  import { getSiblingDummyListings } from "/src/features/listings/dummy-catalog.js";
   import { renderStarsHtml } from "/src/features/orders/ratings.js";
   import { renderPhotoResponseBadge } from "/src/features/seller/photo-response-badge.js";
   import {
@@ -22,8 +22,8 @@
     isPartPlaceholderUrl,
     resolveProductThumbnail
   } from "/src/lib/part-placeholders.js";
-  import { formatWarrantyDaysPhrase, formatWarrantyLabel } from "/src/lib/warranty-policy.js";
-  import { formatPartConditionBadge, parsePartCondition } from "/src/lib/part-condition.js";
+  import { formatWarrantyDaysPhrase, formatWarrantyLabel } from "/src/features/listings/warranty-policy.js";
+  import { formatPartConditionBadge, parsePartCondition } from "/src/features/listings/part-condition.js";
   import {
     formatPartWithPosition,
     getCategoryRecord,

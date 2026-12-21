@@ -19,17 +19,17 @@ import {
   isValidSubcategory,
   normalizePositionValue
 } from '../../../product-categories.js';
-import { parseOptionalPrice } from '../../lib/optional-price.js';
-import { resolveCanonicalVehicle } from '../../lib/vehicle-catalog.js';
+import { parseOptionalPrice } from '../listings/optional-price.js';
+import { resolveCanonicalVehicle } from '../listings/vehicle-catalog.js';
 import { parseYearField } from '../../../year-field.js';
 import { listingYearError } from '../../lib/year-guard.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
-import { validatePartCondition } from '../../lib/part-condition.js';
+import { validatePartCondition } from '../listings/part-condition.js';
 import {
   DEFAULT_INSURED_DELIVERY_TERMS,
   formatWarrantyLabel,
   resolveSellerWarrantyDaysForCategory
-} from '../../lib/warranty-policy.js';
+} from '../listings/warranty-policy.js';
 
 export const MAX_BULK_PHOTOS = 20;
 export const BULK_PHOTO_HOURLY_LIMIT = 120;

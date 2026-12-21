@@ -12,9 +12,9 @@ import {
   normalizeVehicleSearchText,
   resolveCanonicalMake,
   resolveCanonicalModel
-} from '../../lib/vehicle-catalog.js';
+} from '../listings/vehicle-catalog.js';
 import { fitmentYears } from '../../lib/year-guard.js';
-import { getModelGenerationYearRange } from '../../lib/vehicle-catalog.js';
+import { getModelGenerationYearRange } from '../listings/vehicle-catalog.js';
 
 const MAX_STOCKED_MAKES = 65;
 const MAX_STOCKED_MODELS_TOTAL = 250;

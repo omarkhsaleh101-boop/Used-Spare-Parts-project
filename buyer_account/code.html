@@ -620,8 +620,8 @@
     import { getOrderNumber } from "/src/features/orders/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/src/features/orders/order-pagination.js";
     import { renderOrdersSkeleton } from "/skeleton-loaders.js";
-    import { formatVehicleDisplay, normalizeVehicleSearchText } from "/src/lib/vehicle-catalog.js";
-    import { parsePartCondition } from "/src/lib/part-condition.js";
+    import { formatVehicleDisplay, normalizeVehicleSearchText } from "/src/features/listings/vehicle-catalog.js";
+    import { parsePartCondition } from "/src/features/listings/part-condition.js";
     import { isConsumablePart } from "/product-categories.js";
     import { buildBuyerOrderReminderWhatsAppUrl } from "/src/features/orders/order-notifications.js";
     import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml, MAX_REVIEW_TEXT_LENGTH } from "/src/features/orders/ratings.js";
@@ -1768,7 +1768,7 @@
     // add form is prefilled from the last search for review, never auto-saved.
     import { mountSavedCarBar } from '/src/features/visual-finder/saved-car-ui.js';
     import { hasLoggedInSession, isSameSavedCar, loadSavedCar, savedCarDraftFromLastSearch } from '/src/features/visual-finder/saved-car.js';
-    import { clearLastVehicle, loadLastVehicle, saveLastVehicle } from '/parts-search.js';
+    import { clearLastVehicle, loadLastVehicle, saveLastVehicle } from '/src/features/listings/parts-search.js';
 
     if (hasLoggedInSession()) {
       mountSavedCarBar(document.getElementById('buyer-saved-car'), {

@@ -11,7 +11,7 @@ import {
   formatNestedSearchSummary,
   getNestedOptionsForLevel,
   isNestedSearchComplete
-} from '../src/lib/nested-vehicle-search.js';
+} from '../src/features/listings/nested-vehicle-search.js';
 import {
   DEFAULT_PLATFORM_SETTINGS,
   mapPlatformSettingsRowToClient
@@ -66,7 +66,7 @@ test('nested-vehicle-search helpers populate all 5 cascading levels, compact Lev
   const level5 = getNestedOptionsForLevel(4, { make: 'hyundai', model: 'elantra_hd', year: '2024', category: firstCat }, '', 'ar');
   assert.ok(level5.groups[0].items.length > 0, 'Level 5 returns subcategories for chosen category');
 
-  const nestedSrc = await readFile(new URL('../src/lib/nested-vehicle-search.js', import.meta.url), 'utf8');
+  const nestedSrc = await readFile(new URL('../src/features/listings/nested-vehicle-search.js', import.meta.url), 'utf8');
   assert.match(nestedSrc, /data-nested-cascader-desktop/);
   assert.match(nestedSrc, /data-nested-cascader-mobile/);
   assert.match(nestedSrc, /data-nested-floating-label/);
@@ -130,7 +130,7 @@ test('nested-vehicle-search helpers populate all 5 cascading levels, compact Lev
 });
 
 test('mountNestedVehicleSearch opens on 1 tap from any region in the field (including text, label, and touch) with sub-10ms response speed', async () => {
-  const { mountNestedVehicleSearch } = await import('../src/lib/nested-vehicle-search.js');
+  const { mountNestedVehicleSearch } = await import('../src/features/listings/nested-vehicle-search.js');
 
   // Minimal bubbling DOM harness to test real event propagation, innerHTML replacement, and timing
   class FakeClassList {
@@ -381,7 +381,7 @@ test('home_page hides trending chips by default, wires nested dropdown without S
   assert.doesNotMatch(homeHtml, /ابحث الآن/);
   assert.match(homeHtml, /<div[^>]*data-trending-chips[^>]*class="[^"]*\bhidden\b/);
 
-  const { getNestedOptionsForStep } = await import('../src/lib/nested-vehicle-search.js');
+  const { getNestedOptionsForStep } = await import('../src/features/listings/nested-vehicle-search.js');
   const standaloneCats = getNestedOptionsForStep('category', {}, '', 'ar', { requireYearForCategory: false });
   assert.ok(standaloneCats.groups[0]?.items?.length > 0, 'Standalone Part dropdown loads categories before a car is selected');
   const firstStandaloneCat = standaloneCats.groups[0].items[0].value;
@@ -490,7 +490,7 @@ test('GET /api/platform-settings and PUT /api/admin/platform-settings enforce ad
   const { server, baseUrl } = await startTestServer(app);
   try {
     // 1. Static nested-vehicle-search.js serves 200
-    const scriptRes = await fetch(`${baseUrl}/src/lib/nested-vehicle-search.js`);
+    const scriptRes = await fetch(`${baseUrl}/src/features/listings/nested-vehicle-search.js`);
     assert.equal(scriptRes.status, 200);
     const scriptBody = await scriptRes.text();
     assert.match(scriptBody, /export function mountNestedVehicleSearch/);

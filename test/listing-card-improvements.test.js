@@ -5,7 +5,7 @@ import {
   buildProductCardViewModel,
   formatConciseWarrantyLabel,
   renderMarketplaceProductCard
-} from '../src/lib/product-card.js';
+} from '../src/features/listings/product-card.js';
 
 const SELLER_ID = '11111111-1111-4111-8111-111111111111';
 const CLOUDINARY_1 = 'https://res.cloudinary.com/demo/image/upload/v1717/parts/dynamo-1.jpg';

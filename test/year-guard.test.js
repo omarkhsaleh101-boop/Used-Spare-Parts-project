@@ -10,13 +10,13 @@ import {
   listingYearError,
   matchesListingYear
 } from '../src/lib/year-guard.js';
-import { getModelGenerationYearRange } from '../src/lib/vehicle-catalog.js';
+import { getModelGenerationYearRange } from '../src/features/listings/vehicle-catalog.js';
 import { validateImportRow } from '../src/features/seller/csv-import.js';
 import { validateDraftForPublish } from '../src/features/seller/bulk-photo-listing.js';
 import { listingFitsSavedCar } from '../src/features/visual-finder/saved-car.js';
 import { deriveSellerVehiclesFromListings } from '../src/features/seller/seller-specialties.js';
 import { computeModerationHints } from '../src/features/admin/moderation-queue.js';
-import { filterParts } from '../parts-search.js';
+import { filterParts } from '../src/features/listings/parts-search.js';
 import { PRODUCT_CATEGORIES } from '../product-categories.js';
 
 const NOW = { currentYear: 2026 };
@@ -133,5 +133,5 @@ test('write/read/admin wiring present in source', () => {
   assert.match(read('supabase-client.js'), /listingYearError/);
   assert.match(read('src/features/admin/server/admin.routes.js'), /groupYearMismatches/);
   assert.match(read('admin/code.html'), /moderation-year-mismatches/);
-  assert.match(read('sw.js'), /seller-app-shell-v178/);
+  assert.match(read('sw.js'), /seller-app-shell-v179/);
 });

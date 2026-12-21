@@ -12,7 +12,7 @@ import {
   normalizeVehicleSearchText,
   resolveCanonicalMake,
   resolveCanonicalModel
-} from '../../lib/vehicle-catalog.js';
+} from '../listings/vehicle-catalog.js';
 import { ADMIN_CATEGORY_OPTIONS, escapeCsvCell } from './admin-helpers.js';
 
 export const DEFAULT_TARGET_YEAR_START = 2015;

@@ -13,8 +13,8 @@ import {
   matchesEngineCCFilter,
   normalizeEngineCC
 } from '../src/data/engineDisplacements.js';
-import { getAllMakes, getModelsForMake } from '../src/lib/vehicle-catalog.js';
-import { detectEngineCCSensitivePart, filterParts } from '../parts-search.js';
+import { getAllMakes, getModelsForMake } from '../src/features/listings/vehicle-catalog.js';
+import { detectEngineCCSensitivePart, filterParts } from '../src/features/listings/parts-search.js';
 import { computeVisualFinderAvailability } from '../src/features/visual-finder/visual-diagrams.js';
 import {
   buildMarketplaceWhatsAppLeadMessage,
@@ -41,7 +41,7 @@ import {
   getNestedOptionsForStep,
   isNestedSearchComplete,
   requiresConditionalEngineCCStep
-} from '../src/lib/nested-vehicle-search.js';
+} from '../src/features/listings/nested-vehicle-search.js';
 
 test('100% of models in egypt-vehicles.json resolve to valid canonical Egyptian CC codes', () => {
   const makes = getAllMakes();
@@ -340,7 +340,7 @@ test('Unified nested vehicle search integrates engine_cc step inside single casc
 test('Main search omits engine CC card while listing page keeps optional engine CC filter at the bottom after category and part type', async () => {
   const { readFile } = await import('node:fs/promises');
   const [searchUiJs, homeHtml, listingHtml] = await Promise.all([
-    readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/features/listings/parts-search-ui.js', import.meta.url), 'utf8'),
     readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
     Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n'))
   ]);

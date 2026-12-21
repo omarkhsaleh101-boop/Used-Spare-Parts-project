@@ -13,7 +13,7 @@ import { formatOrderDate } from '../src/features/orders/order-date.js';
 import { getOrderNumber } from '../src/features/orders/order-number.js';
 import { escapeHtml } from '../html-utils.js';
 import { apiUrl } from '../api-client.js';
-import { formatVehicleDisplay } from '../src/lib/vehicle-catalog.js';
+import { formatVehicleDisplay } from '../src/features/listings/vehicle-catalog.js';
 import { formatEngineCCLabel } from '../src/data/engineDisplacements.js';
 import { getManualCheckoutStatusMeta, getVisualStatusMeta, normalizeVisualStatus, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from '../src/features/orders/order-visual-proof.js';
 import { getRealProductPhotos, hasUploadedProductPhoto } from '../src/lib/part-placeholders.js';

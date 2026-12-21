@@ -16,7 +16,7 @@
 // existing wrong rows still display but never claim wrong fitment.
 
 import { parseYearField, formatCompactYearField } from '../../year-field.js';
-import { getModelGenerationYearRange, getModelLabel } from './vehicle-catalog.js';
+import { getModelGenerationYearRange, getModelLabel } from '../features/listings/vehicle-catalog.js';
 
 export const LISTING_YEAR_MIN = 1980;
 

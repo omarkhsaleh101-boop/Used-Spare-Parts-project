@@ -9,8 +9,8 @@ import {
   getSiblingDummyListings,
   isDummyCatalogEnabled,
   setDummyCatalogEnabledForTests
-} from '../src/lib/dummy-catalog.js';
-import { filterParts } from '../parts-search.js';
+} from '../src/features/listings/dummy-catalog.js';
+import { filterParts } from '../src/features/listings/parts-search.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
