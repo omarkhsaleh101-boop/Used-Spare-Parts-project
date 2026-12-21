@@ -21,6 +21,7 @@ import {
   parsePartCondition
 } from '../../lib/part-condition.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
+import { listingYearError } from '../../lib/year-guard.js';
 import {
   formatCompactYearField,
   isValidYearValue,
@@ -655,6 +656,9 @@ export function validateImportRow(row) {
     const yearParsed = parseYearField(row.year);
     if (!yearParsed.isValid) {
       errors.push(yearParsed.error);
+    } else {
+      const yearError = listingYearError({ make: row.make, model: row.model, year: row.year });
+      if (yearError) errors.push(yearError);
     }
   }
   const rawEngineCC = String(row.engineCC ?? row.engine_cc ?? '').trim();

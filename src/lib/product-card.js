@@ -22,6 +22,7 @@ import { formatWarrantyLabel } from './warranty-policy.js';
 import { formatPartConditionBadge } from './part-condition.js';
 import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
 import { formatVehicleDisplay } from './vehicle-catalog.js';
+import { fitmentYearLabel } from './year-guard.js';
 import { formatDistanceLabel } from '../features/seller/seller-location-map.js';
 
 export function escapeCardHtml(value) {
@@ -314,7 +315,7 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
   const engineCCLabel = (normalizedEngineCC && normalizedEngineCC !== 'all')
     ? formatEngineCCLabel(normalizedEngineCC, lang, { compact: true })
     : '';
-  const vehicleLabel = formatVehicleDisplay({ make: item.make, model: item.model, year: item.year }, lang);
+  const vehicleLabel = formatVehicleDisplay({ make: item.make, model: item.model, year: fitmentYearLabel(item) }, lang);
 
   return {
     id: item.id || '',

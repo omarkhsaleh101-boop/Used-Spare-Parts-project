@@ -20,11 +20,13 @@ export function createModerationQueueModule({
         pendingSellers: Array.isArray(data.pendingSellers) ? data.pendingSellers : [],
         pendingListings: Array.isArray(data.pendingListings) ? data.pendingListings : [],
         recentListings: Array.isArray(data.recentListings) ? data.recentListings : [],
+        yearMismatches: data.yearMismatches && Array.isArray(data.yearMismatches.groups)
+          ? data.yearMismatches : { total: 0, groups: [] },
         counts: data.counts || {}
       };
     } catch (err) {
       console.warn('Could not load moderation queue:', err?.message || err);
-      state.moderationQueue = { pendingSellers: [], pendingListings: [], recentListings: [], counts: {}, error: err?.message || 'Failed to load.' };
+      state.moderationQueue = { pendingSellers: [], pendingListings: [], recentListings: [], yearMismatches: { total: 0, groups: [] }, counts: {}, error: err?.message || 'Failed to load.' };
     }
     const sellerIds = new Set(state.moderationQueue.pendingSellers.map(s => s.id));
     const listingIds = new Set(state.moderationQueue.pendingListings.map(l => l.id));
@@ -73,7 +75,8 @@ export function createModerationQueueModule({
         ['Pending sellers', '', q.counts.pendingSellers ?? q.pendingSellers.length],
         ['Pending listings', '', q.counts.pendingListings ?? q.pendingListings.length],
         ['Flagged listings', '', q.counts.flaggedListings ?? 0],
-        ['Flagged sellers', '', q.counts.flaggedSellers ?? 0]
+        ['Flagged sellers', '', q.counts.flaggedSellers ?? 0],
+        ['Year mismatches', '', q.counts.yearMismatchListings ?? q.yearMismatches?.total ?? 0]
       ];
       countsEl.innerHTML = cards.map(([en, , n]) => `
         <div class="bg-white border border-neutral-200 rounded-xl p-4">
@@ -109,6 +112,17 @@ export function createModerationQueueModule({
       listingsEl.innerHTML = q.pendingListings.length
         ? q.pendingListings.map(item => moderationListingCard(item, { selectable: true })).join('')
         : empty('No pending listings.');
+    }
+    const yearEl = document.getElementById('moderation-year-mismatches');
+    if (yearEl) {
+      const groups = q.yearMismatches?.groups || [];
+      yearEl.innerHTML = groups.length ? groups.map(g => `
+        <article class="border border-amber-200 bg-amber-50/60 rounded-lg p-3">
+          <p class="text-sm font-semibold text-neutral-900 break-words">${escapeHtml(g.sellerName || '—')} · ${escapeHtml([g.make, g.model].filter(Boolean).join(' '))}
+            <span class="tabular-nums text-amber-800">(${escapeHtml(String(g.count))} listings)</span></p>
+          <p class="text-xs text-neutral-600 mt-0.5">Stored year: <span class="font-mono">${escapeHtml((g.yearValues || []).join(', ') || '—')}</span>${g.generation ? ` · generation: <span class="tabular-nums font-semibold">${escapeHtml(String(g.generation.min))}-${escapeHtml(String(g.generation.max))}</span>` : ''}${g.examplePartName ? ` · e.g. ${escapeHtml(g.examplePartName)}` : ''}</p>
+        </article>`).join('')
+        : empty('No year/generation mismatches. 🎉');
     }
     const recentEl = document.getElementById('moderation-recent-listings');
     if (recentEl) {
