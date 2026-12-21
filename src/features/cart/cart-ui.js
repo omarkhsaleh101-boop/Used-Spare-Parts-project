@@ -33,7 +33,7 @@ import {
   getEngineCCOptionsForModel,
   normalizeEngineCC
 } from '../../data/engineDisplacements.js';
-import { EGYPT_GOVERNORATES } from '../../lib/order-leads-shipping.js';
+import { EGYPT_GOVERNORATES } from '../orders/order-leads-shipping.js';
 
 function esc(value) {
   return String(value ?? '')

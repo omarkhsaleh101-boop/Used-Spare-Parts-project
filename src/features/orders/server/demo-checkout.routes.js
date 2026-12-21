@@ -1,5 +1,5 @@
 import express from 'express';
-import { isValidUuid, resolveGovernorate } from '../../../lib/order-leads-shipping.js';
+import { isValidUuid, resolveGovernorate } from '../order-leads-shipping.js';
 
 export function createDemoCheckoutRouter({
   env,

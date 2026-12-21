@@ -198,7 +198,7 @@ Allows sellers and admins to photograph handwritten Arabic/English workshop pape
 
 ### 2.5 Lead Tracking, Zero-Login Guest Orders & Nationwide Shipping Monitor
 
-Implemented across `src/lib/order-leads-shipping.js`, `server.js`, `product_info_page/code.html`, `seller_dashboard/code.html`, `admin/code.html`, and migration `020_guest_orders_leads_shipping.sql`:
+Implemented across `src/features/orders/order-leads-shipping.js`, `server.js`, `product_info_page/code.html`, `seller_dashboard/code.html`, `admin/code.html`, and migration `020_guest_orders_leads_shipping.sql`:
 
 - **Zero-Login Guest Order Modal (`POST /api/orders/request`):**
   - Buyers click `طلب شراء` on `/product_info_page` and immediately submit name, Egyptian mobile number (normalized via `normalizeEgyptianPhone()` to 11-digit `01XXXXXXXXX`), one of all **27 Egyptian governorates**, and delivery address notes — no sign-up wall.

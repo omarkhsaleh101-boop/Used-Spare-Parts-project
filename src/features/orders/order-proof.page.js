@@ -1,7 +1,7 @@
     import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
   import { apiUrl } from '/api-client.js';
     import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
-    import { getVisualStatusMeta, sanitizeInspectionMediaUrl } from '/src/lib/order-visual-proof.js';
+    import { getVisualStatusMeta, sanitizeInspectionMediaUrl } from '/src/features/orders/order-visual-proof.js';
 
     let supabaseAuthPromise = null;
     function loadBuyerSessionHelpers() {

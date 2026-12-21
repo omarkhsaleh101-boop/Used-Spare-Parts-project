@@ -16,7 +16,7 @@ import {
   sanitizeInspectionMediaUrl,
   validateBuyerProofDecisionPayload,
   validateInspectionSubmissionPayload
-} from '../src/lib/order-visual-proof.js';
+} from '../src/features/orders/order-visual-proof.js';
 import {
   PROOF_TOKEN_PURPOSES,
   signOrderCapabilityToken,

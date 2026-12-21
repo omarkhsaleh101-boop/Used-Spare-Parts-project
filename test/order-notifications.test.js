@@ -5,7 +5,7 @@ import {
   formatOrderWhatsAppMessage,
   buildSellerWhatsAppNotificationUrl,
   buildInAppOrderNotificationPayload
-} from '../order-notifications.js';
+} from '../src/features/orders/order-notifications.js';
 
 test('normalizePhoneForWhatsApp standardizes Egyptian and international phone numbers', () => {
   assert.equal(normalizePhoneForWhatsApp('01012345678'), '201012345678');

@@ -715,7 +715,7 @@
     parsePageSizeParam,
     renderPaginationControls,
     scrollSectionIntoView
-  } from "/order-pagination.js";
+  } from "/src/features/orders/order-pagination.js";
   import {
     buildSellerSpecialtiesSearchText,
     getSellerVehicleDisplayEntries
@@ -737,7 +737,7 @@
     GMP_MAP_ID,
     isValidCoordinatePair
   } from "/src/features/seller/seller-location-map.js";
-  import { resolveGovernorate } from "/src/lib/order-leads-shipping.js";
+  import { resolveGovernorate } from "/src/features/orders/order-leads-shipping.js";
 
   const SELLERS_PAGE_SIZE = 10;
   let allSellers = [];

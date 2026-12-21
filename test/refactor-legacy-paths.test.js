@@ -38,7 +38,16 @@ const LEGACY_ROUTES = [
   '/src/lib/saved-car-ui.js',
   '/src/lib/saved-car.js',
   '/src/lib/visual-diagrams.js',
-  '/visual-finder-ui.js'
+  '/visual-finder-ui.js',
+  // Phase 4C: orders modules moved to src/features/orders/
+  '/custom-requests.js',
+  '/order-date.js',
+  '/order-notifications.js',
+  '/order-number.js',
+  '/order-pagination.js',
+  '/src/lib/order-leads-shipping.js',
+  '/src/lib/order-visual-proof.js',
+  '/src/lib/ratings.js'
 ];
 
 test('legacy pre-refactor module paths still resolve to real files', () => {

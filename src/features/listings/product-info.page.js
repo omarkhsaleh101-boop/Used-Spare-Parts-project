@@ -1,5 +1,5 @@
   import { auth, onAuthStateChanged, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity, fetchSellerPublicReviews, checkIsAdmin, recordListingView, attachTradePrices, getSessionAccessToken as getAccessToken } from "/supabase-client.js";
-  import { buildSellerWhatsAppNotificationUrl } from "/order-notifications.js";
+  import { buildSellerWhatsAppNotificationUrl } from "/src/features/orders/order-notifications.js";
   import { apiUrl } from '/api-client.js';
   import { getSellerSpecialtyEntries } from "/src/features/seller/seller-specialties.js";
   import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
@@ -14,7 +14,7 @@
     populateEngineCCSelect
   } from "/src/data/engineDisplacements.js";
   import { getSiblingDummyListings } from "/src/lib/dummy-catalog.js";
-  import { renderStarsHtml } from "/src/lib/ratings.js";
+  import { renderStarsHtml } from "/src/features/orders/ratings.js";
   import { renderPhotoResponseBadge } from "/src/features/seller/photo-response-badge.js";
   import {
     getPartPlaceholderUrl,
@@ -37,7 +37,7 @@
     buildMarketplaceWhatsAppLeadMessage,
     isValidEgyptianMobilePhone,
     normalizeEgyptianPhone
-  } from "/src/lib/order-leads-shipping.js";
+  } from "/src/features/orders/order-leads-shipping.js";
 
   let currentListing = null;
   const orderForm = document.getElementById("buyer-order-form");

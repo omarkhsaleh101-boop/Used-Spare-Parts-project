@@ -6,7 +6,7 @@ import {
   validateCustomerReviewText,
   validateRatingScore,
   validateSellerToBuyerRatingPayload
-} from '../../../lib/ratings.js';
+} from '../ratings.js';
 
 export function createRatingsRouter({
   env,

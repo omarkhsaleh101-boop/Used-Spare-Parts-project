@@ -45,7 +45,7 @@
     parsePageSizeParam,
     renderPaginationControls,
     scrollSectionIntoView
-  } from "/order-pagination.js";
+  } from "/src/features/orders/order-pagination.js";
   import {
     formatVehicleDisplay,
     getMakeLabel,

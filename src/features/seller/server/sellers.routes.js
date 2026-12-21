@@ -17,11 +17,11 @@ import {
   GMP_GEOCODE_CACHE_TTL_MS,
   parseGoogleGeocodeResponse
 } from '../seller-location-map.js';
-import { filterPublicSellerReviews } from '../../../lib/ratings.js';
+import { filterPublicSellerReviews } from '../../orders/ratings.js';
 import {
   computeMonthlySellerRoi,
   normalizeShippingStatus
-} from '../../../lib/order-leads-shipping.js';
+} from '../../orders/order-leads-shipping.js';
 import { summarizeListingViews } from '../workshop-trade.js';
 
 const CANONICAL_PRODUCT_CATEGORIES = Object.keys(PRODUCT_CATEGORIES);

@@ -19,7 +19,7 @@ import { computeVisualFinderAvailability } from '../src/features/visual-finder/v
 import {
   buildMarketplaceWhatsAppLeadMessage,
   validateGuestOrderPayload
-} from '../src/lib/order-leads-shipping.js';
+} from '../src/features/orders/order-leads-shipping.js';
 import {
   getEngineCCSensitiveParts,
   getPartRecord,

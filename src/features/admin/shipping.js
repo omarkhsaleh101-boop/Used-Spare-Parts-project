@@ -7,7 +7,7 @@ import {
   SHIPPING_STATUSES,
   SHIPPING_STATUS_META,
   normalizeShippingStatus
-} from '/src/lib/order-leads-shipping.js';
+} from '/src/features/orders/order-leads-shipping.js';
 
 export function createShippingModule({
   state,

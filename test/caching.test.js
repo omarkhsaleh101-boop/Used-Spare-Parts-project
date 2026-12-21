@@ -144,5 +144,5 @@ test('sw.js and server.js keep sw.js uncached and cache static catalog assets', 
   assert.match(swJs, /\/product-categories\.js/);
   assert.match(swJs, /STATIC_CACHE_PATHS/);
   assert.equal(resolveCacheControl('/sw.js'), 'no-cache');
-  assert.equal(resolveCacheControl('/order-pagination.js'), 'public, max-age=300, stale-while-revalidate=3600');
+  assert.equal(resolveCacheControl('/src/features/orders/order-pagination.js'), 'public, max-age=300, stale-while-revalidate=3600');
 });
