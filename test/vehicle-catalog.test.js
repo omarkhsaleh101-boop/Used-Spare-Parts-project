@@ -172,11 +172,11 @@ test('backward compatibility matches legacy Supabase slugs, Arabic names, Englis
 test('all buyer and seller pages wire the searchable combobox and localized vehicle display', async () => {
   const [homeHtml, listingHtml, productHtml, creationHtml, importHtml, dashboardHtml, buyerHtml] = await Promise.all([
     readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
+    Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
+    Promise.all([readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
+    `${await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8')}`,
+    `${await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')}`,
+    `${await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/inventory-table.js', import.meta.url), 'utf8')}`,
     readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8')
   ]);
 
@@ -258,7 +258,7 @@ test('optional product name auto-generates from vehicle and part details on crea
   }, 'seller-1');
   assert.equal(customRow.part_name, 'تيل فرامل أصلي بالعلبة');
 
-  const creationHtml = await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8');
+  const creationHtml = `${await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8')}`;
   const partNameInputMatch = creationHtml.match(/<input[^>]*id="create-part-name"[^>]*>/);
   assert.ok(partNameInputMatch, 'create-part-name input exists');
   assert.ok(!/\brequired\b/.test(partNameInputMatch[0]), 'create-part-name input must not be required');

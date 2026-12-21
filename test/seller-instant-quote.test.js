@@ -13,7 +13,7 @@ import {
   PROOF_TOKEN_PURPOSES,
   signOrderCapabilityToken,
   verifyOrderCapabilityToken
-} from '../src/lib/order-proof-tokens.js';
+} from '../src/features/orders/server/order-proof-tokens.js';
 
 const ROOT_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const LISTING_UNPRICED_ID = '11111111-1111-4111-8111-111111111191';
@@ -511,7 +511,8 @@ test('Seller instant quote submission gracefully persists price, photos, and pac
 
 test('Static route /seller_quote and UI instant-quote contracts are wired cleanly', async () => {
   const captureHtml = fs.readFileSync(path.join(ROOT_DIR, 'order_capture', 'code.html'), 'utf8');
-  const productHtml = fs.readFileSync(path.join(ROOT_DIR, 'product_info_page', 'code.html'), 'utf8');
+  const captureJs = fs.readFileSync(path.join(ROOT_DIR, 'src', 'features', 'orders', 'order-capture.page.js'), 'utf8');
+  const productHtml = `${fs.readFileSync(path.join(ROOT_DIR, 'product_info_page', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT_DIR, 'src', 'features', 'listings', 'product-info.page.js'), 'utf8')}`;
 
   assert.ok(captureHtml.includes('id="capture-price-section"'));
   assert.ok(captureHtml.includes('id="capture-price-input"'));
@@ -522,7 +523,7 @@ test('Static route /seller_quote and UI instant-quote contracts are wired cleanl
   assert.ok(captureHtml.includes('id="btn-take-photo"'));
   assert.ok(captureHtml.includes('id="btn-record-video"'));
   assert.ok(captureHtml.includes('id="worker-name-input"'));
-  assert.equal(/window\.open|window\.alert/.test(captureHtml), false);
+  assert.equal(/window\.open|window\.alert/.test(`${captureHtml}\n${captureJs}`), false);
 
   assert.ok(productHtml.includes('responseData.sellerWhatsAppUrl'));
   assert.ok(productHtml.includes('responseData.sellerQuoteUrl'));

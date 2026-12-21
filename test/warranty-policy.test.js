@@ -356,7 +356,7 @@ test('POST /api/seller/warranty-settings/apply updates seller listings by catego
 });
 
 test('listing_page card is concise with vertical seller separator, dynamic warranty badge, and no COD delivery badge', () => {
-  const listingHtml = fs.readFileSync(path.join(ROOT, 'listing_page', 'code.html'), 'utf8');
+  const listingHtml = `${fs.readFileSync(path.join(ROOT, 'listing_page', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'src', 'features', 'listings', 'listing-page.page.js'), 'utf8')}`;
   const productCardJs = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'product-card.js'), 'utf8');
   const listingCombined = `${listingHtml}\n${productCardJs}`;
   assert.doesNotMatch(listingCombined, /شحن ومعاينة قبل الدفع/, 'listing_page must not render the COD shipping badge');
@@ -371,7 +371,7 @@ test('listing_page card is concise with vertical seller separator, dynamic warra
   assert.match(sellerAccountHtml, /id="warranty-category-select"/);
   assert.match(sellerAccountHtml, /id="warranty-apply-all-btn"/);
 
-  const creationHtml = fs.readFileSync(path.join(ROOT, 'seller_product_creation', 'code.html'), 'utf8');
+  const creationHtml = `${fs.readFileSync(path.join(ROOT, 'seller_product_creation', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'src', 'features', 'seller', 'seller-product-creation.page.js'), 'utf8')}`;
   assert.match(creationHtml, /fetchSellerWarrantySettings/);
   assert.match(creationHtml, /resolveSellerWarrantyDaysForCategory/);
   assert.doesNotMatch(creationHtml, /توصيل داخل القاهرة الكبرى مع معاينة قبل الدفع/);

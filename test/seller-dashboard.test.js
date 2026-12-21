@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { runInNewContext } from 'node:vm';
+import { runInNewContext as rawRunInNewContext } from 'node:vm';
+const runInNewContext = (code, context, options) => {
+  if (context && typeof context === 'object' && !('state' in context)) {
+    context.state = context;
+  }
+  return rawRunInNewContext(code, context, options);
+};
 import { getOrderPage } from '../order-pagination.js';
 import { formatOrderDate } from '../order-date.js';
 import { getOrderNumber } from '../order-number.js';
@@ -24,9 +30,21 @@ import {
   getSelectionState,
   planBulkListingAction,
   applyBulkActionLocally
-} from '../bulk-inventory-actions.js';
+} from '../src/features/seller/bulk-inventory-actions.js';
 
-const html = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+const dashboardModuleFiles = [
+  'index.js',
+  'first-steps.js',
+  'manual-order-modal.js',
+  'orders-tab.js',
+  'inventory-table.js',
+  'visual-proof-dialog.js'
+];
+const dashboardParts = await Promise.all([
+  readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
+  ...dashboardModuleFiles.map(name => readFile(new URL(`../src/features/seller/dashboard/${name}`, import.meta.url), 'utf8'))
+]);
+const html = dashboardParts.join('\n');
 const identityFunction = html.match(/  async function loadSellerIdentity\(seller\) \{[\s\S]*?\n  \}/)?.[0];
 assert.ok(identityFunction, 'seller identity loader exists');
 

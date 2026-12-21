@@ -9,7 +9,7 @@ import {
   filterAndSortSupplyRows,
   formatYearRanges,
   parseListingYears
-} from '../src/lib/supply-moderation.js';
+} from '../src/features/admin/supply-moderation.js';
 
 function startTestServer(app) {
   return new Promise((resolve, reject) => {
@@ -204,12 +204,12 @@ test('admin panel HTML wires Supply Moderation tab strictly in English and serve
   assert.match(html, /id="export-supply-csv-btn"/);
   assert.equal(/[\u0600-\u06FF]/.test(html), false, 'admin/code.html must remain strictly English-only');
 
-  assert.equal(resolveCacheControl('/src/lib/supply-moderation.js'), 'no-cache');
+  assert.equal(resolveCacheControl('/src/features/admin/supply-moderation.js'), 'no-cache');
 
   const app = createApp();
   const { baseUrl, close } = await startTestServer(app);
   try {
-    const res = await fetch(`${baseUrl}/src/lib/supply-moderation.js`);
+    const res = await fetch(`${baseUrl}/src/features/admin/supply-moderation.js`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('cache-control'), 'no-cache');
     const body = await res.text();

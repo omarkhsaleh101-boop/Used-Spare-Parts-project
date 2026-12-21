@@ -37,7 +37,7 @@ test('skeleton-loaders.js builds accessible, responsive Tailwind skeleton markup
 });
 
 test('listing_page renders responsive card skeletons instead of a blocking spinner', async () => {
-  const html = await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8');
+  const html = `${await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')}`;
   assert.match(html, /id="listings-container"[^>]*aria-busy="true"/);
   assert.match(html, /data-skeleton="listings"/);
   assert.match(html, /animate-pulse/);
@@ -47,7 +47,7 @@ test('listing_page renders responsive card skeletons instead of a blocking spinn
 });
 
 test('product_info_page shows instant skeleton when an ID param is present and clears it on load settle', async () => {
-  const html = await readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8');
+  const html = `${await readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')}`;
   assert.match(html, /document\.documentElement\.dataset\.detailLoading\s*=\s*"true"/);
   assert.match(html, /html\[data-detail-loading="true"\]\s+#detail-loading-skeleton/);
   assert.match(html, /html\[data-detail-loading="true"\]\s+#detail-real-content/);
@@ -66,7 +66,7 @@ test('home_page and parts-search-ui provide non-blocking shimmer while vehicle o
 
 test('buyer_account, seller_dashboard, and seller_account replace bare loading text and spinners with skeletons', async () => {
   const buyerHtml = await readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8');
-  const sellerDashHtml = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  const sellerDashHtml = `${await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/orders-tab.js', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/inventory-table.js', import.meta.url), 'utf8')}`;
   const sellerAccountHtml = await readFile(new URL('../seller_account/code.html', import.meta.url), 'utf8');
 
   assert.match(buyerHtml, /data-skeleton="orders-buyer"/);

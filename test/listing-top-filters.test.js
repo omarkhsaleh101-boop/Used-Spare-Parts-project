@@ -8,7 +8,7 @@ import {
 import {
   resolveEgyptAreaById,
   resolveEgyptLocationCoordinates
-} from '../src/lib/seller-location-map.js';
+} from '../src/features/seller/seller-location-map.js';
 import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
 
 const SAMPLE_LISTINGS = [
@@ -113,7 +113,7 @@ test('sortAndEnrichListings sorts by price ascending/descending and nearest sell
 });
 
 test('listing_page: chips row on top, sidebar on desktop, drawer on mobile, no top filter bar', async () => {
-  const html = await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8');
+  const html = `${await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')}`;
   // No duplicated top filter bar / mobile modal slots
   assert.ok(!html.includes('id="listing-top-filter-bar"'));
   assert.ok(!html.includes('mobile-modal-top-filters'));

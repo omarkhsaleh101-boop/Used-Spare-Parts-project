@@ -6,7 +6,7 @@ import {
   WIZARD_STEPS, clampStep, canJumpToStep, validateWizardStep,
   buildAutoTitle, serializeDraft, parseDraft, serializeLastCar, parseLastCar,
   buildClonePrefill,
-} from '../src/lib/creation-wizard.js';
+} from '../src/features/seller/creation-wizard.js';
 
 const ROOT = process.cwd();
 const read = (rel) => fs.readFile(path.join(ROOT, rel), 'utf8');
@@ -78,7 +78,7 @@ test('clone prefill strips id, photos, status and stock', () => {
 });
 
 test('creation page wires wizard, clone, draft and optional collapse', async () => {
-  const html = await read('seller_product_creation/code.html');
+  const html = `${await read('seller_product_creation/code.html')}\n${await read('src/features/seller/seller-product-creation.page.js')}`;
   assert.match(html, /١ · الصور/);
   assert.match(html, /data-wizard-step="1"[\s\S]{0,400}صور وفيديو القطعة/);
   assert.match(html, /id="creation-wizard-next"/);
@@ -93,7 +93,7 @@ test('creation page wires wizard, clone, draft and optional collapse', async () 
 });
 
 test('dashboard offers clone listing action', async () => {
-  const html = await read('seller_dashboard/code.html');
+  const html = `${await read('seller_dashboard/code.html')}\n${await read('src/features/seller/dashboard/inventory-table.js')}`;
   assert.match(html, /data-action="clone-listing"/);
   assert.match(html, /كرر الإعلان/);
   assert.match(html, /buildClonePrefill\(item\)/);

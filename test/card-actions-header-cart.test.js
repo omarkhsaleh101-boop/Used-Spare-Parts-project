@@ -65,7 +65,9 @@ test('header cart slot present on buyer-facing pages and cart mounted', async ()
     buyer: '../buyer_account/code.html'
   };
   for (const [name, rel] of Object.entries(pages)) {
-    const html = await read(rel);
+    let html = await read(rel);
+    if (name === 'listing') html += `\n${await read('../src/features/listings/listing-page.page.js')}`;
+    if (name === 'detail') html += `\n${await read('../src/features/listings/product-info.page.js')}`;
     assert.match(html, /data-cart-header-slot/, `${name} header has cart slot`);
     assert.match(html, /mountCart/, `${name} mounts cart`);
     // Slot lives inside the header, before the mobile auth controls.
@@ -74,7 +76,7 @@ test('header cart slot present on buyer-facing pages and cart mounted', async ()
 });
 
 test('cart-ui renders header button with live count badge', async () => {
-  const src = await read('../src/lib/cart-ui.js');
+  const src = await read('../src/features/cart/cart-ui.js');
   assert.match(src, /data-cart-header-slot/);
   assert.match(src, /data-cart-header-btn/);
   assert.match(src, /data-cart-header-count/);
@@ -86,18 +88,51 @@ test('cart-ui renders header button with live count badge', async () => {
 
 test('service worker cache bumped for card/header assets', async () => {
   const sw = await read('../sw.js');
-  assert.match(sw, /seller-app-shell-v165/);
+  assert.match(sw, /seller-app-shell-v174/);
+  assert.match(sw, /'\/src\/features\/cart\/cart-ui\.js'/);
+  assert.match(sw, /'\/src\/features\/visual-finder\/visual-finder-ui\.js'/);
+  assert.match(sw, /'\/src\/features\/visual-finder\/visual-diagrams\.js'/);
+  assert.match(sw, /'\/src\/features\/visual-finder\/saved-car\.js'/);
+  assert.match(sw, /'\/src\/features\/visual-finder\/saved-car-ui\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/favourite-sellers-ui\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/workshop-trade\.js'/);
+  assert.match(sw, /'\/src\/features\/orders\/order-proof\.page\.js'/);
+  assert.match(sw, /'\/src\/features\/orders\/order-capture\.page\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/seller-bulk-photo\.page\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/seller-product-creation\.page\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/seller-product-import\.page\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/dashboard\/index\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/dashboard\/first-steps\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/dashboard\/manual-order-modal\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/dashboard\/visual-proof-dialog\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/dashboard\/orders-tab\.js'/);
+  assert.match(sw, /'\/src\/features\/seller\/dashboard\/inventory-table\.js'/);
+  assert.match(sw, /'\/src\/features\/listings\/listing-page\.page\.js'/);
+  assert.match(sw, /'\/src\/features\/listings\/product-info\.page\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/admin-dashboard\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/admin-helpers\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/custom-requests\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/listings-upload\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/moderation-queue\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/moderation-queue-tab\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/platform-settings-ui\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/reviews\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/settings\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/shipping\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/supply-moderation\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/supply-moderation-tab\.js'/);
+  assert.match(sw, /'\/src\/features\/admin\/users-and-team\.js'/);
 });
 
 test('cart remove is an X icon button, no «شيلها» text CTA', async () => {
-  const src = await read('../src/lib/cart-ui.js');
+  const src = await read('../src/features/cart/cart-ui.js');
   assert.doesNotMatch(src, /شيلها/);
   assert.match(src, /data-cart-remove="\$\{esc\(item\.listingId\)\}" aria-label="شيل القطعة من السلة"/);
   assert.match(src, /data-cart-remove[\s\S]{0,600}min-h-\[44px\] min-w-\[44px\][\s\S]{0,300}>close</);
 });
 
 test('cart checkout is login-gated: guest CTA, buyer only asked missing details', async () => {
-  const src = await read('../src/lib/cart-ui.js');
+  const src = await read('../src/features/cart/cart-ui.js');
   // Guest: login/register CTA with returnTo back to the cart, no details form.
   assert.match(src, /id="souq-cart-guest"/);
   assert.match(src, /souq-cart-login/);
@@ -109,12 +144,12 @@ test('cart checkout is login-gated: guest CTA, buyer only asked missing details'
   assert.match(src, /souq-cart-name-field'\)\.classList\.toggle\('hidden', name\.length >= 2\)/);
   assert.match(src, /محافظة التوصيل/);
   // Server contract stays: orders require a logged-in buyer.
-  const server = await read('../server.js');
-  assert.match(server, /يجب تسجيل الدخول بحساب المشتري لإرسال طلب الشراء/);
+  const ordersRouter = await read('../src/features/orders/server/orders.routes.js');
+  assert.match(ordersRouter, /يجب تسجيل الدخول بحساب المشتري لإرسال طلب الشراء/);
 });
 
 test('verified badge «تاجر موثق» is green wherever it appears', async () => {
-  const trusted = await read('../home-trusted-sellers.js');
+  const trusted = await read('../src/features/seller/home-trusted-sellers.js');
   assert.match(trusted, /data-verified-seller-badge class="[^"]*text-emerald-700[^"]*">[\s\S]*?تاجر موثق/);
   assert.doesNotMatch(trusted, /text-on-tertiary-container font-bold">[\s\S]{0,120}تاجر موثق/);
   for (const rel of ['../sellers_page/code.html', '../seller_profile/code.html', '../product_info_page/code.html', '../seller_dashboard/code.html', '../buyer_account/code.html', '../seller_product_creation/code.html']) {
@@ -162,11 +197,11 @@ test('low-stock alerts are linked to the inventory-management toggle', async () 
   // Save is guarded while inventory management is off.
   assert.match(account, /if \(!inventoryTrackingEnabled\(\)\) return;/);
 
-  const dashboard = await read('../seller_dashboard/code.html');
+  const dashboard = `${await read('../seller_dashboard/code.html')}\n${await read('../src/features/seller/dashboard/index.js')}\n${await read('../src/features/seller/dashboard/inventory-table.js')}`;
   // Dashboard strip/badge respect the same toggle, updated via apply mode.
   assert.match(dashboard, /id="seller-low-stock" class="hidden /);
-  assert.match(dashboard, /section\.classList\.toggle\('hidden',!sellerTrackInventory\)/);
-  assert.match(dashboard, /if\(!sellerTrackInventory\)\{ if\(badge\) badge\.classList\.add\('hidden'\); return; \}/);
+  assert.match(dashboard, /section\.classList\.toggle\('hidden',!state\.sellerTrackInventory\)/);
+  assert.match(dashboard, /if\(!state\.sellerTrackInventory\)\{ if\(badge\) badge\.classList\.add\('hidden'\); return; \}/);
   const applyAt = dashboard.indexOf('function applyInventoryTrackingMode');
   assert.match(dashboard.slice(applyAt, applyAt + 700), /renderLowStockAlerts\(\)/);
 });

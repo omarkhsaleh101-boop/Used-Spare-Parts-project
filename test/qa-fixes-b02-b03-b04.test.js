@@ -215,7 +215,7 @@ test('B-04: selectAlternativeOffers ranks same-part vehicle matches, excludes se
 // ---------- HTML, Firestore Rules & Allowlist Verification ----------
 
 test('B-03: listing_page renders mobile search bar below breadcrumbs with RTL alignment, clear button, and submit button', async () => {
-  const html = await readText('listing_page/code.html');
+  const html = `${await readText('listing_page/code.html')}\n${await readText('src/features/listings/listing-page.page.js')}`;
   const breadcrumbIdx = html.indexOf('aria-label="Breadcrumb"');
   const mobileFormIdx = html.indexOf('id="mobile-search-form"');
   const mainIdx = html.indexOf('<main');
@@ -230,7 +230,7 @@ test('B-03: listing_page renders mobile search bar below breadcrumbs with RTL al
 });
 
 test('B-04: product_info_page has no OEM/part-number UI, hides alternative offers until real data loads, and has zero href="#" placeholders', async () => {
-  const html = await readText('product_info_page/code.html');
+  const html = `${await readText('product_info_page/code.html')}\n${await readText('src/features/listings/product-info.page.js')}`;
   assert.match(html, /\.ltr-isolate\s*\{[^}]*direction:\s*ltr;[^}]*unicode-bidi:\s*isolate;/s);
   assert.doesNotMatch(html, /detail-part-number|#OEM|رقم القطعة \(OEM\)/);
   assert.doesNotMatch(html, /01029988770/, 'no hardcoded fallback seller phone');
@@ -262,8 +262,8 @@ test('B-02: PostgreSQL migration strictly secures custom_requests table with RLS
   assert.match(migrationSql, /status\s*=\s*'pending'/);
 });
 
-test('server.js allowlists product-detail-helpers.js and custom-requests.js', async () => {
-  const serverSource = await readText('server.js');
-  assert.match(serverSource, /'product-detail-helpers\.js'/);
-  assert.match(serverSource, /'custom-requests\.js'/);
+test('static-assets.js allowlists product-detail-helpers.js and custom-requests.js', async () => {
+  const staticAssetsSource = await readText('src/shared/server/static-assets.js');
+  assert.match(staticAssetsSource, /'product-detail-helpers\.js'/);
+  assert.match(staticAssetsSource, /'custom-requests\.js'/);
 });

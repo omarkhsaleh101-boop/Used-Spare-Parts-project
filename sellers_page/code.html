@@ -705,8 +705,8 @@
 <script type="module">
   import { fetchPublicSellers } from "/supabase-client.js";
   import { apiUrl } from '/api-client.js';
-  import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/lib/favourite-sellers-ui.js";
-  import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
+  import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/features/seller/favourite-sellers-ui.js";
+  import { renderPhotoResponseBadge } from "/src/features/seller/photo-response-badge.js";
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
   import {
     DEFAULT_PAGE_SIZE_OPTIONS,
@@ -719,7 +719,7 @@
   import {
     buildSellerSpecialtiesSearchText,
     getSellerVehicleDisplayEntries
-  } from "/src/lib/seller-specialties.js";
+  } from "/src/features/seller/seller-specialties.js";
   import {
     getMakeLabel,
     getModelLabel,
@@ -736,7 +736,7 @@
     GMP_ATTRIBUTION_ID,
     GMP_MAP_ID,
     isValidCoordinatePair
-  } from "/src/lib/seller-location-map.js";
+  } from "/src/features/seller/seller-location-map.js";
   import { resolveGovernorate } from "/src/lib/order-leads-shipping.js";
 
   const SELLERS_PAGE_SIZE = 10;
@@ -2011,6 +2011,6 @@
 
   init();
 </script>
-  <script type="module">import { mountCart } from "/src/lib/cart-ui.js"; mountCart();</script>
+  <script type="module">import { mountCart } from "/src/features/cart/cart-ui.js"; mountCart();</script>
   <script type="module" src="/seller-app-install.js"></script>
 </body></html>

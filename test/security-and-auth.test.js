@@ -172,10 +172,10 @@ test('PostgreSQL RLS & Storage migration enforce admin email o.saleh.se@gmail.co
 
 test('Client auth module and canonical pages block anonymous seller writes, enforce admin approval, and escape attributes', async () => {
   const supabaseClient = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
-  const sellerDashboard = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
-  const sellerImport = await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8');
-  const productInfo = await readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8');
-  const sellerCreation = await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8');
+  const sellerDashboard = `${await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/index.js', import.meta.url), 'utf8')}`;
+  const sellerImport = `${await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')}`;
+  const productInfo = `${await readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')}`;
+  const sellerCreation = `${await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8')}`;
 
   assert.ok(!supabaseClient.includes('signInAnonymously'), 'anonymous seller fallback must be removed');
   assert.ok(!supabaseClient.includes('PRIMARY_ADMIN_EMAIL'), 'hardcoded admin email must not be exposed in client JS');
@@ -276,7 +276,7 @@ test('Pre-launch security hardening: .gitignore, .env.example, migration 006, SR
 
 test('Server hardening: X-Forwarded-Host spoof rejection, ALLOWED_ORIGINS, DB buyer check, presign quota, /api/custom-requests, and structured error logs', async t => {
   const { createGlobalErrorHandler, isAllowedRequestOrigin } = await import('../server.js');
-  const { verifySupabaseAccessToken } = await import('../src/lib/supabase-server.js');
+  const { verifySupabaseAccessToken } = await import('../src/shared/server/supabase-server.js');
 
   // Verify user_metadata.account_type is NOT trusted in verifySupabaseAccessToken
   const fakeToken = 'eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjQ3MDAwMDAwMDB9.sig';

@@ -9,7 +9,7 @@ import {
   planSellerAvatarSync,
   sanitizeSellerAvatarUrl
 } from '../supabase-client.js';
-import { renderTrustedSellerCard } from '../home-trusted-sellers.js';
+import { renderTrustedSellerCard } from '../src/features/seller/home-trusted-sellers.js';
 
 function createMockAdminClient(sellerRow) {
   function makeBuilder(table) {

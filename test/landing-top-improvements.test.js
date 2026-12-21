@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseVisualFinderUrlState } from '../src/lib/visual-diagrams.js';
+import { parseVisualFinderUrlState } from '../src/features/visual-finder/visual-diagrams.js';
 
 const homeHtml = await readFile(new URL('../home_page/code.html', import.meta.url), 'utf8');
 const partsSearchUi = await readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8');

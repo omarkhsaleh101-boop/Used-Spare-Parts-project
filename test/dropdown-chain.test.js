@@ -58,7 +58,7 @@ test('openSelectDropdown gracefully catches showPicker and focus exceptions', ()
 });
 
 test('seller_product_creation triggers openSelectDropdown for subcategory, model, year, and category', () => {
-  const content = readFileSync(new URL('../seller_product_creation/code.html', import.meta.url), 'utf-8');
+  const content = `${readFileSync(new URL('../seller_product_creation/code.html', import.meta.url), 'utf-8')}\n${readFileSync(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf-8')}`;
   assert.match(content, /openSelectDropdown\(subcategorySelect\)/);
   assert.match(content, /openSelectDropdown\(modelSelect\)/);
   assert.match(content, /openSelectDropdown\(yearSelect\)/);
@@ -90,7 +90,7 @@ test('seller_account triggers openSelectDropdown for areaSelect', () => {
 
 test('seller_product_import triggers openSelectDropdown for chained editing and quick import dropdowns', () => {
   for (const relPath of ['../seller_product_import/code.html']) {
-    const content = readFileSync(new URL(relPath, import.meta.url), 'utf-8');
+    const content = `${readFileSync(new URL(relPath, import.meta.url), 'utf-8')}\n${readFileSync(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf-8')}`;
     assert.match(content, /openSelectDropdown\(nextSelect\)/);
     assert.match(content, /openSelectDropdown\(quickImportModel\)/);
     assert.match(content, /openSelectDropdown\(quickImportYear\)/);
@@ -125,7 +125,7 @@ test('home_page uses unified nested cascading search without ابحث الآن C
   assert.doesNotMatch(home, /data-parts-search-submit/);
   assert.doesNotMatch(home, /ابحث الآن/);
 
-  const listing = readFileSync(new URL('../listing_page/code.html', import.meta.url), 'utf-8');
+  const listing = `${readFileSync(new URL('../listing_page/code.html', import.meta.url), 'utf-8')}\n${readFileSync(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf-8')}`;
   assert.match(listing, /data-parts-search-submit/);
   assert.match(listing, /data-parts-search-submit-label/);
   assert.match(listing, /bg-emerald-700/);

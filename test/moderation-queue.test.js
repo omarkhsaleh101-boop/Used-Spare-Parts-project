@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createApp } from '../server.js';
-import { SUPER_ADMIN_EMAIL } from '../src/lib/supabase-server.js';
+import { SUPER_ADMIN_EMAIL } from '../src/shared/server/supabase-server.js';
 import {
   computeModerationHints,
   isPendingSeller,
@@ -13,7 +13,7 @@ import {
   planListingTransition,
   planSellerTransition,
   validateModerationDecision
-} from '../moderation-queue.js';
+} from '../src/features/admin/moderation-queue.js';
 
 const uid = n => `${String(n).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -212,13 +212,13 @@ test('moderation endpoints: authz, queue hints, bulk approve/reject + audit', as
 
 test('admin UI wires the moderation queue tab and SW cache is bumped', async () => {
   const html = await readFile(new URL('../admin/code.html', import.meta.url), 'utf8');
-  const js = await readFile(new URL('../admin-dashboard.js', import.meta.url), 'utf8');
+  const js = await readFile(new URL('../src/features/admin/moderation-queue-tab.js', import.meta.url), 'utf8');
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(html.includes('data-admin-panel="moderation"'));
   assert.ok(html.includes('data-admin-tab="moderation"'));
   assert.equal(/[\u0600-\u06FF]/.test(html), false, 'admin chrome stays English-only; Arabic arrives via hint data');
   assert.ok(js.includes('/api/admin/moderation-queue'));
   assert.ok(js.includes('escapeHtml(h.ar'));
-  assert.ok(sw.includes('seller-app-shell-v165'));
+  assert.ok(sw.includes('seller-app-shell-v174'));
   assert.ok(SUPER_ADMIN_EMAIL.includes('@'));
 });

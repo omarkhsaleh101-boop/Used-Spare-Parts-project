@@ -4,16 +4,16 @@ import { readFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import express from 'express';
 import { createApp, createRequestTimeoutMiddleware, resolveCacheControl } from '../server.js';
-import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from '../rate-limit-store.js';
-import { createS3PresignedPutUrl } from '../stateless-media.js';
+import { createUpstashRateLimitStore, resolveUpstashRateLimitConfig } from '../src/shared/server/rate-limit-store.js';
+import { createS3PresignedPutUrl } from '../src/shared/server/stateless-media.js';
 import {
   clearVerifiedTokenCacheForTesting,
   getSupabaseAdminClient,
   verifySupabaseAccessToken
-} from '../src/lib/supabase-server.js';
+} from '../src/shared/server/supabase-server.js';
 import { createClientRateLimiter } from '../limits-and-guards.js';
 import { createTimedCache } from '../client-cache.js';
-import { createStockMatchIndex, findMatchingStockListing, parseYearField } from '../csv-import.js';
+import { createStockMatchIndex, findMatchingStockListing, parseYearField } from '../src/features/seller/csv-import.js';
 import { filterParts } from '../parts-search.js';
 
 function makeFakeJwt(expSeconds) {
@@ -371,12 +371,12 @@ test('Phase 2 & 3 query, pagination, and stock-index wiring stay intact', async 
   assert.match(searchUiJs, /fetchAvailableVehicleOptions/);
   assert.doesNotMatch(searchUiJs, /\bfetchApprovedListings\b/);
 
-  const dashboardHtml = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  const dashboardHtml = `${await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/index.js', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/inventory-table.js', import.meta.url), 'utf8')}`;
   assert.match(dashboardHtml, /const INVENTORY_PAGE_SIZE = 25;/);
   assert.match(dashboardHtml, /id="inventory-pagination"/);
   assert.match(dashboardHtml, /const profilePromise = loadSellerIdentity\(seller\);/);
 
-  const importHtml = await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8');
+  const importHtml = `${await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')}`;
   assert.match(importHtml, /const stockIndex = createStockMatchIndex\(stockPool\);/);
   assert.match(importHtml, /findMatchingStockListing\(stockIndex,/);
 });

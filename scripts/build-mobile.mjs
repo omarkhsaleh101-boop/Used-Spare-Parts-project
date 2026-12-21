@@ -3,7 +3,7 @@
 // Copies ONLY client assets (HTML pages, browser JS/CSS, locales, diagrams,
 // downloads and the Supabase UMD vendor bundle) into the Capacitor `webDir`
 // from capacitor.config.json. Server-only files (`server.js`,
-// `src/lib/supabase-server.js`, `*-server.js` helpers, `test/`,
+// any `**/server/**` directory, `*-server.js` helpers, `test/`,
 // `supabase/migrations/`, `scripts/`, ...) are never copied, and the build
 // fails if a denied file would be included.
 //
@@ -44,22 +44,16 @@ const ROUTE_ALIASES = Object.freeze({
 });
 
 const ROOT_JS_DENYLIST = new Set([
-  'server.js',
-  'error-monitoring.js',
-  'rate-limit-store.js',
-  'stateless-media.js'
+  'server.js'
 ]);
 
-const SRC_LIB_DENYLIST = new Set([
-  'supabase-server.js',
-  'gemini-batch-photos-server.js',
-  'gemini-handwritten-server.js',
-  'import-workbook.js',
-  'order-proof-tokens.js',
-  'part-placeholder-svgs.js'
-]);
+const SRC_LIB_DENYLIST = new Set([]);
 
-const DENIED_DIR_NAMES = new Set(['test', 'tests', 'migrations', 'scripts', 'node_modules', 'android', 'ios', 'www', '.git']);
+const DENIED_DIR_NAMES = new Set(['server', 'test', 'tests', 'migrations', 'scripts', 'node_modules', 'android', 'ios', 'www', '.git']);
+
+function isServerOnlySegment(segments) {
+  return segments.some((segment) => segment === 'server');
+}
 
 export function normalizeMobileApiBaseUrl(value) {
   const raw = String(value ?? '').trim().replace(/\/+$/, '');
@@ -110,7 +104,7 @@ async function assertWebDirClean(webDir) {
     for (const entry of entries) {
       const relative = path.relative(webDir, path.join(current, entry.name));
       const segments = relative.split(path.sep);
-      if (segments.some(segment => DENIED_DIR_NAMES.has(segment))) {
+      if (segments.some(segment => DENIED_DIR_NAMES.has(segment)) || isServerOnlySegment(segments)) {
         throw new Error(`[build:mobile] Server-only directory leaked into webDir: ${relative}`);
       }
       if (entry.isDirectory()) {
@@ -119,6 +113,7 @@ async function assertWebDirClean(webDir) {
         entry.name === 'server.js' ||
         entry.name === 'supabase-server.js' ||
         entry.name.endsWith('-server.js') ||
+        entry.name.endsWith('.routes.js') ||
         ROOT_JS_DENYLIST.has(entry.name) ||
         SRC_LIB_DENYLIST.has(entry.name)
       ) {
@@ -180,8 +175,35 @@ export async function buildMobile({ env = process.env, root = rootDir } = {}) {
   await mkdir(srcLibDest, { recursive: true });
   for (const entry of await readdir(srcLibSource, { withFileTypes: true })) {
     if (!entry.isFile()) continue;
-    if (SRC_LIB_DENYLIST.has(entry.name) || entry.name.endsWith('-server.js')) continue;
+    if (SRC_LIB_DENYLIST.has(entry.name) || entry.name.endsWith('-server.js') || entry.name.endsWith('.routes.js')) continue;
     await cp(path.join(srcLibSource, entry.name), path.join(srcLibDest, entry.name), { force: true });
+  }
+
+  async function copyClientFeatureDir(sourceDir, destDir) {
+    for (const entry of await readdir(sourceDir, { withFileTypes: true })) {
+      const nextSource = path.join(sourceDir, entry.name);
+      const nextDest = path.join(destDir, entry.name);
+      if (entry.isDirectory()) {
+        if (DENIED_DIR_NAMES.has(entry.name)) continue;
+        await copyClientFeatureDir(nextSource, nextDest);
+      } else if (entry.isFile()) {
+        if (
+          entry.name === 'server.js' ||
+          entry.name === 'supabase-server.js' ||
+          entry.name.endsWith('-server.js') ||
+          entry.name.endsWith('.routes.js')
+        ) {
+          continue;
+        }
+        await mkdir(destDir, { recursive: true });
+        await cp(nextSource, nextDest, { force: true });
+      }
+    }
+  }
+
+  const srcFeaturesSource = path.join(root, 'src', 'features');
+  if (await pathExists(srcFeaturesSource)) {
+    await copyClientFeatureDir(srcFeaturesSource, path.join(webDir, 'src', 'features'));
   }
 
   if (await pathExists(path.join(root, 'public'))) {

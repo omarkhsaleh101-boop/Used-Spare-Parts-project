@@ -8,9 +8,9 @@ import {
   PRODUCT_CATEGORIES,
   resolveLegacyCategoryAndPart
 } from '../product-categories.js';
-import { buildSellerImportTemplateWorkbook } from '../src/lib/import-workbook.js';
-import { buildQuickImportPresetParts } from '../src/lib/quick-import-presets.js';
-import { buildPrintableChecklistDocument } from '../src/lib/seller-onboarding-checklist.js';
+import { buildSellerImportTemplateWorkbook } from '../src/features/seller/server/import-workbook.js';
+import { buildQuickImportPresetParts } from '../src/features/seller/quick-import-presets.js';
+import { buildPrintableChecklistDocument } from '../src/features/seller/seller-onboarding-checklist.js';
 import { resolvePartPlaceholderSlug } from '../src/lib/part-placeholders.js';
 import { getBuiltInDiagram } from '../src/data/visualDiagrams.js';
 

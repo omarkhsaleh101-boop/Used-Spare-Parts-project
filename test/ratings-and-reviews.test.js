@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { createApp } from '../server.js';
-import { SUPER_ADMIN_EMAIL } from '../src/lib/supabase-server.js';
+import { SUPER_ADMIN_EMAIL } from '../src/shared/server/supabase-server.js';
 import {
   MAX_REVIEW_TEXT_LENGTH,
   computeRatingSummary,

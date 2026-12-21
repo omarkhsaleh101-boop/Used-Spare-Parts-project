@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createApp } from '../server.js';
-import { getSupabaseAdminClient, resolvePublicSupabaseEnv } from '../src/lib/supabase-server.js';
+import { getSupabaseAdminClient, resolvePublicSupabaseEnv } from '../src/shared/server/supabase-server.js';
 import {
   mapBuyerProfileRowToClient,
   mapSellerProfileRowToClient,
@@ -43,9 +43,9 @@ test('all legacy Firebase files are removed and no application source imports Fi
     '../package.json',
     '../server.js',
     '../src/lib/supabase.js',
-    '../src/lib/supabase-server.js',
+    '../src/shared/server/supabase-server.js',
     '../supabase-client.js',
-    '../stateless-media.js',
+    '../src/shared/server/stateless-media.js',
     '../media-storage.js',
     '../buyer-navigation.js',
     '../parts-search-ui.js',
@@ -55,7 +55,9 @@ test('all legacy Firebase files are removed and no application source imports Fi
     '../.env.example',
     '../home_page/code.html',
     '../listing_page/code.html',
+    '../src/features/listings/listing-page.page.js',
     '../product_info_page/code.html',
+    '../src/features/listings/product-info.page.js',
     '../login/code.html',
     '../buyer_account/code.html',
     '../seller_account/code.html',
@@ -294,7 +296,7 @@ test('batchImportListings returns imported/errors arrays matching seller_product
   const batchFn = clientSrc.match(/export async function batchImportListings[\s\S]*?\n\}/)?.[0] || '';
   assert.match(batchFn, /return\s*\{[\s\S]*\bimported\b[\s\S]*\berrors\s*:\s*failedRows\b[\s\S]*\bsuccessCount\b[\s\S]*\bfailedCount\b/);
 
-  const importHtml = await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8');
+  const importHtml = `${await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')}`;
   assert.match(importHtml, /Array\.isArray\(importResult\?\.imported\)/);
   assert.match(importHtml, /Array\.isArray\(importResult\?\.errors\)/);
   assert.doesNotMatch(importHtml, /\balert\s*\(/);

@@ -7,7 +7,7 @@ import {
   createS3PresignedPutUrl,
   resolveMediaStorageConfig,
   verifySupabaseAccessToken
-} from '../stateless-media.js';
+} from '../src/shared/server/stateless-media.js';
 import {
   clearCachedMediaConfig,
   getPublicMediaConfig,

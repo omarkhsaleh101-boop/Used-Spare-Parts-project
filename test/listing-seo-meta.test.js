@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildListingCollectionSeo,
   injectSeoMeta
-} from '../src/lib/seo-meta.js';
+} from '../src/shared/server/seo-meta.js';
 
 const ORIGIN = 'https://souq.example.com';
 

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv, findMatchingStockListing, findMatchingStockPrice, parseYearField, formatCompactYearField, matchesYear } from '../csv-import.js';
+import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv, findMatchingStockListing, findMatchingStockPrice, parseYearField, formatCompactYearField, matchesYear } from '../src/features/seller/csv-import.js';
 import { escapeHtml } from '../html-utils.js';
 import { CATALOG_PARTS } from '../product-categories.js';
-import { buildQuickImportPresetParts } from '../src/lib/quick-import-presets.js';
+import { buildQuickImportPresetParts } from '../src/features/seller/quick-import-presets.js';
 
 test('parses quoted commas, escaped quotes, and multiline fields', () => {
   const rows = parseImportRows('\uFEFFpartName,partNumber,make,model,year,price,notes\r\n"قطعة, ""أصلية""",45510-02200,toyota,corolla,2017,100,"line 1\nline 2"\r\n');
@@ -257,7 +257,7 @@ test('findMatchingStockListing and findMatchingStockPrice match identical stock 
 
 test('quick half/full car import modal includes editable price and trade-price fields, no part-number field', async () => {
   for (const relPath of ['../seller_product_import/code.html']) {
-    const html = await readFile(new URL(relPath, import.meta.url), 'utf8');
+    const html = `${await readFile(new URL(relPath, import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')}`;
     assert.ok(html.includes('id="quick-import-modal"'), `${relPath} has quick-import-modal`);
     assert.ok(html.includes('part-price-input'), `${relPath} renders editable price input in modal`);
     assert.ok(!html.includes('part-number-input'), `${relPath} has no partNumber input (OEM removed)`);
@@ -501,7 +501,7 @@ test('quick-import presets include all canonical catalog parts for full_car and 
 });
 
 test('seller_product_import hero uses clean neutral buttons without CSV template link and quick-import modal uses collapsed category accordions', async () => {
-  const html = await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8');
+  const html = `${await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')}`;
 
   // Hero banner button redesign + CSV template link hidden
   assert.ok(!html.includes('<span>قالب CSV</span>'), 'CSV template button should be hidden from the hero banner');

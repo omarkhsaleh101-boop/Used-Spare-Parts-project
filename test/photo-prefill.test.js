@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createApp } from '../server.js';
-import { planPhotoPrefill, buildBuyerPartDescription } from '../src/lib/photo-prefill.js';
-import { normalizePhotoPrefillResult, analyzePartPhoto } from '../src/lib/gemini-photo-prefill-server.js';
+import { planPhotoPrefill, buildBuyerPartDescription } from '../src/features/seller/photo-prefill.js';
+import { normalizePhotoPrefillResult, analyzePartPhoto } from '../src/features/seller/server/gemini-photo-prefill-server.js';
 import { PRODUCT_CATEGORIES } from '../product-categories.js';
 
 const image = () => ({ mimeType: 'image/webp', data: Buffer.from('RIFF0000WEBP').toString('base64') });
@@ -132,7 +132,7 @@ test('buyer and seller pages wire AI prefill with manual fallback', async () => 
   assert.match(home, /custom-request-photo/);
   assert.match(home, /\/api\/custom-requests\/analyze-photo/);
   assert.match(home, /اقتراح الذكاء الاصطناعي — راجعه/);
-  const creation = await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8');
+  const creation = `${await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8')}`;
   assert.match(creation, /\/api\/seller\/analyze-photo/);
   assert.match(creation, /analyzeFirstPhotoForPrefill/);
   assert.match(creation, /planPhotoPrefill/);

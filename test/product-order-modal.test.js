@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolveShippingVideo } from '../product-detail-helpers.js';
 
-const html = await readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8');
+const html = `${await readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')}`;
 
 test('product info page contains buyer-order-success-modal popup with tracking and dismiss actions', () => {
   // Verify modal dialog structure

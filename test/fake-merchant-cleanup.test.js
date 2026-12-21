@@ -8,7 +8,9 @@ test('user-facing pages contain no fake merchant names or invented stats', async
   const files = [
     'login/code.html',
     'product_info_page/code.html',
+    'src/features/listings/product-info.page.js',
     'listing_page/code.html',
+    'src/features/listings/listing-page.page.js',
     'home_page/code.html',
     'src/lib/product-card.js',
     'src/lib/dummy-catalog.js',

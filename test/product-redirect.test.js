@@ -3,21 +3,21 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 test('single product creation redirects to seller products listing view', async () => {
-  const codeHtml = await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8');
+  const codeJs = await readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8');
 
   assert.match(
-    codeHtml,
+    codeJs,
     /window\.location\.href\s*=\s*['"]\/seller_dashboard\?view=products['"]/,
-    'seller_product_creation/code.html redirects to /seller_dashboard?view=products after creation'
+    'seller-product-creation.page.js redirects to /seller_dashboard?view=products after creation'
   );
 });
 
 test('bulk product import redirects to seller products listing view', async () => {
-  const codeHtml = await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8');
+  const codeJs = await readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8');
 
   assert.match(
-    codeHtml,
+    codeJs,
     /window\.location\.href\s*=\s*['"]\/seller_dashboard\?view=products['"]/,
-    'seller_product_import/code.html redirects to /seller_dashboard?view=products after import'
+    'seller-product-import.page.js redirects to /seller_dashboard?view=products after import'
   );
 });

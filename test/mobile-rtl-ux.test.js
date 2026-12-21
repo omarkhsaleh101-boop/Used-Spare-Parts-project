@@ -373,7 +373,7 @@ test('mobile touch interactions: drag-safe combobox, visualViewport clamping, re
   assert.match(localeJs, /sessionStorage/, 'seller-locale.js must cache English dictionary in sessionStorage to avoid AR-to-EN flash');
   assert.match(localeJs, /form\[role="search"\]\[dir\]/, 'seller-locale.js must flip search form direction in English mode');
 
-  const listingHtml = await readText('listing_page/code.html');
+  const listingHtml = `${await readText('listing_page/code.html')}\n${await readText('src/features/listings/listing-page.page.js')}`;
   assert.match(listingHtml, /data-mobile-account-link/, 'listing_page bottom nav must use auth-aware data-mobile-account-link');
   assert.match(listingHtml, /lockPageScroll\("listing-filter-drawer"\)/, 'listing_page filter drawer must use ref-counted scroll lock');
 

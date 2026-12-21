@@ -77,7 +77,7 @@ test('application routes serve the canonical pages and shared assets', async t =
     '/parts-search.js': 'parts-search.js',
     '/parts-search-ui.js': 'parts-search-ui.js',
     '/product-categories.js': 'product-categories.js',
-    '/csv-import.js': 'csv-import.js',
+    '/src/features/seller/csv-import.js': 'src/features/seller/csv-import.js',
     '/html-utils.js': 'html-utils.js',
     '/supabase-client.js': 'supabase-client.js',
     '/src/lib/supabase.js': 'src/lib/supabase.js',

@@ -14,7 +14,7 @@ import {
   validateImageFile,
   validateListingPhotos
 } from '../limits-and-guards.js';
-import { parseCsv, parseImportRows } from '../csv-import.js';
+import { parseCsv, parseImportRows } from '../src/features/seller/csv-import.js';
 import { createApp } from '../server.js';
 
 async function startTestServer(appInstance, t) {

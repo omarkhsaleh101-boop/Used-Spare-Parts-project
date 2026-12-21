@@ -305,22 +305,25 @@ test('guardSellerPage reveals UI once per seller UID and immediately revokes on 
 
 test('all seller-only pages enforce pre-paint auth hiding and guardSellerPage', async () => {
   const sellerPages = [
-    { file: 'seller_dashboard/code.html', expectedBuyerRedirect: '/buyer_account', expectedGuestRedirect: '/login' },
-    { file: 'seller_product_creation/code.html', expectedBuyerRedirect: '/buyer_account', expectedGuestRedirect: '/login' },
-    { file: 'seller_product_import/code.html', expectedBuyerRedirect: '/buyer_account', expectedGuestRedirect: '/login' },
+    { file: 'seller_dashboard/code.html', moduleFile: 'src/features/seller/dashboard/index.js', expectedBuyerRedirect: '/buyer_account', expectedGuestRedirect: '/login' },
+    { file: 'seller_product_creation/code.html', moduleFile: 'src/features/seller/seller-product-creation.page.js', expectedBuyerRedirect: '/buyer_account', expectedGuestRedirect: '/login' },
+    { file: 'seller_product_import/code.html', moduleFile: 'src/features/seller/seller-product-import.page.js', expectedBuyerRedirect: '/buyer_account', expectedGuestRedirect: '/login' },
     { file: 'seller_account/code.html', expectedBuyerRedirect: '/buyer_account#profile', expectedGuestRedirect: '/account_access' }
   ];
 
   for (const page of sellerPages) {
     const html = await fs.readFile(path.resolve(page.file), 'utf8');
+    const source = page.moduleFile
+      ? `${html}\n${await fs.readFile(path.resolve(page.moduleFile), 'utf8')}`
+      : html;
     assert.match(html, /document\.documentElement\.dataset\.sellerAuthState\s*=\s*['"]checking['"]/, `${page.file} must set sellerAuthState="checking" before paint`);
     assert.match(html, /html\[data-seller-auth-state="checking"\]\s+body\s*>\s*\*:not\(#seller-auth-gate\)/, `${page.file} must hide body children while checking auth`);
     assert.match(html, /id="seller-auth-gate"/, `${page.file} must include neutral #seller-auth-gate`);
-    assert.match(html, /import\s*\{[^}]*\bguardSellerPage\b[^}]*\}\s*from\s*['"]\/seller-auth-guard\.js['"]/, `${page.file} must import guardSellerPage`);
-    assert.match(html, /\bguardSellerPage\s*\(/, `${page.file} must invoke guardSellerPage`);
-    assert.ok(html.includes(page.expectedBuyerRedirect), `${page.file} must redirect buyers to ${page.expectedBuyerRedirect}`);
-    assert.ok(html.includes(page.expectedGuestRedirect), `${page.file} must redirect guests to ${page.expectedGuestRedirect}`);
-    assert.doesNotMatch(html, /ensureSellerAuth\(\s*\{\s*interactive\s*:\s*true\s*\}\s*\)/, `${page.file} must not trigger interactive auth popups over an existing buyer session`);
+    assert.match(source, /import\s*\{[^}]*\bguardSellerPage\b[^}]*\}\s*from\s*['"]\/seller-auth-guard\.js['"]/, `${page.file} must import guardSellerPage`);
+    assert.match(source, /\bguardSellerPage\s*\(/, `${page.file} must invoke guardSellerPage`);
+    assert.ok(source.includes(page.expectedBuyerRedirect), `${page.file} must redirect buyers to ${page.expectedBuyerRedirect}`);
+    assert.ok(source.includes(page.expectedGuestRedirect), `${page.file} must redirect guests to ${page.expectedGuestRedirect}`);
+    assert.doesNotMatch(source, /ensureSellerAuth\(\s*\{\s*interactive\s*:\s*true\s*\}\s*\)/, `${page.file} must not trigger interactive auth popups over an existing buyer session`);
   }
 });
 

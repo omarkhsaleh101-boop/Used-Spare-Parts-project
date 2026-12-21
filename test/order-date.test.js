@@ -8,7 +8,7 @@ import {
   isOrderDeliveredStatus
 } from '../order-date.js';
 import { mapOrderRowToClient } from '../supabase-client.js';
-import { buildOrdersCsv } from '../admin-helpers.js';
+import { buildOrdersCsv } from '../src/features/admin/admin-helpers.js';
 
 test('formats order creation date and time in the selected language and local timezone', () => {
   const timestamp = '2026-11-06T15:04:00.000Z';
@@ -79,8 +79,11 @@ test('delivered status timestamp is wired in migration 018 and buyer, seller, an
   const [migrationSql, buyerHtml, sellerHtml, adminJs] = await Promise.all([
     readFile(new URL('../supabase/migrations/018_order_delivered_timestamp.sql', import.meta.url), 'utf8'),
     readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../admin-dashboard.js', import.meta.url), 'utf8')
+    Promise.all([
+      readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/dashboard/orders-tab.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
+    readFile(new URL('../src/features/admin/admin-dashboard.js', import.meta.url), 'utf8')
   ]);
 
   assert.match(migrationSql, /ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ/i);

@@ -7,7 +7,7 @@ import {
   SUPER_ADMIN_EMAIL,
   extractListingPhotoStoragePaths,
   resolveAdminAccess
-} from '../src/lib/supabase-server.js';
+} from '../src/shared/server/supabase-server.js';
 import {
   ADMIN_CATEGORY_OPTIONS,
   ADMIN_MAX_BULK_ITEMS,
@@ -29,7 +29,7 @@ import {
   validateAdminLoginInput,
   validateAdminOtpRequest,
   validateAdminOtpVerify
-} from '../admin-helpers.js';
+} from '../src/features/admin/admin-helpers.js';
 
 function startTestServer(app) {
   return new Promise((resolve, reject) => {
@@ -697,11 +697,11 @@ test('/api/admin/* endpoints enforce JWT auth, admin role, super_admin team cont
     assert.doesNotMatch(adminHtml, /id="admin-login-error"[^>]*\bflex\b/);
     assert.doesNotMatch(adminHtml, /id="admin-login-screen"[^>]*\blg:grid\b/);
 
-    const adminJs = await readFile(new URL('../admin-dashboard.js', import.meta.url), 'utf8');
+    const adminJs = await readFile(new URL('../src/features/admin/admin-dashboard.js', import.meta.url), 'utf8');
     assert.doesNotMatch(adminJs, /location\.(replace|assign)\(['"]\/login/);
-    assert.match(adminJs, /from ['"]\/admin-helpers\.js['\"]/);
-    assert.equal(resolveCacheControl('/admin-dashboard.js'), 'no-cache');
-    assert.equal(resolveCacheControl('/admin-helpers.js'), 'no-cache');
+    assert.match(adminJs, /from ['"]\/src\/features\/admin\/admin-helpers\.js['"]/);
+    assert.equal(resolveCacheControl('/src/features/admin/admin-dashboard.js'), 'no-cache');
+    assert.equal(resolveCacheControl('/src/features/admin/admin-helpers.js'), 'no-cache');
 
     const robotsRes = await fetch(`${baseUrl}/robots.txt`);
     assert.equal(robotsRes.status, 200);
@@ -895,7 +895,9 @@ test('storefront and merchant pages do not expose an Admin Panel button or /admi
   const files = [
     '../home_page/code.html',
     '../listing_page/code.html',
+    '../src/features/listings/listing-page.page.js',
     '../product_info_page/code.html',
+    '../src/features/listings/product-info.page.js',
     '../seller_dashboard/code.html',
     '../buyer-navigation.js'
   ];
@@ -920,11 +922,17 @@ test('008_verified_seller_auto_approve.sql and storefront pages wire Verified Se
 
   const [supabaseClient, listingHtml, productCardJs, productHtml, sellerDashHtml, creationHtml] = await Promise.all([
     readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
-    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
+    Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
     readFile(new URL('../src/lib/product-card.js', import.meta.url), 'utf8'),
-    readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')
+    Promise.all([readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
+    Promise.all([
+      readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/dashboard/index.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
+    Promise.all([
+      readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n'))
   ]);
 
   assert.match(supabaseClient, /seller_profile:seller_profiles\s*\([\s\S]*?is_verified/);
@@ -940,9 +948,12 @@ test('008_verified_seller_auto_approve.sql and storefront pages wire Verified Se
 
 test('admin listing moderation invalidates cross-tab marketplace cache and warns when approved listing belongs to an unverified seller', async () => {
   const [adminJs, supabaseClient, listingHtml] = await Promise.all([
-    readFile(new URL('../admin-dashboard.js', import.meta.url), 'utf8'),
+    Promise.all([
+      readFile(new URL('../src/features/admin/admin-dashboard.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/admin/users-and-team.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
     readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
-    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8')
+    Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n'))
   ]);
 
   assert.match(supabaseClient, /export const APPROVED_LISTINGS_INVALIDATED_AT_KEY\s*=/);

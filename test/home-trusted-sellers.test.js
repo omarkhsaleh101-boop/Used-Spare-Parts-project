@@ -5,7 +5,7 @@ import {
   initHomeTrustedSellers,
   renderTrustedSellerCard,
   selectTrustedSellers
-} from '../home-trusted-sellers.js';
+} from '../src/features/seller/home-trusted-sellers.js';
 
 const homeHtml = await readFile(new URL('../home_page/code.html', import.meta.url), 'utf8');
 const enLocale = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));

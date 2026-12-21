@@ -22,7 +22,7 @@ import { formatWarrantyLabel } from './warranty-policy.js';
 import { formatPartConditionBadge } from './part-condition.js';
 import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
 import { formatVehicleDisplay } from './vehicle-catalog.js';
-import { formatDistanceLabel } from './seller-location-map.js';
+import { formatDistanceLabel } from '../features/seller/seller-location-map.js';
 
 export function escapeCardHtml(value) {
   return String(value ?? '')

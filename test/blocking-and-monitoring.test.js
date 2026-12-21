@@ -7,7 +7,7 @@ import {
   parseSentryDsn,
   runNonBlocking,
   scrubSensitiveData
-} from '../error-monitoring.js';
+} from '../src/shared/server/error-monitoring.js';
 import {
   buildClientErrorReport,
   installClientErrorMonitoring,
@@ -291,7 +291,7 @@ test('server.js contains no synchronous blocking fs/exec calls and seller upload
   const serverSource = await readFile(new URL('../server.js', import.meta.url), 'utf8');
   assert.doesNotMatch(serverSource, /\b(readFileSync|writeFileSync|execSync|spawnSync)\b/);
 
-  const productCreationHtml = await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8');
+  const productCreationHtml = `${await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8')}`;
   assert.match(productCreationHtml, /Promise\.allSettled\(batch\.map/);
 
   const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');

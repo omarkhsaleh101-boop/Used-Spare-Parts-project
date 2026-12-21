@@ -166,7 +166,7 @@ test('cache policy: versioned assets and icons immutable, listing modules no-cac
 });
 
 test('listing page wiring: server page fetch, lazy search, honest meta, 44px targets', async () => {
-  const html = await read('../listing_page/code.html');
+  const html = `${await read('../listing_page/code.html')}\n${await read('../src/features/listings/listing-page.page.js')}`;
   assert.match(html, /fetchListingPage/);
   assert.doesNotMatch(html, /fetchApprovedListings/);
   assert.match(html, /import\("\/search-bar-enhanced\.js"\)/);
@@ -195,9 +195,9 @@ test('listing data layer: slim candidates, exact verification, page-only cards',
   assert.match(src, /fetchListingCardsByIds\(realIds\)/);
   assert.doesNotMatch(src, /seller_contact/);
   assert.match(src, /buildSearchCandidatePlan/);
-  const server = await read('../server.js');
+  const staticAssets = await read('../src/shared/server/static-assets.js');
   for (const mod of ['listing-data.js', 'listing-query.js', 'listing-library.js', 'listing-top-filters.js']) {
-    assert.ok(server.includes(mod), `server serves /src/lib/${mod}`);
+    assert.ok(staticAssets.includes(mod), `server serves /src/lib/${mod}`);
   }
   const client = await read('../supabase-client.js');
   const cardSelect = client.slice(client.indexOf('const LISTING_CARD_SELECT'), client.indexOf('const LISTING_SELECT_TIERS'));

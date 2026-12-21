@@ -163,17 +163,23 @@ test('compressImage never rejects and falls back to the original without a brows
 
 test('upload paths are wired to the shared helper and SW cache is bumped', async () => {
   const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
-  const [supabaseClient, orderCapture, dashboard, bulkPage, prefill, camera, mediaStorage, server, sw] = await Promise.all([
+  const [supabaseClient, orderCaptureHtml, orderCaptureJs, dashboardHtml, dashboardJs, bulkPageHtml, bulkPageJs, prefill, camera, mediaStorage, server, sw] = await Promise.all([
     read('supabase-client.js'),
     read('order_capture/code.html'),
+    read('src/features/orders/order-capture.page.js'),
     read('seller_dashboard/code.html'),
+    read('src/features/seller/dashboard/visual-proof-dialog.js'),
     read('seller_bulk_photo/code.html'),
-    read('src/lib/photo-prefill.js'),
+    read('src/features/seller/seller-bulk-photo.page.js'),
+    read('src/features/seller/photo-prefill.js'),
     read('camera-capture.js'),
     read('media-storage.js'),
     read('server.js'),
     read('sw.js')
   ]);
+  const orderCapture = `${orderCaptureHtml}\n${orderCaptureJs}`;
+  const dashboard = `${dashboardHtml}\n${dashboardJs}`;
+  const bulkPage = `${bulkPageHtml}\n${bulkPageJs}`;
 
   // Creation wizard / dashboard inventory / admin / import all upload via
   // uploadListingPhoto, which now uses the shared helper (no 960px JPEG path).
@@ -203,8 +209,9 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
   assert.match(mediaStorage, /imageExtensionForType\(contentType\)/);
 
   // Module is served, no-cached, precached, and the SW cache version moved.
-  assert.match(server, /instance\.get\('\/src\/lib\/image-compress\.js'/);
-  assert.match(server, /cleanPath === '\/src\/lib\/image-compress\.js'/);
-  assert.match(sw, /seller-app-shell-v165/);
+  const staticAssets = await readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8');
+  assert.match(staticAssets, /route:\s*'\/src\/lib\/image-compress\.js'[\s\S]*?noCache:\s*true/);
+  assert.match(server, /for \(const mod of SRC_CLIENT_MODULES\)/);
+  assert.match(sw, /seller-app-shell-v174/);
   assert.match(sw, /'\/src\/lib\/image-compress\.js'/);
 });

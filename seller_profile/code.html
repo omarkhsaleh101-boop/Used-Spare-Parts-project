@@ -626,16 +626,16 @@
 <script type="module">
   import { auth, onAuthStateChanged, fetchPublicSellerProfile } from "/supabase-client.js";
   import { apiUrl } from '/api-client.js';
-  import { mountCart } from "/src/lib/cart-ui.js";
-  import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/lib/favourite-sellers-ui.js";
-  import { renderPhotoResponseBadge } from "/src/lib/photo-response-badge.js";
+  import { mountCart } from "/src/features/cart/cart-ui.js";
+  import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/features/seller/favourite-sellers-ui.js";
+  import { renderPhotoResponseBadge } from "/src/features/seller/photo-response-badge.js";
   import { escapeHtml, lockPageScroll, sanitizeImageUrl, sanitizeTelHref, unlockPageScroll } from "/html-utils.js";
   import {
     getOrderPage,
     renderPaginationControls,
     scrollSectionIntoView
   } from "/order-pagination.js";
-  import { getSellerVehicleDisplayEntries } from "/src/lib/seller-specialties.js";
+  import { getSellerVehicleDisplayEntries } from "/src/features/seller/seller-specialties.js";
   import {
     formatVehicleDisplay,
     getMakeLabel,

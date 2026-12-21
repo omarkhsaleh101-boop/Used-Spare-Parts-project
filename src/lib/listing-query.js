@@ -6,7 +6,7 @@
 // only the rendered page of full cards is fetched.
 
 import { hasUploadedProductPhoto } from './part-placeholders.js';
-import { EGYPT_AREA_COORDINATES } from './seller-location-map.js';
+import { EGYPT_AREA_COORDINATES } from '../features/seller/seller-location-map.js';
 import {
   applyTopBarFilters,
   normalizeBooleanFilter,

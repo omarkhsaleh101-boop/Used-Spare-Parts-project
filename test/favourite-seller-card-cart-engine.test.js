@@ -6,14 +6,14 @@ import {
   cartItemsMissingEngineCC,
   favouriteSellerButtonHtml,
   normalizeCartItem
-} from '../src/lib/workshop-trade.js';
-import { renderTrustedSellerCard } from '../home-trusted-sellers.js';
+} from '../src/features/seller/workshop-trade.js';
+import { renderTrustedSellerCard } from '../src/features/seller/home-trusted-sellers.js';
 import { isListingEngineCCSensitive } from '../product-categories.js';
 
 const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
 
 test('favourite-seller toggle lives inside the seller card, not standalone', async () => {
-  const detail = await read('../product_info_page/code.html');
+  const detail = `${await read('../product_info_page/code.html')}\n${await read('../src/features/listings/product-info.page.js')}`;
   // Exactly one slot, inside the merchant trust card (after its heading,
   // before the location block) and no longer in the CTA cluster.
   assert.equal(detail.split('detail-favourite-seller-slot').length - 1, 2); // slot + JS lookup
@@ -103,7 +103,7 @@ test('cart engine CC: sensitive line without a choice is flagged, choice clears 
 });
 
 test('cart UI: inline engine selector, pre-submit validation, payload', async () => {
-  const cartUi = await read('../src/lib/cart-ui.js');
+  const cartUi = await read('../src/features/cart/cart-ui.js');
   assert.match(cartUi, /data-cart-engine/);
   assert.match(cartUi, /سعة محرك عربيتك \(CC\)/);
   assert.match(cartUi, /getEngineCCOptionsForModel\(item\.make, item\.model/);

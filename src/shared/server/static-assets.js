@@ -1,0 +1,190 @@
+// Centralized allowlist and cache-policy manifest for static assets served by server.js.
+// Single source of truth for PUBLIC_ROOT_FILES, /src/* client module routes,
+// ALLOWED_DIAGRAM_FILES, and resolveCacheControl().
+
+export const IMMUTABLE_ASSET_PATHS = Object.freeze(new Set([
+  '/seller-app-icon.png',
+  '/seller-app-icon.svg'
+]));
+
+const ROOT_FILE_ENTRIES = Object.freeze([
+  { file: 'app.css', noCache: true },
+  { file: 'api-client.js' },
+  { file: 'capacitor-init.js' },
+  { file: 'client-cache.js' },
+  { file: 'limits-and-guards.js', noCache: true },
+  { file: 'network-guards.js' },
+  { file: 'media-storage.js' },
+  { file: 'error-reporting-client.js' },
+  { file: 'skeleton-loaders.js' },
+  { file: 'supabase-client.js', noCache: true },
+  { file: 'seller-auth-guard.js' },
+  { file: 'seller-locale.js', noCache: true },
+  { file: 'html-utils.js' },
+  { file: 'parts-search.js' },
+  { file: 'parts-search-ui.js', noCache: true },
+  { file: 'search-bar-enhanced.js' },
+  { file: 'camera-capture.js' },
+  { file: 'product-categories.js', noCache: true },
+  { file: 'product-detail-helpers.js', noCache: true },
+  { file: 'custom-requests.js' },
+  { file: 'year-field.js' },
+  { file: 'buyer-navigation.js' },
+  { file: 'order-number.js' },
+  { file: 'order-date.js', noCache: true },
+  { file: 'order-pagination.js' },
+  { file: 'order-notifications.js' },
+  { file: 'seller-app-install.js' },
+  { file: 'sw.js', noCache: true },
+  { file: 'seller-app.webmanifest' },
+  { file: 'seller-app-offline.html' },
+  { file: 'seller-app-icon.png' },
+  { file: 'seller-app-icon.svg' },
+  { file: 'sample_spare_parts_import.csv' }
+]);
+
+// Explicitly allowlisted public root assets (do not expose repository root or internal backend files)
+export const PUBLIC_ROOT_FILES = Object.freeze(ROOT_FILE_ENTRIES.map((entry) => entry.file));
+
+export const PUBLIC_PAGE_DIRS = Object.freeze([
+  'admin',
+  'home_page',
+  'listing_page',
+  'product_info_page',
+  'sellers_page',
+  'seller_profile',
+  'visual_finder',
+  'login',
+  'account_access',
+  'buyer_account',
+  'seller_account',
+  'seller_dashboard',
+  'seller_product_creation',
+  'seller_product_import',
+  'seller_bulk_photo',
+  'order_capture',
+  'order_proof'
+]);
+
+// Explicitly allowlisted browser-loadable modules and static catalogs under /src/*
+export const SRC_CLIENT_MODULES = Object.freeze([
+  { route: '/src/lib/supabase.js', pathSegments: ['src', 'lib', 'supabase.js'] },
+  { route: '/src/lib/vehicle-catalog.js', pathSegments: ['src', 'lib', 'vehicle-catalog.js'] },
+  { route: '/src/lib/vehicle-combobox.js', pathSegments: ['src', 'lib', 'vehicle-combobox.js'] },
+  { route: '/src/lib/dummy-catalog.js', pathSegments: ['src', 'lib', 'dummy-catalog.js'], noCache: true },
+  { route: '/src/lib/part-placeholders.js', pathSegments: ['src', 'lib', 'part-placeholders.js'], noCache: true },
+  { route: '/src/lib/ratings.js', pathSegments: ['src', 'lib', 'ratings.js'] },
+  { route: '/src/lib/warranty-policy.js', pathSegments: ['src', 'lib', 'warranty-policy.js'] },
+  { route: '/src/lib/part-condition.js', pathSegments: ['src', 'lib', 'part-condition.js'] },
+  { route: '/src/lib/nested-vehicle-search.js', pathSegments: ['src', 'lib', 'nested-vehicle-search.js'], noCache: true },
+  { route: '/src/lib/optional-price.js', pathSegments: ['src', 'lib', 'optional-price.js'], noCache: true },
+  { route: '/src/lib/image-compress.js', pathSegments: ['src', 'lib', 'image-compress.js'], noCache: true },
+  { route: '/src/lib/product-card.js', pathSegments: ['src', 'lib', 'product-card.js'], noCache: true },
+  { route: '/src/lib/listing-data.js', pathSegments: ['src', 'lib', 'listing-data.js'], noCache: true },
+  { route: '/src/lib/listing-query.js', pathSegments: ['src', 'lib', 'listing-query.js'], noCache: true },
+  { route: '/src/lib/listing-library.js', pathSegments: ['src', 'lib', 'listing-library.js'], noCache: true },
+  { route: '/src/lib/listing-top-filters.js', pathSegments: ['src', 'lib', 'listing-top-filters.js'], noCache: true },
+  { route: '/src/lib/order-leads-shipping.js', pathSegments: ['src', 'lib', 'order-leads-shipping.js'], noCache: true },
+  { route: '/src/lib/order-visual-proof.js', pathSegments: ['src', 'lib', 'order-visual-proof.js'], noCache: true },
+  { route: '/src/features/orders/order-proof.page.js', pathSegments: ['src', 'features', 'orders', 'order-proof.page.js'], noCache: true },
+  { route: '/src/features/orders/order-capture.page.js', pathSegments: ['src', 'features', 'orders', 'order-capture.page.js'], noCache: true },
+  { route: '/src/features/seller/seller-bulk-photo.page.js', pathSegments: ['src', 'features', 'seller', 'seller-bulk-photo.page.js'], noCache: true },
+  { route: '/src/features/seller/seller-product-creation.page.js', pathSegments: ['src', 'features', 'seller', 'seller-product-creation.page.js'], noCache: true },
+  { route: '/src/features/seller/seller-product-import.page.js', pathSegments: ['src', 'features', 'seller', 'seller-product-import.page.js'], noCache: true },
+  { route: '/src/features/seller/home-trusted-sellers.js', pathSegments: ['src', 'features', 'seller', 'home-trusted-sellers.js'], noCache: true },
+  { route: '/src/features/seller/favourite-sellers-ui.js', pathSegments: ['src', 'features', 'seller', 'favourite-sellers-ui.js'] },
+  { route: '/src/features/seller/workshop-trade.js', pathSegments: ['src', 'features', 'seller', 'workshop-trade.js'] },
+  { route: '/src/features/seller/seller-specialties.js', pathSegments: ['src', 'features', 'seller', 'seller-specialties.js'] },
+  { route: '/src/features/seller/seller-location-map.js', pathSegments: ['src', 'features', 'seller', 'seller-location-map.js'] },
+  { route: '/src/features/seller/seller-onboarding-checklist.js', pathSegments: ['src', 'features', 'seller', 'seller-onboarding-checklist.js'], noCache: true },
+  { route: '/src/features/seller/seller-first-steps.js', pathSegments: ['src', 'features', 'seller', 'seller-first-steps.js'], noCache: true },
+  { route: '/src/features/seller/creation-wizard.js', pathSegments: ['src', 'features', 'seller', 'creation-wizard.js'], noCache: true },
+  { route: '/src/features/seller/bulk-photo-listing.js', pathSegments: ['src', 'features', 'seller', 'bulk-photo-listing.js'], noCache: true },
+  { route: '/src/features/seller/bulk-inventory-actions.js', pathSegments: ['src', 'features', 'seller', 'bulk-inventory-actions.js'] },
+  { route: '/src/features/seller/photo-prefill.js', pathSegments: ['src', 'features', 'seller', 'photo-prefill.js'], noCache: true },
+  { route: '/src/features/seller/photo-response-badge.js', pathSegments: ['src', 'features', 'seller', 'photo-response-badge.js'] },
+  { route: '/src/features/seller/csv-import.js', pathSegments: ['src', 'features', 'seller', 'csv-import.js'], noCache: true },
+  { route: '/src/features/seller/quick-import-presets.js', pathSegments: ['src', 'features', 'seller', 'quick-import-presets.js'], noCache: true },
+  { route: '/src/features/seller/handwritten-sheet-scanner.js', pathSegments: ['src', 'features', 'seller', 'handwritten-sheet-scanner.js'], noCache: true },
+  { route: '/src/features/seller/handwritten-sheet-ui.js', pathSegments: ['src', 'features', 'seller', 'handwritten-sheet-ui.js'], noCache: true },
+  { route: '/src/features/seller/dashboard/index.js', pathSegments: ['src', 'features', 'seller', 'dashboard', 'index.js'], noCache: true },
+  { route: '/src/features/seller/dashboard/first-steps.js', pathSegments: ['src', 'features', 'seller', 'dashboard', 'first-steps.js'], noCache: true },
+  { route: '/src/features/seller/dashboard/manual-order-modal.js', pathSegments: ['src', 'features', 'seller', 'dashboard', 'manual-order-modal.js'], noCache: true },
+  { route: '/src/features/seller/dashboard/visual-proof-dialog.js', pathSegments: ['src', 'features', 'seller', 'dashboard', 'visual-proof-dialog.js'], noCache: true },
+  { route: '/src/features/seller/dashboard/orders-tab.js', pathSegments: ['src', 'features', 'seller', 'dashboard', 'orders-tab.js'], noCache: true },
+  { route: '/src/features/seller/dashboard/inventory-table.js', pathSegments: ['src', 'features', 'seller', 'dashboard', 'inventory-table.js'], noCache: true },
+  { route: '/src/features/listings/listing-page.page.js', pathSegments: ['src', 'features', 'listings', 'listing-page.page.js'], noCache: true },
+  { route: '/src/features/listings/product-info.page.js', pathSegments: ['src', 'features', 'listings', 'product-info.page.js'], noCache: true },
+  { route: '/src/features/admin/admin-dashboard.js', pathSegments: ['src', 'features', 'admin', 'admin-dashboard.js'], noCache: true },
+  { route: '/src/features/admin/admin-helpers.js', pathSegments: ['src', 'features', 'admin', 'admin-helpers.js'], noCache: true },
+  { route: '/src/features/admin/custom-requests.js', pathSegments: ['src', 'features', 'admin', 'custom-requests.js'], noCache: true },
+  { route: '/src/features/admin/listings-upload.js', pathSegments: ['src', 'features', 'admin', 'listings-upload.js'], noCache: true },
+  { route: '/src/features/admin/moderation-queue.js', pathSegments: ['src', 'features', 'admin', 'moderation-queue.js'], noCache: true },
+  { route: '/src/features/admin/moderation-queue-tab.js', pathSegments: ['src', 'features', 'admin', 'moderation-queue-tab.js'], noCache: true },
+  { route: '/src/features/admin/platform-settings-ui.js', pathSegments: ['src', 'features', 'admin', 'platform-settings-ui.js'], noCache: true },
+  { route: '/src/features/admin/reviews.js', pathSegments: ['src', 'features', 'admin', 'reviews.js'], noCache: true },
+  { route: '/src/features/admin/settings.js', pathSegments: ['src', 'features', 'admin', 'settings.js'], noCache: true },
+  { route: '/src/features/admin/shipping.js', pathSegments: ['src', 'features', 'admin', 'shipping.js'], noCache: true },
+  { route: '/src/features/admin/supply-moderation.js', pathSegments: ['src', 'features', 'admin', 'supply-moderation.js'], noCache: true },
+  { route: '/src/features/admin/supply-moderation-tab.js', pathSegments: ['src', 'features', 'admin', 'supply-moderation-tab.js'], noCache: true },
+  { route: '/src/features/admin/users-and-team.js', pathSegments: ['src', 'features', 'admin', 'users-and-team.js'], noCache: true },
+  { route: '/src/features/cart/cart-ui.js', pathSegments: ['src', 'features', 'cart', 'cart-ui.js'] },
+  { route: '/src/features/visual-finder/visual-finder-ui.js', pathSegments: ['src', 'features', 'visual-finder', 'visual-finder-ui.js'], noCache: true },
+  { route: '/src/features/visual-finder/visual-diagrams.js', pathSegments: ['src', 'features', 'visual-finder', 'visual-diagrams.js'], noCache: true },
+  { route: '/src/features/visual-finder/saved-car.js', pathSegments: ['src', 'features', 'visual-finder', 'saved-car.js'], noCache: true },
+  { route: '/src/features/visual-finder/saved-car-ui.js', pathSegments: ['src', 'features', 'visual-finder', 'saved-car-ui.js'], noCache: true },
+  { route: '/src/data/visualDiagrams.js', pathSegments: ['src', 'data', 'visualDiagrams.js'], noCache: true },
+  { route: '/src/data/engineDisplacements.js', pathSegments: ['src', 'data', 'engineDisplacements.js'], noCache: true },
+  { route: '/src/data/egypt-vehicles.json', pathSegments: ['src', 'data', 'egypt-vehicles.json'] }
+]);
+
+export const ALLOWED_DIAGRAM_FILES = Object.freeze(new Set([
+  'full-car.jpg',
+  'engine.jpg',
+  'suspension.jpg',
+  'brakes.jpg',
+  'cooling.jpg',
+  'ac.jpg',
+  'electrical.jpg',
+  'body.jpg',
+  'lights.jpg',
+  'interior.jpg',
+  'fuel.jpg'
+]));
+
+export const NO_CACHE_EXACT_PATHS = Object.freeze(new Set([
+  ...ROOT_FILE_ENTRIES.filter((entry) => entry.noCache).map((entry) => `/${entry.file}`),
+  ...SRC_CLIENT_MODULES.filter((entry) => entry.noCache).map((entry) => entry.route)
+]));
+
+export function resolveCacheControl(reqPath = '/') {
+  const rawPath = String(reqPath || '/');
+  const cleanPath = rawPath.split('?')[0];
+  // Explicitly versioned assets (?v=...) never change under that URL.
+  if (/[?&]v=[^&]+/.test(rawPath) && /\.(js|mjs|css|png|svg|jpe?g|webp|ico|json)$/i.test(cleanPath)) {
+    return 'public, max-age=31536000, immutable';
+  }
+  if (IMMUTABLE_ASSET_PATHS.has(cleanPath)) {
+    return 'public, max-age=31536000, immutable';
+  }
+  if (NO_CACHE_EXACT_PATHS.has(cleanPath) || cleanPath.startsWith('/diagrams/')) {
+    return 'no-cache';
+  }
+  if (/\.(png|svg|jpe?g|webp|ico)$/i.test(cleanPath)) {
+    return 'public, max-age=604800, stale-while-revalidate=86400';
+  }
+  if (
+    cleanPath === '/locales/en.json' ||
+    cleanPath === '/src/data/egypt-vehicles.json' ||
+    /\.(webmanifest|csv|css)$/i.test(cleanPath)
+  ) {
+    return 'public, max-age=3600, stale-while-revalidate=86400';
+  }
+  if (/\.(js|mjs)$/i.test(cleanPath)) {
+    return 'public, max-age=300, stale-while-revalidate=3600';
+  }
+  if (cleanPath === '/robots.txt' || cleanPath === '/sitemap.xml') {
+    return 'public, max-age=3600';
+  }
+  return 'public, max-age=0, must-revalidate';
+}

@@ -13,12 +13,12 @@ import {
   normalizePaymentMethod,
   postProcessInventoryScanResult,
   postProcessSalesOrderScanResult
-} from '../src/lib/handwritten-sheet-scanner.js';
+} from '../src/features/seller/handwritten-sheet-scanner.js';
 import {
   HANDWRITTEN_SCAN_FALLBACK_MODEL,
   HANDWRITTEN_SCAN_MODEL,
   scanHandwrittenSheetWithGemini
-} from '../src/lib/gemini-handwritten-server.js';
+} from '../src/features/seller/server/gemini-handwritten-server.js';
 import { createApp } from '../server.js';
 
 test('normalizeEgyptianNumericInput converts Arabic-Indic digits, currency suffixes, and Egyptian shorthand', () => {
@@ -326,10 +326,10 @@ test('POST /api/scan-handwritten-sheet enforces auth, validates image inputs, bl
     // 4. Server-only Gemini module is blocked (404), client scanner modules served with no-cache
     const secretModRes = await fetch(`${baseUrl}/src/lib/gemini-handwritten-server.js`);
     assert.equal(secretModRes.status, 404);
-    const clientScannerRes = await fetch(`${baseUrl}/src/lib/handwritten-sheet-scanner.js`);
+    const clientScannerRes = await fetch(`${baseUrl}/src/features/seller/handwritten-sheet-scanner.js`);
     assert.equal(clientScannerRes.status, 200);
     assert.equal(clientScannerRes.headers.get('cache-control'), 'no-cache');
-    const clientUiRes = await fetch(`${baseUrl}/handwritten-sheet-ui.js`);
+    const clientUiRes = await fetch(`${baseUrl}/src/features/seller/handwritten-sheet-ui.js`);
     assert.equal(clientUiRes.status, 200);
     assert.equal(clientUiRes.headers.get('cache-control'), 'no-cache');
   } finally {
@@ -339,9 +339,15 @@ test('POST /api/scan-handwritten-sheet enforces auth, validates image inputs, bl
 
 test('handwritten scanner modal renders above seller sidebar, separates inventory and sales-order entry points, and seller_dashboard includes collapsible desktop side nav', async () => {
   const [dashboardHtml, importHtml, modalJs, css] = await Promise.all([
-    readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../handwritten-sheet-ui.js', import.meta.url), 'utf8'),
+    Promise.all([
+      readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/dashboard/index.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
+    Promise.all([
+      readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
+    readFile(new URL('../src/features/seller/handwritten-sheet-ui.js', import.meta.url), 'utf8'),
     readFile(new URL('../app.css', import.meta.url), 'utf8')
   ]);
 

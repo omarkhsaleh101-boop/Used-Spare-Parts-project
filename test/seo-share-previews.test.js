@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createApp } from '../server.js';
 import {
   buildListingSeo,
@@ -9,7 +10,7 @@ import {
   injectSeoMeta,
   isValidRequestHost,
   resolveSeoOrigin
-} from '../src/lib/seo-meta.js';
+} from '../src/shared/server/seo-meta.js';
 
 const ORIGIN = 'https://souq.example.com';
 
@@ -221,7 +222,8 @@ test('product page serves server-side Arabic share preview with real photo/price
     assert.equal(jsonLd['@graph'][0].offers.availability, 'https://schema.org/InStock');
     // WhatsApp share button (share, not seller contact) is present.
     assert.match(html, /id="detail-share-whatsapp-btn"/);
-    assert.match(html, /https:\/\/wa\.me\/\?text=\$\{encodeURIComponent\(text\)\}/, 'share link is built in JS, no static wa.me href');
+    const productPageJs = await readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8');
+    assert.match(productPageJs, /https:\/\/wa\.me\/\?text=\$\{encodeURIComponent\(text\)\}/, 'share link is built in JS, no static wa.me href');
     assert.match(html, /شارك القطعة على واتساب/);
   });
 });

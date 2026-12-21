@@ -8,7 +8,7 @@ import {
   formatSellerSpecialtiesSummary,
   getSellerSpecialtyEntries,
   normalizeSellerStockedVehicles
-} from '../src/lib/seller-specialties.js';
+} from '../src/features/seller/seller-specialties.js';
 
 const SUPER_ADMIN_UID = '11111111-1111-4111-8111-111111111111';
 const SELLER_ID = '33333333-3333-4333-8333-333333333333';
@@ -231,7 +231,7 @@ test('Admin API exposes seller stockedMakes/stockedModels and assigns/unassigns 
     const baseUrl = `http://127.0.0.1:${port}`;
 
     // Static module served cleanly
-    const moduleRes = await fetch(`${baseUrl}/src/lib/seller-specialties.js`);
+    const moduleRes = await fetch(`${baseUrl}/src/features/seller/seller-specialties.js`);
     assert.equal(moduleRes.status, 200);
 
     // GET /api/admin/users dynamically derives stockedMakes, stockedModels & stockedVehicles from active listings
@@ -364,10 +364,13 @@ test('migration 011 enforces seller RLS scoping, update-protection trigger, and 
 });
 
 test('seller dashboard separates assigned special requests into a sub-screen under Purchase Orders with conditional expand/collapse', async () => {
-  const html = await readFile(
+  const html = `${await readFile(
     new URL('../seller_dashboard/code.html', import.meta.url),
     'utf8'
-  );
+  )}\n${await readFile(
+    new URL('../src/features/seller/dashboard/orders-tab.js', import.meta.url),
+    'utf8'
+  )}`;
 
   // Separate view routing & CSS isolation
   assert.match(html, /rawSellerView === 'special_requests'[\s\S]*?'special_requests'/);
@@ -388,7 +391,7 @@ test('seller dashboard separates assigned special requests into a sub-screen und
 
 test('admin-dashboard passes a plain object body (never double-stringified) to custom request assignment API', async () => {
   const adminJs = await readFile(
-    new URL('../admin-dashboard.js', import.meta.url),
+    new URL('../src/features/admin/custom-requests.js', import.meta.url),
     'utf8'
   );
   assert.doesNotMatch(
@@ -629,7 +632,7 @@ test('Recent Admin Audit Log is inside Site Settings tab (not Overview) and sell
   assert.match(settingsHtml, /Recent Admin Audit Log/);
   assert.match(settingsHtml, /id="audit-log-tbody"/);
 
-  const sellerHtml = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  const sellerHtml = `${await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/index.js', import.meta.url), 'utf8')}`;
   assert.doesNotMatch(sellerHtml, /fetchSellerListings\(seller\.uid,\s*isCurrentUserAdmin\)/);
   assert.match(sellerHtml, /fetchSellerListings\(seller\.uid,\s*false\)/);
 });

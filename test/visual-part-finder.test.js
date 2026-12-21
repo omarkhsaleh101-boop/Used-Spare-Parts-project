@@ -26,7 +26,7 @@ import {
   getMatchingListingsForPart,
   parseVisualFinderUrlState,
   serializeVisualFinderUrlState
-} from '../src/lib/visual-diagrams.js';
+} from '../src/features/visual-finder/visual-diagrams.js';
 import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
 import { createApp } from '../server.js';
 
@@ -84,7 +84,7 @@ test('Diagram plates are deduplicated: no byte-identical files, every imageUrl e
 
 test('Explorer part click shows no blue highlight box (red selection + keyboard focus ring only)', () => {
   const finderHtml = fs.readFileSync(path.join(ROOT, 'visual_finder', 'code.html'), 'utf8');
-  const finderUi = fs.readFileSync(path.join(ROOT, 'visual-finder-ui.js'), 'utf8');
+  const finderUi = fs.readFileSync(path.join(ROOT, 'src', 'features', 'visual-finder', 'visual-finder-ui.js'), 'utf8');
   // Browser-default blue outline around the clicked SVG region is disabled.
   assert.match(finderHtml, /\.vpf-hit-zone \{[\s\S]*?outline: none;/);
   assert.match(finderHtml, /\.vpf-hit-zone:focus \{\s*outline: none;/);
@@ -420,7 +420,7 @@ test('Admin upload tab/routes are completely removed and static /diagrams/*.jpg 
     assert.ok(html.includes('#F7F7F4'));
     assert.ok(html.includes('#2B6CB0'));
     assert.ok(html.includes('vpf-leader-line'));
-    assert.ok(html.includes('/visual-finder-ui.js'));
+    assert.ok(html.includes('/src/features/visual-finder/visual-finder-ui.js'));
     assert.ok(html.includes('data-vpf-nested-vehicle-search'), '/explorer should use the single nested vehicle search form');
     assert.ok(html.includes('data-nested-search-root'), '/explorer should mount the landing-page nested dropdown widget');
     assert.equal(html.includes('vpf-vehicle-spotlight'), false, '/explorer should not include blue spotlight highlighting');
@@ -429,7 +429,7 @@ test('Admin upload tab/routes are completely removed and static /diagrams/*.jpg 
   });
 
   // Guard against blank position pills in Part Drawer (getPositionOptions returns .ar / .en)
-  const uiJs = fs.readFileSync(path.join(ROOT, 'visual-finder-ui.js'), 'utf8');
+  const uiJs = fs.readFileSync(path.join(ROOT, 'src', 'features', 'visual-finder', 'visual-finder-ui.js'), 'utf8');
   assert.equal(uiJs.includes('opt.label_ar'), false, 'visual-finder-ui.js must use opt.ar (not undefined opt.label_ar)');
   assert.equal(uiJs.includes('opt.label_en'), false, 'visual-finder-ui.js must use opt.en (not undefined opt.label_en)');
   assert.ok(uiJs.includes('opt.ar') && uiJs.includes('opt.en'), 'visual-finder-ui.js must render bilingual position labels');

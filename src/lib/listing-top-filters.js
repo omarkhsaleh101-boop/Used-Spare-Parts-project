@@ -1,6 +1,6 @@
 import { parsePartCondition } from './part-condition.js';
 import { hasUploadedProductPhoto } from './part-placeholders.js';
-import { calculateDistanceKm, isValidCoordinatePair, resolveEgyptLocationCoordinates } from './seller-location-map.js';
+import { calculateDistanceKm, isValidCoordinatePair, resolveEgyptLocationCoordinates } from '../features/seller/seller-location-map.js';
 
 export const LISTING_SORT_OPTIONS = Object.freeze([
   'recommended',

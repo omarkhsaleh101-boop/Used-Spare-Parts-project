@@ -613,9 +613,9 @@
   <script type="module">
     import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, signInWithGoogle, updateCurrentUserProfile, isAuthenticatedBuyerUser, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer, getAccessToken, fetchListingCardsByIds, attachTradePrices } from "/supabase-client.js";
     import { apiUrl } from "/api-client.js";
-    import { mountCart } from "/src/lib/cart-ui.js";
-    import { mountFavouriteSellers, getFavouriteSellers, favouriteSellerButtonHtml } from "/src/lib/favourite-sellers-ui.js";
-    import { planRepeatOrder, isTradeAccount } from "/src/lib/workshop-trade.js";
+    import { mountCart } from "/src/features/cart/cart-ui.js";
+    import { mountFavouriteSellers, getFavouriteSellers, favouriteSellerButtonHtml } from "/src/features/seller/favourite-sellers-ui.js";
+    import { planRepeatOrder, isTradeAccount } from "/src/features/seller/workshop-trade.js";
     import { formatOrderDate, formatOrderDeliveredDate } from "/order-date.js";
     import { getOrderNumber } from "/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/order-pagination.js";
@@ -1766,8 +1766,8 @@
     // عربيتي lives on the account page (logged-in buyers only — this panel is
     // inside the auth-gated account section). With no saved car yet, the
     // add form is prefilled from the last search for review, never auto-saved.
-    import { mountSavedCarBar } from '/src/lib/saved-car-ui.js';
-    import { hasLoggedInSession, isSameSavedCar, loadSavedCar, savedCarDraftFromLastSearch } from '/src/lib/saved-car.js';
+    import { mountSavedCarBar } from '/src/features/visual-finder/saved-car-ui.js';
+    import { hasLoggedInSession, isSameSavedCar, loadSavedCar, savedCarDraftFromLastSearch } from '/src/features/visual-finder/saved-car.js';
     import { clearLastVehicle, loadLastVehicle, saveLastVehicle } from '/parts-search.js';
 
     if (hasLoggedInSession()) {

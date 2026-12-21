@@ -16,7 +16,7 @@ import {
   resolveListingPrice,
   summarizeListingViews,
   validateCartAgainstListings
-} from '../src/lib/workshop-trade.js';
+} from '../src/features/seller/workshop-trade.js';
 
 const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
 
@@ -159,22 +159,31 @@ test('migration 038 keeps trade prices private and wires moderation resubmit', a
 });
 
 test('no OEM UI, hardcoded phone or invented detail product remains', async () => {
-  const [detail, dashboard, creation, importPage, admin, capture] = await Promise.all([
-    read('../product_info_page/code.html'),
+  const [detail, dashboard, dashboardJs, dashFirst, dashManual, dashOrders, dashInv, dashVisual, creation, creationJs, importPage, importPageJs, admin, capture, captureJs] = await Promise.all([
+    Promise.all([read('../product_info_page/code.html'), read('../src/features/listings/product-info.page.js')]).then(parts => parts.join('\n')),
     read('../seller_dashboard/code.html'),
+    read('../src/features/seller/dashboard/index.js'),
+    read('../src/features/seller/dashboard/first-steps.js'),
+    read('../src/features/seller/dashboard/manual-order-modal.js'),
+    read('../src/features/seller/dashboard/orders-tab.js'),
+    read('../src/features/seller/dashboard/inventory-table.js'),
+    read('../src/features/seller/dashboard/visual-proof-dialog.js'),
     read('../seller_product_creation/code.html'),
+    read('../src/features/seller/seller-product-creation.page.js'),
     read('../seller_product_import/code.html'),
+    read('../src/features/seller/seller-product-import.page.js'),
     read('../admin/code.html'),
-    read('../order_capture/code.html')
+    read('../order_capture/code.html'),
+    read('../src/features/orders/order-capture.page.js')
   ]);
-  for (const html of [detail, dashboard, creation, importPage, admin, capture]) {
+  for (const html of [detail, dashboard, dashboardJs, dashFirst, dashManual, dashOrders, dashInv, dashVisual, creation, creationJs, importPage, importPageJs, admin, capture, captureJs]) {
     assert.doesNotMatch(html, /OEM/);
     assert.doesNotMatch(html, /01029988770/);
   }
   assert.doesNotMatch(detail, /#OEM|detail-part-number/);
   assert.match(detail, /جاري تحميل تفاصيل القطعة/);
   assert.match(dashboard, /full-edit-dialog/);
-  assert.match(dashboard, /عدّل وابعت للمراجعة/);
+  assert.match(dashInv, /عدّل وابعت للمراجعة/);
   assert.match(dashboard, /seller-low-stock/);
   assert.match(creation, /create-trade-price/);
   assert.match(importPage, /سعر الورشة/);
@@ -182,8 +191,8 @@ test('no OEM UI, hardcoded phone or invented detail product remains', async () =
 
 test('cart, favourites and trade UI hooks are wired on buyer surfaces', async () => {
   const [listing, detail, buyer, sellers, profile, card] = await Promise.all([
-    read('../listing_page/code.html'),
-    read('../product_info_page/code.html'),
+    Promise.all([read('../listing_page/code.html'), read('../src/features/listings/listing-page.page.js')]).then(parts => parts.join('\n')),
+    Promise.all([read('../product_info_page/code.html'), read('../src/features/listings/product-info.page.js')]).then(parts => parts.join('\n')),
     read('../buyer_account/code.html'),
     read('../sellers_page/code.html'),
     read('../seller_profile/code.html'),

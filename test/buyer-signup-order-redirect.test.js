@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const supabaseClient = readFileSync(new URL('../supabase-client.js', import.meta.url), 'utf-8');
 const buyerAccount = readFileSync(new URL('../buyer_account/code.html', import.meta.url), 'utf-8');
-const productInfo = readFileSync(new URL('../product_info_page/code.html', import.meta.url), 'utf-8');
+const productInfo = `${readFileSync(new URL('../product_info_page/code.html', import.meta.url), 'utf-8')}\n${readFileSync(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf-8')}`;
 
 test('registerBuyerAccount persists buyer profile before notifying auth listeners and exports waitForInitialAuthSession', () => {
   assert.match(supabaseClient, /export async function waitForInitialAuthSession\(\)/);

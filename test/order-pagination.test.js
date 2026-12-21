@@ -171,10 +171,18 @@ test('renderPaginationControls renders 10/25/50/100 size selector, numbered cont
 
 test('all listing pages across the app wire pagination and page-size controls cleanly (marketplace 24/48/96)', async () => {
   const [listingHtml, dashboardHtml, buyerHtml, importHtml] = await Promise.all([
-    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
+    Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
+    Promise.all([
+      readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/dashboard/index.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/dashboard/orders-tab.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/dashboard/inventory-table.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
     readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')
+    Promise.all([
+      readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n'))
   ]);
 
   // 1. Marketplace listings page

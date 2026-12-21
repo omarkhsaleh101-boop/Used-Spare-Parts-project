@@ -21,7 +21,7 @@ import {
   PROOF_TOKEN_PURPOSES,
   signOrderCapabilityToken,
   verifyOrderCapabilityToken
-} from '../src/lib/order-proof-tokens.js';
+} from '../src/features/orders/server/order-proof-tokens.js';
 
 const ROOT_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
@@ -808,23 +808,36 @@ test('API integration: Seller capture link -> PII-redacted worker upload -> Buye
 
 test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders, and strict exclusion of buyer note prompt', () => {
   const captureHtml = fs.readFileSync(path.join(ROOT_DIR, 'order_capture', 'code.html'), 'utf8');
+  const captureJs = fs.readFileSync(path.join(ROOT_DIR, 'src', 'features', 'orders', 'order-capture.page.js'), 'utf8');
   const proofHtml = fs.readFileSync(path.join(ROOT_DIR, 'order_proof', 'code.html'), 'utf8');
+  const proofJs = fs.readFileSync(path.join(ROOT_DIR, 'src', 'features', 'orders', 'order-proof.page.js'), 'utf8');
   const sellerHtml = fs.readFileSync(path.join(ROOT_DIR, 'seller_dashboard', 'code.html'), 'utf8');
+  const sellerJs = [
+    'index.js',
+    'first-steps.js',
+    'manual-order-modal.js',
+    'orders-tab.js',
+    'inventory-table.js',
+    'visual-proof-dialog.js'
+  ].map(name => fs.readFileSync(path.join(ROOT_DIR, 'src', 'features', 'seller', 'dashboard', name), 'utf8')).join('\n');
+  const sellerSource = `${sellerHtml}\n${sellerJs}`;
   const buyerHtml = fs.readFileSync(path.join(ROOT_DIR, 'buyer_account', 'code.html'), 'utf8');
-  const productHtml = fs.readFileSync(path.join(ROOT_DIR, 'product_info_page', 'code.html'), 'utf8');
+  const productHtml = `${fs.readFileSync(path.join(ROOT_DIR, 'product_info_page', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT_DIR, 'src', 'features', 'listings', 'product-info.page.js'), 'utf8')}`;
 
   assert.ok(captureHtml.includes('/app.css'), 'order_capture must use compiled app.css');
+  assert.ok(captureHtml.includes('/src/features/orders/order-capture.page.js'), 'order_capture must load extracted module');
   assert.ok(captureHtml.includes('id="btn-take-photo"'));
   assert.ok(captureHtml.includes('id="btn-record-video"'));
   assert.ok(captureHtml.includes('id="worker-name-input"'));
-  assert.equal(/window\.open|window\.alert/.test(captureHtml), false);
+  assert.equal(/window\.open|window\.alert/.test(`${captureHtml}\n${captureJs}`), false);
 
   assert.ok(proofHtml.includes('/app.css'), 'order_proof must use compiled app.css');
+  assert.ok(proofHtml.includes('/src/features/orders/order-proof.page.js'), 'order_proof must load extracted module');
   assert.ok(proofHtml.includes('data-proof-decision="approve"'));
   assert.ok(proofHtml.includes('data-proof-decision="reshoot"'));
-  assert.equal(/import\s+[\s\S]*from\s+['"]\/supabase-client\.js['"]/.test(proofHtml), false, 'order_proof must lazy-load supabase-client.js only for logged-in fallback, never at top level');
-  assert.ok(proofHtml.includes("import('/supabase-client.js')"), 'order_proof should dynamically import /supabase-client.js when ?orderId= is used without ?token=');
-  assert.equal(/window\.open|window\.alert/.test(proofHtml), false);
+  assert.equal(/import\s+[\s\S]*from\s+['"]\/supabase-client\.js['"]/.test(`${proofHtml}\n${proofJs}`), false, 'order_proof must lazy-load supabase-client.js only for logged-in fallback, never at top level');
+  assert.ok(proofJs.includes("import('/supabase-client.js')"), 'order_proof should dynamically import /supabase-client.js when ?orderId= is used without ?token=');
+  assert.equal(/window\.open|window\.alert/.test(`${proofHtml}\n${proofJs}`), false);
 
   assert.ok(sellerHtml.includes('id="seller-visual-links-modal"'));
   assert.ok(sellerHtml.includes('id="seller-visual-take-photo"'));
@@ -839,16 +852,16 @@ test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders,
   assert.equal(sellerHtml.includes('id="seller-visual-preview-origin-notice"'), false, 'Preview-origin notice was removed per product request');
   assert.equal(sellerHtml.includes('id="seller-demo-pay-btn"'), false, 'Seller must not simulate buyer payment');
   assert.equal(sellerHtml.includes('id="seller-demo-refresh"'), false, 'Seller payment-refresh CTA was removed');
-  assert.ok(sellerHtml.includes('data-open-visual-links'));
-  assert.ok(sellerHtml.includes('data-order-action="shipped"'));
-  assert.ok(sellerHtml.includes('قبول الطلب وتصوير القطعة'));
-  assert.ok(sellerHtml.includes('صوّر القطعة للمشتري'));
-  assert.equal(sellerHtml.includes('تصوير للعامل (واتساب)'), false, 'Must not phrase capture CTA as تصوير للعامل (واتساب)');
+  assert.ok(sellerSource.includes('data-open-visual-links'));
+  assert.ok(sellerSource.includes('data-order-action="shipped"'));
+  assert.ok(sellerSource.includes('قبول الطلب وتصوير القطعة'));
+  assert.ok(sellerSource.includes('صوّر القطعة للمشتري'));
+  assert.equal(sellerSource.includes('تصوير للعامل (واتساب)'), false, 'Must not phrase capture CTA as تصوير للعامل (واتساب)');
   assert.ok(buyerHtml.includes('/order_proof?orderId='));
   assert.ok(productHtml.includes('بدون دفع مقدم'));
 
   // Explicit user exclusion: NO buyer inspection note prompt about scratches/interior condition anywhere
-  for (const html of [captureHtml, proofHtml, sellerHtml, buyerHtml, productHtml]) {
+  for (const html of [captureHtml, captureJs, proofHtml, proofJs, sellerHtml, sellerJs, buyerHtml, productHtml]) {
     assert.equal(html.includes('وريني مكان الخدوش'), false, 'Forbidden scratch note prompt must not appear');
     assert.equal(html.includes('الحالة الداخلية'), false, 'Forbidden interior condition prompt must not appear');
   }

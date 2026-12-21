@@ -594,7 +594,7 @@ test('API integration: Idempotency-Key prevents duplicate orders on retry', asyn
 });
 
 test('UI structure: Product CTA hierarchy, Seller ROI row, and English-only Admin Shipping Monitor', () => {
-  const productHtml = fs.readFileSync(path.join(ROOT_DIR, 'product_info_page', 'code.html'), 'utf8');
+  const productHtml = `${fs.readFileSync(path.join(ROOT_DIR, 'product_info_page', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT_DIR, 'src', 'features', 'listings', 'product-info.page.js'), 'utf8')}`;
   const orderBtnIndex = productHtml.indexOf('id="request-order-open"');
   const waBtnIndex = productHtml.indexOf('id="detail-whatsapp-btn"');
   const telBtnIndex = productHtml.indexOf('id="detail-tel-btn"');

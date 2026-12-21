@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 test('seller product creation contains working camera upload button and input', async () => {
-  const html = await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8');
+  const html = `${await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8')}`;
 
   // Verify camera input element and attributes
   assert.match(
@@ -52,9 +52,12 @@ test('microphone and camera permissions are requested separately on demand', asy
     readFile(new URL('../search-bar-enhanced.js', import.meta.url), 'utf8'),
     readFile(new URL('../camera-capture.js', import.meta.url), 'utf8'),
     readFile(new URL('../metadata.json', import.meta.url), 'utf8'),
-    readFile(new URL('../server.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8'),
     readFile(new URL('../sw.js', import.meta.url), 'utf8'),
-    readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')
+    Promise.all([
+      readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n'))
   ]);
 
   // Voice search requests ONLY microphone (audio: true, video: false) and re-opens mic dialog when dismissed

@@ -15,7 +15,7 @@ import {
 } from '../src/data/engineDisplacements.js';
 import { getAllMakes, getModelsForMake } from '../src/lib/vehicle-catalog.js';
 import { detectEngineCCSensitivePart, filterParts } from '../parts-search.js';
-import { computeVisualFinderAvailability } from '../src/lib/visual-diagrams.js';
+import { computeVisualFinderAvailability } from '../src/features/visual-finder/visual-diagrams.js';
 import {
   buildMarketplaceWhatsAppLeadMessage,
   validateGuestOrderPayload
@@ -26,14 +26,14 @@ import {
   isListingEngineCCSensitive,
   isPartEngineCCSensitive
 } from '../product-categories.js';
-import { parseImportRows, validateImportRow } from '../csv-import.js';
-import { buildSellerImportTemplateWorkbook, parseImportWorkbookBuffer } from '../src/lib/import-workbook.js';
+import { parseImportRows, validateImportRow } from '../src/features/seller/csv-import.js';
+import { buildSellerImportTemplateWorkbook, parseImportWorkbookBuffer } from '../src/features/seller/server/import-workbook.js';
 import {
   postProcessInventoryScanResult,
   postProcessSalesOrderScanResult
-} from '../src/lib/handwritten-sheet-scanner.js';
-import { buildPrintableChecklistDocument } from '../src/lib/seller-onboarding-checklist.js';
-import { parseAdminBulkCsv, validateAdminListingDraft } from '../admin-helpers.js';
+} from '../src/features/seller/handwritten-sheet-scanner.js';
+import { buildPrintableChecklistDocument } from '../src/features/seller/seller-onboarding-checklist.js';
+import { parseAdminBulkCsv, validateAdminListingDraft } from '../src/features/admin/admin-helpers.js';
 import {
   ALL_NESTED_SEARCH_STEPS,
   buildNestedSearchUrl,
@@ -342,7 +342,7 @@ test('Main search omits engine CC card while listing page keeps optional engine 
   const [searchUiJs, homeHtml, listingHtml] = await Promise.all([
     readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8'),
     readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8')
+    Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n'))
   ]);
 
   assert.match(
@@ -543,9 +543,9 @@ test('Guest order payload validates optional engineCC and product/listing pages 
 
   const { readFile } = await import('node:fs/promises');
   const [listingHtml, productHtml, serverJs] = await Promise.all([
-    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../server.js', import.meta.url), 'utf8')
+    Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
+    Promise.all([readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
+    readFile(new URL('../src/features/orders/server/orders.routes.js', import.meta.url), 'utf8')
   ]);
   assert.ok(listingHtml.includes('id="engine-cc-required-banner"'));
   assert.ok(listingHtml.includes('data-engine-cc-required-badge'));

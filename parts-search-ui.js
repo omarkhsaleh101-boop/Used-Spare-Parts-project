@@ -20,7 +20,7 @@ import {
   resolveLegacyCategoryAndPart
 } from '/product-categories.js';
 import { openSelectDropdown } from '/html-utils.js';
-import { loadSavedCarForLoggedInUser, savedCarPrefill } from '/src/lib/saved-car.js';
+import { loadSavedCarForLoggedInUser, savedCarPrefill } from '/src/features/visual-finder/saved-car.js';
 import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/lib/vehicle-combobox.js';
 import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js';
 import {

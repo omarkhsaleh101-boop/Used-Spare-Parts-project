@@ -13,7 +13,7 @@ import {
   getDefaultChecklistConfig,
   getFilteredCatalogForChecklist,
   renderCarOrientationBlueprintSvg
-} from '../src/lib/seller-onboarding-checklist.js';
+} from '../src/features/seller/seller-onboarding-checklist.js';
 
 function startTestServer(app) {
   return new Promise((resolve, reject) => {
@@ -205,7 +205,7 @@ test('pre-fill details, price column toggle, theme switcher, and HTML escaping w
 
 test('Admin HTML & server route wire the Printable Onboarding Checklist tab and @media print A4 rules', async () => {
   const adminHtml = await readFile(new URL('../admin/code.html', import.meta.url), 'utf8');
-  const adminJs = await readFile(new URL('../admin-dashboard.js', import.meta.url), 'utf8');
+  const adminJs = await readFile(new URL('../src/features/admin/admin-dashboard.js', import.meta.url), 'utf8');
 
   // Cairo Arabic font loaded for sharp RTL print output
   assert.match(adminHtml, /family=Cairo:/);
@@ -246,15 +246,15 @@ test('Admin HTML & server route wire the Printable Onboarding Checklist tab and 
   );
 
   // Window print trigger wired in admin-dashboard.js
-  assert.match(adminJs, /from '\/src\/lib\/seller-onboarding-checklist\.js'/);
+  assert.match(adminJs, /from '\/src\/features\/seller\/seller-onboarding-checklist\.js'/);
   assert.match(adminJs, /window\.print\(\)/);
 
   // Server serves module with 200 and no-cache
-  assert.equal(resolveCacheControl('/src/lib/seller-onboarding-checklist.js'), 'no-cache');
+  assert.equal(resolveCacheControl('/src/features/seller/seller-onboarding-checklist.js'), 'no-cache');
   const app = createApp();
   const srv = await startTestServer(app);
   try {
-    const res = await fetch(`${srv.baseUrl}/src/lib/seller-onboarding-checklist.js`);
+    const res = await fetch(`${srv.baseUrl}/src/features/seller/seller-onboarding-checklist.js`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('cache-control'), 'no-cache');
     const body = await res.text();

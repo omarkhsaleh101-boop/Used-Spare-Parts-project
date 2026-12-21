@@ -366,7 +366,7 @@ test('home_page hides trending chips by default, wires nested dropdown without S
   const [homeHtml, adminHtml, settingsUiJs, migrationSql] = await Promise.all([
     readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../admin/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../platform-settings-ui.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/features/admin/platform-settings-ui.js', import.meta.url), 'utf8'),
     readFile(new URL('../supabase/migrations/017_trending_chips_visibility.sql', import.meta.url), 'utf8')
   ]);
 

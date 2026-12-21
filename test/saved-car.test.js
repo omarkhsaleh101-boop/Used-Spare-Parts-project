@@ -19,8 +19,8 @@ import {
   savedCarDraftFromLastSearch,
   savedCarLabel,
   savedCarPrefill
-} from '../src/lib/saved-car.js';
-import { parseVisualFinderUrlState } from '../src/lib/visual-diagrams.js';
+} from '../src/features/visual-finder/saved-car.js';
+import { parseVisualFinderUrlState } from '../src/features/visual-finder/visual-diagrams.js';
 
 function mockStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -243,7 +243,7 @@ test('add-car draft prefills from last search without saving', () => {
 test('placement: no home bar, listing bar auth-gated, profile section present', async () => {
   const [home, listing, buyer, enLocaleRaw, sw] = await Promise.all([
     readFile(new URL('../home_page/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'),
+    Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
     readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../locales/en.json', import.meta.url), 'utf8'),
     readFile(new URL('../sw.js', import.meta.url), 'utf8')
@@ -273,7 +273,7 @@ test('placement: no home bar, listing bar auth-gated, profile section present', 
   for (const arabic of ['عربيتي', 'يناسب عربيتي', 'احفظ عربيتك', 'شيل عربيتي', 'إلغاء الفلتر']) {
     assert.ok(enLocale[arabic], `locales/en.json missing English for ${arabic}`);
   }
-  assert.match(sw, /seller-app-shell-v165/);
-  assert.match(sw, /\/src\/lib\/saved-car\.js/);
-  assert.match(sw, /\/src\/lib\/saved-car-ui\.js/);
+  assert.match(sw, /seller-app-shell-v174/);
+  assert.match(sw, /\/src\/features\/visual-finder\/saved-car\.js/);
+  assert.match(sw, /\/src\/features\/visual-finder\/saved-car-ui\.js/);
 });

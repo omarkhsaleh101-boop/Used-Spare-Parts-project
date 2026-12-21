@@ -126,15 +126,16 @@ test('seller creation, dashboard, listing, and product detail pages wire New/Use
   assert.match(creationHtml, /value="fair"/);
 
   const dashboardHtml = fs.readFileSync(path.join(ROOT, 'seller_dashboard', 'code.html'), 'utf8');
+  const dashboardJs = fs.readFileSync(path.join(ROOT, 'src', 'features', 'seller', 'dashboard', 'inventory-table.js'), 'utf8');
   assert.match(dashboardHtml, /id="edit-condition-dialog"/);
-  assert.match(dashboardHtml, /data-action="edit-condition"/);
+  assert.match(dashboardJs, /data-action="edit-condition"/);
 
-  const listingHtml = fs.readFileSync(path.join(ROOT, 'listing_page', 'code.html'), 'utf8');
+  const listingHtml = `${fs.readFileSync(path.join(ROOT, 'listing_page', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'src', 'features', 'listings', 'listing-page.page.js'), 'utf8')}`;
   const productCardJs = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'product-card.js'), 'utf8');
   assert.match(`${listingHtml}\n${productCardJs}`, /formatPartConditionBadge/);
   assert.match(`${listingHtml}\n${productCardJs}`, /data-part-condition-badge/);
 
-  const detailHtml = fs.readFileSync(path.join(ROOT, 'product_info_page', 'code.html'), 'utf8');
+  const detailHtml = `${fs.readFileSync(path.join(ROOT, 'product_info_page', 'code.html'), 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'src', 'features', 'listings', 'product-info.page.js'), 'utf8')}`;
   assert.match(detailHtml, /id="detail-condition-badge"/);
   assert.match(detailHtml, /https:\/\/schema\.org\/NewCondition/);
 });

@@ -12,7 +12,7 @@ import {
   GMP_GEOCODE_CACHE_TTL_MS,
   GMP_MAP_ID,
   parseGoogleGeocodeResponse
-} from '../src/lib/seller-location-map.js';
+} from '../src/features/seller/seller-location-map.js';
 
 async function startTestServer(app, t) {
   const server = app.listen(0);

@@ -31,7 +31,7 @@ import {
 import {
   deriveSellerVehiclesFromListings,
   normalizeSellerStockedVehicles
-} from './src/lib/seller-specialties.js';
+} from './src/features/seller/seller-specialties.js';
 import { formatCompactYearField } from './year-field.js';
 import {
   DEFAULT_WARRANTY_DAYS,
@@ -52,7 +52,7 @@ import {
   normalizePositionValue
 } from './product-categories.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
-import { publishStatusForSeller, validateDraftForPublish } from './src/lib/bulk-photo-listing.js';
+import { publishStatusForSeller, validateDraftForPublish } from './src/features/seller/bulk-photo-listing.js';
 import { parseOptionalPrice } from './src/lib/optional-price.js';
 import {
   normalizeAccountType,
@@ -62,7 +62,7 @@ import {
   resolveEditedListingStatus,
   summarizeListingViews,
   VIEWER_SESSION_STORAGE_KEY
-} from './src/lib/workshop-trade.js';
+} from './src/features/seller/workshop-trade.js';
 import {
   normalizeVisualStatus,
   sanitizeInspectionMediaUrl,

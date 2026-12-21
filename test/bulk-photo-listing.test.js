@@ -13,8 +13,8 @@ import {
   publishStatusForSeller,
   runBulkPhotoQueue,
   validateDraftForPublish
-} from '../src/lib/bulk-photo-listing.js';
-import { BATCH_PHOTO_FALLBACK_MODEL, BATCH_PHOTO_MODEL, validateBatchPhotoImages } from '../src/lib/gemini-batch-photos-server.js';
+} from '../src/features/seller/bulk-photo-listing.js';
+import { BATCH_PHOTO_FALLBACK_MODEL, BATCH_PHOTO_MODEL, validateBatchPhotoImages } from '../src/features/seller/server/gemini-batch-photos-server.js';
 import { createApp } from '../server.js';
 import { mapListingClientToRow } from '../supabase-client.js';
 import { PRODUCT_CATEGORIES, getPartPositionOptions } from '../product-categories.js';
@@ -336,7 +336,9 @@ test('migration 035: draft status, no auto-publish, publish completeness', async
 });
 
 test('bulk page: camera, defaults, editable cards, retry, optional price, SW v155', async () => {
-  const page = await readFile(new URL('../seller_bulk_photo/code.html', import.meta.url), 'utf8');
+  const pageHtml = await readFile(new URL('../seller_bulk_photo/code.html', import.meta.url), 'utf8');
+  const pageJs = await readFile(new URL('../src/features/seller/seller-bulk-photo.page.js', import.meta.url), 'utf8');
+  const page = `${pageHtml}\n${pageJs}`;
   assert.match(page, /\/api\/seller\/analyze-photo/, 'reuses existing AI endpoint');
   assert.match(page, /source: 'bulk'/, 'bulk draws on its own quota bucket');
   assert.match(page, /runBulkPhotoQueue/);
@@ -379,18 +381,28 @@ test('bulk page: camera, defaults, editable cards, retry, optional price, SW v15
   assert.doesNotMatch(page, /لازم تحط سعر أكبر من صفر/);
 
   const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const staticAssets = await readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8');
   assert.match(server, /'\/seller_bulk_photo', '\/seller_bulk_photo\/', '\/seller\/bulk-photos'/);
-  assert.match(server, /bulk-photo-listing\.js/);
+  assert.match(staticAssets, /bulk-photo-listing\.js/);
   assert.match(server, /sellerBulkPhotoQuota/);
 
-  const dashboard = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  const dashboard = `${await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/inventory-table.js', import.meta.url), 'utf8')}`;
   assert.match(dashboard, /href="\/seller_bulk_photo"/);
   assert.match(dashboard, /data-status-filter="draft"/);
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v165/);
-  assert.match(sw, /\/src\/lib\/bulk-photo-listing\.js/);
+  assert.match(sw, /seller-app-shell-v174/);
+  assert.match(sw, /\/src\/features\/seller\/bulk-photo-listing\.js/);
+  assert.match(sw, /\/src\/features\/seller\/seller-bulk-photo\.page\.js/);
+  assert.match(sw, /\/src\/features\/seller\/seller-product-creation\.page\.js/);
+  assert.match(sw, /\/src\/features\/seller\/seller-product-import\.page\.js/);
+  assert.match(sw, /\/src\/features\/seller\/dashboard\/index\.js/);
+  assert.match(sw, /\/src\/features\/seller\/dashboard\/first-steps\.js/);
+  assert.match(sw, /\/src\/features\/seller\/dashboard\/manual-order-modal\.js/);
+  assert.match(sw, /\/src\/features\/seller\/dashboard\/visual-proof-dialog\.js/);
+  assert.match(sw, /\/src\/features\/seller\/dashboard\/orders-tab\.js/);
+  assert.match(sw, /\/src\/features\/seller\/dashboard\/inventory-table\.js/);
 
   const en = JSON.parse(await readFile(new URL('../locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['إضافة قطع بالصور دفعة واحدة'], 'Bulk add parts from photos');
@@ -405,9 +417,17 @@ test('quick capture flow is gone; paper-sheet جرد stays', async () => {
   await assert.rejects(access(new URL('../batch-capture.js', import.meta.url)), 'batch-capture.js deleted');
   const files = {
     dashboard: '../seller_dashboard/code.html',
+    dashboardJs: '../src/features/seller/dashboard/index.js',
+    dashboardFirstSteps: '../src/features/seller/dashboard/first-steps.js',
+    dashboardManualOrder: '../src/features/seller/dashboard/manual-order-modal.js',
+    dashboardOrdersTab: '../src/features/seller/dashboard/orders-tab.js',
+    dashboardInventoryTable: '../src/features/seller/dashboard/inventory-table.js',
+    dashboardVisualProof: '../src/features/seller/dashboard/visual-proof-dialog.js',
     importPage: '../seller_product_import/code.html',
+    importPageJs: '../src/features/seller/seller-product-import.page.js',
     creation: '../seller_product_creation/code.html',
-    handwritten: '../handwritten-sheet-ui.js',
+    creationJs: '../src/features/seller/seller-product-creation.page.js',
+    handwritten: '../src/features/seller/handwritten-sheet-ui.js',
     server: '../server.js'
   };
   for (const [name, path] of Object.entries(files)) {
@@ -417,7 +437,7 @@ test('quick capture flow is gone; paper-sheet جرد stays', async () => {
     assert.doesNotMatch(text, /classify-photos/, `${name}: no classify endpoint`);
     assert.doesNotMatch(text, /جرد وإضافة/, `${name}: no old combined label`);
   }
-  const handwritten = await readFile(new URL('../handwritten-sheet-ui.js', import.meta.url), 'utf8');
+  const handwritten = await readFile(new URL('../src/features/seller/handwritten-sheet-ui.js', import.meta.url), 'utf8');
   assert.match(handwritten, /title: 'جرد من ورقة مكتوبة'/);
   assert.match(handwritten, /data-hws-save-sales-order/, 'sales-order scanning intact');
   const dashboard = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');

@@ -38,7 +38,7 @@ import {
   getMakeQueryVariants,
   getModelQueryVariants
 } from './vehicle-catalog.js';
-import { listingFitsSavedCar, normalizeSavedCar } from './saved-car.js';
+import { listingFitsSavedCar, normalizeSavedCar } from '../features/visual-finder/saved-car.js';
 import { augmentListingsWithDummyCatalog, isDummyCatalogEnabled } from './dummy-catalog.js';
 import {
   LISTING_PAGE_SIZE,

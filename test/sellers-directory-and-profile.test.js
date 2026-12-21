@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { createApp } from '../server.js';
-import { renderPhotoResponseBadge } from '../src/lib/photo-response-badge.js';
+import { renderPhotoResponseBadge } from '../src/features/seller/photo-response-badge.js';
 
 function createMockAdminClient({ seed = {} } = {}) {
   const db = {
@@ -514,7 +514,7 @@ test('directory batches photo metrics and product reviews expose the same eligib
   };
   const app = createApp({ getAdminClient: () => admin, logger: { error() {}, warn() {}, info() {} } });
   await withServer(app, async baseUrl => {
-    const script = await fetch(`${baseUrl}/src/lib/photo-response-badge.js`);
+    const script = await fetch(`${baseUrl}/src/features/seller/photo-response-badge.js`);
     assert.equal(script.status, 200);
     assert.match(script.headers.get('content-type'), /javascript/);
     let response = await fetch(`${baseUrl}/api/sellers`);
@@ -571,7 +571,7 @@ test('deriveSellerVehiclesFromListings pulls make, model, and year strictly from
     extractListingYears,
     formatVehicleYearsLabel,
     getSellerVehicleDisplayEntries
-  } = await import('../src/lib/seller-specialties.js');
+  } = await import('../src/features/seller/seller-specialties.js');
 
   assert.deepEqual(extractListingYears('2018-2020'), [2018, 2019, 2020]);
   assert.deepEqual(extractListingYears('2015, 2017, 2016'), [2015, 2016, 2017]);
@@ -663,9 +663,10 @@ test('unverified seller marketplace gating hides listings/profiles and handles 4
 
   // Seller dashboard & account show clear pending-verification banners and empty-inventory onboarding
   const dashboardHtml = await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8');
+  const dashboardJs = await readFile(new URL('../src/features/seller/dashboard/inventory-table.js', import.meta.url), 'utf8');
   assert.ok(dashboardHtml.includes('id="seller-unverified-banner"'));
-  assert.ok(dashboardHtml.includes('id="seller-empty-inventory-onboarding"'));
-  assert.ok(dashboardHtml.includes('if (allListings.length === 0)'));
+  assert.ok(dashboardJs.includes('id="seller-empty-inventory-onboarding"'));
+  assert.ok(dashboardJs.includes('if (state.allListings.length === 0)'));
   assert.ok(dashboardHtml.includes('href="/seller_product_creation"'));
   assert.ok(dashboardHtml.includes('href="/seller_product_import"'));
   assert.ok(dashboardHtml.includes('data-open-handwritten-scanner="inventory"'));
