@@ -113,28 +113,57 @@ function finiteCount(value) {
   return Number.isFinite(num) ? num : null;
 }
 
-function formatLastVerifiedLabel(value, lang) {
+/**
+ * Escape text, then isolate Latin runs (English street names, model codes,
+ * year ranges) in <bdi dir="ltr"> so they cannot scramble surrounding
+ * Arabic or orphan a word at the wrong edge of an RTL line.
+ */
+export function renderBidiIsolatedText(value) {
+  return String(value ?? '')
+    .split(/([A-Za-z0-9][A-Za-z0-9 .,'\/-]*[A-Za-z0-9]|[A-Za-z0-9])/)
+    .map((part, i) => (i % 2 === 1
+      ? `<bdi dir="ltr" style="unicode-bidi:isolate">${escapeCardHtml(part)}</bdi>`
+      : escapeCardHtml(part)))
+    .join('');
+}
+
+function formatLastVerified(value, lang) {
   const raw = String(value ?? '').trim();
-  if (!raw) return '';
+  if (!raw) return { label: '', relativeLabel: '', ageDays: null };
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
   const date = dateOnly
     ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
     : new Date(raw);
-  if (Number.isNaN(date.getTime())) return '';
+  if (Number.isNaN(date.getTime())) return { label: '', relativeLabel: '', ageDays: null };
   let formatted;
   try {
-    formatted = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-EG', {
+    // Western digits on the card, matching price/rating/distance/warranty.
+    formatted = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
       ...(dateOnly ? { timeZone: 'UTC' } : {})
     }).format(date);
   } catch {
-    return '';
+    return { label: '', relativeLabel: '', ageDays: null };
   }
-  return lang === 'en'
+  const label = lang === 'en'
     ? `Availability last confirmed: ${formatted}`
     : `آخر تأكيد للتوفر: ${formatted}`;
+  const ageDays = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
+  let relativeLabel;
+  if (lang === 'en') {
+    relativeLabel = ageDays === 0 ? 'today' : ageDays === 1 ? '1 day ago' : `${ageDays} days ago`;
+  } else if (ageDays === 0) relativeLabel = 'النهارده';
+  else if (ageDays === 1) relativeLabel = 'من يوم';
+  else if (ageDays === 2) relativeLabel = 'من يومين';
+  else if (ageDays <= 10) relativeLabel = `منذ ${ageDays} أيام`;
+  else relativeLabel = `منذ ${ageDays} يوم`;
+  return { label, relativeLabel, ageDays };
+}
+
+function formatLastVerifiedLabel(value, lang) {
+  return formatLastVerified(value, lang).label;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -286,10 +315,11 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
   const reservedLabel = reservedQuantity === null
     ? ''
     : (lang === 'en' ? `${reservedQuantity} reserved` : `محجوز منه ${reservedQuantity}`);
-  const lastVerifiedLabel = formatLastVerifiedLabel(
+  const lastVerified = formatLastVerified(
     item.lastVerifiedDate ?? item.last_verified_date ?? item.lastVerifiedAt ?? item.last_verified_at,
     lang
   );
+  const lastVerifiedLabel = lastVerified.label;
 
   // Seller rating only from a real summary with reviews behind it.
   const ratingSummary = item.sellerRatingSummary ?? item.ratingSummary
@@ -332,6 +362,8 @@ export function buildProductCardViewModel(item = {}, { lang = 'ar', index = 0 } 
     stockLabel,
     reservedLabel,
     lastVerifiedLabel,
+    lastVerifiedRelativeLabel: lastVerified.relativeLabel,
+    lastVerifiedAgeDays: lastVerified.ageDays,
     sellerRating,
     sellerRatingLabel,
     imgLoadingAttrs,
@@ -406,18 +438,18 @@ export function renderMarketplaceProductCard(item, {
       ? ` srcset="${esc(transformed.map((entry) => `${entry.url} ${entry.w}w`).join(', '))}" sizes="${esc(sizes)}"`
       : '';
     const alt = vm.isPlaceholder ? `${vm.partName} — ${illustrativeLabel}` : vm.partName;
-    return `<img class="block h-full w-full ${vm.isPlaceholder ? 'object-contain opacity-60 grayscale' : 'object-cover'} ${extraClass}" src="${esc(src)}"${srcsetAttr} alt="${esc(alt)}" width="${width}" height="${height}" ${loadingAttrs} referrerPolicy="no-referrer" data-original-src="${esc(vm.photo)}" data-placeholder-src="${esc(vm.fallbackPhoto)}" onerror="var s=this.dataset.fallbackStage||'0';this.removeAttribute('srcset');this.removeAttribute('sizes');if(s==='0'&&this.dataset.originalSrc&&this.getAttribute('src')!==this.dataset.originalSrc){this.dataset.fallbackStage='1';this.src=this.dataset.originalSrc;}else{this.onerror=null;this.src=this.dataset.placeholderSrc||'';}" data-preserve-language>`;
+    return `<img class="block h-full w-full rounded-md ${vm.isPlaceholder ? 'object-contain opacity-60 grayscale' : 'object-cover'} ${extraClass}" src="${esc(src)}"${srcsetAttr} alt="${esc(alt)}" width="${width}" height="${height}" ${loadingAttrs} referrerPolicy="no-referrer" data-original-src="${esc(vm.photo)}" data-placeholder-src="${esc(vm.fallbackPhoto)}" onerror="var s=this.dataset.fallbackStage||'0';this.removeAttribute('srcset');this.removeAttribute('sizes');if(s==='0'&&this.dataset.originalSrc&&this.getAttribute('src')!==this.dataset.originalSrc){this.dataset.fallbackStage='1';this.src=this.dataset.originalSrc;}else{this.onerror=null;this.src=this.dataset.placeholderSrc||'';}" data-preserve-language>`;
   };
 
   const warrantyBadgeHtml = vm.hasWarranty
-    ? `<span data-warranty-badge title="${esc(vm.fullWarrantyLabel)}" class="inline-flex items-center gap-1 text-[12px] font-medium text-[#15803D] whitespace-nowrap"><span aria-hidden="true">•</span><span>${esc(vm.conciseWarrantyLabel)}</span></span>`
+    ? `<span data-warranty-badge title="${esc(vm.fullWarrantyLabel)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-emerald-50 border border-emerald-200 text-[12px] font-bold text-emerald-800 whitespace-nowrap"><span class="material-symbols-outlined text-[13px] leading-none" aria-hidden="true">shield</span><span>${esc(vm.conciseWarrantyLabel)}</span></span>`
     : '';
 
   const availabilityHtml = (vm.stockLabel || vm.reservedLabel || vm.lastVerifiedLabel)
     ? `<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5 text-[12px]">
         ${vm.stockLabel ? `<span data-stock-label class="font-bold ${vm.availableQuantity > 0 ? 'text-emerald-700' : 'text-red-700'}">${esc(vm.stockLabel)}</span>` : ''}
         ${vm.reservedLabel ? `<span data-reserved-label class="font-semibold text-amber-700">${esc(vm.reservedLabel)}</span>` : ''}
-        ${vm.lastVerifiedLabel ? `<span data-last-verified-label class="text-[#64748B]">${esc(vm.lastVerifiedLabel)}</span>` : ''}
+        ${vm.lastVerifiedLabel ? `<span data-last-verified-label class="inline-flex items-center gap-1.5 font-medium text-[#475569]"><span data-availability-dot aria-hidden="true" class="inline-block h-2 w-2 shrink-0 rounded-full ${vm.lastVerifiedAgeDays !== null && vm.lastVerifiedAgeDays <= 7 ? 'bg-emerald-500' : vm.lastVerifiedAgeDays !== null && vm.lastVerifiedAgeDays <= 30 ? 'bg-amber-500' : 'bg-[#94A3B8]'}"></span><span>${esc(vm.lastVerifiedLabel)}${vm.lastVerifiedRelativeLabel ? ` (${esc(vm.lastVerifiedRelativeLabel)})` : ''}</span></span>` : ''}
       </div>`
     : '';
 
@@ -428,7 +460,7 @@ export function renderMarketplaceProductCard(item, {
   if (variant === 'compact') {
     const priceHtml = vm.priceNum > 0
       ? `<div class="flex items-baseline gap-1 whitespace-nowrap">
-          <span dir="ltr" class="font-heading text-[15px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString()}</span>
+          <span dir="ltr" class="font-heading text-[15px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString('en-US')}</span>
           <span class="text-[11px] font-medium text-[#64748B]">${en ? 'EGP' : 'ج.م'}</span>
         </div>`
       : `<span data-contact-for-price class="font-heading text-[12px] font-semibold text-amber-700 whitespace-nowrap">${en ? 'Contact for price' : 'السعر عند التواصل'}</span>`;
@@ -436,7 +468,7 @@ export function renderMarketplaceProductCard(item, {
     return `
       <a href="${vm.productHref}" data-visual-product-card data-id="${esc(vm.id)}"${vm.isPlaceholder ? ' data-placeholder-card="true"' : ''} class="group block bg-white rounded-[10px] border border-[#CBD5E1] p-3 hover:border-[#2B6CB0] hover:shadow-sm transition-all">
         <div class="flex items-start gap-2.5">
-          <div class="relative w-[72px] aspect-[4/3] shrink-0 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] overflow-hidden">
+          <div class="relative w-[72px] aspect-[4/3] shrink-0 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] p-1 overflow-hidden">
             ${thumbImgHtml({ widths: [144, 216], sizes: '72px', width: 72, height: 54, loadingAttrs: 'loading="lazy" decoding="async"', extraClass: vm.isPlaceholder ? 'p-1.5' : '' })}
             ${photoBadgeHtml}
             ${illustrativeBadgeHtml}
@@ -459,7 +491,7 @@ export function renderMarketplaceProductCard(item, {
                 ${esc(vm.sellerDisplayName)}${vm.sellerIsVerified ? `<span data-verified-seller-badge class="inline-flex items-center align-middle mr-0.5 text-[#15803D]" title="${en ? 'Verified Seller' : 'تاجر موثق'}"><span class="material-symbols-outlined text-[13px] leading-none" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span></span>` : ''}
               </span>
               ${ratingHtml}
-              ${vm.hasWarranty ? `<span data-warranty-badge title="${esc(vm.fullWarrantyLabel)}" class="shrink-0 font-semibold text-[#15803D]">${esc(vm.conciseWarrantyLabel)}</span>` : ''}
+              ${vm.hasWarranty ? `<span data-warranty-badge title="${esc(vm.fullWarrantyLabel)}" class="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-bold text-emerald-800"><span class="material-symbols-outlined text-[12px] leading-none" aria-hidden="true">shield</span>${esc(vm.conciseWarrantyLabel)}</span>` : ''}
             </div>
           </div>
         </div>
@@ -476,7 +508,7 @@ export function renderMarketplaceProductCard(item, {
     : `<span class="text-[14px] font-medium text-[#1E293B]" data-preserve-language>${esc(vm.sellerDisplayName)}</span>`;
 
   const thumbnailHtml = `
-    <div class="relative w-[112px] aspect-[4/3] sm:w-[140px] shrink-0 rounded-[10px] bg-[#F8FAFC] overflow-hidden">
+    <div class="relative w-[112px] aspect-[4/3] sm:w-[140px] shrink-0 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] p-1 overflow-hidden">
       ${thumbImgHtml({ widths: [224, 280], sizes: '(min-width: 640px) 140px, 112px', width: 112, height: 84, loadingAttrs: vm.imgLoadingAttrs, extraClass: vm.isPlaceholder ? 'p-3' : '' })}
       ${photoBadgeHtml}
       ${illustrativeBadgeHtml}
@@ -488,12 +520,10 @@ export function renderMarketplaceProductCard(item, {
         <a href="${vm.productHref}" data-product-link class="hover:underline"><span class="absolute inset-0 z-[1]" aria-hidden="true"></span>${esc(vm.partName)}</a>
       </h3>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
-        ${vm.vehicleLabel ? `<span data-vehicle-badge class="inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-[6px] bg-amber-50 border border-amber-200 text-amber-900 text-[12px] font-bold leading-snug" data-preserve-language><span class="material-symbols-outlined text-[13px] text-amber-700 shrink-0" aria-hidden="true">directions_car</span><span>${esc(vm.vehicleLabel)}</span></span>` : ''}
-        <span data-part-condition-badge data-part-type="${esc(vm.conditionBadge.partType)}" class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#EFF6FF] text-[#1D4ED8] text-[12px] font-medium whitespace-nowrap">
-          ${esc(vm.conditionBadge.shortLabel)}
-        </span>
+        ${vm.vehicleLabel ? `<span data-vehicle-badge dir="auto" title="${esc(vm.vehicleLabel)}" class="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-[6px] bg-amber-50 border border-amber-200 text-amber-900 text-[12px] font-bold leading-none whitespace-nowrap" data-preserve-language><span class="material-symbols-outlined text-[14px] leading-none text-amber-700 shrink-0" aria-hidden="true">directions_car</span><span class="truncate">${renderBidiIsolatedText(vm.vehicleLabel)}</span></span>` : ''}
+        <span data-part-condition-badge data-part-type="${esc(vm.conditionBadge.partType)}" title="${esc(vm.conditionBadge.detailLabel)}" class="inline-flex items-center px-2 py-0.5 rounded-[6px] border text-[12px] font-semibold whitespace-nowrap ${esc(vm.conditionBadge.badgeClass)}">${esc(vm.conditionBadge.shortLabel)}</span>
         ${vm.engineCCLabel ? `<span data-engine-cc-badge data-engine-cc="${esc(vm.engineCC)}" dir="ltr" class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-slate-100 border border-slate-200 text-[#0F172A] font-mono text-[11.5px] font-bold whitespace-nowrap" data-preserve-language>${esc(vm.engineCCLabel)}</span>` : ''}
-        ${vm.mainCategoryLabel ? `<span data-main-category-badge class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#F1F5F9] text-[#475569] text-[12px] font-medium whitespace-nowrap" data-preserve-language>${esc(vm.mainCategoryLabel)}</span>` : ''}
+        ${vm.mainCategoryLabel ? `<span data-main-category-badge class="inline-flex items-center text-[12px] font-medium text-[#64748B] whitespace-nowrap" data-preserve-language>${esc(vm.mainCategoryLabel)}</span>` : ''}
         ${vm.standardizedPartPosition ? `<span data-part-position-badge class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155] text-[12px] font-medium whitespace-nowrap" data-preserve-language>${esc(vm.standardizedPartPosition)}</span>` : ''}
         ${vm.compatibleSetBadgeText ? `<span data-compatible-set-badge class="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#FEF3C7] text-[#92400E] text-[12px] font-semibold whitespace-nowrap" data-preserve-language>${esc(vm.compatibleSetBadgeText)}</span>` : ''}
         ${warrantyBadgeHtml}
@@ -503,7 +533,10 @@ export function renderMarketplaceProductCard(item, {
   `;
 
   const locationLineHtml = (vm.formattedSellerLocation || vm.distanceLabel)
-    ? `<p class="text-[12px] text-[#64748B] mt-0.5 leading-snug" data-preserve-language>${esc(vm.formattedSellerLocation)}${vm.formattedSellerLocation && vm.distanceLabel ? ' · ' : ''}${vm.distanceLabel ? `<span class="font-bold text-emerald-700">${esc(vm.distanceLabel)}</span>` : ''}</p>`
+    ? `<div class="text-[12px] text-[#64748B] mt-0.5 leading-snug" data-preserve-language>
+        ${vm.formattedSellerLocation ? `<p data-seller-address title="${esc(vm.formattedSellerLocation)}" class="truncate">${renderBidiIsolatedText(vm.formattedSellerLocation)}</p>` : ''}
+        ${vm.distanceLabel ? `<p data-seller-distance class="font-bold text-emerald-700">${esc(vm.distanceLabel)}</p>` : ''}
+      </div>`
     : '';
 
   const sellerSegmentHtml = `
@@ -520,13 +553,13 @@ export function renderMarketplaceProductCard(item, {
   const compared = Boolean(isCompared ?? item?.isCompared);
   const shareTarget = String(shareUrl || '').trim() || vm.productHref;
   const whatsAppShareHref = `https://wa.me/?text=${encodeURIComponent(`${vm.partName}\n${shareTarget}`)}`;
-  const iconBtnBase = 'relative z-10 inline-flex min-h-[44px] min-w-[44px] w-11 items-center justify-center rounded-[8px] border transition-colors shrink-0';
-  const compareBtnBase = 'relative z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[8px] border px-2.5 py-2 text-[12px] font-semibold transition-colors whitespace-nowrap';
+  const iconBtnBase = 'relative z-10 inline-flex h-11 min-h-[44px] min-w-[44px] w-11 items-center justify-center rounded-[8px] border transition-colors shrink-0';
+  const compareBtnBase = 'relative z-10 inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[8px] border px-2.5 text-[12px] font-semibold leading-none transition-colors whitespace-nowrap';
   const favLabel = en ? (favourite ? 'Remove from favourites' : 'Add to favourites') : (favourite ? 'شيل من المفضلة' : 'ضيف للمفضلة');
   const shareLabel = en ? 'Share on WhatsApp' : 'مشاركة عبر واتساب';
   const compareLabel = en ? (compared ? 'Remove from compare' : 'Add to compare') : (compared ? 'شيل من المقارنة' : 'ضيف للمقارنة');
   const actionsHtml = showActions ? `
-    <div class="grid grid-cols-[44px_44px_minmax(0,1fr)] items-center gap-1.5 mt-2.5" data-card-actions>
+    <div class="grid grid-cols-[44px_44px_minmax(0,1fr)] items-stretch gap-2 mt-2.5" data-card-actions>
       <button type="button" data-favourite-toggle data-id="${esc(vm.id)}" aria-pressed="${favourite ? 'true' : 'false'}" aria-label="${esc(favLabel)}" title="${esc(favLabel)}" class="${iconBtnBase} ${favourite ? 'border-red-200 bg-red-50 text-red-700' : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'}">
         <span class="material-symbols-outlined text-[19px] leading-none" style="font-variation-settings: &quot;FILL&quot; ${favourite ? '1' : '0'};" aria-hidden="true">favorite</span>
       </button>
@@ -548,9 +581,9 @@ export function renderMarketplaceProductCard(item, {
       <div class="flex items-center justify-between gap-2 w-full min-w-0">
         ${vm.priceNum > 0 ? `
         <div class="flex flex-wrap items-baseline gap-1 min-w-0 whitespace-nowrap">
-          <span dir="ltr" class="inline-block font-heading text-[19px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString()}</span>
+          <span dir="ltr" class="inline-block font-heading text-[19px] font-bold text-[#0F172A] tabular-nums leading-none">${vm.priceNum.toLocaleString('en-US')}</span>
           <span class="text-[12px] font-medium text-[#64748B]">${en ? 'EGP' : 'ج.م'}</span>
-          ${vm.tradePriceNum > 0 ? `<span data-trade-price-badge class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">${en ? 'Workshop price' : 'سعر الورشة'}</span>${vm.retailPriceNum > 0 && vm.retailPriceNum !== vm.tradePriceNum ? `<span dir="ltr" class="text-[12px] text-[#94A3B8] line-through tabular-nums">${vm.retailPriceNum.toLocaleString()}</span>` : ''}` : ''}
+          ${vm.tradePriceNum > 0 ? `<span data-trade-price-badge class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">${en ? 'Workshop price' : 'سعر الورشة'}</span>${vm.retailPriceNum > 0 && vm.retailPriceNum !== vm.tradePriceNum ? `<span dir="ltr" class="text-[12px] text-[#94A3B8] line-through tabular-nums">${vm.retailPriceNum.toLocaleString('en-US')}</span>` : ''}` : ''}
         </div>
         ` : `
         <span data-contact-for-price class="font-heading text-[12px] font-semibold text-amber-700 leading-snug min-w-0">${en ? 'Contact for price' : 'السعر عند التواصل'}</span>

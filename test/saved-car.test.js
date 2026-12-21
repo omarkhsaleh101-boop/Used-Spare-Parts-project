@@ -273,7 +273,7 @@ test('placement: no home bar, listing bar auth-gated, profile section present', 
   for (const arabic of ['عربيتي', 'يناسب عربيتي', 'احفظ عربيتك', 'شيل عربيتي', 'إلغاء الفلتر']) {
     assert.ok(enLocale[arabic], `locales/en.json missing English for ${arabic}`);
   }
-  assert.match(sw, /seller-app-shell-v179/);
+  assert.match(sw, /seller-app-shell-v180/);
   assert.match(sw, /\/src\/features\/visual-finder\/saved-car\.js/);
   assert.match(sw, /\/src\/features\/visual-finder\/saved-car-ui\.js/);
 });
