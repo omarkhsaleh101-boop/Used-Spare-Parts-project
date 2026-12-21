@@ -71,6 +71,26 @@ import { createVisualProofDialogController } from '/src/features/seller/dashboar
   const renderMediaQueue = () => visualProofDialog?.renderMediaQueue();
   const openVisualLinksDialog = (...args) => visualProofDialog?.openVisualLinksDialog(...args);
 
+  // Enforce seller-only access before revealing UI or loading inventory/orders.
+  // Arm the auth gate BEFORE instantiating dashboard controllers: if a
+  // controller throws during creation, the gate timeout still fires and
+  // swaps the spinner for an honest error + retry instead of hanging on
+  // «جارٍ التحقق من حساب التاجر...» forever (auth callback is async, and
+  // loadInventory is a hoisted function declaration).
+  guardSellerPage({
+    auth,
+    onAuthStateChanged,
+    buyerRedirect: '/buyer_account',
+    guestRedirect: '/login',
+    onAuthorized: (seller) => loadInventory(seller),
+    onUnauthorized: () => {
+      state.unsubscribeSellerOrders?.();
+      state.unsubscribeSellerOrders = null;
+      state.unsubscribeSpecialRequests?.();
+      state.unsubscribeSpecialRequests = null;
+    }
+  });
+
   firstSteps = createFirstStepsController({ state });
   manualOrderModal = createManualOrderModalController({
     state,
@@ -347,21 +367,6 @@ import { createVisualProofDialogController } from '/src/features/seller/dashboar
     if (inventoryUnits) inventoryUnits.textContent = totalUnits;
     if (sidebarInventoryCount) sidebarInventoryCount.textContent = totalCount;
   }
-
-  // Enforce seller-only access before revealing UI or loading inventory/orders
-  guardSellerPage({
-    auth,
-    onAuthStateChanged,
-    buyerRedirect: '/buyer_account',
-    guestRedirect: '/login',
-    onAuthorized: (seller) => loadInventory(seller),
-    onUnauthorized: () => {
-      state.unsubscribeSellerOrders?.();
-      state.unsubscribeSellerOrders = null;
-      state.unsubscribeSpecialRequests?.();
-      state.unsubscribeSpecialRequests = null;
-    }
-  });
 
   const mobileNavToggle = document.getElementById('mobile-nav-toggle');
   const mobileNavClose = document.getElementById('mobile-nav-close');

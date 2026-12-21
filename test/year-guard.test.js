@@ -133,5 +133,5 @@ test('write/read/admin wiring present in source', () => {
   assert.match(read('supabase-client.js'), /listingYearError/);
   assert.match(read('src/features/admin/server/admin.routes.js'), /groupYearMismatches/);
   assert.match(read('admin/code.html'), /moderation-year-mismatches/);
-  assert.match(read('sw.js'), /seller-app-shell-v178/);
+  assert.match(read('sw.js'), /seller-app-shell-v179/);
 });

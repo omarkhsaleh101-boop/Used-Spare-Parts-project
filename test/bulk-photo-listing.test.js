@@ -392,7 +392,7 @@ test('bulk page: camera, defaults, editable cards, retry, optional price, SW v15
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v178/);
+  assert.match(sw, /seller-app-shell-v179/);
   assert.match(sw, /\/src\/features\/seller\/bulk-photo-listing\.js/);
   assert.match(sw, /\/src\/features\/seller\/seller-bulk-photo\.page\.js/);
   assert.match(sw, /\/src\/features\/seller\/seller-product-creation\.page\.js/);
