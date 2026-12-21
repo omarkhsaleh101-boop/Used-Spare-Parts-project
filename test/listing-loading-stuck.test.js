@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const listingData = readFileSync(new URL('../src/lib/listing-data.js', import.meta.url), 'utf8');
+const listingData = readFileSync(new URL('../src/features/listings/listing-data.js', import.meta.url), 'utf8');
 const listingPage = `${readFileSync(new URL('../listing_page/code.html', import.meta.url), 'utf8')}\n${readFileSync(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')}`;
 
 test('candidate select tiers include status so visibility check passes', () => {
@@ -26,8 +26,8 @@ test('listing skeleton has a watchdog that replaces it with error + retry', () =
 });
 
 test('listing-data is dynamically imported so a 404 errors immediately', () => {
-  assert.doesNotMatch(listingPage, /import \{ fetchListingPage \} from "\/src\/lib\/listing-data\.js"/);
-  assert.match(listingPage, /import\("\/src\/lib\/listing-data\.js"\)/);
+  assert.doesNotMatch(listingPage, /import \{ fetchListingPage \} from "\/src\/features\/listings\/listing-data\.js"/);
+  assert.match(listingPage, /import\("\/src\/features\/listings\/listing-data\.js"\)/);
   assert.match(listingPage, /__listingHardReload/);
   assert.match(listingPage, /caches\.delete/);
   assert.match(listingPage, /r\.unregister\(\)/);
@@ -127,6 +127,6 @@ test('every local ES module imported by /listing_page and /supabase-client.js re
     }
   }
   assert.ok(visited.has(`${base}/src/features/seller/bulk-photo-listing.js`), 'bulk-photo-listing.js must be crawled');
-  assert.ok(visited.has(`${base}/src/lib/listing-data.js`), 'listing-data.js must be crawled');
+  assert.ok(visited.has(`${base}/src/features/listings/listing-data.js`), 'listing-data.js must be crawled');
 });
 

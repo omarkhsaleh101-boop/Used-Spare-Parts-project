@@ -48,7 +48,7 @@ test('all legacy Firebase files are removed and no application source imports Fi
     '../src/shared/server/stateless-media.js',
     '../media-storage.js',
     '../buyer-navigation.js',
-    '../parts-search-ui.js',
+    '../src/features/listings/parts-search-ui.js',
     '../src/features/orders/custom-requests.js',
     '../seller-locale.js',
     '../sw.js',

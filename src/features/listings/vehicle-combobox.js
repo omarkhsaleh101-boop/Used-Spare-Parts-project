@@ -12,7 +12,7 @@ import {
   searchMakes,
   searchModels
 } from './vehicle-catalog.js';
-import { escapeHtml } from '../../html-utils.js';
+import { escapeHtml } from '../../../html-utils.js';
 
 let comboboxIdCounter = 0;
 

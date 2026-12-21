@@ -5,8 +5,8 @@
 // compatible position sets, CC sensitivity, forgiving text search) before
 // only the rendered page of full cards is fetched.
 
-import { hasUploadedProductPhoto } from './part-placeholders.js';
-import { EGYPT_AREA_COORDINATES } from '../features/seller/seller-location-map.js';
+import { hasUploadedProductPhoto } from '../../lib/part-placeholders.js';
+import { EGYPT_AREA_COORDINATES } from '../seller/seller-location-map.js';
 import {
   applyTopBarFilters,
   normalizeBooleanFilter,

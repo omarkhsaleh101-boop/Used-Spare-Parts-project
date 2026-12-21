@@ -12,9 +12,9 @@ import {
   sanitizeQueryInput,
   saveLastVehicle,
   saveRecentSearch
-} from '/parts-search.js';
+} from '/src/features/listings/parts-search.js';
 import { escapeHtml, lockPageScroll, unlockPageScroll } from '/html-utils.js';
-import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/lib/vehicle-catalog.js';
+import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/features/listings/vehicle-catalog.js';
 import { formatEngineCCLabel } from '/src/data/engineDisplacements.js';
 import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
 

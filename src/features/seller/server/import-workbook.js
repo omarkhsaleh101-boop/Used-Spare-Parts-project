@@ -9,11 +9,11 @@ import {
   getPopularMakes,
   getOtherMakes,
   getVehicleYears
-} from '../../../lib/vehicle-catalog.js';
+} from '../../listings/vehicle-catalog.js';
 import {
   CONDITION_GRADE_META,
   MANUFACTURER_COUNTRIES
-} from '../../../lib/part-condition.js';
+} from '../../listings/part-condition.js';
 import {
   mapImportHeader,
   normalizeImportRowObject

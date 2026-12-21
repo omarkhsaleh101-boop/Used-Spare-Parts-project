@@ -11,19 +11,19 @@ import {
   getPartRecord,
   getPositionLabel,
   resolveLegacyCategoryAndPart
-} from '../../product-categories.js';
+} from '../../../product-categories.js';
 import {
   getPartPlaceholderUrl,
   getRealProductPhotos,
   isPartPlaceholderUrl,
   resolveProductThumbnail
-} from './part-placeholders.js';
+} from '../../lib/part-placeholders.js';
 import { formatWarrantyLabel } from './warranty-policy.js';
 import { formatPartConditionBadge } from './part-condition.js';
-import { formatEngineCCLabel, normalizeEngineCC } from '../data/engineDisplacements.js';
+import { formatEngineCCLabel, normalizeEngineCC } from '../../data/engineDisplacements.js';
 import { formatVehicleDisplay } from './vehicle-catalog.js';
-import { fitmentYearLabel } from './year-guard.js';
-import { formatDistanceLabel } from '../features/seller/seller-location-map.js';
+import { fitmentYearLabel } from '../../lib/year-guard.js';
+import { formatDistanceLabel } from '../seller/seller-location-map.js';
 
 export function escapeCardHtml(value) {
   return String(value ?? '')

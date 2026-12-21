@@ -12,7 +12,7 @@ import {
   getMakeLabel,
   resolveCanonicalMake,
   resolveCanonicalModel
-} from '../../lib/vehicle-catalog.js';
+} from '../../features/listings/vehicle-catalog.js';
 import { getCategoryRecord, getPartRecord } from '../../../product-categories.js';
 
 export const SEO_SITE_NAME = 'سوق الأصلي';
@@ -21,7 +21,7 @@ export const SITEMAP_LISTING_CAP = 5000;
 export const SITEMAP_SELLER_CAP = 1000;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-// Virtual demo catalog ids (src/lib/dummy-catalog.js) must never be indexed
+// Virtual demo catalog ids (src/features/listings/dummy-catalog.js) must never be indexed
 // or previewed as if they were real stock.
 const DUMMY_ID_PREFIX = 'dummy-v2__';
 

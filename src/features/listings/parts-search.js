@@ -1,5 +1,5 @@
-import { matchesYear, parseYearField } from './year-field.js';
-import { fitmentYears, matchesListingYear } from './src/lib/year-guard.js';
+import { matchesYear, parseYearField } from '../../../year-field.js';
+import { fitmentYears, matchesListingYear } from '../../lib/year-guard.js';
 import {
   CATALOG_CATEGORIES,
   CATALOG_PARTS,
@@ -19,7 +19,7 @@ import {
   isValidSubcategory,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from './product-categories.js';
+} from '../../../product-categories.js';
 import {
   formatVehicleDisplay,
   getAllMakes,
@@ -28,14 +28,14 @@ import {
   matchesVehicleModel,
   resolveCanonicalMake,
   resolveCanonicalModel
-} from './src/lib/vehicle-catalog.js';
+} from './vehicle-catalog.js';
 import {
   extractEngineCCFromQuery,
   formatEngineCCLabel,
   getEngineCCMatchRank,
   matchesEngineCCFilter,
   normalizeEngineCC
-} from './src/data/engineDisplacements.js';
+} from '../../data/engineDisplacements.js';
 
 export const partCategories = CATALOG_CATEGORIES.map((category) => ({
   id: category.id,

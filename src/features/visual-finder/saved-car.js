@@ -20,7 +20,7 @@ import {
   matchesVehicleModel,
   resolveCanonicalMake,
   resolveCanonicalModel
-} from '../../lib/vehicle-catalog.js';
+} from '../listings/vehicle-catalog.js';
 import { toAsciiDigits } from '../../../year-field.js';
 import { matchesListingYear } from '../../lib/year-guard.js';
 

@@ -12,8 +12,8 @@ test('user-facing pages contain no fake merchant names or invented stats', async
     'listing_page/code.html',
     'src/features/listings/listing-page.page.js',
     'home_page/code.html',
-    'src/lib/product-card.js',
-    'src/lib/dummy-catalog.js',
+    'src/features/listings/product-card.js',
+    'src/features/listings/dummy-catalog.js',
     'locales/en.json'
   ];
   for (const file of files) {
@@ -24,8 +24,8 @@ test('user-facing pages contain no fake merchant names or invented stats', async
 
 test('seller fallbacks are truthful generics, demo sellers are labelled and unverified', async () => {
   const [card, dummy, login] = await Promise.all([
-    readFile(new URL('../src/lib/product-card.js', import.meta.url), 'utf8'),
-    readFile(new URL('../src/lib/dummy-catalog.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/features/listings/product-card.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/features/listings/dummy-catalog.js', import.meta.url), 'utf8'),
     readFile(new URL('../login/code.html', import.meta.url), 'utf8')
   ]);
   assert.match(card, /تاجر على سوق الأصلي/);

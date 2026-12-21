@@ -7,7 +7,7 @@ import {
   saveLastVehicle,
   clearLastVehicle,
   saveRecentSearch
-} from '/parts-search.js';
+} from '/src/features/listings/parts-search.js';
 import {
   POSITION_TYPES,
   getCategories,
@@ -21,8 +21,8 @@ import {
 } from '/product-categories.js';
 import { openSelectDropdown } from '/html-utils.js';
 import { loadSavedCarForLoggedInUser, savedCarPrefill } from '/src/features/visual-finder/saved-car.js';
-import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/lib/vehicle-combobox.js';
-import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/lib/nested-vehicle-search.js';
+import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/features/listings/vehicle-combobox.js';
+import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/features/listings/nested-vehicle-search.js';
 import {
   ENGINE_CC_SHOW_ALL_SENTINEL,
   normalizeEngineCC,

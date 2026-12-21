@@ -14,7 +14,7 @@ import {
 import { createClientRateLimiter } from '../limits-and-guards.js';
 import { createTimedCache } from '../client-cache.js';
 import { createStockMatchIndex, findMatchingStockListing, parseYearField } from '../src/features/seller/csv-import.js';
-import { filterParts } from '../parts-search.js';
+import { filterParts } from '../src/features/listings/parts-search.js';
 
 function makeFakeJwt(expSeconds) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -367,7 +367,7 @@ test('Phase 2 & 3 query, pagination, and stock-index wiring stay intact', async 
   assert.match(supabaseClientJs, /supabase\.rpc\('get_available_vehicle_options'\)/);
   assert.match(supabaseClientJs, /\.ilike\('make', rawMake\)/);
 
-  const searchUiJs = await readFile(new URL('../parts-search-ui.js', import.meta.url), 'utf8');
+  const searchUiJs = await readFile(new URL('../src/features/listings/parts-search-ui.js', import.meta.url), 'utf8');
   assert.match(searchUiJs, /fetchAvailableVehicleOptions/);
   assert.doesNotMatch(searchUiJs, /\bfetchApprovedListings\b/);
 

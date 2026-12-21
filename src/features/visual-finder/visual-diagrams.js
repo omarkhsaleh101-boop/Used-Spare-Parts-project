@@ -24,7 +24,7 @@ import {
   loadLastVehicle,
   sanitizeQueryInput,
   saveLastVehicle
-} from '../../../parts-search.js';
+} from '../listings/parts-search.js';
 import { prioritizeListingsWithUploadedPhotos } from '../../lib/part-placeholders.js';
 import { loadSavedCarForLoggedInUser } from './saved-car.js';
 import {
@@ -32,7 +32,7 @@ import {
   getModelsForMake,
   resolveCanonicalMake,
   resolveCanonicalModel
-} from '../../lib/vehicle-catalog.js';
+} from '../listings/vehicle-catalog.js';
 import {
   FULL_CAR_DIAGRAM_ID,
   VISUAL_DIAGRAMS,

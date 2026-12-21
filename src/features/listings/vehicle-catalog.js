@@ -2,7 +2,7 @@
  * Egyptian Market Vehicle Catalog & Bilingual Normalization Utilities
  * Single source of truth loaded from src/data/egypt-vehicles.json
  */
-import { formatPartWithPosition } from '../../product-categories.js';
+import { formatPartWithPosition } from '../../../product-categories.js';
 
 export const POPULAR_MAKE_SLUGS = Object.freeze([
   'nissan',
@@ -133,10 +133,10 @@ async function loadCatalogData() {
   try {
     if (typeof window === 'undefined' && typeof process !== 'undefined' && process.versions?.node) {
       const { readFile } = await import('node:fs/promises');
-      const raw = await readFile(new URL('../data/egypt-vehicles.json', import.meta.url), 'utf8');
+      const raw = await readFile(new URL('../../data/egypt-vehicles.json', import.meta.url), 'utf8');
       return JSON.parse(raw);
     }
-    const dataUrl = new URL('../data/egypt-vehicles.json', import.meta.url).href;
+    const dataUrl = new URL('../../data/egypt-vehicles.json', import.meta.url).href;
     const response = await fetch(dataUrl, { credentials: 'same-origin' });
     if (!response.ok) {
       throw new Error(`Failed to fetch vehicle catalog (${response.status})`);

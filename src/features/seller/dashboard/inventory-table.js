@@ -9,15 +9,15 @@ import {
   auth,
   fetchTradePrices
 } from '/supabase-client.js';
-import { parseOptionalPrice, confirmMissingPrice } from '/src/lib/optional-price.js';
+import { parseOptionalPrice, confirmMissingPrice } from '/src/features/listings/optional-price.js';
 import { escapeHtml } from '/html-utils.js';
 import { exportListingsToCsv } from '/src/features/seller/csv-import.js';
 import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';
 import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/src/features/seller/bulk-inventory-actions.js';
-import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/lib/vehicle-catalog.js';
-import { mountVehicleCombobox } from '/src/lib/vehicle-combobox.js';
+import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/features/listings/vehicle-catalog.js';
+import { mountVehicleCombobox } from '/src/features/listings/vehicle-combobox.js';
 import { getPartPlaceholderUrl, resolveProductThumbnail, hasUploadedProductPhoto, getRealProductPhotos } from '/src/lib/part-placeholders.js';
-import { formatWarrantyLabel, formatCompactWarrantyLabel } from '/src/lib/warranty-policy.js';
+import { formatWarrantyLabel, formatCompactWarrantyLabel } from '/src/features/listings/warranty-policy.js';
 import {
   MANUFACTURER_COUNTRIES,
   PART_TYPES,
@@ -25,7 +25,7 @@ import {
   formatPartConditionForStorage,
   parsePartCondition,
   validatePartCondition
-} from '/src/lib/part-condition.js';
+} from '/src/features/listings/part-condition.js';
 import { findLowStockListings, normalizeLowStockThreshold } from '/src/features/seller/workshop-trade.js';
 import { buildClonePrefill, WIZARD_CLONE_KEY } from '/src/features/seller/creation-wizard.js';
 import {

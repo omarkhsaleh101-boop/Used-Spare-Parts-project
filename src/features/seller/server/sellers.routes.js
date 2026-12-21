@@ -9,7 +9,7 @@ import {
   normalizeSellerWarrantyPolicy,
   resolveSellerWarrantyDaysForCategory,
   validateWarrantyDays
-} from '../../../lib/warranty-policy.js';
+} from '../../listings/warranty-policy.js';
 import {
   buildSellerGeocodeQueries,
   GMP_ATTRIBUTION_ID,

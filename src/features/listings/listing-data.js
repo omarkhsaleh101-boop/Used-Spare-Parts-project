@@ -15,30 +15,30 @@
 // ranged until exhausted), and only the rendered page (24 by default) of
 // full card rows is fetched afterwards.
 
-import { apiUrl } from '../../api-client.js';
-import { DEFAULT_TIMEOUTS, withTimeout } from '../../network-guards.js';
+import { apiUrl } from '../../../api-client.js';
+import { DEFAULT_TIMEOUTS, withTimeout } from '../../../network-guards.js';
 import {
   fetchListingCardsByIds,
   isListingVisibleOnMarketplace,
   mapListingRowToClient,
   supabase
-} from '../../supabase-client.js';
+} from '../../../supabase-client.js';
 import {
   buildSearchCandidatePlan,
   extractSearchIntent,
   filterParts
-} from '../../parts-search.js';
+} from './parts-search.js';
 import {
   getCategoryRecord,
   getCompatibleSetPositions,
   getPartRecord,
   resolveLegacyCategoryAndPart
-} from '../../product-categories.js';
+} from '../../../product-categories.js';
 import {
   getMakeQueryVariants,
   getModelQueryVariants
 } from './vehicle-catalog.js';
-import { listingFitsSavedCar, normalizeSavedCar } from '../features/visual-finder/saved-car.js';
+import { listingFitsSavedCar, normalizeSavedCar } from '../visual-finder/saved-car.js';
 import { augmentListingsWithDummyCatalog, isDummyCatalogEnabled } from './dummy-catalog.js';
 import {
   LISTING_PAGE_SIZE,

@@ -24,7 +24,7 @@ import {
   sanitizeListingSnapshot,
   toggleCompareListing,
   toggleFavouriteListing
-} from '../src/lib/listing-library.js';
+} from '../src/features/listings/listing-library.js';
 
 function mockStorage(initial = {}) {
   const data = new Map(Object.entries(initial));

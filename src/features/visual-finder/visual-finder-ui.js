@@ -19,8 +19,8 @@ import {
   isAuthenticatedSellerUser,
   onAuthStateChanged
 } from '../../../supabase-client.js';
-import { mountNestedVehicleSearch } from '../../lib/nested-vehicle-search.js';
-import { renderMarketplaceProductCard } from '../../lib/product-card.js';
+import { mountNestedVehicleSearch } from '../listings/nested-vehicle-search.js';
+import { renderMarketplaceProductCard } from '../listings/product-card.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
 import {
   CATALOG_CATEGORIES,

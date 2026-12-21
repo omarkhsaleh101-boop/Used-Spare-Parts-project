@@ -13,7 +13,7 @@ import {
 } from '/supabase-client.js';
 import { escapeHtml } from '/html-utils.js';
 import { DEFAULT_RATE_LIMITS, createClientRateLimiter } from '/limits-and-guards.js';
-import { getAllMakes, getModelsForMake } from '/src/lib/vehicle-catalog.js';
+import { getAllMakes, getModelsForMake } from '/src/features/listings/vehicle-catalog.js';
 import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
 import {
   ADMIN_CATEGORY_OPTIONS,

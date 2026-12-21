@@ -28,9 +28,9 @@ import {
   matchesVehicleModel,
   searchMakes,
   searchModels
-} from '../src/lib/vehicle-catalog.js';
+} from '../src/features/listings/vehicle-catalog.js';
 import { buildPostgrestIlikeOrFilter, mapListingClientToRow } from '../supabase-client.js';
-import { filterParts, buildZeroResultFallback } from '../parts-search.js';
+import { filterParts, buildZeroResultFallback } from '../src/features/listings/parts-search.js';
 
 test('Egyptian market vehicle catalog loads all 61 brands and 573 models cleanly', () => {
   const makes = getAllMakes();
@@ -180,11 +180,11 @@ test('all buyer and seller pages wire the searchable combobox and localized vehi
     readFile(new URL('../buyer_account/code.html', import.meta.url), 'utf8')
   ]);
 
-  assert.match(homeHtml, /\/parts-search-ui\.js['\"]/);
-  assert.match(listingHtml, /\/parts-search-ui\.js['\"]/);
-  assert.ok(listingHtml.includes('/src/lib/vehicle-catalog.js'));
+  assert.match(homeHtml, /\/src\/features\/listings\/parts-search-ui\.js['\"]/);
+  assert.match(listingHtml, /\/src\/features\/listings\/parts-search-ui\.js['\"]/);
+  assert.ok(listingHtml.includes('/src/features/listings/vehicle-catalog.js'));
   assert.ok(listingHtml.includes('#custom-request-section'));
-  assert.ok(productHtml.includes('/src/lib/vehicle-catalog.js'));
+  assert.ok(productHtml.includes('/src/features/listings/vehicle-catalog.js'));
   assert.ok(creationHtml.includes('createVehicleComboboxPair'));
   assert.ok(!creationHtml.includes('const vehicleCatalog = {'), 'hardcoded 21-brand catalog removed from seller_product_creation');
   assert.ok(importHtml.includes('createVehicleComboboxPair'));

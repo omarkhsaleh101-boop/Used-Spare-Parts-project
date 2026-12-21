@@ -4,12 +4,12 @@ import { readFile } from 'node:fs/promises';
 import {
   applyTopBarFilters,
   sortAndEnrichListings
-} from '../src/lib/listing-top-filters.js';
+} from '../src/features/listings/listing-top-filters.js';
 import {
   resolveEgyptAreaById,
   resolveEgyptLocationCoordinates
 } from '../src/features/seller/seller-location-map.js';
-import { renderMarketplaceProductCard } from '../src/lib/product-card.js';
+import { renderMarketplaceProductCard } from '../src/features/listings/product-card.js';
 
 const SAMPLE_LISTINGS = [
   {

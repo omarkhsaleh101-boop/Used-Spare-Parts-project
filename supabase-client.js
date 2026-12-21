@@ -27,7 +27,7 @@ import {
   getModelQueryVariants,
   resolveCanonicalVehicle,
   resolvePartName
-} from './src/lib/vehicle-catalog.js';
+} from './src/features/listings/vehicle-catalog.js';
 import {
   deriveSellerVehiclesFromListings,
   normalizeSellerStockedVehicles
@@ -39,12 +39,12 @@ import {
   formatWarrantyLabel,
   normalizeSellerWarrantyPolicy,
   normalizeWarrantyDays
-} from './src/lib/warranty-policy.js';
+} from './src/features/listings/warranty-policy.js';
 import {
   formatPartConditionForStorage,
   parsePartCondition,
   validatePartCondition
-} from './src/lib/part-condition.js';
+} from './src/features/listings/part-condition.js';
 import { getRealProductPhotos, prioritizeListingsWithUploadedPhotos } from './src/lib/part-placeholders.js';
 import {
   POSITION_TYPES,
@@ -54,7 +54,7 @@ import {
 } from './product-categories.js';
 import { normalizeEngineCC } from './src/data/engineDisplacements.js';
 import { publishStatusForSeller, validateDraftForPublish } from './src/features/seller/bulk-photo-listing.js';
-import { parseOptionalPrice } from './src/lib/optional-price.js';
+import { parseOptionalPrice } from './src/features/listings/optional-price.js';
 import {
   normalizeAccountType,
   normalizeCartItem,
@@ -74,13 +74,13 @@ export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };
 
 let filterPartsPromise = null;
 function loadFilterParts() {
-  filterPartsPromise ??= import('./parts-search.js').then(mod => mod.filterParts);
+  filterPartsPromise ??= import('./src/features/listings/parts-search.js').then(mod => mod.filterParts);
   return filterPartsPromise;
 }
 
 let dummyCatalogPromise = null;
 function loadDummyCatalog() {
-  dummyCatalogPromise ??= import('./src/lib/dummy-catalog.js');
+  dummyCatalogPromise ??= import('./src/features/listings/dummy-catalog.js');
   return dummyCatalogPromise;
 }
 

@@ -18,14 +18,14 @@ import {
   getCategoryRecord,
   getPartRecord,
   isPartEngineCCSensitive
-} from '../../product-categories.js';
-import { escapeHtml } from '../../html-utils.js';
+} from '../../../product-categories.js';
+import { escapeHtml } from '../../../html-utils.js';
 import {
   ENGINE_CC_OPTIONS,
   formatEngineCCLabel,
   getEngineCCOptionsForModel,
   normalizeEngineCC
-} from '../data/engineDisplacements.js';
+} from '../../data/engineDisplacements.js';
 
 export const NESTED_SEARCH_STEPS = Object.freeze(['make', 'model', 'year', 'category', 'part']);
 export const ALL_NESTED_SEARCH_STEPS = Object.freeze(['make', 'model', 'year', 'engine_cc', 'category', 'part']);

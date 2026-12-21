@@ -2,7 +2,7 @@ import {
   POSITION_TYPES,
   getCompatibleSetPositions,
   resolveLegacyCategoryAndPart
-} from './product-categories.js';
+} from '../../../product-categories.js';
 
 function normalizeTokenText(value) {
   return String(value || '')

@@ -923,7 +923,7 @@ test('008_verified_seller_auto_approve.sql and storefront pages wire Verified Se
   const [supabaseClient, listingHtml, productCardJs, productHtml, sellerDashHtml, creationHtml] = await Promise.all([
     readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
     Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
-    readFile(new URL('../src/lib/product-card.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/features/listings/product-card.js', import.meta.url), 'utf8'),
     Promise.all([readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
     Promise.all([
       readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8'),

@@ -199,7 +199,7 @@ test('mobile UX audit improvements: collapsible filter drawer, LCP eager loading
   assert.match(twConfig, /['"]headline-xl['"]:\s*\['[\d.]+rem'/, 'tailwind.config.cjs must define headline-xl in rem');
 
   const listing = await readText('listing_page/code.html');
-  const productCardJs = await readText('src/lib/product-card.js');
+  const productCardJs = await readText('src/features/listings/product-card.js');
   assert.match(listing, /id="mobile-filter-open-btn"/, 'listing_page must provide collapsible mobile filter drawer trigger');
   assert.match(listing, /id="listing-filters-aside"[^>]*class="[^"]*hidden\s+lg:block/, 'listing_page filter sidebar must collapse on mobile so products appear above the fold');
   assert.match(listing, /id="listing-mobile-menu-btn"/, 'listing_page must include mobile navigation menu button');
@@ -319,7 +319,7 @@ test('compiled app.css includes all critical mobile layout, z-index, safe-area, 
 });
 
 test('mobile touch interactions: drag-safe combobox, visualViewport clamping, ref-counted scroll lock, back-button overlay, and fresh SW', async () => {
-  const comboboxJs = await readText('src/lib/vehicle-combobox.js');
+  const comboboxJs = await readText('src/features/listings/vehicle-combobox.js');
   assert.match(comboboxJs, /pointermove/, 'vehicle-combobox must track pointermove to avoid selecting options during touch scroll');
   assert.match(comboboxJs, /event\.pointerType === 'mouse'/, 'vehicle-combobox must only preventDefault on mouse pointerdown');
   assert.match(comboboxJs, /visualViewport/, 'vehicle-combobox must account for visualViewport offset and keyboard height');
@@ -359,7 +359,7 @@ test('mobile touch interactions: drag-safe combobox, visualViewport clamping, re
     globalThis.document = prevDoc;
   }
 
-  const searchBarJs = await readText('search-bar-enhanced.js');
+  const searchBarJs = await readText('src/features/listings/search-bar-enhanced.js');
   assert.match(searchBarJs, /lockPageScroll/, 'search-bar-enhanced must use shared lockPageScroll');
   assert.match(searchBarJs, /seller-language-changed/, 'mobile search overlay must sync language on seller-language-changed');
   assert.match(searchBarJs, /popstate/, 'mobile search overlay must close cleanly on hardware/gesture Back');

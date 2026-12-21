@@ -19,7 +19,7 @@ import {
   getSubcategories,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../product-categories.js';
+} from '../../../product-categories.js';
 import {
   VEHICLE_YEAR_MAX,
   VEHICLE_YEAR_MIN,
@@ -39,8 +39,8 @@ import {
   getTokenVariants,
   normalizeSearchValue,
   tokenizeSearchQuery
-} from '../../parts-search.js';
-import { getPartPlaceholderUrl } from './part-placeholders.js';
+} from './parts-search.js';
+import { getPartPlaceholderUrl } from '../../lib/part-placeholders.js';
 
 let dummyCatalogOverride = null;
 export function isDummyCatalogEnabled() {
