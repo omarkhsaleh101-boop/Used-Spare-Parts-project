@@ -1143,6 +1143,10 @@ export function createVisualProofDialogController({ state, showToast, renderOrde
   });
 
 
+  function getActiveVisualLinksOrderId() {
+    return activeVisualLinksOrderId;
+  }
+
   return {
     renderMediaQueue,
     openVisualLinksDialog,
