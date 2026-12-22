@@ -119,7 +119,7 @@ test('cart UI: inline engine selector, pre-submit validation, payload', async ()
   assert.match(cartUi, /addEventListener\('change'/);
   assert.match(cartUi, /engineErrorIds\.delete\(id\)/);
 
-  const client = await read('../supabase-client.js');
+  const client = `${await read('../src/features/orders/orders-api.js')}\n${await read('../src/features/seller/seller-api.js')}`;
   assert.match(client, /engineCC = ''/);
   assert.match(client, /\.\.\.\(engineCC \? \{ engineCC \} : \{\}\)/);
   assert.match(client, /engine_cc: item\.engineCC \|\| null/);

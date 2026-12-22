@@ -199,7 +199,7 @@ test('listing data layer: slim candidates, exact verification, page-only cards',
   for (const mod of ['listing-data.js', 'listing-query.js', 'listing-library.js', 'listing-top-filters.js']) {
     assert.ok(staticAssets.includes(mod), `server serves /src/lib/${mod}`);
   }
-  const client = await read('../supabase-client.js');
+  const client = await read('../src/features/listings/listings-api.js');
   const cardSelect = client.slice(client.indexOf('const LISTING_CARD_SELECT'), client.indexOf('const LISTING_SELECT_TIERS'));
   assert.doesNotMatch(cardSelect, /seller_contact/);
   assert.doesNotMatch(cardSelect, /\bphone\b/);

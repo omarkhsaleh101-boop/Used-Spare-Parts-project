@@ -403,7 +403,7 @@ test('missing photo filter excludes real photos but includes legacy placeholders
 });
 
 test('photo updates preserve real photos and reject a concurrent listing change', async () => {
-  const source = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8');
   const addPhoto = source.match(/export async function addListingPhotoIfUnchanged\(id, photoUrl\) \{[\s\S]*?\n\}/)?.[0];
   assert.ok(addPhoto);
   let written;

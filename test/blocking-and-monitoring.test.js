@@ -294,7 +294,10 @@ test('server.js contains no synchronous blocking fs/exec calls and seller upload
   const productCreationHtml = `${await readFile(new URL('../seller_product_creation/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-creation.page.js', import.meta.url), 'utf8')}`;
   assert.match(productCreationHtml, /Promise\.allSettled\(batch\.map/);
 
-  const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const supabaseClientJs = await Promise.all([
+      readFile(new URL('../src/features/auth/auth-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/seller-api.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n'));
   assert.match(supabaseClientJs, /sync_seller_track_inventory/);
   assert.match(supabaseClientJs, /installClientErrorMonitoring\(\)/);
 });

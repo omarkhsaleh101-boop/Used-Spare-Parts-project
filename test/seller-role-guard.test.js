@@ -328,7 +328,7 @@ test('all seller-only pages enforce pre-paint auth hiding and guardSellerPage', 
 });
 
 test('supabase-client.js unifies buyer email check and rejects buyers without interactive popup', async () => {
-  const source = await fs.readFile(path.resolve('supabase-client.js'), 'utf8');
+  const source = await fs.readFile(path.resolve('src/features/auth/auth-api.js'), 'utf8');
   assert.match(source, /BUYER_LOGIN_DOMAIN\s*=\s*['"]@buyer-login\.souqalasli\.com['"]/);
   assert.match(source, /reason\s*=\s*['"]buyer-not-allowed['"]/);
   assert.match(source, /isBuyer\s*=\s*true/);

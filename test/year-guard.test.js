@@ -130,8 +130,8 @@ test('admin grouping + moderation hint flag mismatches', () => {
 
 test('write/read/admin wiring present in source', () => {
   const read = p => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-  assert.match(read('supabase-client.js'), /listingYearError/);
+  assert.match(read('src/features/listings/listings-api.js'), /listingYearError/);
   assert.match(read('src/features/admin/server/admin.routes.js'), /groupYearMismatches/);
   assert.match(read('admin/code.html'), /moderation-year-mismatches/);
-  assert.match(read('sw.js'), /seller-app-shell-v180/);
+  assert.match(read('sw.js'), /seller-app-shell-v181/);
 });

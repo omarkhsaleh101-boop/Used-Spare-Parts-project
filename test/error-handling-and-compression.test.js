@@ -42,10 +42,11 @@ test('HTTP compression negotiates Brotli (br) and Gzip for HTML, JS, and JSON pa
   const app = createApp();
   const { port } = await startServer(app, t);
 
-  // 1. Brotli compression on large JS asset (/supabase-client.js)
-  const rawRes = await rawHttpGet({ port, path: '/supabase-client.js', headers: { 'Accept-Encoding': 'identity' } });
-  const brRes = await rawHttpGet({ port, path: '/supabase-client.js', headers: { 'Accept-Encoding': 'br, gzip' } });
-  const gzipRes = await rawHttpGet({ port, path: '/supabase-client.js', headers: { 'Accept-Encoding': 'gzip' } });
+  // 1. Brotli compression on large JS asset (listings domain API; the
+  // supabase-client.js barrel is now too small to measure shrinkage)
+  const rawRes = await rawHttpGet({ port, path: '/src/features/listings/listings-api.js', headers: { 'Accept-Encoding': 'identity' } });
+  const brRes = await rawHttpGet({ port, path: '/src/features/listings/listings-api.js', headers: { 'Accept-Encoding': 'br, gzip' } });
+  const gzipRes = await rawHttpGet({ port, path: '/src/features/listings/listings-api.js', headers: { 'Accept-Encoding': 'gzip' } });
 
   assert.equal(brRes.status, 200);
   assert.equal(brRes.headers['content-encoding'], 'br');

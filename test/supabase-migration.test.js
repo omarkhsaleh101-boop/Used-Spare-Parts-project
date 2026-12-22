@@ -283,7 +283,14 @@ test('pure relational row mappers convert PostgreSQL snake_case rows and joined 
 });
 
 test('supabase-client.js never chains .catch() or .finally() directly on PostgrestFilterBuilder Thenables', async () => {
-  const clientSrc = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const clientSrc = await Promise.all([
+      readFile(new URL('../src/features/auth/auth-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/seller-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/orders/orders-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/orders/custom-requests-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/admin/platform-settings-api.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n'));
   assert.doesNotMatch(
     clientSrc,
     /supabase\.(rpc|from)\([^;]*?\)\s*\.(catch|finally)\s*\(/s,
@@ -292,7 +299,7 @@ test('supabase-client.js never chains .catch() or .finally() directly on Postgre
 });
 
 test('batchImportListings returns imported/errors arrays matching seller_product_import consumer contract', async () => {
-  const clientSrc = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const clientSrc = await readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8');
   const batchFn = clientSrc.match(/export async function batchImportListings[\s\S]*?\n\}/)?.[0] || '';
   assert.match(batchFn, /return\s*\{[\s\S]*\bimported\b[\s\S]*\berrors\s*:\s*failedRows\b[\s\S]*\bsuccessCount\b[\s\S]*\bfailedCount\b/);
 

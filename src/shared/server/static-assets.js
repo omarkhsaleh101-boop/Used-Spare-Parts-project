@@ -60,6 +60,12 @@ export const PUBLIC_PAGE_DIRS = Object.freeze([
 // Explicitly allowlisted browser-loadable modules and static catalogs under /src/*
 export const SRC_CLIENT_MODULES = Object.freeze([
   { route: '/src/lib/supabase.js', pathSegments: ['src', 'lib', 'supabase.js'] },
+  { route: '/src/features/auth/auth-api.js', pathSegments: ['src', 'features', 'auth', 'auth-api.js'], noCache: true },
+  { route: '/src/features/seller/seller-api.js', pathSegments: ['src', 'features', 'seller', 'seller-api.js'], noCache: true },
+  { route: '/src/features/listings/listings-api.js', pathSegments: ['src', 'features', 'listings', 'listings-api.js'], noCache: true },
+  { route: '/src/features/orders/orders-api.js', pathSegments: ['src', 'features', 'orders', 'orders-api.js'], noCache: true },
+  { route: '/src/features/orders/custom-requests-api.js', pathSegments: ['src', 'features', 'orders', 'custom-requests-api.js'], noCache: true },
+  { route: '/src/features/admin/platform-settings-api.js', pathSegments: ['src', 'features', 'admin', 'platform-settings-api.js'], noCache: true },
   { route: '/src/features/listings/vehicle-catalog.js', pathSegments: ['src', 'features', 'listings', 'vehicle-catalog.js'] },
   { route: '/src/lib/year-guard.js', pathSegments: ['src', 'lib', 'year-guard.js'] },
   { route: '/src/features/listings/vehicle-combobox.js', pathSegments: ['src', 'features', 'listings', 'vehicle-combobox.js'] },

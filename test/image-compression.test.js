@@ -164,7 +164,7 @@ test('compressImage never rejects and falls back to the original without a brows
 test('upload paths are wired to the shared helper and SW cache is bumped', async () => {
   const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
   const [supabaseClient, orderCaptureHtml, orderCaptureJs, dashboardHtml, dashboardJs, bulkPageHtml, bulkPageJs, prefill, camera, mediaStorage, server, sw] = await Promise.all([
-    read('supabase-client.js'),
+    Promise.all([read('src/features/listings/listings-api.js'), read('src/features/seller/seller-api.js')]).then(parts => parts.join('\n')),
     read('order_capture/code.html'),
     read('src/features/orders/order-capture.page.js'),
     read('seller_dashboard/code.html'),
@@ -183,7 +183,7 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
 
   // Creation wizard / dashboard inventory / admin / import all upload via
   // uploadListingPhoto, which now uses the shared helper (no 960px JPEG path).
-  assert.match(supabaseClient, /from '\.\/src\/lib\/image-compress\.js'/);
+  assert.match(supabaseClient, /from '\.\.\/\.\.\/lib\/image-compress\.js'/);
   assert.match(supabaseClient, /await compressImage\(file\)/);
   assert.doesNotMatch(supabaseClient, /compressImageFile|maxDim = 960/);
   // Inline fallback re-encodes tighter instead of blowing the listing budget.
@@ -212,6 +212,6 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
   const staticAssets = await readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8');
   assert.match(staticAssets, /route:\s*'\/src\/lib\/image-compress\.js'[\s\S]*?noCache:\s*true/);
   assert.match(server, /for \(const mod of SRC_CLIENT_MODULES\)/);
-  assert.match(sw, /seller-app-shell-v180/);
+  assert.match(sw, /seller-app-shell-v181/);
   assert.match(sw, /'\/src\/lib\/image-compress\.js'/);
 });

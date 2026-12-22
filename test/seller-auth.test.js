@@ -99,7 +99,7 @@ test('phone login normalization and synthetic email domains reject invalid phone
 });
 
 test('login page guards phone submission against OAuth listener races and validates before rate-limiting', async () => {
-  const supabaseClientSource = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const supabaseClientSource = await readFile(new URL('../src/features/auth/auth-api.js', import.meta.url), 'utf8');
   const regSellerBody = supabaseClientSource.match(/export async function registerSellerAccount[\s\S]*?\n\}/)?.[0] || '';
   assert.ok(regSellerBody.indexOf('normalizeEgyptianPhoneForLogin') < regSellerBody.indexOf('authActionLimiter.check'),
     'registerSellerAccount must validate phone before consuming client rate-limit attempts');
@@ -162,7 +162,7 @@ test('seller and buyer login/signup pages wire working show/hide password toggle
 });
 
 test('signInWithGoogle supports iframe popup OAuth via /auth/callback with strict same-origin postMessage verification', async () => {
-  const supabaseClientSource = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const supabaseClientSource = await readFile(new URL('../src/features/auth/auth-api.js', import.meta.url), 'utf8');
   assert.match(supabaseClientSource, /export async function completeOAuthCallback/);
   assert.match(supabaseClientSource, /skipBrowserRedirect:\s*true/);
   assert.match(supabaseClientSource, /\/auth\/callback/);

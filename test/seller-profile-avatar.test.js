@@ -201,7 +201,7 @@ test('upload auto-saves the logo and pending-public state is surfaced, not silen
     readFile(new URL('../seller_account/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../sellers_page/code.html', import.meta.url), 'utf8'),
     readFile(new URL('../seller_profile/code.html', import.meta.url), 'utf8'),
-    readFile(new URL('../supabase-client.js', import.meta.url), 'utf8')
+    readFile(new URL('../src/features/seller/seller-api.js', import.meta.url), 'utf8')
   ]);
 
   // Upload/remove persist immediately; form save reports pending-public logos.

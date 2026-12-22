@@ -171,7 +171,13 @@ test('PostgreSQL RLS & Storage migration enforce admin email o.saleh.se@gmail.co
 });
 
 test('Client auth module and canonical pages block anonymous seller writes, enforce admin approval, and escape attributes', async () => {
-  const supabaseClient = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const supabaseClient = await Promise.all([
+      readFile(new URL('../src/features/auth/auth-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/seller/seller-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/orders/orders-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/orders/custom-requests-api.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n'));
   const sellerDashboard = `${await readFile(new URL('../seller_dashboard/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/dashboard/index.js', import.meta.url), 'utf8')}`;
   const sellerImport = `${await readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/seller/seller-product-import.page.js', import.meta.url), 'utf8')}`;
   const productInfo = `${await readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')}`;
