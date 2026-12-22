@@ -228,7 +228,10 @@ test('seller-locale.js, supabase-client.js, and SQL migration 002 include stabil
   assert.match(localeJs, /NodeFilter\.SHOW_ELEMENT \| NodeFilter\.SHOW_TEXT/);
   assert.match(localeJs, /observer\.disconnect\(\)/);
 
-  const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const supabaseClientJs = await Promise.all([
+      readFile(new URL('../src/features/orders/orders-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n'));
   assert.match(supabaseClientJs, /let requestSeq = 0;/);
   // Canvas backing-store release (mobile Safari) now lives in the shared
   // image-compression helper that supabase-client delegates to.
@@ -361,7 +364,7 @@ test('createUpstashRateLimitStore enforces HTTPS config, pipelines Redis command
 });
 
 test('Phase 2 & 3 query, pagination, and stock-index wiring stay intact', async () => {
-  const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const supabaseClientJs = await readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8');
   assert.match(supabaseClientJs, /const LISTING_CARD_SELECT =/);
   assert.match(supabaseClientJs, /export async function fetchAvailableVehicleOptions/);
   assert.match(supabaseClientJs, /supabase\.rpc\('get_available_vehicle_options'\)/);

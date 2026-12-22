@@ -921,7 +921,11 @@ test('008_verified_seller_auto_approve.sql and storefront pages wire Verified Se
   assert.match(sql, /GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role/i);
 
   const [supabaseClient, listingHtml, productCardJs, productHtml, sellerDashHtml, creationHtml] = await Promise.all([
-    readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
+    Promise.all([
+      readFile(new URL('../src/features/auth/auth-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/orders/custom-requests-api.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
     Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
     readFile(new URL('../src/features/listings/product-card.js', import.meta.url), 'utf8'),
     Promise.all([readFile(new URL('../product_info_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/product-info.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
@@ -952,7 +956,10 @@ test('admin listing moderation invalidates cross-tab marketplace cache and warns
       readFile(new URL('../src/features/admin/admin-dashboard.js', import.meta.url), 'utf8'),
       readFile(new URL('../src/features/admin/users-and-team.js', import.meta.url), 'utf8')
     ]).then(parts => parts.join('\n')),
-    readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
+    Promise.all([
+      readFile(new URL('../src/features/auth/auth-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
     Promise.all([readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8'), readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')]).then(parts => parts.join('\n'))
   ]);
 

@@ -150,7 +150,11 @@ test('createRequestTimeoutMiddleware returns 504 JSON if an Express handler hang
 
 test('supabase-client, service worker, and HTML pages wire singleton pooling, query caps, and explicit timeouts', async () => {
   const [supabaseClient, supabaseLib, swCode, importPage, buyerAccount] = await Promise.all([
-    readFile(new URL('../supabase-client.js', import.meta.url), 'utf8'),
+    Promise.all([
+      readFile(new URL('../src/features/auth/auth-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8'),
+      readFile(new URL('../src/features/orders/orders-api.js', import.meta.url), 'utf8')
+    ]).then(parts => parts.join('\n')),
     readFile(new URL('../src/lib/supabase.js', import.meta.url), 'utf8'),
     readFile(new URL('../sw.js', import.meta.url), 'utf8'),
     Promise.all([

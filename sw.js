@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v180';
+const CACHE_NAME = 'seller-app-shell-v181';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -24,6 +24,12 @@ const STATIC_CACHE_PATHS = new Set([
   '/diagrams/interior.jpg',
   '/diagrams/fuel.jpg',
   '/src/features/listings/vehicle-catalog.js',
+  '/src/features/auth/auth-api.js',
+  '/src/features/seller/seller-api.js',
+  '/src/features/listings/listings-api.js',
+  '/src/features/orders/orders-api.js',
+  '/src/features/orders/custom-requests-api.js',
+  '/src/features/admin/platform-settings-api.js',
   '/src/features/listings/vehicle-combobox.js',
   '/src/features/listings/nested-vehicle-search.js',
   '/src/features/listings/dummy-catalog.js',

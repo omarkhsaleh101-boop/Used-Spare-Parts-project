@@ -335,7 +335,7 @@ test('wires enhanced search combobox, voice input, quick category strip, zero-re
 });
 
 test('product listing and search services avoid N+1 query bottlenecks via batching, relational joins, and shared fetch caching', async () => {
-  const supabaseClientJs = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const supabaseClientJs = await readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8');
   const partsSearchUiJs = await readFile(new URL('../src/features/listings/parts-search-ui.js', import.meta.url), 'utf8');
   const listingPageHtml = `${await readFile(new URL('../listing_page/code.html', import.meta.url), 'utf8')}\n${await readFile(new URL('../src/features/listings/listing-page.page.js', import.meta.url), 'utf8')}`;
 

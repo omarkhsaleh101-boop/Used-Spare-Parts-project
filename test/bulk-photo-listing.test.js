@@ -314,7 +314,7 @@ test('queue: cancel between photos keeps created drafts, skips the rest', async 
 });
 
 test('ownership: draft writes are scoped by seller + draft status', async () => {
-  const client = await readFile(new URL('../supabase-client.js', import.meta.url), 'utf8');
+  const client = await readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8');
   assert.match(client, /export async function publishDraftListing/);
   assert.match(client, /export async function deleteDraftListing/);
   const guarded = client.match(/\.eq\('seller_id', seller\.uid\)\s*\n\s*\.eq\('status', 'draft'\)/g) || [];
@@ -392,7 +392,7 @@ test('bulk page: camera, defaults, editable cards, retry, optional price, SW v15
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v180/);
+  assert.match(sw, /seller-app-shell-v181/);
   assert.match(sw, /\/src\/features\/seller\/bulk-photo-listing\.js/);
   assert.match(sw, /\/src\/features\/seller\/seller-bulk-photo\.page\.js/);
   assert.match(sw, /\/src\/features\/seller\/seller-product-creation\.page\.js/);
