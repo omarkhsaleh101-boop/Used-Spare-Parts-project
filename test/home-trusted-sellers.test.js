@@ -80,14 +80,18 @@ test('card renders real fields escaped, with profile link and no counts', () => 
   assert.match(html, /href="\/seller_profile\?id=seller-1"/);
   assert.match(html, /تاجر موثق/);
   assert.match(html, /تويوتا كورولا/);
-  assert.match(html, /4\.8 \(3 تقييم\)/);
+  assert.match(html, /4\.8[\s\S]*?\(<span[^>]*>3 تقييم<\/span>\)/);
+  // Action buttons are grouped in a bottom-aligned footer so cards align evenly across rows.
+  assert.doesNotMatch(html, /<article[^>]*justify-between/);
+  assert.match(html, /<div class="mt-auto pt-4 flex flex-col gap-2">[\s\S]*?شوف مخزن التاجر[\s\S]*?data-favourite-seller[\s\S]*?<\/div>\s*<\/article>/);
+  assert.doesNotMatch(html, /text-left/);
   // No inventory/stock counts or warranty percentages on the card.
   assert.doesNotMatch(html, /42|بالمخزن|%|قطعة متاحة/);
 });
 
 test('rating is omitted when the seller has no real ratings', () => {
   const html = renderTrustedSellerCard(seller({ ratingSummary: { average: 0, count: 0 } }));
-  assert.doesNotMatch(html, /تقييم|star/);
+  assert.doesNotMatch(html, /تقييم|data-icon="star"|>star</);
 });
 
 test('init renders sellers from the API and unhides the section', async () => {
