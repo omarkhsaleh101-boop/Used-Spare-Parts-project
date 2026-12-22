@@ -28,7 +28,7 @@ export const SAVED_CAR_STORAGE_KEY = 'souq_saved_car_v1';
 export const SAVED_CAR_CHANGED_EVENT = 'souq-saved-car-changed';
 // URL flag for the "يناسب عربيتي" listing filter, e.g. /listing_page?myCar=1
 export const SAVED_CAR_FILTER_PARAM = 'myCar';
-// Supabase auth session storage key (see src/lib/supabase.js). عربيتي is a
+// Supabase auth session storage key (see src/shared/lib/supabase.js). عربيتي is a
 // logged-in-only feature: guests never see the bar and never get saved-car
 // prefill/filtering, even if an old saved car is still in localStorage.
 export const AUTH_STORAGE_KEY = 'souq_alasli_supabase_auth';

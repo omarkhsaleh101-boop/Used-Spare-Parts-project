@@ -8,7 +8,7 @@ import {
   normalizeCartItem
 } from '../src/features/seller/workshop-trade.js';
 import { renderTrustedSellerCard } from '../src/features/seller/home-trusted-sellers.js';
-import { isListingEngineCCSensitive } from '../product-categories.js';
+import { isListingEngineCCSensitive } from '../src/shared/lib/product-categories.js';
 
 const read = (rel) => readFile(new URL(rel, import.meta.url), 'utf8');
 

@@ -14,7 +14,7 @@ import {
   SHOW_CONSUMABLES,
   getCategoryRecord,
   getPartRecord
-} from '../../product-categories.js';
+} from '../shared/lib/product-categories.js';
 
 export const FULL_CAR_DIAGRAM_ID = 'full_car';
 

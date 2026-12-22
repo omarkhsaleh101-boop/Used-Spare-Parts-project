@@ -79,7 +79,12 @@ const LEGACY_ROUTES = [
   '/network-guards.js',
   '/limits-and-guards.js',
   '/buyer-navigation.js',
-  '/seller-locale.js'
+  '/seller-locale.js',
+  // Phase 6B: core shared modules moved to src/shared/lib/
+  '/api-client.js',
+  '/html-utils.js',
+  '/product-categories.js',
+  '/src/lib/supabase.js'
 ];
 
 test('legacy pre-refactor module paths still resolve to real files', () => {

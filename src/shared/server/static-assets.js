@@ -9,11 +9,8 @@ export const IMMUTABLE_ASSET_PATHS = Object.freeze(new Set([
 
 const ROOT_FILE_ENTRIES = Object.freeze([
   { file: 'app.css', noCache: true },
-  { file: 'api-client.js' },
   { file: 'supabase-client.js', noCache: true },
   { file: 'seller-auth-guard.js' },
-  { file: 'html-utils.js' },
-  { file: 'product-categories.js', noCache: true },
   { file: 'sw.js', noCache: true },
   { file: 'seller-app.webmanifest' },
   { file: 'seller-app-offline.html' },
@@ -47,7 +44,7 @@ export const PUBLIC_PAGE_DIRS = Object.freeze([
 
 // Explicitly allowlisted browser-loadable modules and static catalogs under /src/*
 export const SRC_CLIENT_MODULES = Object.freeze([
-  { route: '/src/lib/supabase.js', pathSegments: ['src', 'lib', 'supabase.js'] },
+  { route: '/src/shared/lib/supabase.js', pathSegments: ['src', 'shared', 'lib', 'supabase.js'] },
   { route: '/src/features/auth/auth-api.js', pathSegments: ['src', 'features', 'auth', 'auth-api.js'], noCache: true },
   { route: '/src/features/seller/seller-api.js', pathSegments: ['src', 'features', 'seller', 'seller-api.js'], noCache: true },
   { route: '/src/features/listings/listings-api.js', pathSegments: ['src', 'features', 'listings', 'listings-api.js'], noCache: true },
@@ -68,6 +65,11 @@ export const SRC_CLIENT_MODULES = Object.freeze([
   { route: '/src/shared/lib/limits-and-guards.js', pathSegments: ['src', 'shared', 'lib', 'limits-and-guards.js'], noCache: true },
   { route: '/src/shared/lib/buyer-navigation.js', pathSegments: ['src', 'shared', 'lib', 'buyer-navigation.js'] },
   { route: '/src/shared/lib/seller-locale.js', pathSegments: ['src', 'shared', 'lib', 'seller-locale.js'], noCache: true },
+  // Phase 6B: core shared foundation modules. Cache policies preserved
+  // from their original root routes (product-categories was no-cache).
+  { route: '/src/shared/lib/api-client.js', pathSegments: ['src', 'shared', 'lib', 'api-client.js'] },
+  { route: '/src/shared/lib/html-utils.js', pathSegments: ['src', 'shared', 'lib', 'html-utils.js'] },
+  { route: '/src/shared/lib/product-categories.js', pathSegments: ['src', 'shared', 'lib', 'product-categories.js'], noCache: true },
   { route: '/src/features/listings/vehicle-catalog.js', pathSegments: ['src', 'features', 'listings', 'vehicle-catalog.js'] },
   { route: '/src/lib/year-guard.js', pathSegments: ['src', 'lib', 'year-guard.js'] },
   { route: '/src/features/listings/vehicle-combobox.js', pathSegments: ['src', 'features', 'listings', 'vehicle-combobox.js'] },
@@ -212,6 +214,11 @@ export const SRC_CLIENT_MODULES = Object.freeze([
   { route: '/limits-and-guards.js', pathSegments: ['src', 'shared', 'lib', 'limits-and-guards.js'], noCache: true },
   { route: '/buyer-navigation.js', pathSegments: ['src', 'shared', 'lib', 'buyer-navigation.js'], noCache: true },
   { route: '/seller-locale.js', pathSegments: ['src', 'shared', 'lib', 'seller-locale.js'], noCache: true },
+  // Phase 6B legacy aliases: core modules moved to src/shared/lib/.
+  { route: '/api-client.js', pathSegments: ['src', 'shared', 'lib', 'api-client.js'], noCache: true },
+  { route: '/html-utils.js', pathSegments: ['src', 'shared', 'lib', 'html-utils.js'], noCache: true },
+  { route: '/product-categories.js', pathSegments: ['src', 'shared', 'lib', 'product-categories.js'], noCache: true },
+  { route: '/src/lib/supabase.js', pathSegments: ['src', 'shared', 'lib', 'supabase.js'], noCache: true },
   { route: '/src/data/visualDiagrams.js', pathSegments: ['src', 'data', 'visualDiagrams.js'], noCache: true },
   { route: '/src/data/engineDisplacements.js', pathSegments: ['src', 'data', 'engineDisplacements.js'], noCache: true },
   { route: '/src/data/egypt-vehicles.json', pathSegments: ['src', 'data', 'egypt-vehicles.json'] }

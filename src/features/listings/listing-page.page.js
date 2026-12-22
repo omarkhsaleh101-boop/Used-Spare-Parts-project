@@ -17,7 +17,7 @@
     toggleCompareListing,
     toggleFavouriteListing
   } from "/src/features/listings/listing-library.js";
-  import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/html-utils.js";
+  import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from "/src/shared/lib/html-utils.js";
   import {
     LEGACY_CATEGORY_MAP,
     LEGACY_PART_MAP,
@@ -34,7 +34,7 @@
     getPartRecord,
     getPositionLabel,
     resolveLegacyCategoryAndPart
-  } from "/product-categories.js";
+  } from "/src/shared/lib/product-categories.js";
   import {
     getOrderPage,
     parsePageParam,
@@ -62,7 +62,7 @@
   import { formatWarrantyLabel } from "/src/features/listings/warranty-policy.js";
   import { formatPartConditionBadge, parsePartCondition } from "/src/features/listings/part-condition.js";
   import { renderMarketplaceProductCard } from "/src/features/listings/product-card.js";
-  import { apiUrl } from "/api-client.js";
+  import { apiUrl } from "/src/shared/lib/api-client.js";
   import {
     hasLoggedInSession,
     loadSavedCarForLoggedInUser,

@@ -10,8 +10,8 @@
 // verified badge, and a rating only when real ratings exist. No stock
 // counts, warranty percentages, or other invented numbers.
 
-import { escapeHtml, sanitizeImageUrl } from '../../../html-utils.js';
-import { apiUrl } from '../../../api-client.js';
+import { escapeHtml, sanitizeImageUrl } from '../../shared/lib/html-utils.js';
+import { apiUrl } from '../../shared/lib/api-client.js';
 import { favouriteSellerButtonHtml } from './workshop-trade.js';
 
 export const TRUSTED_SELLERS_LIMIT = 4;

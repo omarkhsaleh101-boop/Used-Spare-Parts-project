@@ -7,7 +7,7 @@ import {
   CATALOG_CATEGORIES,
   PRODUCT_CATEGORIES,
   resolveLegacyCategoryAndPart
-} from '../product-categories.js';
+} from '../src/shared/lib/product-categories.js';
 import { buildSellerImportTemplateWorkbook } from '../src/features/seller/server/import-workbook.js';
 import { buildQuickImportPresetParts } from '../src/features/seller/quick-import-presets.js';
 import { buildPrintableChecklistDocument } from '../src/features/seller/seller-onboarding-checklist.js';

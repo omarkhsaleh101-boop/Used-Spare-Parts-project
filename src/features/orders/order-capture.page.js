@@ -1,5 +1,5 @@
-    import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
-    import { apiUrl } from '/api-client.js';
+    import { escapeHtml, sanitizeImageUrl } from '/src/shared/lib/html-utils.js';
+    import { apiUrl } from '/src/shared/lib/api-client.js';
     import { openCameraCaptureModal, supportsLiveCamera } from '/src/shared/ui/camera-capture.js';
     import { blobToDataUrl, compressImage, imageExtensionForType } from '/src/shared/lib/image-compress.js';
     import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';

@@ -10,7 +10,7 @@
  * Single source of truth: binds strictly to /product-categories.js, SHOW_CONSUMABLES,
  * /src/data/visualDiagrams.js, active vehicle filter, and live approved listings.
  */
-import { escapeHtml } from '../../../html-utils.js';
+import { escapeHtml } from '../../shared/lib/html-utils.js';
 import { APPROVED_LISTINGS_INVALIDATED_AT_KEY, fetchApprovedListings } from '../listings/listings-api.js';
 import { auth, isAuthenticatedSellerUser, onAuthStateChanged } from '../auth/auth-api.js';
 import { getSellerProfile } from '../seller/seller-api.js';

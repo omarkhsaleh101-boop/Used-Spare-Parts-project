@@ -2,7 +2,7 @@
 // Uses ONLY the public Supabase URL and Publishable Key (sb_publishable_...).
 // NEVER import or reference SUPABASE_SECRET_KEY in this file.
 
-import { apiUrl } from '../../api-client.js';
+import { apiUrl } from './api-client.js';
 
 const DEFAULT_SUPABASE_URL = 'https://bnmkyitgqwlmndhjxncp.supabase.co';
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pwahq-30rcDEQsKO2NP0oA_xAuF7ZnF';

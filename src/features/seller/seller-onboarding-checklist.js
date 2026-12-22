@@ -2,7 +2,7 @@
  * Printable Seller Onboarding Checklist Generator (نموذج جرد وتوريد قطع الغيار)
  *
  * Dynamically renders a print-ready Arabic RTL A4 catalog checklist directly from
- * `/product-categories.js` (CATALOG_CATEGORIES, POSITION_TYPES, SHOW_CONSUMABLES).
+ * `/src/shared/lib/product-categories.js` (CATALOG_CATEGORIES, POSITION_TYPES, SHOW_CONSUMABLES).
  * Pure, framework-free ESM module usable in both the Admin Dashboard browser runtime
  * and Node.js unit tests.
  */
@@ -11,8 +11,8 @@ import {
   CATALOG_CATEGORIES,
   POSITION_TYPES,
   SHOW_CONSUMABLES
-} from '../../../product-categories.js';
-import { escapeHtml } from '../../../html-utils.js';
+} from '../../shared/lib/product-categories.js';
+import { escapeHtml } from '../../shared/lib/html-utils.js';
 import { formatEngineCCLabel, normalizeEngineCC } from '../../data/engineDisplacements.js';
 
 export const CHECKLIST_THEMES = Object.freeze({

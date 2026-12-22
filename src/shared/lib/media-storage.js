@@ -2,7 +2,7 @@
 // with graceful fallback to compressed inline JPEG if cloud storage is not yet provisioned.
 
 import { DEFAULT_TIMEOUTS, fetchWithTimeout, withTimeout } from './network-guards.js';
-import { apiUrl } from '../../../api-client.js';
+import { apiUrl } from './api-client.js';
 import { imageExtensionForType } from './image-compress.js';
 
 let cachedMediaConfig = null;

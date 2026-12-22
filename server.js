@@ -14,7 +14,7 @@ import {
   MAX_XLSX_FILE_BYTES,
   createClientRateLimiter
 } from './src/shared/lib/limits-and-guards.js';
-import { sanitizeImageUrl } from './html-utils.js';
+import { sanitizeImageUrl } from './src/shared/lib/html-utils.js';
 import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from './src/shared/lib/network-guards.js';
 import {
   ALLOWED_DIAGRAM_FILES,
@@ -95,7 +95,7 @@ import {
   PRODUCT_CATEGORIES,
   isConsumablePart,
   isListingEngineCCSensitive
-} from './product-categories.js';
+} from './src/shared/lib/product-categories.js';
 import {
   DEFAULT_WARRANTY_DAYS,
   formatWarrantyLabel,

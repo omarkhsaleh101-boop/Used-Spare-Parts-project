@@ -4,14 +4,14 @@
 // module shares one session/cache instance. supabase-client.js re-exports
 // the public symbols; internal helpers exported here are for sibling
 // domain modules only and are not part of the barrel surface.
-import { apiUrl } from '../../../api-client.js';
+import { apiUrl } from '../../shared/lib/api-client.js';
 import { initCapacitorNative } from '../../shared/lib/capacitor-init.js';
 import { createTimedCache } from '../../shared/lib/client-cache.js';
 import { installClientErrorMonitoring } from '../../shared/lib/error-reporting-client.js';
 import { DEFAULT_RATE_LIMITS, createClientRateLimiter } from '../../shared/lib/limits-and-guards.js';
 import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS, createConcurrencyLimiter, withTimeout } from '../../shared/lib/network-guards.js';
 import { normalizeAccountType } from '../seller/workshop-trade.js';
-import { LISTING_PHOTOS_BUCKET, supabase, supabaseConfig } from '../../lib/supabase.js';
+import { LISTING_PHOTOS_BUCKET, supabase, supabaseConfig } from '../../shared/lib/supabase.js';
 import { isMissingWorkshopColumnError } from '../seller/seller-api.js';
 
 export { supabase, supabaseConfig, LISTING_PHOTOS_BUCKET };

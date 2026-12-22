@@ -1,7 +1,7 @@
   import { createListing, uploadListingPhoto } from "/src/features/listings/listings-api.js";
   import { ensureSellerAuth, auth, onAuthStateChanged, getAccessToken } from "/src/features/auth/auth-api.js";
   import { getSellerProfile, fetchSellerWarrantySettings } from "/src/features/seller/seller-api.js";
-  import { apiUrl } from "/api-client.js";
+  import { apiUrl } from "/src/shared/lib/api-client.js";
   import { photoAnalysisPayload, planPhotoPrefill } from "/src/features/seller/photo-prefill.js";
   import { guardSellerPage } from "/seller-auth-guard.js";
   import {
@@ -21,10 +21,10 @@
     isOtherTaxonomyValue,
     isPartEngineCCSensitive,
     resolveLegacyCategoryAndPart
-  } from "/product-categories.js";
+  } from "/src/shared/lib/product-categories.js";
   import { parseYearField, formatCompactYearField } from "/src/features/seller/csv-import.js";
   import { listingYearError } from "/src/lib/year-guard.js";
-  import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js";
+  import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/src/shared/lib/html-utils.js";
   import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/src/shared/lib/limits-and-guards.js";
   import { supportsLiveCamera, openCameraCaptureModal } from "/src/shared/ui/camera-capture.js";
   import { buildDefaultPartName, formatVehicleDisplay, resolvePartName, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/features/listings/vehicle-catalog.js";

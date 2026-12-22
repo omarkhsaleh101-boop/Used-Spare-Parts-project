@@ -30,7 +30,7 @@ import {
   formatPartWithPosition,
   getCategories,
   getSubcategories
-} from '../product-categories.js';
+} from '../src/shared/lib/product-categories.js';
 
 const listings = [
   { id: 'a', partName: 'إسكترا دركسيون كهرباء', make: 'Toyota', model: 'Corolla', year: '2016', partNumber: 'EPS-5' },

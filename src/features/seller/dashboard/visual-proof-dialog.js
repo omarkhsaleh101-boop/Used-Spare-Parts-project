@@ -1,6 +1,6 @@
 import { supabase } from '/src/features/auth/auth-api.js';
-import { apiUrl } from '/api-client.js';
-import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+import { apiUrl } from '/src/shared/lib/api-client.js';
+import { escapeHtml, sanitizeImageUrl } from '/src/shared/lib/html-utils.js';
 import { getOrderNumber } from '/src/features/orders/order-number.js';
 import { formatVehicleDisplay } from '/src/features/listings/vehicle-catalog.js';
 import { blobToDataUrl, compressImage, imageExtensionForType } from '/src/shared/lib/image-compress.js';

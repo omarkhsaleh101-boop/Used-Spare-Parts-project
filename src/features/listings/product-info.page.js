@@ -11,9 +11,9 @@
   import { createOrderRequest, fetchSellerPublicReviews } from "/src/features/orders/orders-api.js";
   import { recordListingView, attachTradePrices } from "/src/features/seller/seller-api.js";
   import { buildSellerWhatsAppNotificationUrl } from "/src/features/orders/order-notifications.js";
-  import { apiUrl } from '/api-client.js';
+  import { apiUrl } from '/src/shared/lib/api-client.js';
   import { getSellerSpecialtyEntries } from "/src/features/seller/seller-specialties.js";
-  import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/html-utils.js";
+  import { escapeHtml, sanitizeImageUrl, sanitizeTelHref } from "/src/shared/lib/html-utils.js";
   import { selectAlternativeOffers, buildAlternativeOfferCardData, resolveShippingVideo, buildWhatsAppChatUrl } from "/src/features/listings/product-detail-helpers.js";
   import { mountCart } from "/src/features/cart/cart-ui.js";
   import { mountFavouriteSellers, favouriteSellerButtonHtml } from "/src/features/seller/favourite-sellers-ui.js";
@@ -42,7 +42,7 @@
     isConsumablePart,
     isListingEngineCCSensitive,
     resolveLegacyCategoryAndPart
-  } from "/product-categories.js";
+  } from "/src/shared/lib/product-categories.js";
   import {
     EGYPT_GOVERNORATES,
     buildMarketplaceWhatsAppLeadMessage,

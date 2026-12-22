@@ -20,7 +20,7 @@ import {
   validateCartAgainstListings,
   CART_STORAGE_KEY
 } from '../seller/workshop-trade.js';
-import { isListingEngineCCSensitive } from '../../../product-categories.js';
+import { isListingEngineCCSensitive } from '../../shared/lib/product-categories.js';
 import {
   ENGINE_CC_SHOW_ALL_SENTINEL,
   getEngineCCOptionsForModel,

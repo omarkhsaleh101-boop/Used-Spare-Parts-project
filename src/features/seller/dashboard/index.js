@@ -2,8 +2,8 @@ import { supabase, auth, onAuthStateChanged, ensureSellerAuth, checkIsAdmin } fr
 import { fetchSellerListings } from '/src/features/listings/listings-api.js';
 import { getSellerProfile } from '/src/features/seller/seller-api.js';
 import { createSellerManualOrder } from '/src/features/orders/orders-api.js';
-import { apiUrl } from '/api-client.js';
-import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
+import { apiUrl } from '/src/shared/lib/api-client.js';
+import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/src/shared/lib/html-utils.js';
 import { guardSellerPage } from '/seller-auth-guard.js';
 import { hasUploadedProductPhoto } from '/src/shared/ui/part-placeholders.js';
 import { openHandwrittenSheetScannerModal } from '/src/features/seller/handwritten-sheet-ui.js';

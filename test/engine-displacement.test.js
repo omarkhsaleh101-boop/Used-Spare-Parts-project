@@ -25,7 +25,7 @@ import {
   getPartRecord,
   isListingEngineCCSensitive,
   isPartEngineCCSensitive
-} from '../product-categories.js';
+} from '../src/shared/lib/product-categories.js';
 import { parseImportRows, validateImportRow } from '../src/features/seller/csv-import.js';
 import { buildSellerImportTemplateWorkbook, parseImportWorkbookBuffer } from '../src/features/seller/server/import-workbook.js';
 import {

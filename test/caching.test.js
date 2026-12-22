@@ -119,6 +119,9 @@ test('resolveCacheControl assigns tiered HTTP cache policies per asset type', ()
   assert.equal(resolveCacheControl('/seller-app-icon.svg'), 'public, max-age=31536000, immutable');
   assert.equal(resolveCacheControl('/app.css?v=156'), 'public, max-age=31536000, immutable');
   assert.equal(resolveCacheControl('/product-categories.js'), 'no-cache');
+  assert.equal(resolveCacheControl('/src/shared/lib/product-categories.js'), 'no-cache');
+  assert.equal(resolveCacheControl('/src/shared/lib/api-client.js'), 'public, max-age=300, stale-while-revalidate=3600');
+  assert.equal(resolveCacheControl('/api-client.js'), 'no-cache');
   assert.equal(resolveCacheControl('/app.css'), 'no-cache');
   assert.equal(resolveCacheControl('/seller-app.webmanifest'), 'public, max-age=3600, stale-while-revalidate=86400');
   assert.equal(resolveCacheControl('/sample_spare_parts_import.csv'), 'public, max-age=3600, stale-while-revalidate=86400');

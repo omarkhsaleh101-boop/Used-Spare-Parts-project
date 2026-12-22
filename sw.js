@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v182';
+const CACHE_NAME = 'seller-app-shell-v183';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -96,7 +96,7 @@ const STATIC_CACHE_PATHS = new Set([
   '/seller-app-icon.png',
   '/seller-app-icon.svg',
   '/seller-app.webmanifest',
-  '/product-categories.js',
+  '/src/shared/lib/product-categories.js',
   '/src/features/listings/product-detail-helpers.js',
   '/src/features/orders/custom-requests.js',
   '/src/features/listings/parts-search.js',
@@ -113,7 +113,7 @@ const STATIC_CACHE_PATHS = new Set([
   '/src/features/orders/order-number.js',
   '/src/features/orders/order-pagination.js',
   '/src/features/orders/order-notifications.js',
-  '/api-client.js',
+  '/src/shared/lib/api-client.js',
   '/src/shared/lib/capacitor-init.js'
 ]);
 
@@ -131,7 +131,7 @@ self.addEventListener('install', event => {
         '/app.css',
         '/seller-app-icon.png',
         '/seller-app-icon.svg',
-        '/product-categories.js'
+        '/src/shared/lib/product-categories.js'
       ]))
       .then(() => self.skipWaiting())
   );

@@ -2,7 +2,7 @@ import express from 'express';
 import {
   LEGACY_CATEGORY_TO_CANONICAL,
   PRODUCT_CATEGORIES
-} from '../../../../product-categories.js';
+} from '../../../shared/lib/product-categories.js';
 import {
   formatWarrantyLabel,
   normalizeCategoryWarrantyMap,

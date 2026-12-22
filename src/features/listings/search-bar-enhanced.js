@@ -13,7 +13,7 @@ import {
   saveLastVehicle,
   saveRecentSearch
 } from '/src/features/listings/parts-search.js';
-import { escapeHtml, lockPageScroll, unlockPageScroll } from '/html-utils.js';
+import { escapeHtml, lockPageScroll, unlockPageScroll } from '/src/shared/lib/html-utils.js';
 import { formatVehicleDisplay, getMakeLabel, getModelLabel } from '/src/features/listings/vehicle-catalog.js';
 import { formatEngineCCLabel } from '/src/data/engineDisplacements.js';
 import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/shared/ui/part-placeholders.js';

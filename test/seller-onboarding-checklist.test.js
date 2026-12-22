@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createApp, resolveCacheControl } from '../server.js';
-import { CATALOG_CATEGORIES, POSITION_TYPES, SHOW_CONSUMABLES } from '../product-categories.js';
+import { CATALOG_CATEGORIES, POSITION_TYPES, SHOW_CONSUMABLES } from '../src/shared/lib/product-categories.js';
 import {
   CATEGORY_SVG_ICONS,
   CHECKLIST_CONDITIONS,

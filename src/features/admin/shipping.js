@@ -1,5 +1,5 @@
-import { apiUrl } from '/api-client.js';
-import { escapeHtml } from '/html-utils.js';
+import { apiUrl } from '/src/shared/lib/api-client.js';
+import { escapeHtml } from '/src/shared/lib/html-utils.js';
 import { formatAdminTimestamp, formatEgpAmount } from '/src/features/admin/admin-helpers.js';
 import { formatEngineCCLabel, normalizeEngineCC } from '/src/data/engineDisplacements.js';
 import {

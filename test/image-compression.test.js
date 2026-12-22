@@ -212,6 +212,6 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
   const staticAssets = await readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8');
   assert.match(staticAssets, /route:\s*'\/src\/shared\/lib\/image-compress\.js'[\s\S]*?noCache:\s*true/);
   assert.match(server, /for \(const mod of SRC_CLIENT_MODULES\)/);
-  assert.match(sw, /seller-app-shell-v182/);
+  assert.match(sw, /seller-app-shell-v183/);
   assert.match(sw, /'\/src\/shared\/lib\/image-compress\.js'/);
 });

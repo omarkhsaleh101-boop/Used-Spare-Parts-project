@@ -250,7 +250,7 @@ export async function buildMobile({ env = process.env, root = rootDir } = {}) {
     await writeFile(path.join(webDir, 'index.html'), homePage);
   }
 
-  const apiClientDest = path.join(webDir, 'api-client.js');
+  const apiClientDest = path.join(webDir, 'src', 'shared', 'lib', 'api-client.js');
   const apiClientSource = await readFile(apiClientDest, 'utf8');
   const rewritten = apiClientSource.replace(
     /(export\s+const\s+DEFAULT_MOBILE_API_BASE_URL\s*=\s*)['"][^'"]*['"]/,

@@ -17,7 +17,7 @@ import {
 import { BATCH_PHOTO_FALLBACK_MODEL, BATCH_PHOTO_MODEL, validateBatchPhotoImages } from '../src/features/seller/server/gemini-batch-photos-server.js';
 import { createApp } from '../server.js';
 import { mapListingClientToRow } from '../supabase-client.js';
-import { PRODUCT_CATEGORIES, getPartPositionOptions } from '../product-categories.js';
+import { PRODUCT_CATEGORIES, getPartPositionOptions } from '../src/shared/lib/product-categories.js';
 
 const [someCategory, someParts] = Object.entries(PRODUCT_CATEGORIES).find(([, parts]) => parts.length > 0);
 const suggestion = {
@@ -392,7 +392,7 @@ test('bulk page: camera, defaults, editable cards, retry, optional price, SW v15
   assert.match(dashboard, /مسودة — مش منشورة/);
 
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /seller-app-shell-v182/);
+  assert.match(sw, /seller-app-shell-v183/);
   assert.match(sw, /\/src\/features\/seller\/bulk-photo-listing\.js/);
   assert.match(sw, /\/src\/features\/seller\/seller-bulk-photo\.page\.js/);
   assert.match(sw, /\/src\/features\/seller\/seller-product-creation\.page\.js/);

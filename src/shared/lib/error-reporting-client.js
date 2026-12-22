@@ -2,7 +2,7 @@
 // Captures uncaught browser errors and unhandled promise rejections using
 // navigator.sendBeacon / keepalive fetch with a per-session burst cap.
 
-import { apiUrl } from '../../../api-client.js';
+import { apiUrl } from './api-client.js';
 
 const MAX_REPORTS_PER_SESSION = 5;
 const ENDPOINT = '/api/monitoring/client-error';

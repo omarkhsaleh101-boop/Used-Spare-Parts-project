@@ -18,8 +18,8 @@ import {
   getCategoryRecord,
   getPartRecord,
   isPartEngineCCSensitive
-} from '../../../product-categories.js';
-import { escapeHtml } from '../../../html-utils.js';
+} from '../../shared/lib/product-categories.js';
+import { escapeHtml } from '../../shared/lib/html-utils.js';
 import {
   ENGINE_CC_OPTIONS,
   formatEngineCCLabel,

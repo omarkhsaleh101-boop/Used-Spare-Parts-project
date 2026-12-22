@@ -9,7 +9,7 @@ import {
   getPartPositionType,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../../product-categories.js';
+} from '../../shared/lib/product-categories.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
 
 export const DEFAULT_TRENDING_CHIPS = Object.freeze([

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CATALOG_CATEGORIES,
   getPartRecord
-} from '../product-categories.js';
+} from '../src/shared/lib/product-categories.js';
 import {
   FULL_CAR_DIAGRAM_ID,
   VISUAL_DIAGRAMS,

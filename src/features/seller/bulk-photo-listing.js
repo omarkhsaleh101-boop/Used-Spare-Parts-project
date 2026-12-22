@@ -18,7 +18,7 @@ import {
   isValidCategory,
   isValidSubcategory,
   normalizePositionValue
-} from '../../../product-categories.js';
+} from '../../shared/lib/product-categories.js';
 import { parseOptionalPrice } from '../listings/optional-price.js';
 import { resolveCanonicalVehicle } from '../listings/vehicle-catalog.js';
 import { parseYearField } from '../../shared/ui/year-field.js';

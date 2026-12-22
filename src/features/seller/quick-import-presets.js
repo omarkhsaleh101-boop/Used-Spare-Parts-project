@@ -2,7 +2,7 @@ import {
   CATALOG_CATEGORIES,
   POSITION_TYPES,
   formatPartWithPosition
-} from '../../../product-categories.js';
+} from '../../shared/lib/product-categories.js';
 
 export const QUICK_IMPORT_TYPES = Object.freeze({
   FRONT_HALF: 'front_half',

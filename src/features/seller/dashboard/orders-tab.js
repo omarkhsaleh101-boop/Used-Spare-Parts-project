@@ -10,8 +10,8 @@ import {
   subscribeSellerAssignedCustomRequests,
   updateSellerCustomRequestResponse
 } from '/src/features/orders/custom-requests-api.js';
-import { apiUrl } from '/api-client.js';
-import { escapeHtml } from '/html-utils.js';
+import { apiUrl } from '/src/shared/lib/api-client.js';
+import { escapeHtml } from '/src/shared/lib/html-utils.js';
 import { formatOrderDate, formatOrderDeliveredDate } from '/src/features/orders/order-date.js';
 import { getOrderNumber } from '/src/features/orders/order-number.js';
 import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';

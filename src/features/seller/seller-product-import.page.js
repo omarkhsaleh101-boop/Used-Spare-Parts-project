@@ -1,5 +1,5 @@
   import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/src/features/seller/csv-import.js';
-  import { closeSelectDropdown, escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js';
+  import { closeSelectDropdown, escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/src/shared/lib/html-utils.js';
   import { validateSpreadsheetFile } from '/src/shared/lib/limits-and-guards.js';
   import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/src/shared/lib/network-guards.js';
   import { buildQuickImportPresetParts } from '/src/features/seller/quick-import-presets.js';
@@ -14,7 +14,7 @@
     getPositionLabel,
     getPositionOptions,
     getSubcategories
-  } from '/product-categories.js';
+  } from '/src/shared/lib/product-categories.js';
   import { supabase, auth, onAuthStateChanged, ensureSellerAuth } from '/src/features/auth/auth-api.js';
   import { batchImportListings, uploadListingPhoto, fetchSellerListings } from '/src/features/listings/listings-api.js';
   import { getSellerProfile, fetchSellerWarrantySettings } from '/src/features/seller/seller-api.js';

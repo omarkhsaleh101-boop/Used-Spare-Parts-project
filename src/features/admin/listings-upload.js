@@ -1,6 +1,6 @@
 import { invalidateApprovedListingsCache, uploadListingPhoto } from '/src/features/listings/listings-api.js';
 import { supabase } from '/src/features/auth/auth-api.js';
-import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+import { escapeHtml, sanitizeImageUrl } from '/src/shared/lib/html-utils.js';
 import { getAllMakes, getModelsForMake } from '/src/features/listings/vehicle-catalog.js';
 import {
   ADMIN_CATEGORY_OPTIONS,
@@ -17,7 +17,7 @@ import {
   getCategoryParts,
   getPartPositionType,
   getPositionOptions
-} from '/product-categories.js';
+} from '/src/shared/lib/product-categories.js';
 import {
   ENGINE_CC_SHOW_ALL_SENTINEL,
   normalizeEngineCC

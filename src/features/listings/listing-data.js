@@ -15,7 +15,7 @@
 // ranged until exhausted), and only the rendered page (24 by default) of
 // full card rows is fetched afterwards.
 
-import { apiUrl } from '../../../api-client.js';
+import { apiUrl } from '../../shared/lib/api-client.js';
 import { DEFAULT_TIMEOUTS, withTimeout } from '../../shared/lib/network-guards.js';
 import { fetchListingCardsByIds, isListingVisibleOnMarketplace, mapListingRowToClient } from './listings-api.js';
 import { supabase } from '../auth/auth-api.js';
@@ -29,7 +29,7 @@ import {
   getCompatibleSetPositions,
   getPartRecord,
   resolveLegacyCategoryAndPart
-} from '../../../product-categories.js';
+} from '../../shared/lib/product-categories.js';
 import {
   getMakeQueryVariants,
   getModelQueryVariants

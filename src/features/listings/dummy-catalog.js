@@ -19,7 +19,7 @@ import {
   getSubcategories,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../../product-categories.js';
+} from '../../shared/lib/product-categories.js';
 import {
   VEHICLE_YEAR_MAX,
   VEHICLE_YEAR_MIN,

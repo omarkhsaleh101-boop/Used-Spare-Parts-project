@@ -13,7 +13,7 @@ import {
   resolveCanonicalMake,
   resolveCanonicalModel
 } from '../../features/listings/vehicle-catalog.js';
-import { getCategoryRecord, getPartRecord } from '../../../product-categories.js';
+import { getCategoryRecord, getPartRecord } from '../lib/product-categories.js';
 
 export const SEO_SITE_NAME = 'سوق الأصلي';
 export const SEO_DEFAULT_IMAGE_PATH = '/seller-app-icon.png';

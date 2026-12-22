@@ -1043,7 +1043,7 @@
           files: [
             'login/code.html',
             'account_access/code.html',
-            'src/lib/supabase.js',
+            'src/shared/lib/supabase.js',
             'server.js (/auth/callback)'
           ],
           invariants: [
@@ -1504,7 +1504,7 @@
         { path: 'error-monitoring.js', layer: 'backend', desc: 'Structured JSON error logger with optional Sentry envelope and alert webhook delivery.' },
         { path: 'stateless-media.js', layer: 'backend', desc: 'SigV4 S3/R2 and Cloudinary upload signer for stateless external media storage.' },
         { path: 'supabase-client.js', layer: 'frontend', desc: 'Primary browser data/auth/realtime/storage API layer used across buyer, seller, and admin pages.' },
-        { path: 'src/lib/supabase.js', layer: 'frontend', desc: 'Browser-safe Supabase singleton loading /api/config/public and /vendor/supabase.js (with SRI CDN fallback).' },
+        { path: 'src/shared/lib/supabase.js', layer: 'frontend', desc: 'Browser-safe Supabase singleton loading /api/config/public and /vendor/supabase.js (with SRI CDN fallback).' },
         { path: 'home_page/code.html', layer: 'frontend', desc: 'Arabic RTL / English LTR storefront homepage, vehicle search bar, trending chips, and special sourcing request form.' },
         { path: 'listing_page/code.html', layer: 'frontend', desc: 'Searchable, multi-facet catalog grid with verified seller badges and skeleton loading states.' },
         { path: 'product_info_page/code.html', layer: 'frontend', desc: 'Part detail view, photo gallery, verified seller card, and purchase request checkout modal.' },
