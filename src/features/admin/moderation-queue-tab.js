@@ -1,4 +1,4 @@
-import { invalidateApprovedListingsCache } from '/supabase-client.js';
+import { invalidateApprovedListingsCache } from '/src/features/listings/listings-api.js';
 import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
 import { formatAdminTimestamp, formatEgpAmount } from '/src/features/admin/admin-helpers.js';
 

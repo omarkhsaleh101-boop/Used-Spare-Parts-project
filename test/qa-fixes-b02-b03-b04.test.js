@@ -244,7 +244,7 @@ test('B-04: product_info_page has no OEM/part-number UI, hides alternative offer
 test('B-02: home_page submits custom requests to Supabase without alert() and locks submit button while saving', async () => {
   const html = await readText('home_page/code.html');
   assert.doesNotMatch(html, /\b(?:window\.)?alert\s*\(/, 'home_page must never call alert()');
-  assert.match(html, /import\s*\{\s*submitCustomRequest\s*\}\s*from\s*['"]\/supabase-client\.js['"]/);
+  assert.match(html, /import\s*\{\s*submitCustomRequest\s*\}\s*from\s*['"]\/src\/features\/orders\/custom-requests-api\.js['"]/);
   assert.match(html, /id="custom-request-car"/);
   assert.match(html, /id="custom-request-part"/);
   assert.match(html, /id="custom-request-phone"/);

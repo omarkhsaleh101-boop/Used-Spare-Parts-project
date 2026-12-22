@@ -55,3 +55,27 @@ test('domain API modules are registered no-cache and precached', () => {
     assert.ok(sw.includes(`'/${mod}'`), `sw.js must precache /${mod}`);
   }
 });
+
+// Phase 5B: every app caller imports its domain *-api.js directly; the
+// barrel remains only as a legacy alias for stale cached pages, and only
+// auth-api.js may import src/lib/supabase.js.
+test('no app caller imports the supabase-client barrel or the raw client', () => {
+  const root = new URL('..', import.meta.url).pathname;
+  const offenders = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!['node_modules', '.git', 'test', 'www', 'android', 'ios', 'docs'].includes(entry.name)) walk(full);
+      } else if (/\.(js|html)$/.test(entry.name)) {
+        const rel = full.slice(root.length);
+        if (rel === 'supabase-client.js' || rel === 'server.js' || rel === 'src/shared/server/static-assets.js') continue;
+        const source = fs.readFileSync(full, 'utf8');
+        if (/(?:from\s*|import\s*\(\s*)['"][^'"]*supabase-client\.js['"]/.test(source)) offenders.push(`${rel}: barrel import`);
+        if (rel !== 'src/features/auth/auth-api.js' && /(?:from\s*|import\s*\(\s*)['"][^'"]*lib\/supabase\.js['"]/.test(source)) offenders.push(`${rel}: raw client import`);
+      }
+    }
+  };
+  walk(root.replace(/\/$/, ''));
+  assert.deepEqual(offenders, [], `Phase 5B violations:\n${offenders.join('\n')}`);
+});

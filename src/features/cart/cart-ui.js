@@ -7,17 +7,10 @@
  * order request per line through the existing order lifecycle, grouped by
  * seller via cart_group_id. Unpriced lines go as quote requests.
  */
-import {
-  auth,
-  attachTradePrices,
-  createOrderRequest,
-  fetchCartItems,
-  fetchListingCardsByIds,
-  getBuyerProfile,
-  isAuthenticatedBuyerUser,
-  onAuthStateChanged,
-  syncCartItems
-} from '../../../supabase-client.js';
+import { auth, getBuyerProfile, isAuthenticatedBuyerUser, onAuthStateChanged } from '../auth/auth-api.js';
+import { attachTradePrices, fetchCartItems, syncCartItems } from '../seller/seller-api.js';
+import { createOrderRequest } from '../orders/orders-api.js';
+import { fetchListingCardsByIds } from '../listings/listings-api.js';
 import {
   addToCartItems,
   cartItemsMissingEngineCC,

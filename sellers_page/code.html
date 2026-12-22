@@ -703,7 +703,7 @@
 <script src="/seller-locale.js" defer></script>
 <script src="/buyer-navigation.js" type="module"></script>
 <script type="module">
-  import { fetchPublicSellers } from "/supabase-client.js";
+  import { fetchPublicSellers } from "/src/features/seller/seller-api.js";
   import { apiUrl } from '/api-client.js';
   import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/features/seller/favourite-sellers-ui.js";
   import { renderPhotoResponseBadge } from "/src/features/seller/photo-response-badge.js";

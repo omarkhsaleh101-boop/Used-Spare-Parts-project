@@ -611,7 +611,26 @@
   </dialog>
 
   <script type="module">
-    import { auth, onAuthStateChanged, getBuyerProfile, registerBuyerAccount, saveBuyerProfile, signInBuyerAccount, signInWithGoogle, updateCurrentUserProfile, isAuthenticatedBuyerUser, subscribeBuyerOrders, submitSellerRating, fetchMyOrderRatings, claimGuestOrdersForBuyer, getAccessToken, fetchListingCardsByIds, attachTradePrices } from "/supabase-client.js";
+    import {
+      auth,
+      onAuthStateChanged,
+      getBuyerProfile,
+      registerBuyerAccount,
+      saveBuyerProfile,
+      signInBuyerAccount,
+      signInWithGoogle,
+      updateCurrentUserProfile,
+      isAuthenticatedBuyerUser,
+      getAccessToken
+    } from "/src/features/auth/auth-api.js";
+    import {
+      subscribeBuyerOrders,
+      submitSellerRating,
+      fetchMyOrderRatings,
+      claimGuestOrdersForBuyer
+    } from "/src/features/orders/orders-api.js";
+    import { fetchListingCardsByIds } from "/src/features/listings/listings-api.js";
+    import { attachTradePrices } from "/src/features/seller/seller-api.js";
     import { apiUrl } from "/api-client.js";
     import { mountCart } from "/src/features/cart/cart-ui.js";
     import { mountFavouriteSellers, getFavouriteSellers, favouriteSellerButtonHtml } from "/src/features/seller/favourite-sellers-ui.js";

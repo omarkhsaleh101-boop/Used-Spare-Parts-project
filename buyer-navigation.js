@@ -1,4 +1,5 @@
-import { auth, checkIsAdmin, clearAuthLocalStorage, getBuyerProfile, getSellerProfile, onAuthStateChanged, signOut, supabase } from '/supabase-client.js';
+import { auth, checkIsAdmin, clearAuthLocalStorage, getBuyerProfile, onAuthStateChanged, signOut, supabase } from '/src/features/auth/auth-api.js';
+import { getSellerProfile } from '/src/features/seller/seller-api.js';
 
 const queryAll = selector => (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function' ? Array.from(document.querySelectorAll(selector)) : []);
 

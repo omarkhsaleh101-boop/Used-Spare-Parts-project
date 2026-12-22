@@ -1,16 +1,15 @@
+import { supabase, auth, signOut, clearAuthLocalStorage } from '/src/features/auth/auth-api.js';
 import {
-  supabase,
   subscribeSellerOrders,
-  subscribeSellerAssignedCustomRequests,
-  updateSellerCustomRequestResponse,
   updateOrderStatus,
   updateOrderShippingStatus,
-  auth,
-  signOut,
-  clearAuthLocalStorage,
   submitBuyerRating,
   fetchMyOrderRatings
-} from '/supabase-client.js';
+} from '/src/features/orders/orders-api.js';
+import {
+  subscribeSellerAssignedCustomRequests,
+  updateSellerCustomRequestResponse
+} from '/src/features/orders/custom-requests-api.js';
 import { apiUrl } from '/api-client.js';
 import { escapeHtml } from '/html-utils.js';
 import { formatOrderDate, formatOrderDeliveredDate } from '/src/features/orders/order-date.js';

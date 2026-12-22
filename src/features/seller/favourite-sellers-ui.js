@@ -3,7 +3,8 @@
  * (favourite_sellers table, migration 038) when logged in.
  * Buttons: <button data-favourite-seller data-seller-id data-store-name ...>
  */
-import { auth, fetchFavouriteSellers, setFavouriteSeller } from '../../../supabase-client.js';
+import { auth } from '../auth/auth-api.js';
+import { fetchFavouriteSellers, setFavouriteSeller } from './seller-api.js';
 import { normalizeFavouriteSeller, favouriteSellerButtonHtml, FAVOURITE_SELLERS_STORAGE_KEY } from './workshop-trade.js';
 
 export { favouriteSellerButtonHtml };

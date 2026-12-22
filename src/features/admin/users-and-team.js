@@ -1,4 +1,5 @@
-import { invalidateApprovedListingsCache, supabase } from '/supabase-client.js';
+import { invalidateApprovedListingsCache } from '/src/features/listings/listings-api.js';
+import { supabase } from '/src/features/auth/auth-api.js';
 import { escapeHtml } from '/html-utils.js';
 import {
   buildSellerSpecialtiesSearchText,

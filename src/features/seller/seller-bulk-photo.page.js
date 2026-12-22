@@ -1,4 +1,13 @@
-  import { createListing, fetchSellerListings, getSellerProfile, uploadListingPhoto, updateDraftListing, publishDraftListing, deleteDraftListing, fetchSellerWarrantySettings, auth, onAuthStateChanged, getAccessToken } from "/supabase-client.js";
+  import {
+    createListing,
+    fetchSellerListings,
+    uploadListingPhoto,
+    updateDraftListing,
+    publishDraftListing,
+    deleteDraftListing
+  } from "/src/features/listings/listings-api.js";
+  import { getSellerProfile, fetchSellerWarrantySettings } from "/src/features/seller/seller-api.js";
+  import { auth, onAuthStateChanged, getAccessToken } from "/src/features/auth/auth-api.js";
   import { apiUrl } from "/api-client.js";
   import { photoAnalysisPayload } from "/src/features/seller/photo-prefill.js";
   import { MAX_BULK_PHOTOS, applyBatchVehicleDefaults, applySuggestionToDraft, bulkPublishDefaults, capBulkPhotos, draftFromSuggestion, runBulkPhotoQueue, validateDraftForPublish } from "/src/features/seller/bulk-photo-listing.js";

@@ -1,4 +1,4 @@
-import { supabase } from '/supabase-client.js';
+import { supabase } from '/src/features/auth/auth-api.js';
 import { apiUrl } from '/api-client.js';
 import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
 import { getOrderNumber } from '/src/features/orders/order-number.js';

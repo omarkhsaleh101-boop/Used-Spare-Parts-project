@@ -1161,7 +1161,7 @@
   })();
 </script>
 <script type="module">
-  import { submitCustomRequest } from '/supabase-client.js';
+  import { submitCustomRequest } from '/src/features/orders/custom-requests-api.js';
   import { validateCustomRequestInput } from '/src/features/orders/custom-requests.js';
   import { photoAnalysisPayload, planPhotoPrefill, buildBuyerPartDescription } from '/src/features/seller/photo-prefill.js';
   import { SAVED_CAR_CHANGED_EVENT, loadSavedCarForLoggedInUser, savedCarLabel } from '/src/features/visual-finder/saved-car.js';
@@ -1367,7 +1367,7 @@
   }
 </script>
 <script type="module">
-  import { fetchApprovedListings } from '/supabase-client.js';
+  import { fetchApprovedListings } from '/src/features/listings/listings-api.js';
   import { sanitizeQueryInput, saveLastVehicle, saveRecentSearch } from '/src/features/listings/parts-search.js';
   import { attachEnhancedSearchBar } from '/src/features/listings/search-bar-enhanced.js';
 
