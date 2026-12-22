@@ -1,8 +1,8 @@
-// Barrel facade (Phase 5A): domain APIs live in src/features/*/*-api.js;
-// this module re-exports every original symbol so existing callers and
-// tests keep importing from /supabase-client.js unchanged. Do not add
-// logic here — new code should import the domain module directly in
-// later phases, once callers are migrated deliberately.
+// Legacy barrel alias (Phases 5A/5B): domain APIs live in
+// src/features/*/*-api.js and all app callers now import them directly.
+// This module stays, served no-cache, re-exporting every original symbol
+// so stale cached pages importing /supabase-client.js don't 404. Do not
+// add logic here — import the domain module directly.
 
 export {
   supabase, supabaseConfig, LISTING_PHOTOS_BUCKET, normalizeAuthUser,

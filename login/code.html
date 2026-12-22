@@ -575,10 +575,9 @@
     signInWithGoogle,
     updateCurrentUserProfile,
     registerSellerAccount,
-    signInSellerAccount,
-    getSellerProfile,
-    isSellerProfileComplete
-  } from "/supabase-client.js";
+    signInSellerAccount
+  } from "/src/features/auth/auth-api.js";
+  import { getSellerProfile, isSellerProfileComplete } from "/src/features/seller/seller-api.js";
   import { sanitizeSafeReturnTo } from "/html-utils.js";
 
   const authMessage = document.getElementById("seller-auth-message");

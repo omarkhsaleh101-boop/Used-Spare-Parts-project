@@ -1,4 +1,15 @@
-  import { auth, onAuthStateChanged, waitForInitialAuthSession, fetchApprovedListings, fetchListingById, createOrderRequest, getBuyerProfile, saveBuyerProfile, getAvailableListingQuantity, fetchSellerPublicReviews, checkIsAdmin, recordListingView, attachTradePrices, getSessionAccessToken as getAccessToken } from "/supabase-client.js";
+  import {
+    auth,
+    onAuthStateChanged,
+    waitForInitialAuthSession,
+    getBuyerProfile,
+    saveBuyerProfile,
+    checkIsAdmin,
+    getSessionAccessToken as getAccessToken
+  } from "/src/features/auth/auth-api.js";
+  import { fetchApprovedListings, fetchListingById, getAvailableListingQuantity } from "/src/features/listings/listings-api.js";
+  import { createOrderRequest, fetchSellerPublicReviews } from "/src/features/orders/orders-api.js";
+  import { recordListingView, attachTradePrices } from "/src/features/seller/seller-api.js";
   import { buildSellerWhatsAppNotificationUrl } from "/src/features/orders/order-notifications.js";
   import { apiUrl } from '/api-client.js';
   import { getSellerSpecialtyEntries } from "/src/features/seller/seller-specialties.js";

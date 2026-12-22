@@ -1,14 +1,13 @@
+import { setSellerInventoryTracking, fetchTradePrices } from '/src/features/seller/seller-api.js';
 import {
-  setSellerInventoryTracking,
   updateListing,
   addListingPhotoIfUnchanged,
   uploadListingPhoto,
   bulkUpdateListings,
   deleteListing,
-  bulkDeleteListings,
-  auth,
-  fetchTradePrices
-} from '/supabase-client.js';
+  bulkDeleteListings
+} from '/src/features/listings/listings-api.js';
+import { auth } from '/src/features/auth/auth-api.js';
 import { parseOptionalPrice, confirmMissingPrice } from '/src/features/listings/optional-price.js';
 import { escapeHtml } from '/html-utils.js';
 import { exportListingsToCsv } from '/src/features/seller/csv-import.js';

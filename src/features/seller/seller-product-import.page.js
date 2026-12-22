@@ -15,7 +15,9 @@
     getPositionOptions,
     getSubcategories
   } from '/product-categories.js';
-  import { supabase, auth, onAuthStateChanged, batchImportListings, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, fetchSellerListings } from '/supabase-client.js';
+  import { supabase, auth, onAuthStateChanged, ensureSellerAuth } from '/src/features/auth/auth-api.js';
+  import { batchImportListings, uploadListingPhoto, fetchSellerListings } from '/src/features/listings/listings-api.js';
+  import { getSellerProfile, fetchSellerWarrantySettings } from '/src/features/seller/seller-api.js';
   import { confirmMissingPrice } from '/src/features/listings/optional-price.js';
   import { openHandwrittenSheetScannerModal } from '/src/features/seller/handwritten-sheet-ui.js';
   import { guardSellerPage } from '/seller-auth-guard.js';

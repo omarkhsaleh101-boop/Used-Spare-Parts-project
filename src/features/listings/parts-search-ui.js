@@ -1,4 +1,4 @@
-import { fetchAvailableVehicleOptions } from '/supabase-client.js';
+import { fetchAvailableVehicleOptions } from '/src/features/listings/listings-api.js';
 import {
   normalizeSearchValue,
   LEGACY_CATEGORY_MAP,

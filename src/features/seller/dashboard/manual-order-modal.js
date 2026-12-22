@@ -1,4 +1,4 @@
-import { createSellerManualOrder } from '/supabase-client.js';
+import { createSellerManualOrder } from '/src/features/orders/orders-api.js';
 import { EGYPT_GOVERNORATES } from '/src/features/orders/order-leads-shipping.js';
 
 export function buildScannedSalesOrderPayload({ order_meta = {}, items = [], bundles = [], computed_financials = {} } = {}) {

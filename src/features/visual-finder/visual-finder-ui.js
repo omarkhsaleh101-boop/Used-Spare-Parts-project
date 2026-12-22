@@ -11,14 +11,9 @@
  * /src/data/visualDiagrams.js, active vehicle filter, and live approved listings.
  */
 import { escapeHtml } from '../../../html-utils.js';
-import {
-  APPROVED_LISTINGS_INVALIDATED_AT_KEY,
-  auth,
-  fetchApprovedListings,
-  getSellerProfile,
-  isAuthenticatedSellerUser,
-  onAuthStateChanged
-} from '../../../supabase-client.js';
+import { APPROVED_LISTINGS_INVALIDATED_AT_KEY, fetchApprovedListings } from '../listings/listings-api.js';
+import { auth, isAuthenticatedSellerUser, onAuthStateChanged } from '../auth/auth-api.js';
+import { getSellerProfile } from '../seller/seller-api.js';
 import { mountNestedVehicleSearch } from '../listings/nested-vehicle-search.js';
 import { renderMarketplaceProductCard } from '../listings/product-card.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';

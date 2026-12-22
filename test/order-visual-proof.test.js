@@ -835,8 +835,8 @@ test('UI contracts: worker capture, buyer proof, seller dashboard, buyer orders,
   assert.ok(proofHtml.includes('/src/features/orders/order-proof.page.js'), 'order_proof must load extracted module');
   assert.ok(proofHtml.includes('data-proof-decision="approve"'));
   assert.ok(proofHtml.includes('data-proof-decision="reshoot"'));
-  assert.equal(/import\s+[\s\S]*from\s+['"]\/supabase-client\.js['"]/.test(`${proofHtml}\n${proofJs}`), false, 'order_proof must lazy-load supabase-client.js only for logged-in fallback, never at top level');
-  assert.ok(proofJs.includes("import('/supabase-client.js')"), 'order_proof should dynamically import /supabase-client.js when ?orderId= is used without ?token=');
+  assert.equal(/import\s+[\s\S]*from\s+['"]\/src\/features\/auth\/auth-api\.js['"]/.test(`${proofHtml}\n${proofJs}`), false, 'order_proof must lazy-load auth-api.js only for logged-in fallback, never at top level');
+  assert.ok(proofJs.includes("import('/src/features/auth/auth-api.js')"), 'order_proof should dynamically import auth-api.js when ?orderId= is used without ?token=');
   assert.equal(/window\.open|window\.alert/.test(`${proofHtml}\n${proofJs}`), false);
 
   assert.ok(sellerHtml.includes('id="seller-visual-links-modal"'));

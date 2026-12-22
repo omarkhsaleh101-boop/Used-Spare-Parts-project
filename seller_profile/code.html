@@ -624,7 +624,8 @@
 <script src="/seller-locale.js" defer></script>
 <script src="/buyer-navigation.js" type="module"></script>
 <script type="module">
-  import { auth, onAuthStateChanged, fetchPublicSellerProfile } from "/supabase-client.js";
+  import { auth, onAuthStateChanged } from "/src/features/auth/auth-api.js";
+  import { fetchPublicSellerProfile } from "/src/features/seller/seller-api.js";
   import { apiUrl } from '/api-client.js';
   import { mountCart } from "/src/features/cart/cart-ui.js";
   import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/features/seller/favourite-sellers-ui.js";

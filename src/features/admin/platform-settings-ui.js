@@ -1,4 +1,4 @@
-import { fetchPlatformSettings } from '/supabase-client.js';
+import { fetchPlatformSettings } from '/src/features/admin/platform-settings-api.js';
 import { escapeHtml } from '/html-utils.js';
 
 const BANNER_DISMISS_PREFIX = 'souq_banner_dismissed_v1_';

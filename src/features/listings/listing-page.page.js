@@ -1,10 +1,6 @@
-  import {
-    APPROVED_LISTINGS_INVALIDATED_AT_KEY,
-    attachTradePrices,
-    auth,
-    getAvailableListingQuantity,
-    getBuyerProfile
-  } from "/supabase-client.js";
+  import { APPROVED_LISTINGS_INVALIDATED_AT_KEY, getAvailableListingQuantity } from "/src/features/listings/listings-api.js";
+  import { attachTradePrices } from "/src/features/seller/seller-api.js";
+  import { auth, getBuyerProfile } from "/src/features/auth/auth-api.js";
   import { mountCart } from "/src/features/cart/cart-ui.js";
   import { getFavouriteSellers, mountFavouriteSellers } from "/src/features/seller/favourite-sellers-ui.js";
   import { LISTING_GOVERNORATES } from "/src/features/listings/listing-query.js";

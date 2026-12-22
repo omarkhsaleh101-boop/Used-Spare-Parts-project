@@ -17,12 +17,8 @@
 
 import { apiUrl } from '../../../api-client.js';
 import { DEFAULT_TIMEOUTS, withTimeout } from '../../../network-guards.js';
-import {
-  fetchListingCardsByIds,
-  isListingVisibleOnMarketplace,
-  mapListingRowToClient,
-  supabase
-} from '../../../supabase-client.js';
+import { fetchListingCardsByIds, isListingVisibleOnMarketplace, mapListingRowToClient } from './listings-api.js';
+import { supabase } from '../auth/auth-api.js';
 import {
   buildSearchCandidatePlan,
   extractSearchIntent,

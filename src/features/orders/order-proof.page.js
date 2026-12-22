@@ -6,7 +6,7 @@
     let supabaseAuthPromise = null;
     function loadBuyerSessionHelpers() {
       if (!supabaseAuthPromise) {
-        supabaseAuthPromise = import('/supabase-client.js');
+        supabaseAuthPromise = import('/src/features/auth/auth-api.js');
       }
       return supabaseAuthPromise;
     }

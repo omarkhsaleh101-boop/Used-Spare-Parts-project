@@ -1,5 +1,5 @@
 import { apiUrl } from '/api-client.js';
-import { supabase } from '/supabase-client.js';
+import { supabase } from '/src/features/auth/auth-api.js';
 import { escapeHtml } from '/html-utils.js';
 import {
   DEFAULT_TRENDING_CHIPS,

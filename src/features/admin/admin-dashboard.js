@@ -4,13 +4,13 @@ import {
   clearAuthLocalStorage,
   completeOAuthCallback,
   getSessionAccessToken,
-  invalidateApprovedListingsCache,
   onAuthStateChanged,
   signInWithGoogle,
   signOut,
-  supabase,
-  syncSellerProfileVehiclesFromListings
-} from '/supabase-client.js';
+  supabase
+} from '/src/features/auth/auth-api.js';
+import { invalidateApprovedListingsCache } from '/src/features/listings/listings-api.js';
+import { syncSellerProfileVehiclesFromListings } from '/src/features/seller/seller-api.js';
 import { escapeHtml } from '/html-utils.js';
 import { DEFAULT_RATE_LIMITS, createClientRateLimiter } from '/limits-and-guards.js';
 import { getAllMakes, getModelsForMake } from '/src/features/listings/vehicle-catalog.js';

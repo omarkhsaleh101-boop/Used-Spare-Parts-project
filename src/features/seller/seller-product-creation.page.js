@@ -1,4 +1,6 @@
-  import { createListing, ensureSellerAuth, getSellerProfile, fetchSellerWarrantySettings, uploadListingPhoto, auth, onAuthStateChanged, getAccessToken } from "/supabase-client.js";
+  import { createListing, uploadListingPhoto } from "/src/features/listings/listings-api.js";
+  import { ensureSellerAuth, auth, onAuthStateChanged, getAccessToken } from "/src/features/auth/auth-api.js";
+  import { getSellerProfile, fetchSellerWarrantySettings } from "/src/features/seller/seller-api.js";
   import { apiUrl } from "/api-client.js";
   import { photoAnalysisPayload, planPhotoPrefill } from "/src/features/seller/photo-prefill.js";
   import { guardSellerPage } from "/seller-auth-guard.js";

@@ -503,21 +503,20 @@
     </section>
   </main>
   <script type="module">
+    import { auth, onAuthStateChanged } from "/src/features/auth/auth-api.js";
     import {
-      auth,
-      onAuthStateChanged,
       getSellerProfile,
       saveSellerProfile,
       saveSellerAvatarUrl,
       uploadSellerAvatarPhoto,
       SELLER_GOVERNORATE_AREAS,
-      fetchSellerPublicReviews,
       fetchSellerWarrantySettings,
       saveSellerWarrantySettings,
       applySellerWarrantySettings,
-      fetchSellerListings,
       saveLowStockThreshold
-    } from "/supabase-client.js";
+    } from "/src/features/seller/seller-api.js";
+    import { fetchSellerPublicReviews } from "/src/features/orders/orders-api.js";
+    import { fetchSellerListings } from "/src/features/listings/listings-api.js";
     import { guardSellerPage } from "/seller-auth-guard.js";
     import { escapeHtml, openSelectDropdown, sanitizeImageUrl } from "/html-utils.js";
     import { getCategories, getCategoryRecord } from "/product-categories.js";
