@@ -21,7 +21,7 @@ import {
   resolveCanonicalMake,
   resolveCanonicalModel
 } from '../listings/vehicle-catalog.js';
-import { toAsciiDigits } from '../../../year-field.js';
+import { toAsciiDigits } from '../../shared/ui/year-field.js';
 import { matchesListingYear } from '../../lib/year-guard.js';
 
 export const SAVED_CAR_STORAGE_KEY = 'souq_saved_car_v1';

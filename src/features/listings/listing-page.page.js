@@ -58,7 +58,7 @@
     hasUploadedProductPhoto,
     isPartPlaceholderUrl,
     resolveProductThumbnail
-  } from "/src/lib/part-placeholders.js";
+  } from "/src/shared/ui/part-placeholders.js";
   import { formatWarrantyLabel } from "/src/features/listings/warranty-policy.js";
   import { formatPartConditionBadge, parsePartCondition } from "/src/features/listings/part-condition.js";
   import { renderMarketplaceProductCard } from "/src/features/listings/product-card.js";

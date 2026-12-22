@@ -13,7 +13,7 @@ import {
   validateCsvFile,
   validateImageFile,
   validateListingPhotos
-} from '../limits-and-guards.js';
+} from '../src/shared/lib/limits-and-guards.js';
 import { parseCsv, parseImportRows } from '../src/features/seller/csv-import.js';
 import { createApp } from '../server.js';
 

@@ -700,8 +700,8 @@
   </div>
 </footer>
 
-<script src="/seller-locale.js" defer></script>
-<script src="/buyer-navigation.js" type="module"></script>
+<script src="/src/shared/lib/seller-locale.js" defer></script>
+<script src="/src/shared/lib/buyer-navigation.js" type="module"></script>
 <script type="module">
   import { fetchPublicSellers } from "/src/features/seller/seller-api.js";
   import { apiUrl } from '/api-client.js';
@@ -2012,5 +2012,5 @@
   init();
 </script>
   <script type="module">import { mountCart } from "/src/features/cart/cart-ui.js"; mountCart();</script>
-  <script type="module" src="/seller-app-install.js"></script>
+  <script type="module" src="/src/shared/ui/seller-app-install.js"></script>
 </body></html>

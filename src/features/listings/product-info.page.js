@@ -32,7 +32,7 @@
     getRealProductPhotos,
     isPartPlaceholderUrl,
     resolveProductThumbnail
-  } from "/src/lib/part-placeholders.js";
+  } from "/src/shared/ui/part-placeholders.js";
   import { formatWarrantyDaysPhrase, formatWarrantyLabel } from "/src/features/listings/warranty-policy.js";
   import { formatPartConditionBadge, parsePartCondition } from "/src/features/listings/part-condition.js";
   import {

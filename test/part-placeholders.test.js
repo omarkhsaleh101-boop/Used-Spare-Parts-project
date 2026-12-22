@@ -11,7 +11,7 @@ import {
   prioritizeListingsWithUploadedPhotos,
   resolvePartPlaceholderSlug,
   resolveProductThumbnail
-} from '../src/lib/part-placeholders.js';
+} from '../src/shared/ui/part-placeholders.js';
 import { buildDummyListing } from '../src/features/listings/dummy-catalog.js';
 
 test('resolvePartPlaceholderSlug maps Arabic & English automotive part types to dedicated silhouettes', () => {
@@ -111,7 +111,7 @@ test('server serves monochrome greyed-out part placeholder SVGs and rejects unkn
     const baseUrl = `http://127.0.0.1:${port}`;
 
     // Client resolver module served cleanly
-    const modRes = await fetch(`${baseUrl}/src/lib/part-placeholders.js`);
+    const modRes = await fetch(`${baseUrl}/src/shared/ui/part-placeholders.js`);
     assert.equal(modRes.status, 200);
 
     // Every allowlisted part placeholder SVG returns 200 image/svg+xml

@@ -16,7 +16,7 @@ import { apiUrl } from '../api-client.js';
 import { formatVehicleDisplay } from '../src/features/listings/vehicle-catalog.js';
 import { formatEngineCCLabel } from '../src/data/engineDisplacements.js';
 import { getManualCheckoutStatusMeta, getVisualStatusMeta, normalizeVisualStatus, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from '../src/features/orders/order-visual-proof.js';
-import { getRealProductPhotos, hasUploadedProductPhoto } from '../src/lib/part-placeholders.js';
+import { getRealProductPhotos, hasUploadedProductPhoto } from '../src/shared/ui/part-placeholders.js';
 import {
   generateProductUuid,
   isInventoryTrackingEnabled,
@@ -774,7 +774,7 @@ test('seller dashboard provides centralized bulk actions dropdown beside export 
 });
 
 test('seller-locale guards against MutationObserver infinite attribute loops and seller_dashboard avoids duplicate crash-prone handlers', async () => {
-  const localeSource = await readFile(new URL('../seller-locale.js', import.meta.url), 'utf8');
+  const localeSource = await readFile(new URL('../src/shared/lib/seller-locale.js', import.meta.url), 'utf8');
   assert.ok(localeSource.includes('if (current !== next)'), 'translateElement skips redundant setAttribute calls');
   assert.ok(localeSource.includes('observer.takeRecords()'), 'MutationObserver drains self-generated mutation records');
   assert.ok(localeSource.includes("button.setAttribute('data-preserve-language', '')"), 'language toggle button is preserved from self-translation');

@@ -6,7 +6,7 @@ import {
   renderInventoryRowsSkeleton,
   renderListingCardsSkeleton,
   renderOrdersSkeleton
-} from '../skeleton-loaders.js';
+} from '../src/shared/ui/skeleton-loaders.js';
 
 test('skeleton-loaders.js builds accessible, responsive Tailwind skeleton markup with bounded counts', () => {
   const listingsHtml = renderListingCardsSkeleton(3);

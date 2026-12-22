@@ -1,7 +1,7 @@
 // Resolves dedicated minimal greyed-out placeholder thumbnail URLs for each automotive part type.
 // Works seamlessly across browser pages, dummy catalog items, and Node.js tests.
 
-import { sanitizeImageUrl } from '../../html-utils.js';
+import { sanitizeImageUrl } from '../../../html-utils.js';
 
 export const PART_PLACEHOLDER_BASE_PATH = '/assets/part-placeholders';
 

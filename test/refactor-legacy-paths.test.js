@@ -64,7 +64,22 @@ const LEGACY_ROUTES = [
   '/src/lib/dummy-catalog.js',
   '/src/lib/nested-vehicle-search.js',
   '/src/lib/vehicle-catalog.js',
-  '/src/lib/vehicle-combobox.js'
+  '/src/lib/vehicle-combobox.js',
+  // Phase 6A: shared modules moved to src/shared/ui/ and src/shared/lib/
+  '/skeleton-loaders.js',
+  '/camera-capture.js',
+  '/year-field.js',
+  '/seller-app-install.js',
+  '/src/lib/part-placeholders.js',
+  '/client-cache.js',
+  '/error-reporting-client.js',
+  '/media-storage.js',
+  '/src/lib/image-compress.js',
+  '/capacitor-init.js',
+  '/network-guards.js',
+  '/limits-and-guards.js',
+  '/buyer-navigation.js',
+  '/seller-locale.js'
 ];
 
 test('legacy pre-refactor module paths still resolve to real files', () => {

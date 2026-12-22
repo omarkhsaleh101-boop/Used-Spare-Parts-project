@@ -3,7 +3,7 @@
 // Zero local disk writes and zero server-side user sessions.
 
 import crypto from 'crypto';
-import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_FILE_BYTES } from '../../../limits-and-guards.js';
+import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_FILE_BYTES } from '../lib/limits-and-guards.js';
 import { verifySupabaseAccessToken } from './supabase-server.js';
 
 export { verifySupabaseAccessToken };

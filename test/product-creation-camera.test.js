@@ -50,7 +50,7 @@ test('seller product creation contains working camera upload button and input', 
 test('microphone and camera permissions are requested separately on demand', async () => {
   const [searchJs, cameraJs, metadataRaw, serverJs, swJs, importHtml] = await Promise.all([
     readFile(new URL('../src/features/listings/search-bar-enhanced.js', import.meta.url), 'utf8'),
-    readFile(new URL('../camera-capture.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/shared/ui/camera-capture.js', import.meta.url), 'utf8'),
     readFile(new URL('../metadata.json', import.meta.url), 'utf8'),
     readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8'),
     readFile(new URL('../sw.js', import.meta.url), 'utf8'),
@@ -104,6 +104,6 @@ test('microphone and camera permissions are requested separately on demand', asy
 
   // camera-capture.js is allowlisted by server.js, cached by sw.js, and wired into seller_product_import
   assert.match(serverJs, /'camera-capture\.js'/, 'server.js should allowlist camera-capture.js');
-  assert.match(swJs, /'\/camera-capture\.js'/, 'sw.js should cache /camera-capture.js');
+  assert.match(swJs, /'\/src\/shared\/ui\/camera-capture\.js'/, 'sw.js should cache /src/shared/ui/camera-capture.js');
   assert.match(importHtml, /openCameraCaptureModal/, 'seller_product_import should invoke openCameraCaptureModal');
 });

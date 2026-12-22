@@ -5,7 +5,7 @@ import { createSellerManualOrder } from '/src/features/orders/orders-api.js';
 import { apiUrl } from '/api-client.js';
 import { escapeHtml, lockPageScroll, sanitizeImageUrl, unlockPageScroll } from '/html-utils.js';
 import { guardSellerPage } from '/seller-auth-guard.js';
-import { hasUploadedProductPhoto } from '/src/lib/part-placeholders.js';
+import { hasUploadedProductPhoto } from '/src/shared/ui/part-placeholders.js';
 import { openHandwrittenSheetScannerModal } from '/src/features/seller/handwritten-sheet-ui.js';
 import { createFirstStepsController } from '/src/features/seller/dashboard/first-steps.js';
 import { createManualOrderModalController, buildScannedSalesOrderPayload } from '/src/features/seller/dashboard/manual-order-modal.js';

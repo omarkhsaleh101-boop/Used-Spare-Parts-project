@@ -25,7 +25,7 @@ import {
   sanitizeQueryInput,
   saveLastVehicle
 } from '../listings/parts-search.js';
-import { prioritizeListingsWithUploadedPhotos } from '../../lib/part-placeholders.js';
+import { prioritizeListingsWithUploadedPhotos } from '../../shared/ui/part-placeholders.js';
 import { loadSavedCarForLoggedInUser } from './saved-car.js';
 import {
   getMakeBySlug,

@@ -6,7 +6,7 @@
  * with a retry button and an instant device camera/gallery fallback.
  */
 
-import { scaledDimensions } from './src/lib/image-compress.js';
+import { scaledDimensions } from '../lib/image-compress.js';
 
 let activeModalCleanup = null;
 

@@ -13,9 +13,9 @@ import {
   MAX_JSON_BODY_SIZE,
   MAX_XLSX_FILE_BYTES,
   createClientRateLimiter
-} from './limits-and-guards.js';
+} from './src/shared/lib/limits-and-guards.js';
 import { sanitizeImageUrl } from './html-utils.js';
-import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from './network-guards.js';
+import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from './src/shared/lib/network-guards.js';
 import {
   ALLOWED_DIAGRAM_FILES,
   PUBLIC_PAGE_DIRS,
@@ -4481,7 +4481,7 @@ export function createApp({
   });
 
   instance.get(['/seller-locale.js', '/login/seller-locale.js'], (req, res, next) => {
-    sendStaticFile(res, path.join(__dirname, 'seller-locale.js'), next);
+    sendStaticFile(res, path.join(__dirname, 'src', 'shared', 'lib', 'seller-locale.js'), next);
   });
 
   instance.get('/locales/en.json', (req, res, next) => {

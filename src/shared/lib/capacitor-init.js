@@ -6,7 +6,7 @@
 // ES-module imports of `@capacitor/*` packages. On the plain web (and in
 // Node.js tests) every function here is a safe no-op.
 
-import { isNativeCapacitorPlatform } from './api-client.js';
+import { isNativeCapacitorPlatform } from '../../../api-client.js';
 
 export function getCapacitorPlugin(name, globalObj = typeof window !== 'undefined' ? window : globalThis) {
   try {

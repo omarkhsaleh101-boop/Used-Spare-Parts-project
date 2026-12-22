@@ -15,7 +15,7 @@ import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoV
 import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/src/features/seller/bulk-inventory-actions.js';
 import { formatVehicleDisplay, matchesVehicleMake, normalizeVehicleSearchText } from '/src/features/listings/vehicle-catalog.js';
 import { mountVehicleCombobox } from '/src/features/listings/vehicle-combobox.js';
-import { getPartPlaceholderUrl, resolveProductThumbnail, hasUploadedProductPhoto, getRealProductPhotos } from '/src/lib/part-placeholders.js';
+import { getPartPlaceholderUrl, resolveProductThumbnail, hasUploadedProductPhoto, getRealProductPhotos } from '/src/shared/ui/part-placeholders.js';
 import { formatWarrantyLabel, formatCompactWarrantyLabel } from '/src/features/listings/warranty-policy.js';
 import {
   MANUFACTURER_COUNTRIES,

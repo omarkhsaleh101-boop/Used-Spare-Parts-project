@@ -40,7 +40,7 @@ import {
   normalizeSearchValue,
   tokenizeSearchQuery
 } from './parts-search.js';
-import { getPartPlaceholderUrl } from '../../lib/part-placeholders.js';
+import { getPartPlaceholderUrl } from '../../shared/ui/part-placeholders.js';
 
 let dummyCatalogOverride = null;
 export function isDummyCatalogEnabled() {

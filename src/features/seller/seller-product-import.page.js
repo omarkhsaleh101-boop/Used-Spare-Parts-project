@@ -1,7 +1,7 @@
   import { parseImportRows, validateImportRow, createStockMatchIndex, findMatchingStockListing, parseYearField, formatCompactYearField } from '/src/features/seller/csv-import.js';
   import { closeSelectDropdown, escapeHtml, openSelectDropdown, sanitizeImageUrl } from '/html-utils.js';
-  import { validateSpreadsheetFile } from '/limits-and-guards.js';
-  import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/network-guards.js';
+  import { validateSpreadsheetFile } from '/src/shared/lib/limits-and-guards.js';
+  import { fetchWithTimeout, DEFAULT_TIMEOUTS } from '/src/shared/lib/network-guards.js';
   import { buildQuickImportPresetParts } from '/src/features/seller/quick-import-presets.js';
   import { buildCsvImportTemplate } from '/src/features/seller/seller-first-steps.js';
   import {
@@ -22,10 +22,10 @@
   import { openHandwrittenSheetScannerModal } from '/src/features/seller/handwritten-sheet-ui.js';
   import { guardSellerPage } from '/seller-auth-guard.js';
   import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';
-  import { supportsLiveCamera, openCameraCaptureModal } from '/camera-capture.js';
+  import { supportsLiveCamera, openCameraCaptureModal } from '/src/shared/ui/camera-capture.js';
   import { getAllMakes, getModelsForMake, getMakeLabel, getModelLabel, getActiveLanguage, resolveCanonicalMake, resolveCanonicalModel, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from '/src/features/listings/vehicle-catalog.js';
   import { createVehicleComboboxPair } from '/src/features/listings/vehicle-combobox.js';
-  import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
+  import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/shared/ui/part-placeholders.js';
   import {
     ENGINE_CC_OPTIONS,
     formatEngineCCLabel,

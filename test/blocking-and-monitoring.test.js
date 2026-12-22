@@ -13,8 +13,8 @@ import {
   installClientErrorMonitoring,
   reportClientError,
   resetClientErrorMonitorForTesting
-} from '../error-reporting-client.js';
-import { dedupeInFlight } from '../client-cache.js';
+} from '../src/shared/lib/error-reporting-client.js';
+import { dedupeInFlight } from '../src/shared/lib/client-cache.js';
 import {
   createApp,
   createGlobalErrorHandler,

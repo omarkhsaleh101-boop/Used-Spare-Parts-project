@@ -1,6 +1,6 @@
 import express from 'express';
 import crypto from 'node:crypto';
-import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_FILE_BYTES } from '../../../../limits-and-guards.js';
+import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_FILE_BYTES } from '../../../shared/lib/limits-and-guards.js';
 import { isListingEngineCCSensitive } from '../../../../product-categories.js';
 import { generateOrderNumber } from '../order-number.js';
 import { normalizeEngineCC } from '../../../data/engineDisplacements.js';

@@ -3,7 +3,7 @@
 // asynchronously in the background so user requests are never slowed down.
 
 import crypto from 'crypto';
-import { fetchWithTimeout } from '../../../network-guards.js';
+import { fetchWithTimeout } from '../lib/network-guards.js';
 
 const SENSITIVE_KEY_RE = /(authorization|cookie|set-cookie|token|secret|password|api[-_]?key|credential)/i;
 const DEFAULT_MONITOR_TIMEOUT_MS = 3_000;

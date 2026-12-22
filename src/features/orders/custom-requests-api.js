@@ -1,7 +1,7 @@
 // Custom spare-part requests API extracted from supabase-client.js (Phase 5A).
 // Public symbols are re-exported by the supabase-client.js barrel.
 import { apiUrl } from '../../../api-client.js';
-import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../../network-guards.js';
+import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../shared/lib/network-guards.js';
 import { buildCustomRequestPayload } from '../orders/custom-requests.js';
 import { auth, getAccessToken, getCurrentSellerAccessToken, isAuthenticatedSellerUser, isUuid, listingWriteActionLimiter, mapSupabaseError, runDbOperation, supabase } from '../auth/auth-api.js';
 import { generateProductUuid, isMissingVerifiedColumnError, isSchemaPendingError } from '../listings/listings-api.js';

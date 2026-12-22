@@ -24,7 +24,7 @@ import {
   isNestedSearchComplete,
   requiresConditionalEngineCCStep
 } from '../src/features/listings/nested-vehicle-search.js';
-import { resolvePartPlaceholderSlug } from '../src/lib/part-placeholders.js';
+import { resolvePartPlaceholderSlug } from '../src/shared/ui/part-placeholders.js';
 import { renderMarketplaceProductCard } from '../src/features/listings/product-card.js';
 import { getUnpinnedCategoryParts } from '../src/data/visualDiagrams.js';
 

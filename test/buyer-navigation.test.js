@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 test('seller dashboard link is visible only to signed-in sellers', async () => {
-  const source = (await readFile(new URL('../buyer-navigation.js', import.meta.url), 'utf8'))
+  const source = (await readFile(new URL('../src/shared/lib/buyer-navigation.js', import.meta.url), 'utf8'))
     .replace(/^import .*;\n/gm, '');
 
   for (const [user, visible] of [
@@ -35,7 +35,7 @@ test('seller dashboard link is visible only to signed-in sellers', async () => {
 });
 
 test('mobile bottom nav account link routes buyers, sellers, and guests to their matching destination', async () => {
-  const source = (await readFile(new URL('../buyer-navigation.js', import.meta.url), 'utf8'))
+  const source = (await readFile(new URL('../src/shared/lib/buyer-navigation.js', import.meta.url), 'utf8'))
     .replace(/^import .*;\n/gm, '');
 
   for (const [user, expectedHref] of [
@@ -63,7 +63,7 @@ test('mobile bottom nav account link routes buyers, sellers, and guests to their
 });
 
 test('3-state header controls toggle guest CTAs, buyer orders shortcut, and Account Dropdown Pill per role', async () => {
-  const source = (await readFile(new URL('../buyer-navigation.js', import.meta.url), 'utf8'))
+  const source = (await readFile(new URL('../src/shared/lib/buyer-navigation.js', import.meta.url), 'utf8'))
     .replace(/^import .*;\n/gm, '');
 
   const makeEl = (initial = ['hidden']) => {

@@ -3,7 +3,7 @@ import { apiUrl } from '/api-client.js';
 import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
 import { getOrderNumber } from '/src/features/orders/order-number.js';
 import { formatVehicleDisplay } from '/src/features/listings/vehicle-catalog.js';
-import { blobToDataUrl, compressImage, imageExtensionForType } from '/src/lib/image-compress.js';
+import { blobToDataUrl, compressImage, imageExtensionForType } from '/src/shared/lib/image-compress.js';
 import { formatEngineCCLabel } from '/src/data/engineDisplacements.js';
 import {
   MIN_INSPECTION_PHOTOS,
