@@ -78,7 +78,7 @@ export function createInventoryTableController({ state, isItemAvailable, applyIn
 
     const filtered = getFilteredListings();
     const validIds = new Set(state.allListings.map(item => item.id));
-    for (const id of [...selectedListingIds]) {
+    for (const id of [...state.selectedListingIds]) {
       if (!validIds.has(id)) state.selectedListingIds.delete(id);
     }
 

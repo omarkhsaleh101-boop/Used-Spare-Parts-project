@@ -782,7 +782,7 @@ export function createVisualProofDialogController({ state, showToast, renderOrde
       activeVisualLinksData = data;
       const latestOrder = state.sellerOrders.find(item => item.id === orderId) || order;
       latestOrder.manualCheckout = data.demo;
-      state.visualMetaByOrderId[orderId] = { ...visualMetaByOrderId[orderId], manualCheckout: data.demo };
+      state.visualMetaByOrderId[orderId] = { ...state.visualMetaByOrderId[orderId], manualCheckout: data.demo };
       renderOrders();
       renderVisualLinksDialogContent(latestOrder, data, { preserveDraft: preserveDraft || modalHasUnsavedChanges });
     } catch (err) {
@@ -923,7 +923,7 @@ export function createVisualProofDialogController({ state, showToast, renderOrde
         if (data.packageSize || modalDraftPackageSize) {
           order.packageSize = data.packageSize || modalDraftPackageSize;
         }
-        state.visualMetaByOrderId[order.id] = { ...visualMetaByOrderId[order.id], ...order };
+        state.visualMetaByOrderId[order.id] = { ...state.visualMetaByOrderId[order.id], ...order };
       }
       if (activeVisualLinksData) {
         activeVisualLinksData.visualStatus = updated.visualStatus || 'pending_buyer_approval';
@@ -931,7 +931,7 @@ export function createVisualProofDialogController({ state, showToast, renderOrde
       }
       if (order) {
         order.manualCheckout = activeVisualLinksData?.demo;
-        state.visualMetaByOrderId[order.id] = { ...visualMetaByOrderId[order.id], manualCheckout: order.manualCheckout };
+        state.visualMetaByOrderId[order.id] = { ...state.visualMetaByOrderId[order.id], manualCheckout: order.manualCheckout };
       }
       modalSavedPhotosSet = new Set(savedPhotos);
       modalHasUnsavedChanges = false;
@@ -1091,7 +1091,7 @@ export function createVisualProofDialogController({ state, showToast, renderOrde
       const order = state.sellerOrders.find(item => item.id === activeVisualLinksOrderId);
       if (order) {
         order.manualCheckout = result.demo;
-        state.visualMetaByOrderId[order.id] = { ...visualMetaByOrderId[order.id], manualCheckout: result.demo };
+        state.visualMetaByOrderId[order.id] = { ...state.visualMetaByOrderId[order.id], manualCheckout: result.demo };
         renderOrders();
       }
       document.getElementById('seller-demo-status').textContent = `تم الشحن${result.demo.trackingNumber ? ` — رقم الشحنة: ${result.demo.trackingNumber}` : ''}`;

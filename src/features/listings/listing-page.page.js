@@ -1135,6 +1135,7 @@
     const curParams = getUrlParams();
     if (!curParams.category && !curParams.part && !curParams.position) return false;
     const relaxedParams = { ...curParams, category: "", part: "", position: "", queryText: val };
+    const fetchListingPage = await loadFetchListingPage();
     const relaxed = await fetchListingPage(relaxedParams, {
       page: 1,
       perPage: 1,
