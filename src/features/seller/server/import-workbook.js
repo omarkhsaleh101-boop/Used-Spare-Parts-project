@@ -3,7 +3,7 @@ import {
   MAX_CSV_IMPORT_ROWS,
   MAX_XLSX_FILE_BYTES
 } from '../../../shared/lib/limits-and-guards.js';
-import { ALL_POSITION_OPTIONS, PRODUCT_CATEGORIES } from '../../../../product-categories.js';
+import { ALL_POSITION_OPTIONS, PRODUCT_CATEGORIES } from '../../../shared/lib/product-categories.js';
 import {
   getAllMakes,
   getPopularMakes,

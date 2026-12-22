@@ -11,8 +11,8 @@ const runInNewContext = (code, context, options) => {
 import { getOrderPage } from '../src/features/orders/order-pagination.js';
 import { formatOrderDate } from '../src/features/orders/order-date.js';
 import { getOrderNumber } from '../src/features/orders/order-number.js';
-import { escapeHtml } from '../html-utils.js';
-import { apiUrl } from '../api-client.js';
+import { escapeHtml } from '../src/shared/lib/html-utils.js';
+import { apiUrl } from '../src/shared/lib/api-client.js';
 import { formatVehicleDisplay } from '../src/features/listings/vehicle-catalog.js';
 import { formatEngineCCLabel } from '../src/data/engineDisplacements.js';
 import { getManualCheckoutStatusMeta, getVisualStatusMeta, normalizeVisualStatus, sanitizeInspectionMediaUrl, sanitizeInspectionPhotoList } from '../src/features/orders/order-visual-proof.js';

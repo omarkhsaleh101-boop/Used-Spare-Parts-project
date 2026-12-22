@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { sanitizeImageUrl, sanitizeTelHref, sanitizeSafeReturnTo } from '../html-utils.js';
+import { sanitizeImageUrl, sanitizeTelHref, sanitizeSafeReturnTo } from '../src/shared/lib/html-utils.js';
 import { createApp } from '../server.js';
 
 async function startTestServer(t, appInstance) {
@@ -235,7 +235,7 @@ test('Pre-launch security hardening: .gitignore, .env.example, migration 006, SR
   assert.match(migration006, /REVOKE INSERT ON TABLE public\.custom_requests FROM anon;/);
 
   // L2: Pinned fallback CDN with SRI hash
-  const clientLib = await readFile(new URL('../src/lib/supabase.js', import.meta.url), 'utf8');
+  const clientLib = await readFile(new URL('../src/shared/lib/supabase.js', import.meta.url), 'utf8');
   assert.match(clientLib, /@supabase\/supabase-js@2\.119\.2\/dist\/umd\/supabase\.js/);
   assert.match(clientLib, /sha384-[A-Za-z0-9+/=]{40,}/);
 

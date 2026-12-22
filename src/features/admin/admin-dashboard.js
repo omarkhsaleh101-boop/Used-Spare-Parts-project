@@ -1,4 +1,4 @@
-import { apiUrl } from '/api-client.js';
+import { apiUrl } from '/src/shared/lib/api-client.js';
 import {
   auth,
   clearAuthLocalStorage,
@@ -11,7 +11,7 @@ import {
 } from '/src/features/auth/auth-api.js';
 import { invalidateApprovedListingsCache } from '/src/features/listings/listings-api.js';
 import { syncSellerProfileVehiclesFromListings } from '/src/features/seller/seller-api.js';
-import { escapeHtml } from '/html-utils.js';
+import { escapeHtml } from '/src/shared/lib/html-utils.js';
 import { DEFAULT_RATE_LIMITS, createClientRateLimiter } from '/src/shared/lib/limits-and-guards.js';
 import { getAllMakes, getModelsForMake } from '/src/features/listings/vehicle-catalog.js';
 import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/shared/ui/part-placeholders.js';
@@ -31,7 +31,7 @@ import {
   validateAdminOtpRequest,
   validateAdminOtpVerify
 } from '/src/features/admin/admin-helpers.js';
-import { CATALOG_CATEGORIES } from '/product-categories.js';
+import { CATALOG_CATEGORIES } from '/src/shared/lib/product-categories.js';
 import {
   CHECKLIST_THEMES,
   buildPrintableChecklistDocument,

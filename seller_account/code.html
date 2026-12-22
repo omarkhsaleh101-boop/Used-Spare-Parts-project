@@ -518,8 +518,8 @@
     import { fetchSellerPublicReviews } from "/src/features/orders/orders-api.js";
     import { fetchSellerListings } from "/src/features/listings/listings-api.js";
     import { guardSellerPage } from "/seller-auth-guard.js";
-    import { escapeHtml, openSelectDropdown, sanitizeImageUrl } from "/html-utils.js";
-    import { getCategories, getCategoryRecord } from "/product-categories.js";
+    import { escapeHtml, openSelectDropdown, sanitizeImageUrl } from "/src/shared/lib/html-utils.js";
+    import { getCategories, getCategoryRecord } from "/src/shared/lib/product-categories.js";
     import { renderStarsHtml } from "/src/features/orders/ratings.js";
     import { findLowStockListings, normalizeLowStockThreshold } from "/src/features/seller/workshop-trade.js";
     import {

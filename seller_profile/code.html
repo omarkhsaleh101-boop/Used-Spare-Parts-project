@@ -626,11 +626,11 @@
 <script type="module">
   import { auth, onAuthStateChanged } from "/src/features/auth/auth-api.js";
   import { fetchPublicSellerProfile } from "/src/features/seller/seller-api.js";
-  import { apiUrl } from '/api-client.js';
+  import { apiUrl } from '/src/shared/lib/api-client.js';
   import { mountCart } from "/src/features/cart/cart-ui.js";
   import { mountFavouriteSellers, favouriteSellerButtonHtml, paintFavouriteButtons } from "/src/features/seller/favourite-sellers-ui.js";
   import { renderPhotoResponseBadge } from "/src/features/seller/photo-response-badge.js";
-  import { escapeHtml, lockPageScroll, sanitizeImageUrl, sanitizeTelHref, unlockPageScroll } from "/html-utils.js";
+  import { escapeHtml, lockPageScroll, sanitizeImageUrl, sanitizeTelHref, unlockPageScroll } from "/src/shared/lib/html-utils.js";
   import {
     getOrderPage,
     renderPaginationControls,
@@ -656,7 +656,7 @@
     formatPartWithPosition,
     getPositionLabel,
     resolveLegacyCategoryAndPart
-  } from "/product-categories.js";
+  } from "/src/shared/lib/product-categories.js";
 
   const PARTS_PAGE_SIZE = 10;
   let profileData = null;

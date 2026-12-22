@@ -631,7 +631,7 @@
     } from "/src/features/orders/orders-api.js";
     import { fetchListingCardsByIds } from "/src/features/listings/listings-api.js";
     import { attachTradePrices } from "/src/features/seller/seller-api.js";
-    import { apiUrl } from "/api-client.js";
+    import { apiUrl } from "/src/shared/lib/api-client.js";
     import { mountCart } from "/src/features/cart/cart-ui.js";
     import { mountFavouriteSellers, getFavouriteSellers, favouriteSellerButtonHtml } from "/src/features/seller/favourite-sellers-ui.js";
     import { planRepeatOrder, isTradeAccount } from "/src/features/seller/workshop-trade.js";
@@ -641,7 +641,7 @@
     import { renderOrdersSkeleton } from "/src/shared/ui/skeleton-loaders.js";
     import { formatVehicleDisplay, normalizeVehicleSearchText } from "/src/features/listings/vehicle-catalog.js";
     import { parsePartCondition } from "/src/features/listings/part-condition.js";
-    import { isConsumablePart } from "/product-categories.js";
+    import { isConsumablePart } from "/src/shared/lib/product-categories.js";
     import { buildBuyerOrderReminderWhatsAppUrl } from "/src/features/orders/order-notifications.js";
     import { isOrderEligibleForRating, getRatingLabel, renderStarsHtml, MAX_REVIEW_TEXT_LENGTH } from "/src/features/orders/ratings.js";
     import { getShippingStatusMeta, resolveGovernorate } from "/src/features/orders/order-leads-shipping.js";

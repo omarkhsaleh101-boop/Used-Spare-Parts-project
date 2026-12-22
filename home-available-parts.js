@@ -6,7 +6,7 @@
 // dummy/virtual listings are always excluded, and the section hides itself
 // when there is nothing real to show — never pad with sample parts.
 
-import { escapeHtml, sanitizeImageUrl } from './html-utils.js';
+import { escapeHtml, sanitizeImageUrl } from './src/shared/lib/html-utils.js';
 
 export const AVAILABLE_PARTS_LIMIT = 8;
 

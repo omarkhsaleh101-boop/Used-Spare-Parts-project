@@ -1,5 +1,5 @@
 import { supabase } from '/src/features/auth/auth-api.js';
-import { escapeHtml } from '/html-utils.js';
+import { escapeHtml } from '/src/shared/lib/html-utils.js';
 import {
   doesSellerMatchCarDetails,
   formatSellerSpecialtiesSummary

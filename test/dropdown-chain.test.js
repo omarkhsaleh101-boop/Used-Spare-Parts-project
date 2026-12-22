@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openSelectDropdown } from '../html-utils.js';
+import { openSelectDropdown } from '../src/shared/lib/html-utils.js';
 import { readFileSync } from 'node:fs';
 
 test('openSelectDropdown focuses element and calls showPicker if available', () => {
@@ -76,7 +76,7 @@ test('parts-search-ui.js triggers openSelectDropdown for dependent dropdowns', (
 });
 
 test('html-utils.js opens a floating listbox menu for native select elements so chained dropdowns work in all browsers and iframes', () => {
-  const content = readFileSync(new URL('../html-utils.js', import.meta.url), 'utf-8');
+  const content = readFileSync(new URL('../src/shared/lib/html-utils.js', import.meta.url), 'utf-8');
   assert.match(content, /data-chained-select-menu/);
   assert.match(content, /role', 'listbox'/);
   assert.match(content, /export function closeSelectDropdown/);

@@ -155,7 +155,7 @@ test('supabase-client, service worker, and HTML pages wire singleton pooling, qu
       readFile(new URL('../src/features/listings/listings-api.js', import.meta.url), 'utf8'),
       readFile(new URL('../src/features/orders/orders-api.js', import.meta.url), 'utf8')
     ]).then(parts => parts.join('\n')),
-    readFile(new URL('../src/lib/supabase.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/shared/lib/supabase.js', import.meta.url), 'utf8'),
     readFile(new URL('../sw.js', import.meta.url), 'utf8'),
     Promise.all([
       readFile(new URL('../seller_product_import/code.html', import.meta.url), 'utf8'),

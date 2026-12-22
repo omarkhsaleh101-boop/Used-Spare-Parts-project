@@ -1,6 +1,6 @@
 // Seller domain API extracted from supabase-client.js (Phase 5A).
 // Public symbols are re-exported by the supabase-client.js barrel.
-import { sanitizeImageUrl } from '../../../html-utils.js';
+import { sanitizeImageUrl } from '../../shared/lib/html-utils.js';
 import { MAX_IMAGE_DATA_URL_LENGTH, validateImageFile } from '../../shared/lib/limits-and-guards.js';
 import { uploadCompressedPhoto } from '../../shared/lib/media-storage.js';
 import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../shared/lib/network-guards.js';

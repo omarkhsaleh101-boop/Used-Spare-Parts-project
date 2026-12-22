@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../server.js';
-import { PRODUCT_CATEGORIES } from '../product-categories.js';
+import { PRODUCT_CATEGORIES } from '../src/shared/lib/product-categories.js';
 import { PART_PLACEHOLDER_SLUGS, isValidPartPlaceholderSlug, renderPartPlaceholderSvg } from '../src/shared/server/part-placeholder-svgs.js';
 import {
   getPartPlaceholderUrl,

@@ -17,7 +17,7 @@ import { listingFitsSavedCar } from '../src/features/visual-finder/saved-car.js'
 import { deriveSellerVehiclesFromListings } from '../src/features/seller/seller-specialties.js';
 import { computeModerationHints } from '../src/features/admin/moderation-queue.js';
 import { filterParts } from '../src/features/listings/parts-search.js';
-import { PRODUCT_CATEGORIES } from '../product-categories.js';
+import { PRODUCT_CATEGORIES } from '../src/shared/lib/product-categories.js';
 
 const NOW = { currentYear: 2026 };
 
@@ -133,5 +133,5 @@ test('write/read/admin wiring present in source', () => {
   assert.match(read('src/features/listings/listings-api.js'), /listingYearError/);
   assert.match(read('src/features/admin/server/admin.routes.js'), /groupYearMismatches/);
   assert.match(read('admin/code.html'), /moderation-year-mismatches/);
-  assert.match(read('sw.js'), /seller-app-shell-v182/);
+  assert.match(read('sw.js'), /seller-app-shell-v183/);
 });

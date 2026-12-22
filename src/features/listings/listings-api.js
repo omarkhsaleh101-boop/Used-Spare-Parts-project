@@ -4,7 +4,7 @@ import { dedupeInFlight, extractVehicleOptions } from '../../shared/lib/client-c
 import { MAX_IMAGE_DATA_URL_LENGTH, assertListingPayloadSize, validateImageFile } from '../../shared/lib/limits-and-guards.js';
 import { uploadCompressedPhoto } from '../../shared/lib/media-storage.js';
 import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from '../../shared/lib/network-guards.js';
-import { POSITION_TYPES, getPartPositionType, normalizePositionValue } from '../../../product-categories.js';
+import { POSITION_TYPES, getPartPositionType, normalizePositionValue } from '../../shared/lib/product-categories.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
 import { parseOptionalPrice } from './optional-price.js';
 import { formatPartConditionForStorage, parsePartCondition, validatePartCondition } from './part-condition.js';

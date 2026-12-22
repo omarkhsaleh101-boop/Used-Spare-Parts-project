@@ -2,7 +2,7 @@
  * Egyptian Market Vehicle Catalog & Bilingual Normalization Utilities
  * Single source of truth loaded from src/data/egypt-vehicles.json
  */
-import { formatPartWithPosition } from '../../../product-categories.js';
+import { formatPartWithPosition } from '../../shared/lib/product-categories.js';
 
 export const POPULAR_MAKE_SLUGS = Object.freeze([
   'nissan',

@@ -17,7 +17,7 @@ import {
   getPositionOptions,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../../product-categories.js';
+} from '../../shared/lib/product-categories.js';
 import {
   clearLastVehicle,
   filterParts,

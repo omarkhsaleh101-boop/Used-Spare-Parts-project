@@ -36,7 +36,7 @@ test('only auth-api imports the browser Supabase client; domain modules share it
   for (const mod of API_MODULES) {
     const source = fs.readFileSync(new URL(`../${mod}`, import.meta.url), 'utf8');
     if (mod.endsWith('auth/auth-api.js')) {
-      assert.match(source, /from '\.\.\/\.\.\/lib\/supabase\.js'/);
+      assert.match(source, /from '\.\.\/\.\.\/shared\/lib\/supabase\.js'/);
     } else {
       assert.doesNotMatch(source, /lib\/supabase\.js/, `${mod} must not import the client directly`);
       assert.match(source, /from '\.\.\/auth\/auth-api\.js'/, `${mod} shares the client via auth-api`);
@@ -58,7 +58,7 @@ test('domain API modules are registered no-cache and precached', () => {
 
 // Phase 5B: every app caller imports its domain *-api.js directly; the
 // barrel remains only as a legacy alias for stale cached pages, and only
-// auth-api.js may import src/lib/supabase.js.
+// auth-api.js may import src/shared/lib/supabase.js.
 test('no app caller imports the supabase-client barrel or the raw client', () => {
   const root = new URL('..', import.meta.url).pathname;
   const offenders = [];

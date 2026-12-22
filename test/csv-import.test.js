@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseCsv, parseImportRows, validateImportRow, exportListingsToCsv, findMatchingStockListing, findMatchingStockPrice, parseYearField, formatCompactYearField, matchesYear } from '../src/features/seller/csv-import.js';
-import { escapeHtml } from '../html-utils.js';
-import { CATALOG_PARTS } from '../product-categories.js';
+import { escapeHtml } from '../src/shared/lib/html-utils.js';
+import { CATALOG_PARTS } from '../src/shared/lib/product-categories.js';
 import { buildQuickImportPresetParts } from '../src/features/seller/quick-import-presets.js';
 
 test('parses quoted commas, escaped quotes, and multiline fields', () => {

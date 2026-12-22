@@ -1,6 +1,6 @@
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { PRODUCT_CATEGORIES, getPartPositionType, normalizePositionValue, POSITION_TYPES } from '../../../../product-categories.js';
+import { PRODUCT_CATEGORIES, getPartPositionType, normalizePositionValue, POSITION_TYPES } from '../../../shared/lib/product-categories.js';
 import { validateBatchPhotoImages, BATCH_PHOTO_MODEL, BATCH_PHOTO_FALLBACK_MODEL } from './gemini-batch-photos-server.js';
 
 const CONFIDENCES = ['high', 'medium', 'low'];

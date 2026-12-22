@@ -42,7 +42,7 @@ test('all legacy Firebase files are removed and no application source imports Fi
   const appFiles = [
     '../package.json',
     '../server.js',
-    '../src/lib/supabase.js',
+    '../src/shared/lib/supabase.js',
     '../src/shared/server/supabase-server.js',
     '../supabase-client.js',
     '../src/shared/server/stateless-media.js',
@@ -127,7 +127,7 @@ test('PostgreSQL migration 001_initial_schema.sql defines normalized tables, ind
 });
 
 test('client Supabase helper never uses secret key and server admin client requires SUPABASE_SECRET_KEY in env', async () => {
-  const clientLib = await readFile(new URL('../src/lib/supabase.js', import.meta.url), 'utf8');
+  const clientLib = await readFile(new URL('../src/shared/lib/supabase.js', import.meta.url), 'utf8');
   assert.doesNotMatch(clientLib, /process\.env\.SUPABASE_SECRET_KEY|procEnv\.SUPABASE_SECRET_KEY/);
 
   // Server helper throws cleanly when SUPABASE_SECRET_KEY is absent

@@ -107,7 +107,7 @@ flowchart TD
 
 ### Browser-to-Supabase vs. Express Proxy Boundary
 
-- **Direct Browser → Supabase PostgREST (`supabase-client.js` + `src/lib/supabase.js`):**
+- **Direct Browser → Supabase PostgREST (`supabase-client.js` + `src/shared/lib/supabase.js`):**
   - Public catalog reads (`listings`, public `seller_profiles` columns, `platform_settings`), authenticated seller inventory CRUD, buyer/seller profile reads/updates, Realtime subscriptions on `public.orders`, and atomic `transition_order_status()` / `sync_seller_track_inventory()` RPC calls.
   - Browser initializes Supabase using `{ supabaseUrl, supabasePublishableKey }` fetched from `GET /api/config/public` and loads the UMD bundle from `/vendor/supabase.js` (with an SRI-pinned jsDelivr fallback).
 - **Browser → Express `/api/*` (`server.js` + `src/lib/supabase-server.js`):**
@@ -562,7 +562,7 @@ To help an incoming engineer make high-impact improvements right away, here are 
    - `server.js` is currently ~6,000 lines housing middleware, HTML routing, auth helpers, admin APIs, seller APIs, guest orders, leads, ratings, XLSX import, and Gemini scanner endpoints in one file.
    - **Recommended first step:** Split into focused Express routers under `src/routes/` (`admin.js`, `orders.js`, `sellers.js`, `imports.js`, `pages.js`) and extract shared auth/origin middleware into `src/middleware/` while keeping `createApp()` exported for `test/*.test.js`.
 2. **Remove Hardcoded Supabase Public Fallbacks Before Public Deployment:**
-   - `src/lib/supabase.js` (lines 5–6) and `src/lib/supabase-server.js` (lines 9–10) retain fallback constants for a live Supabase URL and browser publishable key so zero-config previews work out of the box.
+   - `src/shared/lib/supabase.js` (lines 5–6) and `src/lib/supabase-server.js` (lines 9–10) retain fallback constants for a live Supabase URL and browser publishable key so zero-config previews work out of the box.
    - **Action:** Once all staging/production environments reliably inject `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, remove those hardcoded defaults so the repository is completely environment-agnostic.
 3. **Audit Supabase RLS Policies & Server-Side Admin/Seller Authorization:**
    - Review migrations `001`–`020` collectively against the live database to confirm every column added in `011`–`020` (especially `seller_profiles` public vs. private columns, `orders` guest rows with `buyer_id IS NULL`, and `seller_leads`) has minimal least-privilege `GRANT`s and matching Express Bearer JWT + ownership checks on every `/api/admin/*` and `/api/seller/*` route.

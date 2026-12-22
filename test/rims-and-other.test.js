@@ -14,7 +14,7 @@ import {
   isValidCategory,
   isValidSubcategory,
   resolveLegacyCategoryAndPart
-} from '../product-categories.js';
+} from '../src/shared/lib/product-categories.js';
 import {
   computeCategoryCounts,
   filterParts

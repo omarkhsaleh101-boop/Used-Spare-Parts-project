@@ -1,5 +1,5 @@
 import { invalidateApprovedListingsCache } from '/src/features/listings/listings-api.js';
-import { escapeHtml, sanitizeImageUrl } from '/html-utils.js';
+import { escapeHtml, sanitizeImageUrl } from '/src/shared/lib/html-utils.js';
 import { formatAdminTimestamp, formatEgpAmount } from '/src/features/admin/admin-helpers.js';
 
 export function createModerationQueueModule({

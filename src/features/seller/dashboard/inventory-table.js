@@ -9,7 +9,7 @@ import {
 } from '/src/features/listings/listings-api.js';
 import { auth } from '/src/features/auth/auth-api.js';
 import { parseOptionalPrice, confirmMissingPrice } from '/src/features/listings/optional-price.js';
-import { escapeHtml } from '/html-utils.js';
+import { escapeHtml } from '/src/shared/lib/html-utils.js';
 import { exportListingsToCsv } from '/src/features/seller/csv-import.js';
 import { DEFAULT_PAGE_SIZE_OPTIONS, renderPaginationControls, scrollSectionIntoView } from '/src/features/orders/order-pagination.js';
 import { BULK_ACTIONS, getSelectionState, planBulkListingAction, applyBulkActionLocally } from '/src/features/seller/bulk-inventory-actions.js';

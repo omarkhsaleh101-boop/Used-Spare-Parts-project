@@ -578,7 +578,7 @@
     signInSellerAccount
   } from "/src/features/auth/auth-api.js";
   import { getSellerProfile, isSellerProfileComplete } from "/src/features/seller/seller-api.js";
-  import { sanitizeSafeReturnTo } from "/html-utils.js";
+  import { sanitizeSafeReturnTo } from "/src/shared/lib/html-utils.js";
 
   const authMessage = document.getElementById("seller-auth-message");
   const googleBtn = document.getElementById("google-signin-btn");

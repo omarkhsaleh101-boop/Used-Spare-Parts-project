@@ -3,15 +3,15 @@
 // Arabic-Indic numeral support, unit vs. total disambiguation, bracketed bundles,
 // financial reconciliation, and preserved line-item & order-level notes.
 
-import { escapeHtml, lockPageScroll, unlockPageScroll } from '/html-utils.js';
-import { apiUrl } from '/api-client.js';
+import { escapeHtml, lockPageScroll, unlockPageScroll } from '/src/shared/lib/html-utils.js';
+import { apiUrl } from '/src/shared/lib/api-client.js';
 import {
   CATALOG_CATEGORIES,
   POSITION_TYPES,
   getCategoryRecord,
   getPartRecord,
   getPositionOptions
-} from '/product-categories.js';
+} from '/src/shared/lib/product-categories.js';
 import {
   ALLOWED_SCAN_MIME_TYPES,
   MAX_SCAN_IMAGE_BYTES,

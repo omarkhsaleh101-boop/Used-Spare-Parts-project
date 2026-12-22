@@ -19,7 +19,7 @@ import {
   isValidSubcategory,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../../product-categories.js';
+} from '../../shared/lib/product-categories.js';
 import {
   formatVehicleDisplay,
   getAllMakes,

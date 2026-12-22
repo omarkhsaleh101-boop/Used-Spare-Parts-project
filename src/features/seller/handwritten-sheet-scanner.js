@@ -10,7 +10,7 @@ import {
   getPartRecord,
   normalizePositionValue,
   resolveLegacyCategoryAndPart
-} from '../../../product-categories.js';
+} from '../../shared/lib/product-categories.js';
 import {
   extractEngineCCFromQuery,
   formatEngineCCLabel,

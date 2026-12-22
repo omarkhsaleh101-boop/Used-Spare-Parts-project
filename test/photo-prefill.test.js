@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { createApp } from '../server.js';
 import { planPhotoPrefill, buildBuyerPartDescription } from '../src/features/seller/photo-prefill.js';
 import { normalizePhotoPrefillResult, analyzePartPhoto } from '../src/features/seller/server/gemini-photo-prefill-server.js';
-import { PRODUCT_CATEGORIES } from '../product-categories.js';
+import { PRODUCT_CATEGORIES } from '../src/shared/lib/product-categories.js';
 
 const image = () => ({ mimeType: 'image/webp', data: Buffer.from('RIFF0000WEBP').toString('base64') });
 const [someCategory, someParts] = Object.entries(PRODUCT_CATEGORIES).find(([, parts]) => parts.length > 0);

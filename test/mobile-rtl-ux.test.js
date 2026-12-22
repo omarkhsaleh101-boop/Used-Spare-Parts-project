@@ -326,7 +326,7 @@ test('mobile touch interactions: drag-safe combobox, visualViewport clamping, re
   assert.match(comboboxJs, /mobile-bottom-nav/, 'vehicle-combobox must clamp above visible mobile bottom navigation');
   assert.match(comboboxJs, /text-base md:text-sm/, 'vehicle-combobox compact input must be 16px on mobile to prevent iOS zoom');
 
-  const htmlUtils = await import('../html-utils.js');
+  const htmlUtils = await import('../src/shared/lib/html-utils.js');
   assert.equal(typeof htmlUtils.lockPageScroll, 'function');
   assert.equal(typeof htmlUtils.unlockPageScroll, 'function');
   assert.equal(typeof htmlUtils.isTouchCoarseDevice, 'function');

@@ -1,4 +1,4 @@
-import { escapeHtml } from '/html-utils.js';
+import { escapeHtml } from '/src/shared/lib/html-utils.js';
 import { formatAdminTimestamp } from '/src/features/admin/admin-helpers.js';
 
 export function createReviewsModule({

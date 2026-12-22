@@ -18,8 +18,8 @@ import {
   getSubcategories,
   isPartEngineCCSensitive,
   resolveLegacyCategoryAndPart
-} from '/product-categories.js';
-import { openSelectDropdown } from '/html-utils.js';
+} from '/src/shared/lib/product-categories.js';
+import { openSelectDropdown } from '/src/shared/lib/html-utils.js';
 import { loadSavedCarForLoggedInUser, savedCarPrefill } from '/src/features/visual-finder/saved-car.js';
 import { createVehicleComboboxPair, populateVehicleYearSelect } from '/src/features/listings/vehicle-combobox.js';
 import { buildNestedSearchUrl, mountNestedVehicleSearch } from '/src/features/listings/nested-vehicle-search.js';
