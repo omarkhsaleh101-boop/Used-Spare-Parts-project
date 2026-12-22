@@ -15,10 +15,10 @@
   import { guardSellerPage } from "/seller-auth-guard.js";
   import { PRODUCT_CATEGORIES, getPartPositionOptions, getPositionLabel } from "/product-categories.js";
   import { escapeHtml, sanitizeImageUrl } from "/html-utils.js";
-  import { validateImageFile } from "/limits-and-guards.js";
+  import { validateImageFile } from "/src/shared/lib/limits-and-guards.js";
   import { createVehicleComboboxPair } from "/src/features/listings/vehicle-combobox.js";
   import { ENGINE_CC_OPTIONS, normalizeEngineCC } from "/src/data/engineDisplacements.js";
-  import { scaledDimensions } from "/src/lib/image-compress.js";
+  import { scaledDimensions } from "/src/shared/lib/image-compress.js";
 
   const t = (message) => window.sellerTranslate?.(message) || message;
   const isEn = () => document.documentElement.lang === 'en';

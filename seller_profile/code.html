@@ -621,8 +621,8 @@
   </div>
 </footer>
 
-<script src="/seller-locale.js" defer></script>
-<script src="/buyer-navigation.js" type="module"></script>
+<script src="/src/shared/lib/seller-locale.js" defer></script>
+<script src="/src/shared/lib/buyer-navigation.js" type="module"></script>
 <script type="module">
   import { auth, onAuthStateChanged } from "/src/features/auth/auth-api.js";
   import { fetchPublicSellerProfile } from "/src/features/seller/seller-api.js";
@@ -649,7 +649,7 @@
     isPartPlaceholderUrl,
     prioritizeListingsWithUploadedPhotos,
     resolveProductThumbnail
-  } from "/src/lib/part-placeholders.js";
+  } from "/src/shared/ui/part-placeholders.js";
   import { formatWarrantyLabel } from "/src/features/listings/warranty-policy.js";
   import { formatPartConditionBadge } from "/src/features/listings/part-condition.js";
   import {
@@ -1562,5 +1562,5 @@
 
   init();
 </script>
-  <script type="module" src="/seller-app-install.js"></script>
+  <script type="module" src="/src/shared/ui/seller-app-install.js"></script>
 </body></html>

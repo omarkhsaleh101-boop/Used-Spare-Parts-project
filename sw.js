@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seller-app-shell-v181';
+const CACHE_NAME = 'seller-app-shell-v182';
 const OFFLINE_URL = '/seller-app-offline.html';
 const SW_NAVIGATE_TIMEOUT_MS = 8000;
 const SW_ASSET_TIMEOUT_MS = 6000;
@@ -33,11 +33,11 @@ const STATIC_CACHE_PATHS = new Set([
   '/src/features/listings/vehicle-combobox.js',
   '/src/features/listings/nested-vehicle-search.js',
   '/src/features/listings/dummy-catalog.js',
-  '/src/lib/part-placeholders.js',
+  '/src/shared/ui/part-placeholders.js',
   '/src/features/orders/ratings.js',
   '/src/features/listings/warranty-policy.js',
   '/src/features/listings/part-condition.js',
-  '/src/lib/image-compress.js',
+  '/src/shared/lib/image-compress.js',
   '/src/features/listings/optional-price.js',
   '/src/features/listings/product-card.js',
   '/src/features/listings/listing-data.js',
@@ -100,21 +100,21 @@ const STATIC_CACHE_PATHS = new Set([
   '/src/features/listings/product-detail-helpers.js',
   '/src/features/orders/custom-requests.js',
   '/src/features/listings/parts-search.js',
-  '/year-field.js',
+  '/src/shared/ui/year-field.js',
   '/src/features/listings/search-bar-enhanced.js',
-  '/camera-capture.js',
-  '/client-cache.js',
-  '/limits-and-guards.js',
-  '/network-guards.js',
-  '/media-storage.js',
-  '/error-reporting-client.js',
-  '/skeleton-loaders.js',
+  '/src/shared/ui/camera-capture.js',
+  '/src/shared/lib/client-cache.js',
+  '/src/shared/lib/limits-and-guards.js',
+  '/src/shared/lib/network-guards.js',
+  '/src/shared/lib/media-storage.js',
+  '/src/shared/lib/error-reporting-client.js',
+  '/src/shared/ui/skeleton-loaders.js',
   '/src/features/orders/order-date.js',
   '/src/features/orders/order-number.js',
   '/src/features/orders/order-pagination.js',
   '/src/features/orders/order-notifications.js',
   '/api-client.js',
-  '/capacitor-init.js'
+  '/src/shared/lib/capacitor-init.js'
 ]);
 
 function fetchWithTimeout(request, timeoutMs) {

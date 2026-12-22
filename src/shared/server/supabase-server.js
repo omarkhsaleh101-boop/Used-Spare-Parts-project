@@ -4,7 +4,7 @@
 
 import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../../network-guards.js';
+import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../lib/network-guards.js';
 
 export const DEFAULT_SUPABASE_URL = 'https://bnmkyitgqwlmndhjxncp.supabase.co';
 export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pwahq-30rcDEQsKO2NP0oA_xAuF7ZnF';

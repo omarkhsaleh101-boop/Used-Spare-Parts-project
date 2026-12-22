@@ -1,7 +1,7 @@
 // Platform settings API extracted from supabase-client.js (Phase 5A).
 // Public symbols are re-exported by the supabase-client.js barrel.
-import { dedupeInFlight } from '../../../client-cache.js';
-import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../../network-guards.js';
+import { dedupeInFlight } from '../../shared/lib/client-cache.js';
+import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../shared/lib/network-guards.js';
 import { clientCache, runDbOperation, supabase } from '../auth/auth-api.js';
 
 // ---------------------------------------------------------------------------

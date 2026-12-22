@@ -1,9 +1,9 @@
 // Listings domain API extracted from supabase-client.js (Phase 5A).
 // Public symbols are re-exported by the supabase-client.js barrel.
-import { dedupeInFlight, extractVehicleOptions } from '../../../client-cache.js';
-import { MAX_IMAGE_DATA_URL_LENGTH, assertListingPayloadSize, validateImageFile } from '../../../limits-and-guards.js';
-import { uploadCompressedPhoto } from '../../../media-storage.js';
-import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from '../../../network-guards.js';
+import { dedupeInFlight, extractVehicleOptions } from '../../shared/lib/client-cache.js';
+import { MAX_IMAGE_DATA_URL_LENGTH, assertListingPayloadSize, validateImageFile } from '../../shared/lib/limits-and-guards.js';
+import { uploadCompressedPhoto } from '../../shared/lib/media-storage.js';
+import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS } from '../../shared/lib/network-guards.js';
 import { POSITION_TYPES, getPartPositionType, normalizePositionValue } from '../../../product-categories.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
 import { parseOptionalPrice } from './optional-price.js';
@@ -13,10 +13,10 @@ import { DEFAULT_WARRANTY_DAYS, formatWarrantyLabel, normalizeWarrantyDays } fro
 import { publishStatusForSeller, validateDraftForPublish } from '../seller/bulk-photo-listing.js';
 import { normalizeSellerStockedVehicles } from '../seller/seller-specialties.js';
 import { resolveEditedListingStatus } from '../seller/workshop-trade.js';
-import { blobToDataUrl, compressImage, imageExtensionForType } from '../../lib/image-compress.js';
-import { getRealProductPhotos, prioritizeListingsWithUploadedPhotos } from '../../lib/part-placeholders.js';
+import { blobToDataUrl, compressImage, imageExtensionForType } from '../../shared/lib/image-compress.js';
+import { getRealProductPhotos, prioritizeListingsWithUploadedPhotos } from '../../shared/ui/part-placeholders.js';
 import { assessListingYears, listingYearError } from '../../lib/year-guard.js';
-import { formatCompactYearField } from '../../../year-field.js';
+import { formatCompactYearField } from '../../shared/ui/year-field.js';
 import { APPROVED_LISTINGS_TTL_MS, LISTING_PHOTOS_BUCKET, VEHICLE_OPTIONS_TTL_MS, auth, checkIsAdmin, clientCache, ensureSellerAuth, getAccessToken, isCacheEntryFresh, isUuid, listingWriteActionLimiter, loadDummyCatalog, loadFilterParts, mapSupabaseError, runDbOperation, supabase, writeApprovedListingsInvalidatedAt } from '../auth/auth-api.js';
 import { setListingTradePrice, syncSellerProfileVehiclesFromListings } from '../seller/seller-api.js';
 

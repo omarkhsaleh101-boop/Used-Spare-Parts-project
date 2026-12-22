@@ -38,7 +38,7 @@ test('all canonical pages enforce Arabic RTL document direction, viewport meta, 
 });
 
 test('seller-locale.js defines RTL/LTR icon mirroring, sidebar/dropdown flipping, tabular-nums, and borderless ghost EN/AR language toggle', async () => {
-  const localeJs = await readText('seller-locale.js');
+  const localeJs = await readText('src/shared/lib/seller-locale.js');
   assert.match(localeJs, /html\[dir="rtl"\]\s+\.rtl-mirror\s*\{\s*transform:\s*scaleX\(-1\);/i);
   assert.match(localeJs, /html\[dir="ltr"\]\s+\.ltr-mirror\s*\{\s*transform:\s*scaleX\(-1\);/i);
   assert.match(localeJs, /html\[dir="ltr"\]\s+#seller-sidebar/i);
@@ -95,7 +95,7 @@ test('seller dropdown menus clamp width within narrow mobile viewports', async (
       `${page} must anchor #add-part-dropdown-menu as a viewport-fixed sheet below the 70px header on mobile so it cannot overflow off-canvas from the mid-header button`
     );
   }
-  const localeJs = await readText('seller-locale.js');
+  const localeJs = await readText('src/shared/lib/seller-locale.js');
   assert.match(
     localeJs,
     /@media\(min-width:640px\)\{html\[dir="ltr"\] #add-part-dropdown-menu\{left:auto!important;right:0!important\}\}/,
@@ -368,7 +368,7 @@ test('mobile touch interactions: drag-safe combobox, visualViewport clamping, re
   assert.match(swJs, /seller-app-shell-v(?:3[6-9]|[4-9]\d|\d{3,})/, 'sw.js must bump cache version after mobile asset updates');
   assert.match(swJs, /STATIC_CACHE_PATHS\.has[\s\S]*fetchWithTimeout[\s\S]*catch[\s\S]*cache\.match/, 'sw.js must serve static CSS/JS network-first to prevent HTML/CSS skew');
 
-  const localeJs = await readText('seller-locale.js');
+  const localeJs = await readText('src/shared/lib/seller-locale.js');
   assert.doesNotMatch(localeJs, /after:-inset-2/, 'language toggle must not bleed hit area onto adjacent mobile header buttons');
   assert.match(localeJs, /sessionStorage/, 'seller-locale.js must cache English dictionary in sessionStorage to avoid AR-to-EN flash');
   assert.match(localeJs, /form\[role="search"\]\[dir\]/, 'seller-locale.js must flip search form direction in English mode');

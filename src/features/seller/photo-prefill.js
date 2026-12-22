@@ -1,4 +1,4 @@
-import { compressImage } from '../../lib/image-compress.js';
+import { compressImage } from '../../shared/lib/image-compress.js';
 
 // Pure helpers for AI photo prefill (buyer custom request + seller creation).
 // Suggestions are advisory: they only fill empty fields, never overwrite

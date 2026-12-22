@@ -10,7 +10,7 @@ import {
   planImageCompression,
   qualityLadder,
   scaledDimensions
-} from '../src/lib/image-compress.js';
+} from '../src/shared/lib/image-compress.js';
 
 const KB = 1024;
 
@@ -172,8 +172,8 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
     read('seller_bulk_photo/code.html'),
     read('src/features/seller/seller-bulk-photo.page.js'),
     read('src/features/seller/photo-prefill.js'),
-    read('camera-capture.js'),
-    read('media-storage.js'),
+    read('src/shared/ui/camera-capture.js'),
+    read('src/shared/lib/media-storage.js'),
     read('server.js'),
     read('sw.js')
   ]);
@@ -183,17 +183,17 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
 
   // Creation wizard / dashboard inventory / admin / import all upload via
   // uploadListingPhoto, which now uses the shared helper (no 960px JPEG path).
-  assert.match(supabaseClient, /from '\.\.\/\.\.\/lib\/image-compress\.js'/);
+  assert.match(supabaseClient, /from '\.\.\/\.\.\/shared\/lib\/image-compress\.js'/);
   assert.match(supabaseClient, /await compressImage\(file\)/);
   assert.doesNotMatch(supabaseClient, /compressImageFile|maxDim = 960/);
   // Inline fallback re-encodes tighter instead of blowing the listing budget.
   assert.match(supabaseClient, /inline-fallback[\s\S]*MAX_IMAGE_DATA_URL_LENGTH/);
 
   // Order-capture worker photos + seller visual-proof photos.
-  assert.match(orderCapture, /from '\/src\/lib\/image-compress\.js'/);
+  assert.match(orderCapture, /from '\/src\/shared\/lib\/image-compress\.js'/);
   assert.match(orderCapture, /await compressImage\(file\)/);
   assert.doesNotMatch(orderCapture, /compressPhotoForWorker/);
-  assert.match(dashboard, /from '\/src\/lib\/image-compress\.js'/);
+  assert.match(dashboard, /from '\/src\/shared\/lib\/image-compress\.js'/);
   assert.match(dashboard, /await compressImage\(file\)/);
   assert.doesNotMatch(dashboard, /compressSellerOrderPhoto/);
 
@@ -210,8 +210,8 @@ test('upload paths are wired to the shared helper and SW cache is bumped', async
 
   // Module is served, no-cached, precached, and the SW cache version moved.
   const staticAssets = await readFile(new URL('../src/shared/server/static-assets.js', import.meta.url), 'utf8');
-  assert.match(staticAssets, /route:\s*'\/src\/lib\/image-compress\.js'[\s\S]*?noCache:\s*true/);
+  assert.match(staticAssets, /route:\s*'\/src\/shared\/lib\/image-compress\.js'[\s\S]*?noCache:\s*true/);
   assert.match(server, /for \(const mod of SRC_CLIENT_MODULES\)/);
-  assert.match(sw, /seller-app-shell-v181/);
-  assert.match(sw, /'\/src\/lib\/image-compress\.js'/);
+  assert.match(sw, /seller-app-shell-v182/);
+  assert.match(sw, /'\/src\/shared\/lib\/image-compress\.js'/);
 });

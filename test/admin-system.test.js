@@ -899,7 +899,7 @@ test('storefront and merchant pages do not expose an Admin Panel button or /admi
     '../product_info_page/code.html',
     '../src/features/listings/product-info.page.js',
     '../seller_dashboard/code.html',
-    '../buyer-navigation.js'
+    '../src/shared/lib/buyer-navigation.js'
   ];
 
   for (const relPath of files) {

@@ -1,7 +1,7 @@
 // Orders domain API extracted from supabase-client.js (Phase 5A).
 // Public symbols are re-exported by the supabase-client.js barrel.
 import { apiUrl } from '../../../api-client.js';
-import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../../network-guards.js';
+import { DEFAULT_CONNECTION_LIMITS, DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../shared/lib/network-guards.js';
 import { isConsumablePart } from '../../../product-categories.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
 import { getOrderNumber } from './order-number.js';

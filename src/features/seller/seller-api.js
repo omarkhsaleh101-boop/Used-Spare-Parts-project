@@ -1,14 +1,14 @@
 // Seller domain API extracted from supabase-client.js (Phase 5A).
 // Public symbols are re-exported by the supabase-client.js barrel.
 import { sanitizeImageUrl } from '../../../html-utils.js';
-import { MAX_IMAGE_DATA_URL_LENGTH, validateImageFile } from '../../../limits-and-guards.js';
-import { uploadCompressedPhoto } from '../../../media-storage.js';
-import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../../network-guards.js';
+import { MAX_IMAGE_DATA_URL_LENGTH, validateImageFile } from '../../shared/lib/limits-and-guards.js';
+import { uploadCompressedPhoto } from '../../shared/lib/media-storage.js';
+import { DEFAULT_TIMEOUTS, fetchWithTimeout } from '../../shared/lib/network-guards.js';
 import { parseOptionalPrice } from '../listings/optional-price.js';
 import { normalizeSellerWarrantyPolicy } from '../listings/warranty-policy.js';
 import { deriveSellerVehiclesFromListings, normalizeSellerStockedVehicles } from './seller-specialties.js';
 import { VIEWER_SESSION_STORAGE_KEY, normalizeCartItem, normalizeFavouriteSeller, normalizeLowStockThreshold, summarizeListingViews } from './workshop-trade.js';
-import { blobToDataUrl, compressImage, imageExtensionForType } from '../../lib/image-compress.js';
+import { blobToDataUrl, compressImage, imageExtensionForType } from '../../shared/lib/image-compress.js';
 import { LISTING_PHOTOS_BUCKET, auth, ensureSellerAuth, getAccessToken, getCurrentSellerAccessToken, isAuthenticatedSellerUser, isUuid, mapSupabaseError, runDbOperation, supabase } from '../auth/auth-api.js';
 import { generateProductUuid, invalidateApprovedListingsCache, isMissingVerifiedColumnError } from '../listings/listings-api.js';
 

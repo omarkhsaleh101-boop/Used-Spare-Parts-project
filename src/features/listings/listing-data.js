@@ -16,7 +16,7 @@
 // full card rows is fetched afterwards.
 
 import { apiUrl } from '../../../api-client.js';
-import { DEFAULT_TIMEOUTS, withTimeout } from '../../../network-guards.js';
+import { DEFAULT_TIMEOUTS, withTimeout } from '../../shared/lib/network-guards.js';
 import { fetchListingCardsByIds, isListingVisibleOnMarketplace, mapListingRowToClient } from './listings-api.js';
 import { supabase } from '../auth/auth-api.js';
 import {

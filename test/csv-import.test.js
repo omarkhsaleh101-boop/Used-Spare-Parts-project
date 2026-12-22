@@ -374,7 +374,7 @@ test('validates dynamic position requirements for directional vs non-directional
 test('Excel (.xlsx) template includes native Data Validation dropdowns and round-trips through /api/import/parse-xlsx', async t => {
   const { default: ExcelJS } = await import('exceljs');
   const { createApp } = await import('../server.js');
-  const { validateSpreadsheetFile } = await import('../limits-and-guards.js');
+  const { validateSpreadsheetFile } = await import('../src/shared/lib/limits-and-guards.js');
 
   // Client-side file validator accepts both .xlsx and .csv
   assert.deepEqual(
@@ -519,7 +519,7 @@ test('seller_product_import hero uses clean neutral buttons without CSV template
   assert.ok(html.includes('aria-expanded="false"'), 'Accordion toggle starts collapsed (aria-expanded="false")');
   assert.ok(html.includes('id="quick-import-toggle-all-btn"'), 'Modal toolbar includes select/deselect all toggle');
   assert.ok(html.includes('id="quick-import-expand-all-btn"'), 'Modal toolbar includes expand/collapse all toggle');
-  assert.match(html, /\/seller-locale\.js['\"]/, 'seller_product_import loads seller-locale.js at its canonical URL');
+  assert.match(html, /\/src\/shared\/lib\/seller-locale\.js['\"]/, 'seller_product_import loads seller-locale.js at its canonical URL');
 });
 
 test('bulk import preserves New partType across CSV header aliases, spelling variants, and country inference', () => {

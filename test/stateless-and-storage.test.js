@@ -12,7 +12,7 @@ import {
   clearCachedMediaConfig,
   getPublicMediaConfig,
   uploadCompressedPhoto
-} from '../media-storage.js';
+} from '../src/shared/lib/media-storage.js';
 import { createApp, createRateLimiters } from '../server.js';
 
 async function startTestServer(t, appInstance) {

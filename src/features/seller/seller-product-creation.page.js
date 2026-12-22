@@ -25,8 +25,8 @@
   import { parseYearField, formatCompactYearField } from "/src/features/seller/csv-import.js";
   import { listingYearError } from "/src/lib/year-guard.js";
   import { openSelectDropdown, escapeHtml, sanitizeImageUrl } from "/html-utils.js";
-  import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/limits-and-guards.js";
-  import { supportsLiveCamera, openCameraCaptureModal } from "/camera-capture.js";
+  import { MAX_PHOTOS_PER_LISTING, validateImageFile, validateListingPhotos } from "/src/shared/lib/limits-and-guards.js";
+  import { supportsLiveCamera, openCameraCaptureModal } from "/src/shared/ui/camera-capture.js";
   import { buildDefaultPartName, formatVehicleDisplay, resolvePartName, VEHICLE_YEAR_MAX, VEHICLE_YEAR_MIN } from "/src/features/listings/vehicle-catalog.js";
   import { createVehicleComboboxPair } from "/src/features/listings/vehicle-combobox.js";
   import { clampStep, canJumpToStep, validateWizardStep, serializeDraft, parseDraft, parseLastCar, serializeLastCar, WIZARD_DRAFT_KEY, WIZARD_LAST_CAR_KEY, WIZARD_CLONE_KEY } from "/src/features/seller/creation-wizard.js";

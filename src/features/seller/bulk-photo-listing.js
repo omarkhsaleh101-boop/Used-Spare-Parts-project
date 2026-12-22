@@ -21,7 +21,7 @@ import {
 } from '../../../product-categories.js';
 import { parseOptionalPrice } from '../listings/optional-price.js';
 import { resolveCanonicalVehicle } from '../listings/vehicle-catalog.js';
-import { parseYearField } from '../../../year-field.js';
+import { parseYearField } from '../../shared/ui/year-field.js';
 import { listingYearError } from '../../lib/year-guard.js';
 import { normalizeEngineCC } from '../../data/engineDisplacements.js';
 import { validatePartCondition } from '../listings/part-condition.js';

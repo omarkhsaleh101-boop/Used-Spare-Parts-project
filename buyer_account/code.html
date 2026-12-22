@@ -638,7 +638,7 @@
     import { formatOrderDate, formatOrderDeliveredDate } from "/src/features/orders/order-date.js";
     import { getOrderNumber } from "/src/features/orders/order-number.js";
     import { DEFAULT_PAGE_SIZE_OPTIONS, getOrderPage, renderPaginationControls, scrollSectionIntoView } from "/src/features/orders/order-pagination.js";
-    import { renderOrdersSkeleton } from "/skeleton-loaders.js";
+    import { renderOrdersSkeleton } from "/src/shared/ui/skeleton-loaders.js";
     import { formatVehicleDisplay, normalizeVehicleSearchText } from "/src/features/listings/vehicle-catalog.js";
     import { parsePartCondition } from "/src/features/listings/part-condition.js";
     import { isConsumablePart } from "/product-categories.js";
@@ -1778,9 +1778,9 @@
       unsubscribeOrders = null;
     });
   </script>
-  <script type="module" src="/buyer-navigation.js"></script>
-  <script src="/seller-locale.js"></script>
-    <script type="module" src="/seller-app-install.js"></script>
+  <script type="module" src="/src/shared/lib/buyer-navigation.js"></script>
+  <script src="/src/shared/lib/seller-locale.js"></script>
+    <script type="module" src="/src/shared/ui/seller-app-install.js"></script>
   <script type="module">
     // عربيتي lives on the account page (logged-in buyers only — this panel is
     // inside the auth-gated account section). With no saved car yet, the

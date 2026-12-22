@@ -8,7 +8,7 @@ import {
   createConcurrencyLimiter,
   fetchWithTimeout,
   withTimeout
-} from '../network-guards.js';
+} from '../src/shared/lib/network-guards.js';
 import {
   configureServerTimeouts,
   createApp,

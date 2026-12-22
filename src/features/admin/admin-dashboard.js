@@ -12,9 +12,9 @@ import {
 import { invalidateApprovedListingsCache } from '/src/features/listings/listings-api.js';
 import { syncSellerProfileVehiclesFromListings } from '/src/features/seller/seller-api.js';
 import { escapeHtml } from '/html-utils.js';
-import { DEFAULT_RATE_LIMITS, createClientRateLimiter } from '/limits-and-guards.js';
+import { DEFAULT_RATE_LIMITS, createClientRateLimiter } from '/src/shared/lib/limits-and-guards.js';
 import { getAllMakes, getModelsForMake } from '/src/features/listings/vehicle-catalog.js';
-import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/lib/part-placeholders.js';
+import { getPartPlaceholderUrl, resolveProductThumbnail } from '/src/shared/ui/part-placeholders.js';
 import {
   ADMIN_CATEGORY_OPTIONS,
   DEFAULT_TRENDING_CHIPS,

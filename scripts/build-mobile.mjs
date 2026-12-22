@@ -206,6 +206,15 @@ export async function buildMobile({ env = process.env, root = rootDir } = {}) {
     await copyClientFeatureDir(srcFeaturesSource, path.join(webDir, 'src', 'features'));
   }
 
+  // Phase 6A shared foundation modules. Copy ui/ and lib/ only — never
+  // src/shared/server/ (server-only helpers live there).
+  for (const sharedDir of ['ui', 'lib']) {
+    const sharedSource = path.join(root, 'src', 'shared', sharedDir);
+    if (await pathExists(sharedSource)) {
+      await copyClientFeatureDir(sharedSource, path.join(webDir, 'src', 'shared', sharedDir));
+    }
+  }
+
   if (await pathExists(path.join(root, 'public'))) {
     for (const entry of await readdir(path.join(root, 'public'), { withFileTypes: true })) {
       if (entry.isDirectory() && !DENIED_DIR_NAMES.has(entry.name)) {

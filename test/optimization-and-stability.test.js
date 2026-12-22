@@ -11,8 +11,8 @@ import {
   getSupabaseAdminClient,
   verifySupabaseAccessToken
 } from '../src/shared/server/supabase-server.js';
-import { createClientRateLimiter } from '../limits-and-guards.js';
-import { createTimedCache } from '../client-cache.js';
+import { createClientRateLimiter } from '../src/shared/lib/limits-and-guards.js';
+import { createTimedCache } from '../src/shared/lib/client-cache.js';
 import { createStockMatchIndex, findMatchingStockListing, parseYearField } from '../src/features/seller/csv-import.js';
 import { filterParts } from '../src/features/listings/parts-search.js';
 
@@ -223,7 +223,7 @@ test('filterParts caches normalized listing fields via WeakMap and reflects in-p
 });
 
 test('seller-locale.js, supabase-client.js, and SQL migration 002 include stability and security hardening', async () => {
-  const localeJs = await readFile(new URL('../seller-locale.js', import.meta.url), 'utf8');
+  const localeJs = await readFile(new URL('../src/shared/lib/seller-locale.js', import.meta.url), 'utf8');
   assert.match(localeJs, /try\s*\{[\s\S]*record\.type === 'attributes'[\s\S]*\}\s*finally\s*\{\s*observer\.takeRecords\(\);\s*observing = false;/);
   assert.match(localeJs, /NodeFilter\.SHOW_ELEMENT \| NodeFilter\.SHOW_TEXT/);
   assert.match(localeJs, /observer\.disconnect\(\)/);
@@ -235,7 +235,7 @@ test('seller-locale.js, supabase-client.js, and SQL migration 002 include stabil
   assert.match(supabaseClientJs, /let requestSeq = 0;/);
   // Canvas backing-store release (mobile Safari) now lives in the shared
   // image-compression helper that supabase-client delegates to.
-  const imageCompressJs = await readFile(new URL('../src/lib/image-compress.js', import.meta.url), 'utf8');
+  const imageCompressJs = await readFile(new URL('../src/shared/lib/image-compress.js', import.meta.url), 'utf8');
   assert.match(imageCompressJs, /canvas\.width = 0;\s*canvas\.height = 0;/);
   assert.match(supabaseClientJs, /Promise\.all\(/);
 
@@ -268,7 +268,7 @@ test('all HTML pages use static /app.css without Tailwind Play CDN and server se
     assert.match(html, /<link\s+rel="stylesheet"\s+href="\/app\.css(?:\?[^"]*)?"/i, `${page} must link pre-compiled /app.css`);
   }
 
-  const localeJs = await readFile(new URL('../seller-locale.js', import.meta.url), 'utf8');
+  const localeJs = await readFile(new URL('../src/shared/lib/seller-locale.js', import.meta.url), 'utf8');
   assert.ok(Buffer.byteLength(localeJs) < 20_000, `seller-locale.js should be lightweight (<20KB), got ${Buffer.byteLength(localeJs)} bytes`);
   assert.match(localeJs, /\/locales\/en\.json/);
 

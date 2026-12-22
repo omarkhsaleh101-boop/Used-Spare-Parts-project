@@ -1,4 +1,4 @@
-import { matchesYear, parseYearField } from '../../../year-field.js';
+import { matchesYear, parseYearField } from '../../shared/ui/year-field.js';
 import { fitmentYears, matchesListingYear } from '../../lib/year-guard.js';
 import {
   CATALOG_CATEGORIES,

@@ -1,4 +1,4 @@
-import { assertCsvTextSize, MAX_CSV_IMPORT_ROWS } from '../../../limits-and-guards.js';
+import { assertCsvTextSize, MAX_CSV_IMPORT_ROWS } from '../../shared/lib/limits-and-guards.js';
 import {
   getVehicleBucketKey,
   resolveCanonicalVehicle
@@ -28,7 +28,7 @@ import {
   matchesYear,
   parseYearField,
   toAsciiDigits
-} from '../../../year-field.js';
+} from '../../shared/ui/year-field.js';
 
 // Re-exported for existing importers; the implementation lives in year-field.js.
 export { formatCompactYearField, isValidYearValue, matchesYear, parseYearField };

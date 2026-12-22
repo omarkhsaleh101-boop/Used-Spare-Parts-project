@@ -1,5 +1,5 @@
 import express from 'express';
-import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_FILE_BYTES } from '../../../../limits-and-guards.js';
+import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_FILE_BYTES } from '../../../shared/lib/limits-and-guards.js';
 import {
   buildSafeOrderProofObjectKey,
   createS3PresignedPutUrl

@@ -11,7 +11,7 @@ import {
 import { buildSellerImportTemplateWorkbook } from '../src/features/seller/server/import-workbook.js';
 import { buildQuickImportPresetParts } from '../src/features/seller/quick-import-presets.js';
 import { buildPrintableChecklistDocument } from '../src/features/seller/seller-onboarding-checklist.js';
-import { resolvePartPlaceholderSlug } from '../src/lib/part-placeholders.js';
+import { resolvePartPlaceholderSlug } from '../src/shared/ui/part-placeholders.js';
 import { getBuiltInDiagram } from '../src/data/visualDiagrams.js';
 
 const REQUIRED_NEW_PARTS = [

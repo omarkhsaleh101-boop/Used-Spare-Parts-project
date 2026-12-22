@@ -17,7 +17,7 @@ import {
   getRealProductPhotos,
   isPartPlaceholderUrl,
   resolveProductThumbnail
-} from '../../lib/part-placeholders.js';
+} from '../../shared/ui/part-placeholders.js';
 import { formatWarrantyLabel } from './warranty-policy.js';
 import { formatPartConditionBadge } from './part-condition.js';
 import { formatEngineCCLabel, normalizeEngineCC } from '../../data/engineDisplacements.js';

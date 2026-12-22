@@ -15,7 +15,7 @@
 // read paths treat out-of-generation years as unknown for fitment, so
 // existing wrong rows still display but never claim wrong fitment.
 
-import { parseYearField, formatCompactYearField } from '../../year-field.js';
+import { parseYearField, formatCompactYearField } from '../shared/ui/year-field.js';
 import { getModelGenerationYearRange, getModelLabel } from '../features/listings/vehicle-catalog.js';
 
 export const LISTING_YEAR_MIN = 1980;

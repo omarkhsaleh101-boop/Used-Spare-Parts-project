@@ -49,7 +49,7 @@ test('every canonical page runs a synchronous locale boot script in <head> befor
 });
 
 test('seller-locale.js respects the boot-applied document lang instead of forcing Arabic', async () => {
-  const localeJs = await readText('seller-locale.js');
+  const localeJs = await readText('src/shared/lib/seller-locale.js');
   assert.match(
     localeJs,
     /document\.documentElement\.lang\s*\|\|/,
