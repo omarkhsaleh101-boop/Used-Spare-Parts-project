@@ -80,10 +80,11 @@ test('card renders real fields escaped, with profile link and no counts', () => 
   assert.match(html, /href="\/seller_profile\?id=seller-1"/);
   assert.match(html, /تاجر موثق/);
   assert.match(html, /تويوتا كورولا/);
-  assert.match(html, /4\.8[\s\S]*?\(<span[^>]*>3 تقييم<\/span>\)/);
-  // Action buttons are grouped in a bottom-aligned footer so cards align evenly across rows.
+  assert.match(html, /data-verified-seller-badge[\s\S]*?تاجر موثق[\s\S]*?4\.8[\s\S]*?\(<span[^>]*>3 تقييم<\/span>\)/);
+  // Action buttons are grouped in a compact bottom-aligned footer with icon-only favorite.
   assert.doesNotMatch(html, /<article[^>]*justify-between/);
-  assert.match(html, /<div class="mt-auto pt-4 flex flex-col gap-2">[\s\S]*?شوف مخزن التاجر[\s\S]*?data-favourite-seller[\s\S]*?<\/div>\s*<\/article>/);
+  assert.match(html, /<div class="mt-auto pt-3 flex items-center gap-2">[\s\S]*?شوف مخزن التاجر[\s\S]*?data-favourite-seller[\s\S]*?w-\[44px\][\s\S]*?<\/div>\s*<\/article>/);
+  assert.doesNotMatch(html, /data-favourite-seller-label/);
   assert.doesNotMatch(html, /text-left/);
   // No inventory/stock counts or warranty percentages on the card.
   assert.doesNotMatch(html, /42|بالمخزن|%|قطعة متاحة/);

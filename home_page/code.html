@@ -313,35 +313,90 @@
       border-color: #DC2626;
       background-color: #FEF2F2;
     }
+    @media (max-width: 639px) {
+      .home-vpf-svg,
+      .home-vpf-pins-layer {
+        display: none;
+      }
+      .home-vpf-frame {
+        aspect-ratio: 16 / 9;
+      }
+    }
+    .home-vpf-mobile-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.375rem;
+      width: 100%;
+    }
+    @media (min-width: 640px) {
+      .home-vpf-mobile-links {
+        display: none;
+      }
+    }
+    .home-vpf-mobile-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 40px;
+      padding: 0.375rem 0.625rem;
+      border-radius: 0.5rem;
+      border: 1px solid #CBD5E1;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+    .home-vpf-mobile-link:hover,
+    .home-vpf-mobile-link:focus-visible {
+      border-color: #DC2626;
+      background-color: #FEF2F2;
+      color: #991B1B;
+      outline: none;
+    }
     /* Compact trust strip directly under the search card */
     .home-trust-strip {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.5rem 1.75rem;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+      gap: 0.375rem;
       max-width: 64rem;
-      margin: 1rem auto 0;
-      padding: 0.75rem 1rem;
+      margin: 0.75rem auto 0;
+      padding: 0.5rem 0.5rem;
       border: 1px solid rgba(203, 213, 225, 0.8);
-      border-radius: 1rem;
-      background-color: rgba(255, 255, 255, 0.8);
+      border-radius: 0.75rem;
+      background-color: rgba(255, 255, 255, 0.85);
     }
     .home-trust-item {
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
-      gap: 0.5rem;
-      font-size: 13.5px;
+      justify-content: center;
+      text-align: center;
+      gap: 0.25rem;
+      font-size: 10.5px;
+      line-height: 1.25;
       font-weight: 800;
       color: #1E293B;
-      white-space: nowrap;
+      min-width: 0;
     }
-    @media (max-width: 639px) {
+    @media (min-width: 640px) {
       .home-trust-strip {
-        gap: 0.5rem 1rem;
-        padding: 0.625rem 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem 1.75rem;
+        margin: 1rem auto 0;
+        padding: 0.75rem 1rem;
+        border-radius: 1rem;
       }
       .home-trust-item {
-        font-size: 12.5px;
+        flex-direction: row;
+        gap: 0.5rem;
+        font-size: 13.5px;
+        line-height: 1.35;
+        white-space: nowrap;
       }
     }
     /* Real trusted-seller cards (loaded from /api/sellers) */
@@ -409,7 +464,7 @@
 <body class="bg-background text-on-surface antialiased font-body-md text-body-md selection:bg-secondary selection:text-on-secondary min-h-screen flex flex-col">
 <!-- TopNavBar (Shared Component implementation) -->
 <header class="bg-white border-b border-zinc-200 sticky top-0 z-50">
-<div class="w-full max-w-7xl mx-auto px-4 lg:px-6 h-[70px] flex items-center justify-between gap-3">
+<div class="w-full max-w-7xl mx-auto px-4 lg:px-6 h-14 lg:h-[70px] flex items-center justify-between gap-3">
 <!-- Right Zone: Brand & Primary Navigation -->
 <div class="flex shrink-0 items-center gap-6">
 <a class="flex shrink-0 items-center gap-2.5 group min-h-[44px]" href="/">
@@ -642,23 +697,23 @@
 </nav>
 </header>
 <!-- Hero Section & Automotive Fitment Engine -->
-<section class="relative bg-gradient-to-b from-surface-container-low via-surface to-background pt-5 pb-6 md:pt-8 md:pb-10 border-b border-outline-variant">
+<section class="relative bg-gradient-to-b from-surface-container-low via-surface to-background pt-3.5 pb-4 md:pt-8 md:pb-10 border-b border-outline-variant">
 <div class="max-w-7xl mx-auto px-4 md:px-6">
 <!-- Hero Header -->
-<div class="max-w-3xl mx-auto text-center mb-5 md:mb-6">
-<h1 class="font-headline-xl text-headline-xl-mobile sm:text-headline-lg md:text-headline-xl font-extrabold tracking-tight leading-[1.3] sm:leading-[1.3] md:leading-[1.3]">
+<div class="max-w-3xl mx-auto text-center mb-3.5 md:mb-6">
+<h1 class="font-headline-xl text-[24px] sm:text-headline-lg md:text-headline-xl font-extrabold tracking-tight leading-[1.25] text-balance">
 <span class="block text-zinc-900">قطع غيار أصلية لعربيتك</span>
 <span class="block text-zinc-600">من غير ما تلف السوق كله</span>
 </h1>
-<p class="mt-3 max-w-2xl mx-auto text-[17px] sm:text-lg leading-relaxed font-normal text-zinc-600">
+<p class="mt-1.5 sm:mt-3 max-w-2xl mx-auto text-[13px] sm:text-lg leading-snug sm:leading-relaxed font-normal text-zinc-600 line-clamp-2 sm:line-clamp-none">
           دوّر على قطعتك عند تجار استيراد معتمدين، وشوفها صورة وفيديو قبل ما تدفع
         </p>
 </div>
 <!-- Smart Fitment Filter Box (Unified Nested Cascading Selector) -->
-<div class="max-w-5xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-6 md:p-7 shadow-sm">
-<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 border-b border-surface-container pb-3.5">
+<div class="max-w-5xl mx-auto bg-surface-container-lowest border border-outline-variant rounded-2xl p-3.5 sm:p-6 md:p-7 shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 mb-2.5 sm:mb-4 border-b border-surface-container pb-2.5 sm:pb-3.5">
 <div class="flex items-center">
-<span class="font-heading text-base sm:text-lg font-bold text-on-surface">اختار عربيتك والقطعة، ودوّر على طول</span>
+<span class="font-heading text-sm sm:text-lg font-bold text-on-surface">اختار عربيتك والقطعة، ودوّر على طول</span>
 </div>
 <p data-parts-search-hint class="hidden text-xs text-on-surface-variant"></p>
 </div>
@@ -686,15 +741,20 @@
 </div>
 <p data-search-error role="alert" class="hidden text-error text-sm">مش عارفين نحمّل اختيارات العربيات دلوقتي. جرّب تدوّر باسم القطعة.</p>
 </form>
-<!-- Visual Part Finder Interactive Illustration Entry -->
-<div class="mt-4 pt-4 border-t border-surface-container">
+<!-- Visual Part Finder Interactive Illustration Entry (Collapsible on mobile so selector stays above the fold) -->
+<div class="mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-surface-container">
 <div id="home-visual-explorer-cta" class="home-vpf-card group">
+<button type="button" data-home-vpf-toggle aria-expanded="false" aria-controls="home-vpf-panel" class="w-full min-h-[44px] flex items-center justify-between gap-2 px-1 py-1 text-start rounded-lg hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] transition-colors cursor-pointer">
+<span class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[20px] text-[#B91C1C] shrink-0" aria-hidden="true">directions_car</span>
+<span class="font-heading text-[13px] sm:text-base font-bold text-slate-800 truncate">مش عارف اسم القطعة بالظبط؟ افتح رسم العربية</span>
+</span>
+<span data-home-vpf-chevron class="material-symbols-outlined text-[20px] text-slate-500 shrink-0 transition-transform" aria-hidden="true">expand_more</span>
+</button>
+<div id="home-vpf-panel" data-home-vpf-panel class="hidden pt-2.5">
 <div class="home-vpf-layout">
 <div class="home-vpf-copy space-y-1.5">
-<div class="flex items-center">
-<span class="font-heading text-base sm:text-lg font-bold text-slate-800">مش عارف اسم القطعة بالظبط؟</span>
-</div>
-<p class="text-sm text-slate-500 leading-relaxed">دوس على اسم القسم على رسم العربية، وهنوريك القطع المتوفرة على طول.</p>
+<p class="text-xs sm:text-sm text-slate-500 leading-relaxed">دوس على اسم القسم على رسم العربية، وهنوريك القطع المتوفرة على طول.</p>
 <a data-home-explorer-link href="/explorer?promptVehicle=1" aria-label="افتح رسم العربية التفاعلي وحدد القطعة اللي محتاجها" class="inline-flex items-center gap-1.5 text-sm font-bold text-[#B91C1C] hover:text-[#0F172A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] rounded transition-colors pt-0.5">
 <span>افتح رسم العربية التفاعلي</span>
 <span class="material-symbols-outlined text-[16px] rtl-mirror transition-transform group-hover:-translate-x-1" aria-hidden="true">arrow_forward</span>
@@ -707,27 +767,47 @@
 <svg data-home-vpf-svg viewBox="0 0 100 100" preserveAspectRatio="none" class="home-vpf-svg" aria-hidden="true"></svg>
 <div data-home-vpf-pins class="home-vpf-pins-layer"></div>
 </div>
+<div data-home-vpf-mobile-links class="home-vpf-mobile-links" data-preserve-language></div>
+</div>
 </div>
 </div>
 </div>
 <script type="module">
   import { FULL_CAR_DIAGRAM_ID, getBuiltInDiagram } from '/src/data/visualDiagrams.js';
 
-  // Compact non-overlapping margin label anchors for the hero preview frame,
+  // Non-overlapping margin label anchors for tablet/desktop preview frame,
   // bound strictly to catalog pin IDs and Arabic/English labels from visualDiagrams.js.
   const PREVIEW_CALLOUT_ANCHORS = [
-    { id: 'fc_engine', labelX: 25, labelY: 11 },
-    { id: 'fc_fuel', labelX: 83, labelY: 11 },
-    { id: 'fc_lights_mirrors', labelX: 15, labelY: 32 },
-    { id: 'fc_cooling', labelX: 14, labelY: 85 },
-    { id: 'fc_suspension', labelX: 54, labelY: 89 },
-    { id: 'fc_body', labelX: 82, labelY: 85 }
+    { id: 'fc_engine', labelX: 20, labelY: 12 },
+    { id: 'fc_fuel', labelX: 81, labelY: 12 },
+    { id: 'fc_lights_mirrors', labelX: 14, labelY: 48 },
+    { id: 'fc_cooling', labelX: 17, labelY: 88 },
+    { id: 'fc_suspension', labelX: 52, labelY: 88 },
+    { id: 'fc_body', labelX: 84, labelY: 88 }
   ];
+
+  function setupHomeVpfCollapsible() {
+    const toggle = document.querySelector('[data-home-vpf-toggle]');
+    const panel = document.querySelector('[data-home-vpf-panel]');
+    const chevron = document.querySelector('[data-home-vpf-chevron]');
+    if (!toggle || !panel) return;
+    const setOpen = (open) => {
+      panel.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
+    };
+    setOpen(window.innerWidth >= 768);
+    toggle.addEventListener('click', () => {
+      setOpen(panel.classList.contains('hidden'));
+    });
+  }
+  setupHomeVpfCollapsible();
 
   function renderHomeVisualPreviewCallouts() {
     const frame = document.querySelector('[data-home-vpf-preview]');
     const svg = frame?.querySelector('[data-home-vpf-svg]');
     const pinsLayer = frame?.querySelector('[data-home-vpf-pins]');
+    const mobileLinks = document.querySelector('[data-home-vpf-mobile-links]');
     if (!frame || !svg || !pinsLayer) return;
 
     const diagram = getBuiltInDiagram(FULL_CAR_DIAGRAM_ID);
@@ -739,6 +819,7 @@
 
     svg.replaceChildren();
     pinsLayer.replaceChildren();
+    mobileLinks?.replaceChildren();
 
     for (const anchor of PREVIEW_CALLOUT_ANCHORS) {
       const pin = pinById.get(anchor.id);
@@ -759,20 +840,35 @@
       dot.style.top = `${pin.pinY}%`;
       pinsLayer.appendChild(dot);
 
+      const href = pin.categoryId
+        ? `/explorer?categoryId=${encodeURIComponent(pin.categoryId)}&promptVehicle=1`
+        : '/explorer?promptVehicle=1';
+      const labelText = isEn ? pin.name_en : pin.name_ar;
+
       const label = document.createElement('a');
       label.className = 'home-vpf-label';
       label.setAttribute('data-home-explorer-category-link', '');
       if (pin.categoryId) label.dataset.categoryId = pin.categoryId;
-      label.href = pin.categoryId
-        ? `/explorer?categoryId=${encodeURIComponent(pin.categoryId)}&promptVehicle=1`
-        : '/explorer?promptVehicle=1';
+      label.href = href;
       const clampX = isEn ? '58px' : '46px';
       label.style.left = `clamp(${clampX}, ${anchor.labelX}%, calc(100% - ${clampX}))`;
       label.style.top = `clamp(13px, ${anchor.labelY}%, calc(100% - 13px))`;
-      label.textContent = isEn ? pin.name_en : pin.name_ar;
-      label.setAttribute('aria-label', label.textContent);
+      label.textContent = labelText;
+      label.setAttribute('aria-label', labelText);
       label.addEventListener('click', syncHomeExplorerLinks);
       pinsLayer.appendChild(label);
+
+      if (mobileLinks) {
+        const mobileLink = document.createElement('a');
+        mobileLink.className = 'home-vpf-mobile-link';
+        mobileLink.setAttribute('data-home-explorer-category-link', '');
+        if (pin.categoryId) mobileLink.dataset.categoryId = pin.categoryId;
+        mobileLink.href = href;
+        mobileLink.innerHTML = `<span class="truncate"></span><span class="material-symbols-outlined text-[15px] text-slate-400 rtl-mirror shrink-0" aria-hidden="true">chevron_right</span>`;
+        mobileLink.firstElementChild.textContent = labelText;
+        mobileLink.addEventListener('click', syncHomeExplorerLinks);
+        mobileLinks.appendChild(mobileLink);
+      }
     }
   }
 
@@ -840,9 +936,9 @@
 </div>
 <!-- Compact trust strip: existing claims only, no counts -->
 <div class="home-trust-strip" data-home-trust-strip>
-<span class="home-trust-item"><span class="material-symbols-outlined text-[20px] text-emerald-600" data-icon="published_with_changes" aria-hidden="true">published_with_changes</span>ضمان تجربة 14 يوم</span>
-<span class="home-trust-item"><span class="material-symbols-outlined text-[20px] text-slate-600" data-icon="videocam" aria-hidden="true">videocam</span>التاجر يصوّرلك القطعة فيديو</span>
-<span class="home-trust-item"><span class="material-symbols-outlined text-[20px] text-purple-600" data-icon="local_shipping" aria-hidden="true">local_shipping</span>شحن لكل محافظات مصر</span>
+<span class="home-trust-item"><span class="material-symbols-outlined text-[18px] sm:text-[20px] text-emerald-600 shrink-0" data-icon="published_with_changes" aria-hidden="true">published_with_changes</span><span>ضمان تجربة 14 يوم</span></span>
+<span class="home-trust-item"><span class="material-symbols-outlined text-[18px] sm:text-[20px] text-slate-600 shrink-0" data-icon="videocam" aria-hidden="true">videocam</span><span>التاجر يصوّرلك القطعة فيديو</span></span>
+<span class="home-trust-item"><span class="material-symbols-outlined text-[18px] sm:text-[20px] text-purple-600 shrink-0" data-icon="local_shipping" aria-hidden="true">local_shipping</span><span>شحن لكل محافظات مصر</span></span>
 </div>
 </div>
 </section>
@@ -863,20 +959,59 @@
 <!-- Verified merchants: real sellers loaded from /api/sellers by
      /home-trusted-sellers.js. Section hides itself if the API fails or
      returns no verified sellers — never show hard-coded merchants. -->
-<section class="py-14 bg-surface-container-lowest border-y border-outline-variant" id="merchants-section">
+<section class="py-8 sm:py-14 bg-surface-container-lowest border-y border-outline-variant" id="merchants-section">
 <div class="max-w-7xl mx-auto px-4 md:px-6">
-<div class="max-w-2xl mb-8">
-<span class="font-label-md text-label-md text-secondary font-bold">تجار معتمدين تقدر تثق فيهم</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-on-surface mt-1">تعرّف على تجارنا</h2>
-<p class="font-body-md text-body-md leading-relaxed text-on-surface-variant">كل تاجر مسجّل بسجل تجاري وبطاقة ضريبية، وملتزم بسياسة الضمان والاسترجاع</p>
+<div class="flex flex-wrap items-end justify-between gap-2 mb-5 sm:mb-8">
+<div class="min-w-0">
+<span class="font-label-md text-xs sm:text-label-md text-secondary font-bold">تجار معتمدين تقدر تثق فيهم</span>
+<h2 class="font-headline-lg text-xl sm:text-headline-lg font-bold text-on-surface mt-0.5 sm:mt-1">تعرّف على تجارنا</h2>
 </div>
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="home-trusted-sellers-grid" aria-busy="true">
+<button type="button" id="merchants-verification-info-btn" aria-haspopup="dialog" aria-controls="merchants-verification-dialog" class="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:text-slate-900 hover:border-slate-400 transition-colors cursor-pointer shrink-0">
+<span class="material-symbols-outlined text-[16px]" aria-hidden="true">info</span>
+<span>معايير التوثيق</span>
+</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6" id="home-trusted-sellers-grid" aria-busy="true">
 <div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
 <div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
 <div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
 <div class="home-trusted-seller-skeleton" aria-hidden="true"></div>
 </div>
 </div>
+<dialog id="merchants-verification-dialog" aria-labelledby="merchants-verification-dialog-title" class="w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-black/50">
+<div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+<h3 id="merchants-verification-dialog-title" class="text-base font-extrabold text-slate-900">معايير توثيق التجار</h3>
+<button type="button" id="merchants-verification-dialog-close" aria-label="إغلاق" class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">
+<span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+</button>
+</div>
+<div class="px-5 py-4 space-y-3 text-sm text-slate-700 leading-relaxed">
+<p>كل تاجر مسجّل بسجل تجاري وبطاقة ضريبية، وملتزم بسياسة الضمان والاسترجاع</p>
+<p class="text-xs text-slate-500">تقدر تشوف تقييمات العملاء وتفاصيل الضمان وسياسة الاسترجاع جوه صفحة كل تاجر قبل ما تطلب.</p>
+</div>
+</dialog>
+<script>
+  (function () {
+    const btn = document.getElementById('merchants-verification-info-btn');
+    const dialog = document.getElementById('merchants-verification-dialog');
+    const closeBtn = document.getElementById('merchants-verification-dialog-close');
+    if (!btn || !dialog) return;
+    btn.addEventListener('click', () => {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    });
+    closeBtn?.addEventListener('click', () => {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    });
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      }
+    });
+  })();
+</script>
 </section>
 <!-- Value Proposition: Why buy from Tashlih Masr? -->
 <section class="py-6 md:py-7 bg-background" id="warranty-section">

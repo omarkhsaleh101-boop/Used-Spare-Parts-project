@@ -376,10 +376,15 @@ export function normalizeFavouriteSeller(raw = {}) {
  * render the exact same control inside the card. Behaviour is wired by
  * favourite-sellers-ui.js via the data-favourite-seller hook.
  */
-export function favouriteSellerButtonHtml(seller = {}, { className = '' } = {}) {
+export function favouriteSellerButtonHtml(seller = {}, { className = '', iconOnly = false } = {}) {
   const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const sellerId = seller.sellerId || seller.id || '';
   if (!sellerId) return '';
-  return `<button type="button" data-favourite-seller data-seller-id="${esc(sellerId)}" data-store-name="${esc(seller.storeName || seller.sellerName || '')}" data-avatar-url="${esc(seller.avatarUrl || '')}" data-governorate="${esc(seller.governorate || '')}" data-area="${esc(seller.area || '')}" data-verified="${seller.isVerified ? 'true' : 'false'}" aria-pressed="false" aria-label="ضيفه للتجار المفضلين" title="ضيفه للتجار المفضلين" class="relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer ${esc(className)}"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">favorite</span><span data-favourite-seller-label>ضيفه للتجار المفضلين</span></button>`;
+  const sizeClasses = iconOnly
+    ? 'w-[44px] min-w-[44px] min-h-[44px] px-0'
+    : 'min-h-[44px] px-3 py-1.5 gap-1.5 text-[12px] font-bold';
+  const labelHtml = iconOnly ? '' : '<span data-favourite-seller-label>ضيفه للتجار المفضلين</span>';
+  const iconSize = iconOnly ? 'text-[20px]' : 'text-[16px]';
+  return `<button type="button" data-favourite-seller data-seller-id="${esc(sellerId)}" data-store-name="${esc(seller.storeName || seller.sellerName || '')}" data-avatar-url="${esc(seller.avatarUrl || '')}" data-governorate="${esc(seller.governorate || '')}" data-area="${esc(seller.area || '')}" data-verified="${seller.isVerified ? 'true' : 'false'}" aria-pressed="false" aria-label="ضيفه للتجار المفضلين" title="ضيفه للتجار المفضلين" class="relative z-10 inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer ${sizeClasses} ${esc(className)}"><span class="material-symbols-outlined ${iconSize} leading-none" aria-hidden="true">favorite</span>${labelHtml}</button>`;
 }

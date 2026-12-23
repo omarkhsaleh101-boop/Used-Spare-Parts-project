@@ -49,6 +49,8 @@ export function paintFavouriteButtons() {
     btn.classList.toggle('border-red-200', active);
     btn.classList.toggle('bg-red-50', active);
     btn.classList.toggle('text-red-700', active);
+    const icon = btn.querySelector('.material-symbols-outlined');
+    if (icon) icon.style.fontVariationSettings = active ? "'FILL' 1" : "'FILL' 0";
   });
   document.dispatchEvent(new CustomEvent('souq:favourite-sellers-changed', {
     detail: { sellers: getFavouriteSellers() }

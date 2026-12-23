@@ -161,7 +161,7 @@ test('landing trusted-seller card renders logo with initials fallback, and initi
   const withLogo = renderTrustedSellerCard({ ...base, avatarUrl: 'https://cdn.example.com/avatars/nour.webp' });
   assert.match(withLogo, /<img src="https:\/\/cdn\.example\.com\/avatars\/nour\.webp"/);
   assert.match(withLogo, /onerror="this\.onerror=null;this\.style\.display='none';this\.nextElementSibling\.style\.display='flex'"/);
-  assert.match(withLogo, /style="display:none" class="w-12 h-12 rounded-full[^>]*>م<\/span>/);
+  assert.match(withLogo, /style="display:none" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full[^>]*>م<\/span>/);
 
   const withoutLogo = renderTrustedSellerCard({ ...base, avatarUrl: '' });
   assert.doesNotMatch(withoutLogo, /<img/);

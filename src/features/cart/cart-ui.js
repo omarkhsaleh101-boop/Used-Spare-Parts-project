@@ -248,7 +248,8 @@ export function mountCart() {
 
   function render() {
     const totals = cartTotals(items);
-    fab.style.display = totals.lineCount > 0 ? 'inline-flex' : 'none';
+    const hasHeaderCart = headerButtons.length > 0;
+    fab.style.display = !hasHeaderCart && totals.lineCount > 0 ? 'inline-flex' : 'none';
     root.querySelector('#souq-cart-count').textContent = String(totals.itemCount);
     for (const btn of headerButtons) {
       const badge = btn.querySelector('[data-cart-header-count]');
