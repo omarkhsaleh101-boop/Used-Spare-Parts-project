@@ -274,32 +274,46 @@ export function mountCart() {
       body.innerHTML = '<p class="text-sm text-slate-500 leading-relaxed py-8 text-center">السلة فاضية. ضيف قطع من صفحة القطع أو من صفحة القطعة نفسها، وابعتهم كلهم مرة واحدة.</p>';
       return;
     }
-    body.innerHTML = totals.groups.map(group => `
-      <section class="rounded-2xl border border-slate-200 overflow-hidden">
+    const cartThumbHtml = (item) => {
+      const placeholder = `<span class="w-14 h-14 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 flex items-center justify-center shrink-0" aria-hidden="true"><span class="material-symbols-outlined text-[22px] leading-none">image</span></span>`;
+      const url = String(item.photoUrl || '').trim();
+      if (!url || !/^(https?:\/\/|\/)/i.test(url)) return placeholder;
+      return `<img src="${esc(url)}" alt="" width="56" height="56" loading="lazy" class="w-14 h-14 rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex'">${placeholder.replace('class="w-14', 'style="display:none" class="w-14')}`;
+    };
+
+    body.innerHTML = totals.groups.map(group => {
+      const groupSubtotalHtml = group.hasUnpriced && !(group.subtotal > 0)
+        ? `<span class="text-[12px] font-bold text-amber-700 shrink-0">طلب سعر</span>`
+        : `<span class="text-[12px] font-bold text-slate-600 shrink-0"><span class="tabular-nums">${group.subtotal.toLocaleString()}</span> ج.م${group.hasUnpriced ? ' +' : ''}</span>`;
+      return `
+      <section class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
         <header class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
           <span class="text-[13px] font-extrabold text-slate-900 truncate">${esc(group.sellerName || 'تاجر')}</span>
-          <span dir="ltr" class="text-[12px] font-bold text-slate-600 tabular-nums">${group.subtotal.toLocaleString()} ج.م${group.hasUnpriced ? ' +' : ''}</span>
+          ${groupSubtotalHtml}
         </header>
         <ul class="divide-y divide-slate-100">
           ${group.items.map(item => `
             <li class="px-3.5 py-3 flex items-start gap-3" data-cart-line="${esc(item.listingId)}">
-              ${item.photoUrl ? `<img src="${esc(item.photoUrl)}" alt="" width="56" height="42" loading="lazy" class="w-14 h-[42px] rounded-lg object-cover border border-slate-200 shrink-0">` : ''}
+              ${cartThumbHtml(item)}
               <div class="flex-1 min-w-0">
-                <a href="/product_info_page?id=${encodeURIComponent(item.listingId)}" class="text-[13px] font-bold text-slate-900 leading-snug hover:underline">${esc(item.partName || 'قطعة غيار')}</a>
-                <p class="text-[12px] mt-0.5 ${item.priceSnapshot === null ? 'text-amber-700 font-semibold' : 'text-slate-600'}">
-                  ${item.priceSnapshot === null ? 'السعر عند التواصل — هيتبعت طلب سعر' : `<span dir="ltr" class="tabular-nums font-bold">${item.priceSnapshot.toLocaleString()}</span> ج.م${item.priceType === 'trade' ? ' <span class="text-emerald-700 font-bold">(سعر الورشة)</span>' : ''}`}
+                <a href="/product_info_page?id=${encodeURIComponent(item.listingId)}" class="block text-[13px] font-bold text-slate-900 leading-snug line-clamp-2 hover:underline">${esc(item.partName || 'قطعة غيار')}</a>
+                <p class="text-[12px] mt-0.5 leading-snug ${item.priceSnapshot === null ? 'text-amber-700 font-semibold' : 'text-slate-600'}">
+                  ${item.priceSnapshot === null ? 'السعر عند التواصل — هيتبعت طلب سعر' : `<span class="tabular-nums font-bold">${item.priceSnapshot.toLocaleString()}</span> ج.م${item.priceType === 'trade' ? ' <span class="text-emerald-700 font-bold">(سعر الورشة)</span>' : ''}`}
                 </p>
                 ${engineSelectorHtml(item)}
-                <div class="flex items-center gap-2 mt-2">
-                  <button type="button" data-cart-dec="${esc(item.listingId)}" aria-label="قلل الكمية" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">−</button>
-                  <span dir="ltr" class="min-w-[28px] text-center text-sm font-extrabold tabular-nums">${item.quantity}</span>
-                  <button type="button" data-cart-inc="${esc(item.listingId)}" aria-label="زوّد الكمية" class="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 font-extrabold cursor-pointer">+</button>
-                  <button type="button" data-cart-remove="${esc(item.listingId)}" aria-label="شيل القطعة من السلة" title="شيل القطعة من السلة" class="ms-auto min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span></button>
+                <div class="flex items-center justify-between gap-2 mt-2.5">
+                  <div class="inline-flex items-center h-8 rounded-lg border border-slate-300 bg-white overflow-hidden">
+                    <button type="button" data-cart-dec="${esc(item.listingId)}" aria-label="قلل الكمية" class="w-8 h-8 inline-flex items-center justify-center text-base font-bold ${item.quantity <= 1 ? 'text-slate-300' : 'text-slate-700 hover:bg-slate-100 active:bg-slate-200'} transition-colors cursor-pointer">−</button>
+                    <span dir="ltr" class="w-8 h-8 inline-flex items-center justify-center border-x border-slate-200 text-[13px] font-extrabold text-slate-900 tabular-nums select-none">${item.quantity}</span>
+                    <button type="button" data-cart-inc="${esc(item.listingId)}" aria-label="زوّد الكمية" class="w-8 h-8 inline-flex items-center justify-center text-base font-bold text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition-colors cursor-pointer">+</button>
+                  </div>
+                  <button type="button" data-cart-remove="${esc(item.listingId)}" aria-label="شيل القطعة من السلة" title="شيل القطعة من السلة" class="-me-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button>
                 </div>
               </div>
             </li>`).join('')}
         </ul>
-      </section>`).join('');
+      </section>`;
+    }).join('');
   }
 
   function open() {
